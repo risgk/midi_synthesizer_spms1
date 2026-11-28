@@ -242,13 +242,13 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 
 | 版 | ノートあり (平均 / 最大) | ノートなし (平均 / 最大) |
 | :-- | --: | --: |
-| v0.9.0 | 191642 / 191952 サイクル、1248 us (94%) | 191181 / 191376 サイクル、1245 us (93%) |
+| v0.10.0 | 191642 / 191952 サイクル、1248 us (94%) | 191181 / 191376 サイクル、1245 us (93%) |
 
-プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.9.0
+プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.10.0
 で 6593 命令、10882 サイクル、71 us です。
 
 見積もりは実機の Debug Print より大きめです。Spinel 2026.10.25 の v0.9.0 では 11% ほど (実機は I2S で min 1121 us、
-max 1124 us、PWM Audio で min 1122 us、max 1127 us、約 84%、`underruns` 0、`gc roots` 1 か 2)。v0.7.2 と v0.7.1 では、シンセ本体が v0.6.1 と同じなので v0.6.1 と同じです。v0.7.0 では 10% ほど (Filter Drive の入力クリップあり。
+max 1124 us、PWM Audio で min 1122 us、max 1127 us、約 84%、`underruns` 0、`gc roots` 1 か 2)。v0.10.0 では、シンセ本体が v0.9.0 と同じなので v0.9.0 と同じです。v0.7.2 と v0.7.1 では、シンセ本体が v0.6.1 と同じなので v0.6.1 と同じです。v0.7.0 では 10% ほど (Filter Drive の入力クリップあり。
 見積もりは平均 1290 us、最大 1292 us。実機は I2S で min 1149 us、max 1153 us、約 86%、`underruns` 0、`gc roots` 34)、v0.6.1 では 10% ほど (実機は I2S で min 1119 us、max 1122 us、約 84%、
 `underruns` 0、`gc roots` 34)、v0.4.0 では 8% ほど (実機は min 1253 us、max 1256 us、約 94%)、
 v0.5.0 に向けた develop (95e0fd1、Drive と Distortion が x1〜x16、15/16 のメイクアップ、レゾナンスによる出力レベルあり。
@@ -324,6 +324,14 @@ PWM Audio で min 1038 us、max 1043 us、約 78% で、MIDI のノートオン�
 5. "type-2: Version X.Y.Z" としてコミットします
 6. develop でワークフロー (上記) を "commit_package" 付きで実行し、UF2 ファイルと SPMS-1 Web を更新します
 7. プルリクエスト "type-2 vX.Y.Z" で develop を main にマージします
+8. main の "spms1_type2" フォルダをアーカイブ "SPMS-1-type-2-vX.Y.Z.zip" にします (リポジトリにあるファイルだけで、
+   UF2 ファイル、エディタ、SPMS-1 Web を含みます):
+   `git fetch origin && git archive --format=zip -o SPMS-1-type-2-vX.Y.Z.zip origin/main spms1_type2`
+9. GitHub でリリースを公開します (Releases の "Draft a new release"): タグ "type-2-vX.Y.Z" を main (そのマージコミット)
+   に公開時に作り、タイトルは "SPMS-1 (type-2) vX.Y.Z"、本文は "CHANGELOG.md" のその版の変更と、アーカイブの中身
+   ("bin" の UF2 ファイル、"spms1_editor.html"、"README.md") の数行で、アーカイブを添付します。SPMS-1 は type ごとに
+   バージョンが別なので、タグに type を入れます (`git tag -l 'type-2-*'` で type-2 のものが一覧できます)。ほかの type の
+   リリースでは、"Set as the latest release" を最新として見せたい type のものにします
 
 - 管理者向け: リリース後、公式ページ ([risgk.github.io](https://github.com/risgk/risgk.github.io)) の SPMS-1 (type-2) Editor と
   SPMS-1 (type-2) Web を更新します。main の "spms1_editor.html" と "spms1_web_synth.js" をそこの "midi-synthesizer-spms-1/spms1_type2"

@@ -259,13 +259,13 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.9.0 | 191642 / 191952 cycles, 1248 us (94%) | 191181 / 191376 cycles, 1245 us (93%) |
+| v0.10.0 | 191642 / 191952 cycles, 1248 us (94%) | 191181 / 191376 cycles, 1245 us (93%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.9.0
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.10.0
 6593 instructions, 10882 cycles, 71 us.
 
 The estimate is above Debug Print on the device: about 11% at v0.9.0, with Spinel 2026.10.25 (min 1121 us, max
-1124 us with I2S, min 1122 us, max 1127 us with PWM Audio, about 84%, `underruns` 0, `gc roots` 1 or 2); at v0.7.2 and v0.7.1 as at v0.6.1, the synth core being the same; about 10% at v0.7.0
+1124 us with I2S, min 1122 us, max 1127 us with PWM Audio, about 84%, `underruns` 0, `gc roots` 1 or 2); at v0.10.0 as at v0.9.0, the synth core being the same; at v0.7.2 and v0.7.1 as at v0.6.1, the synth core being the same; about 10% at v0.7.0
 (with the input clip of Filter Drive, estimated at 1290 us on average and 1292 us at most: min 1149 us, max 1153 us with I2S,
 about 86%, `underruns` 0, `gc roots` 34), about 10% at v0.6.1 (min 1119 us, max 1122 us with I2S, about
 84%, `underruns` 0, `gc roots` 34), about 8% at v0.4.0 (min 1253 us, max 1256 us, about
@@ -348,6 +348,15 @@ Basically, a release goes as follows (the dates in JST):
 5. Commit as "type-2: Version X.Y.Z"
 6. Run the workflow (above) on develop with "commit_package", for the UF2 files and SPMS-1 Web
 7. Merge develop into main by a pull request, "type-2 vX.Y.Z"
+8. Make the folder "spms1_type2" of main an archive, "SPMS-1-type-2-vX.Y.Z.zip" (the files in the repository only,
+   with the UF2 files, the editor and SPMS-1 Web):
+   `git fetch origin && git archive --format=zip -o SPMS-1-type-2-vX.Y.Z.zip origin/main spms1_type2`
+9. Publish a release on GitHub (Releases, "Draft a new release"): the tag "type-2-vX.Y.Z", created on publish on
+   main (the merge commit), the title "SPMS-1 (type-2) vX.Y.Z", the version's changes from "CHANGELOG.md" and a
+   few lines on what the archive holds (the UF2 files in "bin", "spms1_editor.html", "README.md"), and the
+   archive attached. Each type of SPMS-1 has a version of its own, so the tag names its type
+   (`git tag -l 'type-2-*'` lists those of type-2); for a release of another type, "Set as the latest release" is
+   left to the type that is to show as the latest
 
 - For the maintainer: after a release, update SPMS-1 (type-2) Editor and SPMS-1 (type-2) Web on the official page
   ([risgk.github.io](https://github.com/risgk/risgk.github.io)): copy "spms1_editor.html" and "spms1_web_synth.js" of main

@@ -1,7 +1,17 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.9.0
-=======================================
+MIDI Synthesizer SPMS-1 (type-2) v0.10.0
+========================================
 
-- Monophonic semi-modular MIDI Synthesizer for Raspberry Pi Pico 2, made with Spinel (Ruby AOT Compiler)
+- MIDI Synthesizer made with Spinel (Ruby AOT Compiler)
+- Developed by ISGK Instruments (Ryo Ishigaki)
+- <https://github.com/risgk/midi_synthesizer_spms1/tree/main/spms1_type2>
+- [日本語版 README](./README.ja.md)
+- [Changelog](./CHANGELOG.md)
+
+
+Features
+--------
+
+- Monophonic semi-modular MIDI Synthesizer for Raspberry Pi Pico 2
 - Controlled by MIDI as a sound module
 - Last-note priority with one note of memory: releasing the newest note while the one before it is still held goes back to that one, legato (for trills)
 - 48 kHz audio output: 24 bit through an I2S DAC, or PWM Audio (no DAC needed)
@@ -15,10 +25,6 @@ MIDI Synthesizer SPMS-1 (type-2) v0.9.0
 - Delay: stereo, with feedback, as a module in the run order (up to 340 ms)
 - Pitch: the note's pitch as a module in the run order, with portamento as an exponential lag (CC#5), pitch bend past it (range on CC#57) and a stretch of the keys (CC#22)
 - Stereo output: the chorus spreads the mono voice into a left and a right, and the delay keeps them apart
-- Developed by ISGK Instruments (Ryo Ishigaki)
-- <https://github.com/risgk/midi_synthesizer_spms1>
-- [日本語版 README](./README.ja.md)
-- [Changelog](./CHANGELOG.md)
 
 
 Required Hardware
@@ -213,12 +219,14 @@ its programs #0-7, which Program Change #0-7 puts back.
       arriving at MIDI In: the user preset of the number, if Save to Device wrote it (and Store has not written it
       since, and with an editor of the same version or one numbered alike), is shown as the synth has it, with nothing sent, so that the patch is edited from there; otherwise the
       patch shown stays as it is, the changes made after it go to that program, and Send Patch, marked with a dashed line
-      until it is pressed, puts the patch shown on the synth. With SPMS-1 Web, only the programs saved to it since the
+      until it is pressed, puts the patch shown on the synth; Get Patch gets the synth's instead, also where the patch shown
+      may not be the synth's (e.g. saved there from another editor). With SPMS-1 Web, only the programs saved to it since the
       page was opened are followed. Clear (next to it) makes the program selected not kept in the synth (NRPN Clear)
     - It sends the name of the patch (as SysEx) with the whole patch and whenever it changes, so that the synth's,
       which its Debug Print shows, is the one shown; not after a Program Change it does not follow, until Send Patch
-    - It does not read the patch from the synth (e.g. the one saved, which the synth loads at power-on): the synth
-      takes the editor's when a device is chosen in "MIDI Out", or by Send Patch, in place of its own
+    - Get Patch gets the patch that the synth has (e.g. the one saved, which the synth loads at power-on, or after a
+      Program Change) by MIDI In (NRPN Dump, and the name by SysEx); Undo goes back, and sends it.
+      Otherwise the synth takes the editor's when a device is chosen in "MIDI Out", or by Send Patch, in place of its own
     - The side panels (Patch, Run Order, Export) fold to their headings with a click, each remembered;
       with all three folded, the canvas takes the width they leave
 - SPMS-1 (type-2) Web (SPMS-1 Web for short): the synth itself, built into the editor ("spms1_web_synth.js")
