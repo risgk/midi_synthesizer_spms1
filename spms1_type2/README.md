@@ -1,5 +1,5 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.9.0
-=======================================
+MIDI Synthesizer SPMS-1 (type-2) v0.10.0
+========================================
 
 - MIDI Synthesizer made with Spinel (Ruby AOT Compiler)
 - Developed by ISGK Instruments (Ryo Ishigaki)

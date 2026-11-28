@@ -4,7 +4,7 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
-- v0.10.0 (2026-??-??):
+- v0.10.0 (2026-11-29):
     - **Dump** (NRPN 117/6): the synth sends its patch back (the NRPN entries, the CC values and the name), by the port
       that it came from, one message a loop
         - Editor: **Get Patch** gets it by MIDI In (Undo goes back); the tooltips of Program Change and Send Patch
