@@ -19,6 +19,11 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
     - The two filters in series, as in the default patch: Cutoff (CC#74) 28, 64, 100, 116, and 124 (about 65 Hz,
       523 Hz, 4.2 kHz, 10.5 kHz, and 16.7 kHz), Filter 2 Resonance (CC#71) 4 and 112 (Q 0.71, and a high Q between Q 35 at 108
       and Q 256 at 118, below the self-oscillation), and Drive (CC#31) 4, 52, 100, and 124 (x1, x4, x16, and x32); Mode (CC#39) LP, and HP and BP (Saw, Cutoff 100 and 124)
+    - The oscillators alone (the filters open: Cutoff 124, Resonance 4, Drive 4), C3 to C8: Saw, Pulse 50% and 10% (PW 64 and 16),
+      and Osc 2 alone (Saw) synced to Osc 1 (Osc 2 Sync Sw on), a fifth and an octave and a fifth up (Osc 2 Pitch Coarse 71 and 83)
+    - The hard limits (the filters open), C3 to A7: Saw at full level (Mixer 2 Level 1 at 124, 0.5) into Filter 1 at Gain 1 x1, x2 (the peaks
+      at 1.0), and x4 (2.0, 6 dB over), by NRPN (category 4, entry 69); and the sum of Mixer 2 over 1.0 (Osc 1 and Osc 2 in unison and the sub,
+      all at full level: up to 1.5)
     - Amp Distortion (CC#95) 4, 52, 100, and 124 (x1, x4, x16, and x32), with the filters open (Cutoff 124, Resonance 4, Drive 4)
     - Left out: a note an octave or more above the cutoff with Resonance 112, which leaves the resonance ringing at
       the cutoff (not the aliasing)
@@ -39,6 +44,11 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
 - v0.11.0 (v0.10.0 in parentheses)
 - In short, the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most); the higher values are
   the oscillators' own above 12 kHz, passed by a high cutoff, HP, or BP, or against a very low output
+- The oscillators alone, below 5 kHz: -65 dB or lower at C3 to C8 (Saw -68 dB, Pulse 10% -65 dB at C7), and with the sync, more at a high
+  note (a fifth up: -58 dB at C7; +19 semitones: -61 dB at C6, -57 dB at C7, -51 dB at C8); above 12 kHz, PolyBLEP keeps less back the higher
+  the note (Saw -53 dB at C3 to -37 dB at C8; Pulse 10% and the sync to -33 and -30 dB at C8), as "Ranges worth knowing" says
+- The hard limits, below 5 kHz: the output clip of Filter 1 (linear up to 0.75) -62 dB or lower at C3 and -50 dB at A6 and A7 with the peaks
+  at 1.0, and -42 to -51 dB driven 6 dB over (Gain 1 x4); the sum of Mixer 2 over 1.0 -57 dB or lower (up to A7)
 - Filter Mode LP, below 5 kHz: -55 dB or lower, the most at Cutoff 124 with Resonance 112 and Drive 124 (Saw -55 dB, -77 dBFS)
     - The filters add next to nothing by themselves: the sine stays at -78 dB or lower wherever the output is not very low
     - A high Drive is about the same as v0.10.0 or lower, by up to about 13 dB (Saw at Cutoff 116, Resonance 112, and Drive 124:
@@ -51,6 +61,45 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
   -48 dB, v0.10.0 -41 dB); above 12 kHz, HP and BP at a high Cutoff leave the oscillators' own aliasing as it is
   (Saw HP at Cutoff 124: -8 dB, -55 dBFS, as the harmonics below it are taken out)
 - Amp Distortion (ADAA, the same as v0.10.0): the sine -87 dB or lower below 5 kHz with any Distortion; Saw -66 dB at 100 and -55 dB at 124 (-72 dBFS)
+
+
+### The oscillators alone (the filters open: Cutoff 124, Resonance 4, Drive 4), 0-5 kHz
+
+| Case | C3 | C4 | C5 | C6 | C7 | C8 |
+| :-- | --: | --: | --: | --: | --: | --: |
+| Saw | -80 / -100 (-80) | -77 / -97 (-77) | -75 / -95 (-75) | -73 / -93 (-73) | -68 / -88 (-68) | -73 / -94 (-73) |
+| Pulse (50%) | -81 / -97 (-81) | -79 / -94 (-79) | -75 / -91 (-75) | -78 / -93 (-78) | -67 / -83 (-67) | -76 / -92 (-76) |
+| Pulse (10%) | -78 / -98 (-78) | -74 / -94 (-74) | -71 / -91 (-71) | -72 / -92 (-72) | -65 / -86 (-65) | -70 / -93 (-70) |
+| Osc 2 Saw, Sync, +7 semitones | -78 / -98 (-78) | -76 / -97 (-76) | -70 / -91 (-70) | -66 / -87 (-66) | -58 / -79 (-58) | -64 / -87 (-64) |
+| Osc 2 Saw, Sync, +19 semitones | -75 / -95 (-75) | -71 / -91 (-71) | -67 / -88 (-67) | -61 / -82 (-61) | -57 / -79 (-57) | -51 / -74 (-51) |
+
+### The oscillators alone (the filters open: Cutoff 124, Resonance 4, Drive 4), 12-24 kHz
+
+| Case | C3 | C4 | C5 | C6 | C7 | C8 |
+| :-- | --: | --: | --: | --: | --: | --: |
+| Saw | -53 / -73 (-53) | -50 / -70 (-50) | -47 / -67 (-47) | -44 / -64 (-44) | -40 / -61 (-40) | -37 / -58 (-37) |
+| Pulse (50%) | -55 / -70 (-55) | -52 / -67 (-52) | -49 / -64 (-49) | -46 / -61 (-46) | -42 / -58 (-42) | -43 / -59 (-43) |
+| Pulse (10%) | -50 / -70 (-50) | -47 / -67 (-47) | -44 / -64 (-44) | -43 / -63 (-43) | -35 / -56 (-35) | -33 / -56 (-33) |
+| Osc 2 Saw, Sync, +7 semitones | -52 / -72 (-52) | -49 / -69 (-49) | -46 / -66 (-46) | -43 / -63 (-43) | -39 / -60 (-39) | -38 / -60 (-38) |
+| Osc 2 Saw, Sync, +19 semitones | -48 / -69 (-48) | -45 / -66 (-45) | -42 / -63 (-42) | -38 / -59 (-38) | -34 / -56 (-34) | -30 / -53 (-30) |
+
+### The hard limits (the filters open), 0-5 kHz
+
+| Case | C3 | C4 | C5 | C6 | A6 | A7 |
+| :-- | --: | --: | --: | --: | --: | --: |
+| Saw at full level, Filter 1 Gain 1 x1 | -80 / -94 (-80) | -77 / -91 (-77) | -75 / -89 (-75) | -73 / -87 (-73) | -69 / -83 (-69) | -66 / -81 (-66) |
+| Saw at full level, Filter 1 Gain 1 x2 (the peaks at 1.0) | -62 / -71 (-62) | -58 / -66 (-58) | -55 / -63 (-55) | -52 / -60 (-52) | -50 / -59 (-50) | -50 / -59 (-50) |
+| Saw at full level, Filter 1 Gain 1 x4 (6 dB over) | -51 / -57 (-51) | -48 / -54 (-48) | -45 / -51 (-45) | -43 / -49 (-43) | -42 / -48 (-42) | -45 / -51 (-45) |
+| Mixer 2 over 1.0 (Osc 1, Osc 2, and the sub at full level) | -65 / -72 (-65) | -66 / -73 (-66) | -65 / -72 (-65) | -62 / -69 (-62) | -60 / -67 (-60) | -57 / -65 (-57) |
+
+### The hard limits (the filters open), 12-24 kHz
+
+| Case | C3 | C4 | C5 | C6 | A6 | A7 |
+| :-- | --: | --: | --: | --: | --: | --: |
+| Saw at full level, Filter 1 Gain 1 x1 | -53 / -67 (-53) | -50 / -64 (-50) | -47 / -61 (-47) | -44 / -58 (-44) | -41 / -56 (-41) | -38 / -53 (-38) |
+| Saw at full level, Filter 1 Gain 1 x2 (the peaks at 1.0) | -51 / -59 (-51) | -50 / -58 (-50) | -47 / -55 (-47) | -44 / -52 (-44) | -42 / -50 (-42) | -39 / -48 (-39) |
+| Saw at full level, Filter 1 Gain 1 x4 (6 dB over) | -49 / -54 (-49) | -46 / -51 (-46) | -42 / -48 (-42) | -39 / -45 (-39) | -37 / -43 (-37) | -33 / -39 (-33) |
+| Mixer 2 over 1.0 (Osc 1, Osc 2, and the sub at full level) | -52 / -60 (-52) | -53 / -60 (-53) | -52 / -59 (-52) | -49 / -56 (-49) | -48 / -55 (-48) | -43 / -51 (-43) |
 
 ### Filter Mode LP, 0-5 kHz
 

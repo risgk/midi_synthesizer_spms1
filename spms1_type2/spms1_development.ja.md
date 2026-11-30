@@ -303,6 +303,9 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 - 大きな値は、オシレーター自身の 12 kHz 以上の折り返し (そこでは PolyBLEP が抑えきれない) が、高い Cutoff、HP、BP で
   そのまま出るものか、出力がとても小さいときの比です (低い Cutoff のずっと上の音: 絶対値では約 -115 dBFS 以下)
 - Amp Distortion (ADAA): サイン波は、どの Distortion でも 5 kHz 以下が -87 dB 以下、ノコギリ波は最大 -55 dB (124) です
+- オシレーター単体: C8 まで 5 kHz 以下が -65 dB 以下です (シンクは高い音で増え、5 度上の C7 で -58 dB、+19 半音の C8 で -51 dB)。12 kHz 以上は高い音ほど
+  増えます (PolyBLEP)。ハードリミット: Filter 1 の出力クリップに 6 dB 超えで入れると 5 kHz 以下が -42〜-51 dB、Mixer 2 の合計が
+  1.0 を超えるときは -57 dB 以下です
 
 
 ## GitHub Actions

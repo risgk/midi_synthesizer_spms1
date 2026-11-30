@@ -324,6 +324,9 @@ that one's too, to compare.
 - The higher values are the oscillators' own above 12 kHz (PolyBLEP keeps less back there), passed by a high cutoff, HP, or BP,
   or against a very low output (a note far above a low cutoff: as it is, about -115 dBFS or lower)
 - Amp Distortion (ADAA): a sine -87 dB or lower below 5 kHz with any Distortion; Saw -55 dB at the most (124)
+- The oscillators alone: -65 dB or lower below 5 kHz up to C8 (with the sync, more at a high note: -58 dB at C7 a fifth up, -51 dB at C8 +19 semitones),
+  and more above 12 kHz the higher the note (PolyBLEP); the hard limits: Filter 1's output clip driven 6 dB over -42 to -51 dB below 5 kHz,
+  and the sum of Mixer 2 over 1.0 -57 dB or lower
 
 
 ## GitHub Actions

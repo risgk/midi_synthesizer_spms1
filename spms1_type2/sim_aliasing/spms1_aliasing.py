@@ -32,6 +32,32 @@ SECTIONS = [
      [4, 52, 100, 124]),
 ]
 
+# The oscillators alone (the filters open: Cutoff 124, Resonance 4, Drive 4), a column a note: name, CCs
+OPEN = [(74, 124), (71, 4), (31, 4), (39, 4), (95, 4)]
+OSC_WAVES = [
+    ("Saw", [(102, 4)]),
+    ("Pulse (50%)", [(102, 124), (47, 64)]),
+    ("Pulse (10%)", [(102, 124), (47, 16)]),
+    # Osc 2 alone (Saw), synced to Osc 1, a fifth or an octave and a fifth up (Osc 2 Pitch Coarse)
+    ("Osc 2 Saw, Sync, +7 semitones", [(42, 4), (20, 64), (104, 4), (112, 124), (85, 71), (76, 64)]),
+    ("Osc 2 Saw, Sync, +19 semitones", [(42, 4), (20, 64), (104, 4), (112, 124), (85, 83), (76, 64)]),
+]
+OSC_NOTES = [48, 60, 72, 84, 96, 108]
+
+# The hard limits: Saw at full level (Mixer 2 Level 1 at 124, 0.5) into Filter 1 at Gain 1 x1, x2 (the peaks at 1.0), and x4
+# (2.0, 6 dB over), set by NRPN (category 4, Filter 1 Gain 1, which has no CC), with the filters open; and the sum of
+# Mixer 2 over 1.0 (Osc 1 and Osc 2 in unison and the sub, all at full level: up to 1.5)
+NRPN_FILTER_1_GAIN_1 = lambda v: [(99, 116), (98, 69), (6, v), (101, 127), (100, 127)]
+UNISON = [(85, 64), (76, 64)]
+LIMIT_CASES = [
+    ("Saw at full level, Filter 1 Gain 1 x1", [(102, 4), (42, 124)] + NRPN_FILTER_1_GAIN_1(64)),
+    ("Saw at full level, Filter 1 Gain 1 x2 (the peaks at 1.0)", [(102, 4), (42, 124)] + NRPN_FILTER_1_GAIN_1(89)),
+    ("Saw at full level, Filter 1 Gain 1 x4 (6 dB over)", [(102, 4), (42, 124)] + NRPN_FILTER_1_GAIN_1(124)),
+    ("Mixer 2 over 1.0 (Osc 1, Osc 2, and the sub at full level)", [(102, 4), (104, 4), (42, 124), (20, 124), (21, 124)] + UNISON),
+]
+LIMIT_NOTES = [48, 60, 72, 84, 93, 105]
+NOTE_NAMES = {48: "C3", 60: "C4", 72: "C5", 84: "C6", 93: "A6", 96: "C7", 105: "A7", 108: "C8"}
+
 def cutoff_freq(cutoff):
     return 440.0 * 2.0 ** ((cutoff + 8 - 69) / 12)  # MIDI note 12 at CC 4, a semitone a value
 
@@ -58,7 +84,7 @@ def measure(job):
     window = 0.35875 - 0.48829 * np.cos(t) + 0.14128 * np.cos(2 * t) - 0.01168 * np.cos(3 * t)
     power = np.abs(np.fft.rfft((x - x.mean()) * window)) ** 2
     df = 48000 / len(x)
-    f0_note = note_freq(note - 12) if (42, 4) in ccs else note_freq(note)
+    f0_note = note_freq(note - 12) if dict(ccs).get(21, 4) > 4 else note_freq(note)  # with the sub (Mixer 2 Level 3): an octave down
     best = (-1.0, f0_note)
     for f0 in np.linspace(f0_note * 0.995, f0_note * 1.005, 2001):
         k = np.arange(1, int(24000 // f0) + 1)
@@ -99,6 +125,8 @@ def jobs_of(binary, section):
 
 def run(binary):
     keyed = [kj for section in SECTIONS for kj in jobs_of(binary, section)]
+    keyed += [(("Osc", name, n), (binary, STEADY + OPEN + ccs, n)) for (name, ccs) in OSC_WAVES for n in OSC_NOTES]
+    keyed += [(("Limit", name, n), (binary, STEADY + OPEN + ccs, n)) for (name, ccs) in LIMIT_CASES for n in LIMIT_NOTES]
     with ProcessPoolExecutor() as ex:
         results = list(ex.map(measure, [job for _, job in keyed], chunksize=4))
     table = {}
@@ -117,6 +145,14 @@ def cell(table, other, key, band):
 def main():
     table = run(sys.argv[1])
     other = run(sys.argv[2]) if len(sys.argv) > 2 else None
+    for title, kind, cases, notes in [("The oscillators alone (the filters open: Cutoff 124, Resonance 4, Drive 4)", "Osc", OSC_WAVES, OSC_NOTES),
+                                      ("The hard limits (the filters open)", "Limit", LIMIT_CASES, LIMIT_NOTES)]:
+        for band, (lo, hi) in enumerate(BANDS):
+            print("\n### %s, %g-%g kHz\n" % (title, lo / 1000, hi / 1000))
+            print("| Case | " + " | ".join(NOTE_NAMES[n] for n in notes) + " |")
+            print("| :-- | " + " | ".join("--:" for _ in notes) + " |")
+            for (name, _) in cases:
+                print("| %s | " % name + " | ".join(cell(table, other, (kind, name, n), band) for n in notes) + " |")
     for section in SECTIONS:
         title, waves, modes, cutoffs, resonances, drives, distortions = section
         for band, (lo, hi) in enumerate(BANDS):
