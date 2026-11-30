@@ -5,12 +5,16 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.11.1 (2026-??-??):
+    - **Filter: an audio-rate modulation of the cutoff no longer folds back**: the Pitch, Mod 1 and Mod 2 In read every sample,
+      and the coefficients computed every sample (every 4 samples and ramped between before), so that an oscillator on the
+      cutoff (an FM of the filter) is -82 to -69 dB below 5 kHz (-35 to -23 dB before); about 10% more load on the device
+      (with the LFO's below: max 1136 us to about 1250 us, about 94%, as estimated)
+    - LFO: Level Mod In and Reset In read every sample (every 4 samples before), so that an audio-rate source on them is not
+      sampled at the control rate; Rate Mod In stays at every 4 samples
     - sim_aliasing: Add the aliasing measurement with sim_render (`spms1_development.md`), which keeps the latest
-      measurement (v0.11.0, with v0.10.0 to compare) in "sim_aliasing/README.md"
+      measurement (with the version before to compare) in "sim_aliasing/README.md"
     - Patching: the aliasing past the filter's output clip and a mixer's sum, as measured (-42 to -51 dB, and -57 dB or lower;
       about -30 dB before)
-    - Patching (Notes): an oscillator on a filter's Mod In (an FM of the filter) folds back about 12 kHz, and the modulators
-      that keep it clean (Osc 1's sub, or Osc 2 through Filter 1 as a low pass)
 - v0.11.0 (2026-11-30):
     - **Filter: the resonance of a loud input stands out more**: the leak of the band pass integrator
       twice as wide, the soft clip's ceiling 8.0 and its bias 1/4 (4.0 and 1/8 before), the same shape

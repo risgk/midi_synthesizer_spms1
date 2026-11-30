@@ -12,9 +12,10 @@ module Spms1
   # Reference: https://www.discodsp.net/VAFilterDesign_2.1.2.pdf (The Art of VA Filter Design)
   # Reference: https://www.kvraudio.com/forum/viewtopic.php?t=349859 (Cheap non-linear zero-delay filters)
   # Reference: https://jatinchowdhury18.medium.com/complex-nonlinearities-episode-4-nonlinear-biquad-filters-ae6b3f23cb0e
-  # Coefficients are recomputed every 4 samples rather than every sample, and ramped between: the
-  # computation needs two table lookups and a division, and the parameters feeding it are smoothed
-  # in the same place.
+  # Coefficients are recomputed every sample (since v0.11.1; every 4 samples and ramped between before), so that
+  # a modulation at an audio rate (an oscillator on the cutoff) is not sampled at the control rate, which folded back
+  # its partials above f_s / 8: the computation needs two table lookups and a division, about 50 us more a buffer
+  # for the two filters. The parameters feeding it are smoothed at the control rate.
   class Filter
     # What leaves the filter, as opposed to what circulates inside it: exactly linear up to
     # OUTPUT_KNEE, then a quadratic shoulder that reaches OUTPUT_LIMIT with zero slope at
@@ -284,13 +285,7 @@ module Spms1
       @g = 0.0
       @g_plus_k = 0.0
       @one_over_a0 = 1.0
-      @last_g = 0.0
-      @last_g_plus_k = 0.0
-      @last_one_over_a0 = 1.0
       @output_level = 1.0
-      @g_slope = 0.0
-      @g_plus_k_slope = 0.0
-      @one_over_a0_slope = 0.0
       @s1 = 0.0
       @s2 = 0.0
       @dc_blocker = 0.0
@@ -328,6 +323,7 @@ module Spms1
       @lp_leak_gain_scale = SOFT_CLIP_GAIN_SCALE
       @lp_leak_step = 0.0
 
+      smooth_mode_and_gains
       update_coefficients
     end
 
@@ -494,7 +490,7 @@ module Spms1
       @current_modulation_2_input = modulation_2_input
 
       if control_tick
-        update_coefficients
+        smooth_mode_and_gains
         @self_osc_seed_lfsr = (@self_osc_seed_lfsr >> 1) ^ ((0 - (@self_osc_seed_lfsr & 1)) & 0xB400)
         @s1 = Dsp.flush_tiny(@s1) + SELF_OSC_SEED * ((@self_osc_seed_lfsr & 2) - 1).to_f
         @s2 = Dsp.flush_tiny(@s2)
@@ -503,11 +499,11 @@ module Spms1
         @dc_blocker_bp = Dsp.flush_tiny(@dc_blocker_bp)
       end
 
-      audio_input = audio_input_1 * @current_gain_1 + audio_input_2 * @current_gain_2
+      # The coefficients every sample, so that a modulation at an audio rate is not sampled at the
+      # control rate, which folds back its partials above f_s / 8 (6 kHz at 48 kHz)
+      update_coefficients
 
-      @g += @g_slope
-      @g_plus_k += @g_plus_k_slope
-      @one_over_a0 += @one_over_a0_slope
+      audio_input = audio_input_1 * @current_gain_1 + audio_input_2 * @current_gain_2
 
       # The clamp is a guard that ordinary use never reaches: nothing else bounds the low pass
       # state, and a cutoff thrown across its range every step, as audio on the modulation input
@@ -624,7 +620,7 @@ module Spms1
     # guess, and Newton's step takes up the difference. Each ramp starts from the stored set
     # rather than from where the additions got to, so rounding does not build up. 0.25 is
     # 1 / CONTROL_RATE_DIVISOR, written out for the reason Mixer#process gives.
-    def update_coefficients
+    def smooth_mode_and_gains
       @stage_1_mode_lp = Dsp.smooth(@mode_lp, @stage_1_mode_lp, @smoothing_target_blend)
       @current_mode_lp = Dsp.smooth(@stage_1_mode_lp, @current_mode_lp, @smoothing_target_blend)
       @stage_1_mode_hp = Dsp.smooth(@mode_hp, @stage_1_mode_hp, @smoothing_target_blend)
@@ -635,7 +631,9 @@ module Spms1
       @current_gain_1 = Dsp.smooth(@stage_1_gain_1, @current_gain_1, @smoothing_target_blend)
       @stage_1_gain_2 = Dsp.smooth(@gain_2, @stage_1_gain_2, @smoothing_target_blend)
       @current_gain_2 = Dsp.smooth(@stage_1_gain_2, @current_gain_2, @smoothing_target_blend)
+    end
 
+    def update_coefficients
       # The pitch and modulation inputs arrive as they are; clamping total_cutoff below is what holds
       # the table lookup in range, and a source that swings both ways moves the cutoff both ways.
       modulation = (@current_modulation_1_input * @current_modulation_1_depth) + (@current_modulation_2_input * @current_modulation_2_depth)
@@ -670,15 +668,9 @@ module Spms1
       g_plus_k = g + k
       one_over_a0 = 1.0 / (1.0 + g * g_plus_k)
 
-      @g = @last_g
-      @g_plus_k = @last_g_plus_k
-      @one_over_a0 = @last_one_over_a0
-      @g_slope = (g - @last_g) * 0.25
-      @g_plus_k_slope = (g_plus_k - @last_g_plus_k) * 0.25
-      @one_over_a0_slope = (one_over_a0 - @last_one_over_a0) * 0.25
-      @last_g = g
-      @last_g_plus_k = g_plus_k
-      @last_one_over_a0 = one_over_a0
+      @g = g
+      @g_plus_k = g_plus_k
+      @one_over_a0 = one_over_a0
     end
 
     # Bounds what the module hands to the bus. Separate from the leak, which holds the band pass

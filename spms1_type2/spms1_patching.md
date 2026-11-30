@@ -726,17 +726,16 @@ value 72, 6.49 Hz, a vibrato's rate.
 
 LFO 1 Rate Mod In moves the rate by LFO 1 Rate Mod Amt, as Osc 1 Pitch Mod 2 In moves the oscillator's
 pitch: a unit of input times depth is the whole rate range, ten octaves, so 0.1 is an octave.
-Rate Mod Amt has no CC and holds 1.0, and the default patch leaves Rate Mod In unrouted, so routing a source to it is all it takes. Both of the LFO's Mod Ins
-are read every fourth sample,
-where the LFO works out its rate, rather than every sample as most module inputs are.
+Rate Mod Amt has no CC and holds 1.0, and the default patch leaves Rate Mod In unrouted, so routing a source to it is all it takes. Rate Mod In
+is read every fourth sample, where the LFO works out its rate, rather than every sample as most module inputs are;
+Level Mod In is read every sample (since v0.11.1).
 
 LFO 1 Reset In restarts the LFO's cycle where it rises above zero, from the start, where Out is
 0.0 and the triangle on its way up. It takes Note Gate by default, so every note starts its
 vibrato the same way (key sync), but only with LFO 1 Reset Sw on: on CC#113, it takes Reset In
 at value 64 and above and ignores it below, and powers up off (value 4), so the LFO runs free until
-it is turned on. Reset In is read every fourth sample too, where a gate changes only between
-buffers, which are a whole number of those steps; an audio signal on it is read only at those
-steps.
+it is turned on. Reset In is read every sample (since v0.11.1; every fourth before), so an audio
+signal on it restarts the cycle on the sample it rises.
 
 EG 1 Level scales the envelope's output the same way, over the same range. It has no CC, and
 holds 1.0, which passes the envelope through as it is. The
@@ -1140,23 +1139,17 @@ unplugged reads its own CC or value again. A value is the 4 to 124 the editor sh
 
 ### Notes
 
-- Module inputs (category 1) are read every sample (EG 1's and EG 2's Gate In, LFO 1's three inputs and each filter's Pitch, Mod 1 and Mod 2 In every fourth) and are not
+- Module inputs (category 1) are read every sample (EG 1's and EG 2's Gate In and LFO 1's Rate Mod In every fourth; since v0.11.1,
+  each filter's Pitch, Mod 1 and Mod 2 In, and LFO 1's Level Mod In and Reset In every sample, every fourth before) and are not
   smoothed, but for the mod wheel, the breath controller and the general controls, which a module input other than a gate
   input takes smoothed; parameters (category 2) are read once per buffer and are smoothed by their
   destination. Route a fast source through a module input, a stepped one through a parameter
-- A filter's Pitch, Mod 1 and Mod 2 In, read every fourth sample (12 kHz, its coefficients ramped between), are for the
-  envelopes, the LFO and the like. An oscillator on them, for an FM of the filter, folds back: its partials above 6 kHz come
-  back about 12 kHz as inharmonic sidebands, a metallic clang over the growl, more with the depth and the higher the note
-  (-35 to -23 dB below 5 kHz, Osc 2 straight on Filter 2 Mod 2 In at Filter Mod 2 Amt 34 to 124, C3 to C5). Feed them a
-  modulator with little above 6 kHz instead:
-    - Osc 1's sub, a sine an octave down: -83 to -79 dB. As MIDI: CC#99 = 113, CC#98 = 36, CC#6 = 59 (Filter 2 Mod 2 In
-      <- Osc 1 Output Sub), CC#98 = 31, CC#6 = 0 (Filter 1 Mod 2 In off the LFO), then CC#25 for the depth
-    - Osc 2 through Filter 1 as a low pass ahead of it, Filter 2 taking the oscillators from Mixer 2 alone: -75 to -64 dB
-      with Filter 1 Cutoff at 76 (about 1 kHz), -61 to -55 dB at 88. As MIDI: CC#99 = 113, CC#98 = 27, CC#6 = 60
-      (Filter 1 Audio In 1 <- Osc 2), CC#98 = 33, CC#6 = 66 (Filter 2 Audio In 2 <- Mixer 2), CC#98 = 36, CC#6 = 68
-      (Filter 2 Mod 2 In <- Filter 1), CC#98 = 31, CC#6 = 0; CC#99 = 115, CC#98 = 66, CC#6 = 0 (Filter 1 Cutoff off CC#74),
-      CC#99 = 116, CC#98 = 66, CC#6 = 76 (its value); then CC#25 for the depth. Osc 2 Coarse and Fine at 64 (CC#85, 76)
-      keep the modulator in tune, and Mixer 2 Level 2 (CC#20) at 4 keeps it out of the sound
+- An audio-rate source on a module input read every fourth sample is sampled there (12 kHz), so its partials above 6 kHz
+  fold back about 12 kHz as inharmonic sidebands. Since v0.11.1 the filters' Pitch, Mod 1 and Mod 2 In are read every
+  sample, with their coefficients computed every sample, so an oscillator on the cutoff (an FM of the filter) no longer
+  folds back (-82 to -69 dB below 5 kHz, Osc 2 straight on Filter 2 Mod 2 In at Filter Mod 2 Amt 34 to 124, C3 to C5;
+  -35 to -23 dB before), and LFO 1's Level Mod In and Reset In too. LFO 1's Rate Mod In and the envelopes' Gate In stay at
+  every fourth sample, which costs less: they are for slow sources, and an oscillator on them is read only at those steps
 - The smoothing takes two stages (10.7 ms average delay, 99% in 35 ms at 48 kHz), which round off
   the steps of a controller sending sparse CCs (e.g. every 20 ms). What multiplies the audio --
   levels, gains, mixes, an oscillator's Wave, a filter's Mode -- is smoothed every 4 samples; the

@@ -264,7 +264,9 @@ or not, as the modules are meant to:
 Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.11.0
 6593 instructions, 10882 cycles, 71 us.
 
-The estimate is above Debug Print on the device: about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
+The estimate is above Debug Print on the device: about 11% on the way to v0.11.1, with the filters' Mod Ins and the LFO's Level Mod and
+Reset In read every sample (estimated at 1388 us on average: min 1244 us, max 1248 us with I2S, about 94%, `underruns` 0, also with
+Program Changes, a patch sent, and Get Patch, `gc roots` 1); about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
 about 85%, `underruns` 0, `gc roots` 1 or 2), about 11% at v0.9.0, with Spinel 2026.10.25 (min 1121 us, max
 1124 us with I2S, min 1122 us, max 1127 us with PWM Audio, about 84%, `underruns` 0, `gc roots` 1 or 2); at v0.10.0 as at v0.9.0, the synth core being the same; at v0.7.2 and v0.7.1 as at v0.6.1, the synth core being the same; about 10% at v0.7.0
 (with the input clip of Filter Drive, estimated at 1290 us on average and 1292 us at most: min 1149 us, max 1153 us with I2S,
@@ -321,16 +323,16 @@ that one's too, to compare.
 
 - In short (v0.11.0), the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most),
   the filters adding next to nothing by themselves (a sine -78 dB or lower), and a high Drive about the same as v0.10.0 or lower;
-  the exceptions are a level past the hard limits, the sync at a high note, and audio-rate modulations by a patch (below)
+  the exceptions are a level past the hard limits, the sync at a high note, and an audio-rate modulation of a pitch by a patch (below)
 - The higher values are the oscillators' own above 12 kHz (PolyBLEP keeps less back there), passed by a high cutoff, HP, or BP,
   or against a very low output (a note far above a low cutoff: as it is, about -115 dBFS or lower)
 - Amp Distortion (ADAA): a sine -87 dB or lower below 5 kHz with any Distortion; Saw -55 dB at the most (124)
 - The oscillators alone: -65 dB or lower below 5 kHz up to C8 (with the sync, more at a high note: -58 dB at C7 a fifth up, -51 dB at C8 +19 semitones),
   and more above 12 kHz the higher the note (PolyBLEP); the hard limits: Filter 1's output clip driven 6 dB over -42 to -51 dB below 5 kHz,
   and the sum of Mixer 2 over 1.0 -57 dB or lower
-- The self-oscillation: its 3rd harmonic folding back -88 dB or lower, as it fades out at a high cutoff; audio-rate modulations
-  by a patch are inharmonic: on a cutoff, the filters reading their Mod Ins every fourth sample, they fold back about 12 kHz
-  (a modulator with little above 6 kHz keeps it clean, see Notes in "spms1_patching.md"), and on a pitch, an exponential FM, they move the pitch off the note
+- The self-oscillation: its 3rd harmonic folding back -88 dB or lower, as it fades out at a high cutoff; an audio-rate modulation
+  by a patch: on a cutoff, -82 to -69 dB below 5 kHz since v0.11.1, the filters reading their Mod Ins every sample (-35 to -23 dB
+  before, read every fourth, which folded back about 12 kHz), and on a pitch, an exponential FM, inharmonic as it moves the pitch off the note
 
 
 ## GitHub Actions
