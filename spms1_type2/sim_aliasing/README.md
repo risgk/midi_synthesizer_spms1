@@ -1,0 +1,157 @@
+SPMS-1 (type-2) Aliasing Measurement
+====================================
+
+- [README](../README.md) / [Development](../spms1_development.md)
+
+"sim_aliasing" measures the aliasing of the synth with sim_render, the offline render of the Spinel output
+(the synth as the device runs it), and keeps the measurement of the latest change below (replaced when the
+oscillators, the filters, or the amp's distortion change the sound; the earlier ones are in the history of this file).
+
+- "spms1_aliasing.py" renders single notes of the default patch, made steady by CCs (Osc 2, the sub and the
+  noise out, the filters' envelope off, the amp on EG 2, which holds full while the note is held, and no chorus or
+  delay), 1 s after the note on, 65536 samples, and measures the inharmonic part of them (the aliasing): the
+  power out of the harmonics (+-8 bins of each, the 4-term Blackman-Harris window, 0.73 Hz a bin) and above 20 Hz,
+  in the bands 0-5 kHz (heard the most) and 12-24 kHz, shown as "against the whole output (dB) / as it is (dBFS)",
+  the worst of the notes for each (0 dBFS: a full-scale sine)
+    - Osc 1 Wave Saw (value 4) and Pulse (value 124, PW 50%), at C3, C4, and C5; and a sine, Osc 1's sub alone
+      (Mixer 2 Level 3 at 64, Level 1 at 4), at C4 to C7 (an octave below the notes played), which has next to no
+      aliasing of its own, so that it shows what the filters add
+    - The two filters in series, as in the default patch: Cutoff (CC#74) 28, 64, 100, 116, and 124 (about 65 Hz,
+      523 Hz, 4.2 kHz, 10.5 kHz, and 16.7 kHz), Filter 2 Resonance (CC#71) 4 and 112 (Q 0.71, and a high Q between Q 35 at 108
+      and Q 256 at 118, below the self-oscillation), and Drive (CC#31) 4, 52, 100, and 124 (x1, x4, x16, and x32); Mode (CC#39) LP, and HP and BP (Saw, Cutoff 100 and 124)
+    - Amp Distortion (CC#95) 4, 52, 100, and 124 (x1, x4, x16, and x32), with the filters open (Cutoff 124, Resonance 4, Drive 4)
+    - Left out: a note an octave or more above the cutoff with Resonance 112, which leaves the resonance ringing at
+      the cutoff (not the aliasing)
+- "spms1_aliasing.sh" builds sim_render (sim_render/build.sh, `--no-spinel` passed on) and measures; with the
+  "spms1_type2" of another version (e.g. a worktree of a tag), it builds that one's too and measures it, against
+  the whole output in parentheses (about 1 min with 4 CPUs)
+
+    ```
+    git worktree add ../spms1-type-2-v0.10.0 type-2-v0.10.0
+    sh sim_aliasing/spms1_aliasing.sh --no-spinel ../spms1-type-2-v0.10.0/spms1_type2
+    ```
+
+    - Needs a C compiler, python3, and numpy. Tried on Linux
+
+
+## Results
+
+- v0.11.0 (v0.10.0 in parentheses)
+- In short, the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most); the higher values are
+  the oscillators' own above 12 kHz, passed by a high cutoff, HP, or BP, or against a very low output
+- Filter Mode LP, below 5 kHz: -55 dB or lower, the most at Cutoff 124 with Resonance 112 and Drive 124 (Saw -55 dB, -77 dBFS)
+    - The filters add next to nothing by themselves: the sine stays at -78 dB or lower wherever the output is not very low
+    - A high Drive is about the same as v0.10.0 or lower, by up to about 13 dB (Saw at Cutoff 116, Resonance 112, and Drive 124:
+      -70 dB, v0.10.0 -57 dB), the low pass integrator leaking too
+    - A low Cutoff (28), or the sine at Cutoff 64, looks higher (up to -36 dB with Saw, -1 dB with the sine), with any Drive and in v0.10.0 too,
+      only as the output is very low (a note far above the cutoff of the fourth order): as it is, the inharmonic part is about -115 dBFS or lower
+- 12-24 kHz: the oscillators' own aliasing near the top (PolyBLEP keeps less back there), as it is at a high Cutoff (Saw at Cutoff 124:
+  -47 dB, -67 dBFS) and raised by the resonance there (Resonance 112: -29 dB, -50 dBFS), the same with any Drive and in v0.10.0
+- Filter Mode HP and BP: below 5 kHz about the same as LP, and as v0.10.0 or lower (HP at Cutoff 124 with Resonance 112 and Drive 124:
+  -48 dB, v0.10.0 -41 dB); above 12 kHz, HP and BP at a high Cutoff leave the oscillators' own aliasing as it is
+  (Saw HP at Cutoff 124: -8 dB, -55 dBFS, as the harmonics below it are taken out)
+- Amp Distortion (ADAA, the same as v0.10.0): the sine -87 dB or lower below 5 kHz with any Distortion; Saw -66 dB at 100 and -55 dB at 124 (-72 dBFS)
+
+### Filter Mode LP, 0-5 kHz
+
+| Wave, Mode, Cutoff, Resonance | Drive 4 | Drive 52 | Drive 100 | Drive 124 |
+| :-- | --: | --: | --: | --: |
+| Saw, LP, 28, 4 | -36 / -129 (-36) | -36 / -130 (-36) | -36 / -130 (-36) | -36 / -131 (-37) |
+| Saw, LP, 64, 4 | -92 / -114 (-92) | -92 / -114 (-92) | -91 / -116 (-88) | -87 / -116 (-80) |
+| Saw, LP, 64, 112 | -92 / -100 (-92) | -92 / -108 (-92) | -92 / -116 (-90) | -90 / -118 (-83) |
+| Saw, LP, 100, 4 | -79 / -100 (-79) | -79 / -100 (-80) | -77 / -99 (-78) | -73 / -96 (-72) |
+| Saw, LP, 100, 112 | -63 / -82 (-63) | -67 / -85 (-66) | -73 / -97 (-62) | -74 / -100 (-67) |
+| Saw, LP, 116, 4 | -75 / -95 (-75) | -75 / -95 (-75) | -75 / -96 (-73) | -73 / -93 (-62) |
+| Saw, LP, 116, 112 | -77 / -97 (-77) | -77 / -97 (-77) | -78 / -100 (-69) | -70 / -92 (-57) |
+| Saw, LP, 124, 4 | -75 / -95 (-75) | -75 / -95 (-75) | -75 / -95 (-75) | -75 / -95 (-72) |
+| Saw, LP, 124, 112 | -77 / -98 (-77) | -75 / -96 (-69) | -61 / -83 (-55) | -55 / -77 (-51) |
+| Pulse (50%), LP, 28, 4 | -42 / -128 (-42) | -41 / -129 (-42) | -42 / -131 (-43) | -43 / -132 (-44) |
+| Pulse (50%), LP, 64, 4 | -92 / -108 (-92) | -92 / -109 (-92) | -92 / -112 (-90) | -90 / -114 (-85) |
+| Pulse (50%), LP, 64, 112 | -92 / -98 (-92) | -92 / -106 (-92) | -92 / -113 (-90) | -91 / -117 (-85) |
+| Pulse (50%), LP, 100, 4 | -81 / -96 (-81) | -81 / -96 (-81) | -77 / -95 (-79) | -72 / -92 (-74) |
+| Pulse (50%), LP, 100, 112 | -59 / -77 (-59) | -66 / -83 (-63) | -71 / -91 (-74) | -69 / -92 (-69) |
+| Pulse (50%), LP, 116, 4 | -76 / -91 (-76) | -76 / -91 (-76) | -76 / -91 (-75) | -75 / -90 (-64) |
+| Pulse (50%), LP, 116, 112 | -75 / -93 (-75) | -75 / -93 (-75) | -75 / -93 (-75) | -75 / -93 (-62) |
+| Pulse (50%), LP, 124, 4 | -75 / -91 (-75) | -75 / -91 (-75) | -75 / -91 (-75) | -75 / -91 (-73) |
+| Pulse (50%), LP, 124, 112 | -75 / -94 (-75) | -75 / -94 (-75) | -75 / -93 (-74) | -73 / -92 (-68) |
+| Sine (Sub), LP, 28, 4 | -2 / -130 (-1) | -1 / -130 (-1) | -1 / -130 (-1) | -1 / -130 (-1) |
+| Sine (Sub), LP, 64, 4 | -51 / -115 (-51) | -51 / -115 (-51) | -51 / -118 (-51) | -50 / -117 (-51) |
+| Sine (Sub), LP, 64, 112 | -92 / -99 (-92) | -92 / -107 (-92) | -92 / -115 (-92) | -92 / -120 (-92) |
+| Sine (Sub), LP, 100, 4 | -91 / -110 (-91) | -91 / -110 (-91) | -91 / -112 (-91) | -91 / -113 (-91) |
+| Sine (Sub), LP, 100, 112 | -78 / -97 (-78) | -79 / -98 (-79) | -89 / -109 (-90) | -89 / -112 (-70) |
+| Sine (Sub), LP, 116, 4 | -90 / -109 (-90) | -90 / -109 (-90) | -90 / -109 (-90) | -90 / -109 (-90) |
+| Sine (Sub), LP, 116, 112 | -90 / -111 (-90) | -90 / -111 (-90) | -90 / -111 (-90) | -90 / -111 (-90) |
+| Sine (Sub), LP, 124, 4 | -90 / -109 (-90) | -90 / -109 (-90) | -90 / -109 (-90) | -90 / -109 (-90) |
+| Sine (Sub), LP, 124, 112 | -90 / -112 (-90) | -90 / -112 (-90) | -90 / -112 (-90) | -90 / -112 (-90) |
+
+### Filter Mode LP, 12-24 kHz
+
+| Wave, Mode, Cutoff, Resonance | Drive 4 | Drive 52 | Drive 100 | Drive 124 |
+| :-- | --: | --: | --: | --: |
+| Saw, LP, 28, 4 | -55 / -149 (-55) | -55 / -149 (-55) | -55 / -149 (-55) | -55 / -149 (-55) |
+| Saw, LP, 64, 4 | -120 / -147 (-120) | -120 / -147 (-120) | -119 / -148 (-117) | -118 / -148 (-114) |
+| Saw, LP, 64, 112 | -114 / -122 (-126) | -125 / -143 (-124) | -123 / -148 (-121) | -120 / -149 (-117) |
+| Saw, LP, 100, 4 | -99 / -120 (-99) | -99 / -120 (-99) | -98 / -120 (-100) | -97 / -120 (-98) |
+| Saw, LP, 100, 112 | -108 / -122 (-103) | -104 / -122 (-104) | -95 / -119 (-98) | -75 / -100 (-93) |
+| Saw, LP, 116, 4 | -64 / -84 (-64) | -64 / -84 (-64) | -64 / -84 (-64) | -64 / -84 (-64) |
+| Saw, LP, 116, 112 | -60 / -80 (-60) | -60 / -80 (-59) | -57 / -79 (-55) | -56 / -78 (-56) |
+| Saw, LP, 124, 4 | -47 / -67 (-47) | -47 / -67 (-47) | -47 / -67 (-47) | -47 / -68 (-48) |
+| Saw, LP, 124, 112 | -29 / -50 (-29) | -29 / -50 (-29) | -29 / -51 (-30) | -30 / -52 (-31) |
+| Pulse (50%), LP, 28, 4 | -61 / -149 (-61) | -61 / -149 (-61) | -61 / -149 (-61) | -61 / -149 (-60) |
+| Pulse (50%), LP, 64, 4 | -125 / -143 (-124) | -124 / -144 (-124) | -122 / -146 (-120) | -120 / -148 (-117) |
+| Pulse (50%), LP, 64, 112 | -96 / -102 (-113) | -126 / -141 (-126) | -124 / -145 (-123) | -121 / -147 (-118) |
+| Pulse (50%), LP, 100, 4 | -102 / -118 (-102) | -102 / -118 (-102) | -100 / -118 (-102) | -98 / -119 (-100) |
+| Pulse (50%), LP, 100, 112 | -103 / -120 (-103) | -102 / -120 (-103) | -97 / -117 (-102) | -74 / -97 (-93) |
+| Pulse (50%), LP, 116, 4 | -66 / -82 (-66) | -66 / -82 (-66) | -66 / -82 (-66) | -66 / -82 (-66) |
+| Pulse (50%), LP, 116, 112 | -60 / -78 (-60) | -60 / -78 (-60) | -61 / -78 (-60) | -60 / -78 (-61) |
+| Pulse (50%), LP, 124, 4 | -49 / -64 (-49) | -49 / -64 (-49) | -49 / -64 (-49) | -49 / -65 (-50) |
+| Pulse (50%), LP, 124, 112 | -29 / -47 (-29) | -29 / -47 (-29) | -29 / -48 (-31) | -31 / -49 (-33) |
+| Sine (Sub), LP, 28, 4 | -22 / -150 (-22) | -22 / -150 (-23) | -23 / -150 (-23) | -23 / -149 (-22) |
+| Sine (Sub), LP, 64, 4 | -83 / -146 (-83) | -83 / -147 (-83) | -83 / -148 (-82) | -82 / -149 (-82) |
+| Sine (Sub), LP, 64, 112 | -100 / -107 (-127) | -127 / -146 (-128) | -125 / -147 (-123) | -122 / -148 (-118) |
+| Sine (Sub), LP, 100, 4 | -129 / -147 (-128) | -128 / -147 (-128) | -128 / -148 (-128) | -118 / -141 (-128) |
+| Sine (Sub), LP, 100, 112 | -126 / -145 (-127) | -126 / -146 (-127) | -126 / -146 (-127) | -82 / -105 (-91) |
+| Sine (Sub), LP, 116, 4 | -103 / -121 (-103) | -103 / -121 (-103) | -103 / -121 (-103) | -103 / -121 (-103) |
+| Sine (Sub), LP, 116, 112 | -94 / -115 (-94) | -94 / -115 (-94) | -94 / -115 (-94) | -94 / -115 (-94) |
+| Sine (Sub), LP, 124, 4 | -90 / -108 (-90) | -90 / -108 (-90) | -90 / -108 (-90) | -90 / -108 (-90) |
+| Sine (Sub), LP, 124, 112 | -65 / -86 (-65) | -65 / -86 (-65) | -65 / -86 (-65) | -65 / -86 (-65) |
+
+### Filter Mode HP and BP, 0-5 kHz
+
+| Wave, Mode, Cutoff, Resonance | Drive 4 | Drive 52 | Drive 100 | Drive 124 |
+| :-- | --: | --: | --: | --: |
+| Saw, HP, 100, 4 | -66 / -101 (-66) | -66 / -101 (-65) | -65 / -101 (-62) | -63 / -99 (-55) |
+| Saw, HP, 100, 112 | -60 / -82 (-60) | -60 / -84 (-60) | -59 / -88 (-59) | -59 / -92 (-51) |
+| Saw, HP, 124, 4 | -106 / -154 (-104) | -99 / -147 (-96) | -88 / -136 (-84) | -81 / -129 (-70) |
+| Saw, HP, 124, 112 | -98 / -123 (-87) | -76 / -101 (-65) | -56 / -83 (-48) | -48 / -77 (-41) |
+| Saw, BP, 100, 4 | -64 / -101 (-64) | -64 / -102 (-64) | -64 / -103 (-64) | -64 / -105 (-63) |
+| Saw, BP, 100, 112 | -60 / -82 (-60) | -60 / -85 (-61) | -62 / -92 (-62) | -63 / -98 (-55) |
+| Saw, BP, 124, 4 | -78 / -128 (-78) | -78 / -128 (-78) | -78 / -128 (-78) | -78 / -129 (-79) |
+| Saw, BP, 124, 112 | -100 / -131 (-100) | -98 / -124 (-88) | -78 / -106 (-70) | -70 / -100 (-63) |
+
+### Filter Mode HP and BP, 12-24 kHz
+
+| Wave, Mode, Cutoff, Resonance | Drive 4 | Drive 52 | Drive 100 | Drive 124 |
+| :-- | --: | --: | --: | --: |
+| Saw, HP, 100, 4 | -21 / -55 (-21) | -21 / -55 (-20) | -20 / -55 (-20) | -19 / -55 (-19) |
+| Saw, HP, 100, 112 | -42 / -58 (-42) | -39 / -58 (-37) | -31 / -58 (-30) | -27 / -58 (-26) |
+| Saw, HP, 124, 4 | -8 / -55 (-8) | -8 / -55 (-8) | -8 / -55 (-8) | -8 / -55 (-8) |
+| Saw, HP, 124, 112 | -16 / -50 (-16) | -16 / -50 (-16) | -16 / -50 (-17) | -17 / -51 (-16) |
+| Saw, BP, 100, 4 | -55 / -93 (-55) | -55 / -93 (-55) | -54 / -93 (-54) | -53 / -93 (-51) |
+| Saw, BP, 100, 112 | -80 / -96 (-79) | -76 / -96 (-75) | -68 / -95 (-66) | -58 / -95 (-59) |
+| Saw, BP, 124, 4 | -18 / -68 (-18) | -18 / -68 (-18) | -18 / -68 (-18) | -18 / -68 (-18) |
+| Saw, BP, 124, 112 | -16 / -51 (-16) | -16 / -51 (-17) | -17 / -52 (-17) | -17 / -53 (-18) |
+
+### Amp Distortion (Filter Mode LP, Cutoff 124, Resonance 4, Drive 4), 0-5 kHz
+
+| Wave | Distortion 4 | Distortion 52 | Distortion 100 | Distortion 124 |
+| :-- | --: | --: | --: | --: |
+| Saw | -75 / -95 (-75) | -75 / -94 (-75) | -66 / -85 (-66) | -55 / -72 (-55) |
+| Sine (Sub) | -90 / -109 (-90) | -90 / -108 (-90) | -90 / -108 (-90) | -87 / -103 (-87) |
+
+### Amp Distortion (Filter Mode LP, Cutoff 124, Resonance 4, Drive 4), 12-24 kHz
+
+| Wave | Distortion 4 | Distortion 52 | Distortion 100 | Distortion 124 |
+| :-- | --: | --: | --: | --: |
+| Saw | -47 / -67 (-47) | -50 / -69 (-50) | -53 / -72 (-53) | -48 / -65 (-48) |
+| Sine (Sub) | -90 / -108 (-90) | -93 / -110 (-93) | -76 / -94 (-76) | -61 / -78 (-61) |

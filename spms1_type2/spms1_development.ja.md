@@ -290,6 +290,21 @@ PWM Audio で min 1038 us、max 1043 us、約 78% で、MIDI のノートオン�
 | 残りの共通部分 | | 9.2% (123 us) |
 
 
+## エイリアシングの測定
+
+"sim_aliasing" は、sim_render でシンセのエイリアシング (折り返し) を測り、最新の測定を
+[sim_aliasing/README.md](sim_aliasing/README.md) に残します (英語)。`sh sim_aliasing/spms1_aliasing.sh [--no-spinel] [ディレクトリ]` で、
+CC で音を一定にしたデフォルトのパッチを、ノコギリ波、パルス波、サイン波 (Osc 1 のサブ) で単音で鳴らし、
+Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの値で、出力の倍音以外の成分を、全体に対する比と
+絶対値で表にします。別の版の "spms1_type2" (タグの worktree) を渡すと、そちらも測って比べます。
+
+- まとめ (v0.11.0): ほとんどのケースでエイリアシングは十分小さいです。5 kHz 以下 (最も聞こえやすい帯域) は -55 dB 以下で、
+  フィルター自体はほとんど加えず (サイン波で -78 dB 以下)、強い Drive も v0.10.0 と同じか、より小さいです
+- 大きな値は、オシレーター自身の 12 kHz 以上の折り返し (そこでは PolyBLEP が抑えきれない) が、高い Cutoff、HP、BP で
+  そのまま出るものか、出力がとても小さいときの比です (低い Cutoff のずっと上の音: 絶対値では約 -115 dBFS 以下)
+- Amp Distortion (ADAA): サイン波は、どの Distortion でも 5 kHz 以下が -87 dB 以下、ノコギリ波は最大 -55 dB (124) です
+
+
 ## GitHub Actions
 
 "../.github/workflows/spms1-type2.yml" の "SPMS-1 (type-2) Build (UF2 and Web)" を手動で実行します
@@ -319,7 +334,9 @@ PWM Audio で min 1038 us、max 1043 us、約 78% で、MIDI のノートオン�
 2. その版の主な変更を "CHANGELOG.md" にまとめます (新しい順)
 3. バージョンを変えます: "README.md" と "README.ja.md" の 1 行目、エディタの `<span class="version">`、
    "spms1_midi_chart.md" の Version と Date (MIDI の仕様が変わらなくても毎回)
-4. 負荷を見積もり (`sh sim_load/estimate.sh`、ノートありと `--gate 0`、`--modules`)、「処理負荷の見積もり」の表を置き換えます
+4. 負荷を見積もり (`sh sim_load/estimate.sh`、ノートありと `--gate 0`、`--modules`)、「処理負荷の見積もり」の表を置き換えます。
+   オシレーター、フィルター、アンプのディストーションの音が変わったときは、エイリアシングも測り
+   (前のリリースの worktree を付けて `sh sim_aliasing/spms1_aliasing.sh`)、"sim_aliasing/README.md" の表 (と結果) を置き換えます
    デフォルトのパッチか番号付けが変わったときは、"patches/Init-spms1_type2.json" をエディタから保存し直します
    (Init のあと Patch パネルの Save)
 5. "type-2: Version X.Y.Z" としてコミットします

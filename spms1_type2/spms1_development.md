@@ -310,6 +310,22 @@ order, split evenly; the common part left is the loop of the samples, the output
 | The common part left | | 9.2% (123 us) |
 
 
+## Aliasing Measurement
+
+"sim_aliasing" measures the aliasing of the synth with sim_render, and keeps the latest measurement in
+[sim_aliasing/README.md](sim_aliasing/README.md): `sh sim_aliasing/spms1_aliasing.sh [--no-spinel] [DIRECTORY]`
+renders single notes of the default patch, made steady by CCs, with Saw, Pulse, and a sine (Osc 1's sub), at a few
+values of Cutoff, Filter 2 Resonance, Drive, Mode, and Amp Distortion, and prints the inharmonic part of the output
+in tables, against the whole output and as it is; with the "spms1_type2" of another version (a worktree of a tag),
+that one's too, to compare.
+
+- In short (v0.11.0), the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most),
+  the filters adding next to nothing by themselves (a sine -78 dB or lower), and a high Drive about the same as v0.10.0 or lower
+- The higher values are the oscillators' own above 12 kHz (PolyBLEP keeps less back there), passed by a high cutoff, HP, or BP,
+  or against a very low output (a note far above a low cutoff: as it is, about -115 dBFS or lower)
+- Amp Distortion (ADAA): a sine -87 dB or lower below 5 kHz with any Distortion; Saw -55 dB at the most (124)
+
+
 ## GitHub Actions
 
 "SPMS-1 (type-2) Build (UF2 and Web)" in "../.github/workflows/spms1-type2.yml", run by hand
@@ -343,7 +359,10 @@ Basically, a release goes as follows (the dates in JST):
    `<span class="version">`, and in "spms1_midi_chart.md" with its Date (at every release, even if
    the MIDI implementation is the same)
 4. Estimate the load (`sh sim_load/estimate.sh`, with a note held and with `--gate 0`, and
-   `--modules`), and replace the tables under Load Estimate with them
+   `--modules`), and replace the tables under Load Estimate with them;
+   if the sound of the oscillators, the filters, or the amp's distortion changed, also measure the aliasing
+   (`sh sim_aliasing/spms1_aliasing.sh` with the worktree of the last release), and replace the tables (and the results) in
+   "sim_aliasing/README.md"
    If the default patch or the numbering changed, save "patches/Init-spms1_type2.json" again from the editor
    (Init, then Save in the Patch panel)
 5. Commit as "type-2: Version X.Y.Z"
