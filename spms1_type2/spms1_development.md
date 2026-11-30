@@ -320,13 +320,17 @@ in tables, against the whole output and as it is; with the "spms1_type2" of anot
 that one's too, to compare.
 
 - In short (v0.11.0), the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most),
-  the filters adding next to nothing by themselves (a sine -78 dB or lower), and a high Drive about the same as v0.10.0 or lower
+  the filters adding next to nothing by themselves (a sine -78 dB or lower), and a high Drive about the same as v0.10.0 or lower;
+  the exceptions are a level past the hard limits, the sync at a high note, and audio-rate modulations by a patch (below)
 - The higher values are the oscillators' own above 12 kHz (PolyBLEP keeps less back there), passed by a high cutoff, HP, or BP,
   or against a very low output (a note far above a low cutoff: as it is, about -115 dBFS or lower)
 - Amp Distortion (ADAA): a sine -87 dB or lower below 5 kHz with any Distortion; Saw -55 dB at the most (124)
 - The oscillators alone: -65 dB or lower below 5 kHz up to C8 (with the sync, more at a high note: -58 dB at C7 a fifth up, -51 dB at C8 +19 semitones),
   and more above 12 kHz the higher the note (PolyBLEP); the hard limits: Filter 1's output clip driven 6 dB over -42 to -51 dB below 5 kHz,
   and the sum of Mixer 2 over 1.0 -57 dB or lower
+- The self-oscillation: its 3rd harmonic folding back -88 dB or lower, as it fades out at a high cutoff; audio-rate modulations
+  (an oscillator on a pitch or a cutoff by a patch) fold back about the control rate (12 kHz) and are inharmonic, as they are not what
+  the modulation inputs are for
 
 
 ## GitHub Actions

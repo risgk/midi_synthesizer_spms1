@@ -24,6 +24,10 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
     - The hard limits (the filters open), C3 to A7: Saw at full level (Mixer 2 Level 1 at 124, 0.5) into Filter 1 at Gain 1 x1, x2 (the peaks
       at 1.0), and x4 (2.0, 6 dB over), by NRPN (category 4, entry 69); and the sum of Mixer 2 over 1.0 (Osc 1 and Osc 2 in unison and the sub,
       all at full level: up to 1.5)
+    - The self-oscillation of Filter 2 (Resonance 120 and 124, Drive 4 and 124) at Cutoff 96 to 124, with no input (Mixer 2 Level 1 at 4):
+      against the self-oscillation, out of its harmonics and above 50 Hz
+    - Audio-rate modulations (by NRPN), Osc 2 (Saw, in unison, not heard) as the modulator: on Osc 1 Pitch Mod 2 In (Osc Pitch Mod 2 Amt,
+      CC#13) and on Filter 2 Mod 2 In (Filter Mod 2 Amt, CC#25) at 4, 34, 64, and 124, the other ends taken off the LFO; Cutoff 88, C3 to C5
     - Amp Distortion (CC#95) 4, 52, 100, and 124 (x1, x4, x16, and x32), with the filters open (Cutoff 124, Resonance 4, Drive 4)
     - Left out: a note an octave or more above the cutoff with Resonance 112, which leaves the resonance ringing at
       the cutoff (not the aliasing)
@@ -43,12 +47,19 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
 
 - v0.11.0 (v0.10.0 in parentheses)
 - In short, the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most); the higher values are
-  the oscillators' own above 12 kHz, passed by a high cutoff, HP, or BP, or against a very low output
+  the oscillators' own above 12 kHz, passed by a high cutoff, HP, or BP, or against a very low output; the exceptions are a level past
+  the hard limits (Filter 1 driven 6 dB over: -42 dB), the sync at a high note (-51 dB at C8), and audio-rate modulations by a patch
 - The oscillators alone, below 5 kHz: -65 dB or lower at C3 to C8 (Saw -68 dB, Pulse 10% -65 dB at C7), and with the sync, more at a high
   note (a fifth up: -58 dB at C7; +19 semitones: -61 dB at C6, -57 dB at C7, -51 dB at C8); above 12 kHz, PolyBLEP keeps less back the higher
   the note (Saw -53 dB at C3 to -37 dB at C8; Pulse 10% and the sync to -33 and -30 dB at C8), as "Ranges worth knowing" says
 - The hard limits, below 5 kHz: the output clip of Filter 1 (linear up to 0.75) -62 dB or lower at C3 and -50 dB at A6 and A7 with the peaks
   at 1.0, and -42 to -51 dB driven 6 dB over (Gain 1 x4); the sum of Mixer 2 over 1.0 -57 dB or lower (up to A7)
+- The self-oscillation: its 3rd harmonic folding back -88 dB or lower (12-24 kHz, Cutoff 112-114), as it fades out from about
+  Cutoff 111 to 115 (f_s / 6 to f_s / 4.8); above that there is no self-oscillation (about -140 dBFS: the values against it look high)
+- Audio-rate modulations are not what the modulation inputs are for: they are read with the control rate (every 4 samples, 12 kHz;
+  the filter's coefficients ramped between), so a modulation at an audio rate folds back about it, and an FM of the pitch, exponential,
+  moves the pitch off the note too; both are inharmonic, more with the depth (below 5 kHz: the pitch -30 dB at 34, the cutoff -35 to -23 dB),
+  the same as v0.10.0. Kept to the LFO and the envelopes, or slow sources, they are clean (-84 dB at 4)
 - Filter Mode LP, below 5 kHz: -55 dB or lower, the most at Cutoff 124 with Resonance 112 and Drive 124 (Saw -55 dB, -77 dBFS)
     - The filters add next to nothing by themselves: the sine stays at -78 dB or lower wherever the output is not very low
     - A high Drive is about the same as v0.10.0 or lower, by up to about 13 dB (Saw at Cutoff 116, Resonance 112, and Drive 124:
@@ -61,6 +72,7 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
   -48 dB, v0.10.0 -41 dB); above 12 kHz, HP and BP at a high Cutoff leave the oscillators' own aliasing as it is
   (Saw HP at Cutoff 124: -8 dB, -55 dBFS, as the harmonics below it are taken out)
 - Amp Distortion (ADAA, the same as v0.10.0): the sine -87 dB or lower below 5 kHz with any Distortion; Saw -66 dB at 100 and -55 dB at 124 (-72 dBFS)
+
 
 
 ### The oscillators alone (the filters open: Cutoff 124, Resonance 4, Drive 4), 0-5 kHz
@@ -100,6 +112,66 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
 | Saw at full level, Filter 1 Gain 1 x2 (the peaks at 1.0) | -51 / -59 (-51) | -50 / -58 (-50) | -47 / -55 (-47) | -44 / -52 (-44) | -42 / -50 (-42) | -39 / -48 (-39) |
 | Saw at full level, Filter 1 Gain 1 x4 (6 dB over) | -49 / -54 (-49) | -46 / -51 (-46) | -42 / -48 (-42) | -39 / -45 (-39) | -37 / -43 (-37) | -33 / -39 (-33) |
 | Mixer 2 over 1.0 (Osc 1, Osc 2, and the sub at full level) | -52 / -60 (-52) | -53 / -60 (-53) | -52 / -59 (-52) | -49 / -56 (-49) | -48 / -55 (-48) | -43 / -51 (-43) |
+
+### The self-oscillation of Filter 2 (Filter Mode LP, no input), 0-5 kHz
+
+| Cutoff, Resonance | Drive 4 | Drive 124 |
+| :-- | --: | --: |
+| 96, 120 | -98 / -121 (-97) | -84 / -137 (-79) |
+| 96, 124 | -96 / -116 (-99) | -88 / -139 (-84) |
+| 104, 120 | -117 / -139 (-117) | -99 / -152 (-95) |
+| 104, 124 | -128 / -147 (-118) | -103 / -153 (-99) |
+| 108, 120 | -120 / -143 (-121) | -101 / -155 (-99) |
+| 108, 124 | -134 / -154 (-121) | -105 / -155 (-103) |
+| 110, 120 | -125 / -148 (-123) | -102 / -155 (-100) |
+| 110, 124 | -129 / -149 (-123) | -105 / -155 (-103) |
+| 112, 120 | -130 / -154 (-123) | -101 / -155 (-100) |
+| 112, 124 | -128 / -148 (-125) | -105 / -155 (-104) |
+| 114, 120 | -27 / -155 (-27) | -21 / -155 (-24) |
+| 114, 124 | -127 / -151 (-129) | -102 / -156 (-101) |
+| 116, 120 | -21 / -155 (-22) | -16 / -155 (-19) |
+| 116, 124 | -21 / -155 (-22) | -16 / -155 (-19) |
+| 120, 120 | -19 / -155 (-21) | -17 / -156 (-20) |
+| 120, 124 | -19 / -155 (-21) | -17 / -156 (-20) |
+| 124, 120 | -17 / -156 (-19) | -14 / -155 (-17) |
+| 124, 124 | -16 / -156 (-19) | -14 / -155 (-17) |
+
+### The self-oscillation of Filter 2 (Filter Mode LP, no input), 12-24 kHz
+
+| Cutoff, Resonance | Drive 4 | Drive 124 |
+| :-- | --: | --: |
+| 96, 120 | -128 / -150 (-127) | -99 / -152 (-99) |
+| 96, 124 | -129 / -148 (-132) | -102 / -152 (-102) |
+| 104, 120 | -125 / -148 (-127) | -99 / -152 (-99) |
+| 104, 124 | -130 / -149 (-127) | -102 / -152 (-102) |
+| 108, 120 | -127 / -150 (-126) | -99 / -152 (-99) |
+| 108, 124 | -119 / -139 (-130) | -100 / -150 (-102) |
+| 110, 120 | -128 / -150 (-125) | -99 / -152 (-99) |
+| 110, 124 | -123 / -143 (-127) | -96 / -146 (-102) |
+| 112, 120 | -98 / -122 (-122) | -94 / -148 (-98) |
+| 112, 124 | -88 / -108 (-114) | -86 / -137 (-102) |
+| 114, 120 | -24 / -152 (-25) | -18 / -152 (-22) |
+| 114, 124 | -90 / -114 (-98) | -89 / -143 (-95) |
+| 116, 120 | -18 / -152 (-19) | -13 / -152 (-17) |
+| 116, 124 | -18 / -152 (-19) | -13 / -152 (-17) |
+| 120, 120 | -3 / -139 (-2) | -2 / -141 (-2) |
+| 120, 124 | -3 / -139 (-2) | -2 / -141 (-2) |
+| 124, 120 | -2 / -142 (-2) | -2 / -143 (-2) |
+| 124, 124 | -2 / -142 (-2) | -2 / -143 (-2) |
+
+### Audio-rate modulations (Osc 2 in unison as the modulator; Cutoff 88, Filter 2 Resonance 64; C3 to C5), 0-5 kHz
+
+| Case | Depth 4 | Depth 34 | Depth 64 | Depth 124 |
+| :-- | --: | --: | --: | --: |
+| Osc 2 on Osc 1 Pitch (Osc Pitch Mod 2 Amt) | -84 / -102 (-84) | -30 / -49 (-30) | -9 / -27 (-9) | -0 / -19 (-0) |
+| Osc 2 on Filter 2 Cutoff (Filter Mod 2 Amt) | -84 / -102 (-84) | -35 / -53 (-35) | -28 / -48 (-28) | -23 / -43 (-23) |
+
+### Audio-rate modulations (Osc 2 in unison as the modulator; Cutoff 88, Filter 2 Resonance 64; C3 to C5), 12-24 kHz
+
+| Case | Depth 4 | Depth 34 | Depth 64 | Depth 124 |
+| :-- | --: | --: | --: | --: |
+| Osc 2 on Osc 1 Pitch (Osc Pitch Mod 2 Amt) | -122 / -140 (-122) | -104 / -122 (-104) | -100 / -119 (-100) | -99 / -118 (-99) |
+| Osc 2 on Filter 2 Cutoff (Filter Mod 2 Amt) | -122 / -140 (-122) | -75 / -94 (-75) | -67 / -87 (-67) | -58 / -78 (-58) |
 
 ### Filter Mode LP, 0-5 kHz
 

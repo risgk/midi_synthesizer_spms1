@@ -58,6 +58,27 @@ LIMIT_CASES = [
 LIMIT_NOTES = [48, 60, 72, 84, 93, 105]
 NOTE_NAMES = {48: "C3", 60: "C4", 72: "C5", 84: "C6", 93: "A6", 96: "C7", 105: "A7", 108: "C8"}
 
+# The self-oscillation of Filter 2 (Resonance 120 and 124) at the Cutoffs, with no input (Mixer 2 Level 1 at 4), against the
+# self-oscillation: out of its harmonics (+-8 bins) and above 50 Hz
+SELF_OSC_CUTOFFS = [96, 104, 108, 110, 112, 114, 116, 120, 124]
+SELF_OSC_RESONANCES = [120, 124]
+SELF_OSC_DRIVES = [4, 124]
+SILENT = [(42, 4), (74, 124), (71, 4), (31, 4), (39, 4), (95, 4)]
+
+# Audio-rate modulations (patches, by NRPN), Osc 2 (Saw) in unison with Osc 1 and not heard, as the modulator, so that the
+# sound stays harmonic: Osc 2 on Osc 1 Pitch Mod 2 In (an FM of the oscillator, by the depth of Osc Pitch Mod 2 Amt, CC#13,
+# Pol +0.2: 1.0 a semitone... up to an octave either way at 124), and on Filter 2 Mod 2 In (the cutoff, by Filter Mod 2 Amt,
+# CC#25, Pol +0.2: up to 12 semitones either way at 124), the other ends of those (Osc 2 Pitch Mod 2 In and Filter 1 Mod 2 In)
+# taken off the LFO; Cutoff 88 (about 1 kHz), Filter 2 Resonance 64 (the default), Drive 4
+NRPN_INPUT = lambda entry, signal: [(99, 113), (98, entry), (6, signal), (101, 127), (100, 127)]
+MOD_BASE = [(102, 4), (104, 4), (20, 4), (85, 64), (76, 64), (74, 88), (71, 64), (31, 4), (39, 4), (95, 4)]
+MOD_CASES = [
+    ("Osc 2 on Osc 1 Pitch (Osc Pitch Mod 2 Amt)", 13, NRPN_INPUT(14, 60) + NRPN_INPUT(19, 0)),
+    ("Osc 2 on Filter 2 Cutoff (Filter Mod 2 Amt)", 25, NRPN_INPUT(36, 60) + NRPN_INPUT(31, 0)),
+]
+MOD_DEPTHS = [4, 34, 64, 124]
+MOD_NOTES = [48, 60, 72]
+
 def cutoff_freq(cutoff):
     return 440.0 * 2.0 ** ((cutoff + 8 - 69) / 12)  # MIDI note 12 at CC 4, a semitone a value
 
@@ -68,7 +89,7 @@ def render(binary, ccs, note):
     with tempfile.TemporaryDirectory() as d:
         score = os.path.join(d, "score.txt"); out = os.path.join(d, "out.wav")
         with open(score, "w") as f:
-            f.write("0.0 " + " ".join("B0 %02X %02X" % cc for cc in ccs) + "\n")
+            f.writelines("0.0 B0 %02X %02X\n" % cc for cc in ccs)  # a line each (a line of the score holds a few)
             f.write("0.5 90 %02X 64\n" % note)
         subprocess.run([binary, "--score", score, "--seconds", "3", "--out", out], capture_output=True, check=True)
         with wave.open(out) as w:
@@ -109,6 +130,31 @@ def measure(job):
         result.append((relative, relative + level))
     return result
 
+def measure_self_osc(job):
+    binary, ccs, note = job
+    x = render(binary, ccs, note)
+    n = np.arange(len(x)); t = 2 * np.pi * n / len(x)
+    window = 0.35875 - 0.48829 * np.cos(t) + 0.14128 * np.cos(2 * t) - 0.01168 * np.cos(3 * t)
+    power = np.abs(np.fft.rfft((x - x.mean()) * window)) ** 2
+    df = 48000 / len(x)
+    f = np.arange(len(power)) * df
+    power[f < 50] = 0.0
+    i = int(np.argmax(power))
+    a, b, g = np.log(power[i - 1] + 1e-300), np.log(power[i]), np.log(power[i + 1] + 1e-300)
+    fs = (i + 0.5 * (a - g) / (a - 2 * b + g)) * df
+    mask = f >= 50
+    for k in range(1, int(24000 // fs) + 1):
+        c = int(round(k * fs / df)); mask[max(0, c - 8):c + 9] = False
+    level = 10 * np.log10(power.sum() / (np.sum(window ** 2) * len(x) * 0.5) + 1e-30)
+    result = []
+    for lo, hi in BANDS:
+        relative = 10 * np.log10(power[mask & (f >= lo) & (f < hi)].sum() / (power.sum() + 1e-300) + 1e-30)
+        result.append((relative, relative + level))
+    return result
+
+def measure_any(job):
+    return measure_self_osc(job[1]) if job[0] else measure(job[1])
+
 def skipped(f0, cutoff, resonance):
     # A note far above the cutoff (about an octave or more) with a high Resonance leaves the resonance ringing at the
     # cutoff (not the aliasing, and not harmonic): left out
@@ -127,8 +173,13 @@ def run(binary):
     keyed = [kj for section in SECTIONS for kj in jobs_of(binary, section)]
     keyed += [(("Osc", name, n), (binary, STEADY + OPEN + ccs, n)) for (name, ccs) in OSC_WAVES for n in OSC_NOTES]
     keyed += [(("Limit", name, n), (binary, STEADY + OPEN + ccs, n)) for (name, ccs) in LIMIT_CASES for n in LIMIT_NOTES]
+    keyed += [(("Mod", name, depth), (binary, STEADY + MOD_BASE + ccs + [(cc, depth)], n))
+              for (name, cc, ccs) in MOD_CASES for depth in MOD_DEPTHS for n in MOD_NOTES]
+    keyed = [(key, (False, job)) for key, job in keyed]
+    keyed += [(("Self-osc", c, r, d), (True, (binary, STEADY + SILENT + [(74, c), (71, r), (31, d)], 60)))
+              for c in SELF_OSC_CUTOFFS for r in SELF_OSC_RESONANCES for d in SELF_OSC_DRIVES]
     with ProcessPoolExecutor() as ex:
-        results = list(ex.map(measure, [job for _, job in keyed], chunksize=4))
+        results = list(ex.map(measure_any, [job for _, job in keyed], chunksize=4))
     table = {}
     for (key, _), values in zip(keyed, results):
         worst = table.get(key, [(-999.0, -999.0)] * len(BANDS))
@@ -153,6 +204,19 @@ def main():
             print("| :-- | " + " | ".join("--:" for _ in notes) + " |")
             for (name, _) in cases:
                 print("| %s | " % name + " | ".join(cell(table, other, (kind, name, n), band) for n in notes) + " |")
+    for band, (lo, hi) in enumerate(BANDS):
+        print("\n### The self-oscillation of Filter 2 (Filter Mode LP, no input), %g-%g kHz\n" % (lo / 1000, hi / 1000))
+        print("| Cutoff, Resonance | " + " | ".join("Drive %d" % d for d in SELF_OSC_DRIVES) + " |")
+        print("| :-- | " + " | ".join("--:" for _ in SELF_OSC_DRIVES) + " |")
+        for c in SELF_OSC_CUTOFFS:
+            for r in SELF_OSC_RESONANCES:
+                print("| %d, %d | " % (c, r) + " | ".join(cell(table, other, ("Self-osc", c, r, d), band) for d in SELF_OSC_DRIVES) + " |")
+    for band, (lo, hi) in enumerate(BANDS):
+        print("\n### Audio-rate modulations (Osc 2 in unison as the modulator; Cutoff 88, Filter 2 Resonance 64; C3 to C5), %g-%g kHz\n" % (lo / 1000, hi / 1000))
+        print("| Case | " + " | ".join("Depth %d" % x for x in MOD_DEPTHS) + " |")
+        print("| :-- | " + " | ".join("--:" for _ in MOD_DEPTHS) + " |")
+        for (name, _, _) in MOD_CASES:
+            print("| %s | " % name + " | ".join(cell(table, other, ("Mod", name, x), band) for x in MOD_DEPTHS) + " |")
     for section in SECTIONS:
         title, waves, modes, cutoffs, resonances, drives, distortions = section
         for band, (lo, hi) in enumerate(BANDS):
