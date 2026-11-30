@@ -478,9 +478,10 @@ controls:
   - { entry: 66, module: FILTER_1,  key: CUTOFF,       label: Cutoff,       cc: 74,  value: 88,  set: set_cutoff }
   - { entry: 67, module: FILTER_1,  key: RESONANCE,    label: Resonance,    cc: 0,   value: 4,  set: set_resonance }
   # Filter 1 Drive and Filter 2 Drive, each after its filter's Resonance, here and in the editor
-  # (`after`): the leak's ceiling down by
-  # 2^(5 * drive), x1 to x32, 6 dB every 24 values, which bends the resonance sooner while the level
-  # and the output clip stay. Both on CC 31, as the filters share their other CCs; they power up at
+  # (`after`): the leaks' ceiling down by
+  # 2^(5 * drive), x1 to x32, 6 dB every 24 values, which saturates the low pass (since v0.11.0; the 3rd
+  # and the 2nd harmonics, from about value 28) and bends the resonance sooner while the level and the
+  # output clip stay. Both on CC 31, as the filters share their other CCs; they power up at
   # CC 4, x1, where the filters are as they were.
   - { entry: 68, module: FILTER_1,  key: DRIVE,        label: Drive,        cc: 31,  value: 4, hint: x1 to x32, after: RESONANCE, set: set_drive }
   - { entry: 69, module: FILTER_1,  key: GAIN_1,       label: Gain 1,       cc: 0,   value: 64, hint_inputs: [AUDIO_IN_1], set: set_gain_1 }

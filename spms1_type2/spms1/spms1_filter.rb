@@ -1,7 +1,7 @@
 module Spms1
   # ZDF (zero-delay feedback) / TPT (topology-preserving transform) state variable filter, with a
   # nonlinear leak on the band pass integrator, solved within the sample by one step of Newton's
-  # method. It puts out its low pass, high pass and band pass at once, each through a DC blocker
+  # method, and one on the low pass integrator (since v0.11.0), which the Drive saturates. It puts out its low pass, high pass and band pass at once, each through a DC blocker
   # and the output clip of its own, and the three mixed by Mode: process returns the mix, and
   # output_lp, output_br, output_hp and output_bp give the low pass, the band reject (the low pass
   # and the high pass summed, a notch at the cutoff), the high pass and the band pass. The audio input drives it as it
@@ -44,7 +44,11 @@ module Spms1
     # The cubic is self-similar: scaling the ceiling scales the flat value, two thirds of it, with
     # it. What this value sets in play is how hard the curve bends below the rail, and so how fast
     # the leak grows with the level.
-    SOFT_CLIP_CEILING = 4.0
+    # 8.0 since v0.11.0 (4.0 before), the bias 1/4 with it (1/8 before): the curve twice as wide, its shape the
+    # same, so that the band pass goes twice as high before the leak holds it down (the resonance of a loud
+    # input stands out more), and the self-oscillation, the same k, twice as high in the loop with the same pitch
+    # and tone (taken back down on the output, see RESONANCE_LEVEL_TABLE), as PRA32-U2 v3.25.0
+    SOFT_CLIP_CEILING = 8.0
     # Everything the leak needs derived from the ceiling once, at startup. The vendored Spinel
     # emits Float constants as runtime globals rather than compile-time literals, so writing these
     # expressions inline in process would leave a real division and extra multiplies in a method
@@ -57,7 +61,7 @@ module Spms1
     # so that the leak and its slope are both zero at zero. Without the make-up the leak would be
     # negative there, a gain in the loop at small signals. The bias gives the state even harmonics
     # and a DC that follows its level; the DC blocker on the output takes the DC back out.
-    SOFT_CLIP_BIAS        = 0.125
+    SOFT_CLIP_BIAS        = 0.25
     SOFT_CLIP_BIAS_OUTPUT = SOFT_CLIP_BIAS * (1.0 - SOFT_CLIP_BIAS * SOFT_CLIP_BIAS * SOFT_CLIP_GAIN_SCALE)
     SOFT_CLIP_BIAS_GAIN   = 1.0 / (1.0 - 3.0 * SOFT_CLIP_BIAS * SOFT_CLIP_BIAS * SOFT_CLIP_GAIN_SCALE)
     # With c the clamped x + B and G the make-up gain, soft_clip_biased(x) is
@@ -67,11 +71,13 @@ module Spms1
     LEAK_CLIP_OFFSET     = SOFT_CLIP_BIAS_GAIN * SOFT_CLIP_BIAS_OUTPUT
     LEAK_SLOPE_OFFSET    = 1.0 - SOFT_CLIP_BIAS_GAIN
     LEAK_SLOPE_SCALE     = 3.0 * LEAK_CLIP_GAIN_SCALE
-    # Drive brings the leak's ceiling and its bias down by its gain D, 2^(5 * drive), 1.0 to 32.0
+    # Drive brings the leaks' ceiling and their biases down by its gain D, 2^(5 * drive), 1.0 to 32.0
     # (6 dB every fifth of the dial): the same as driving the loop D times harder and taking what
-    # leaves it D times down ahead of the output clip, as the curve is self-similar and the bias
-    # comes down with the ceiling. So the leak bends sooner, at the resonance first, while the level
-    # stays and the output clip stays where it is. With the ceiling C / D and the bias B / D, the
+    # leaves it D times down ahead of the output clip, as the curve is self-similar and the biases
+    # come down with the ceiling. So the leak of the band pass bends sooner, at the resonance first,
+    # and the leak of the low pass (since v0.11.0) saturates the low pass, while the level stays about
+    # the same (lower as it saturates) and the output clip stays where it is. Since v0.11.0 the biases
+    # grow with D too (see smooth_parameters), so that the 2nd harmonic comes with the 3rd. With the ceiling C / D and the bias B / D, the
     # make-up gain G is the same whatever D; the leak's offset comes down by D, and its gain and
     # slope scales, which go as 1 / C^2, go up by D^2. smooth_parameters works these out from the
     # smoothed Drive every 16 samples, whatever it is, so the load is the same; process reads them
@@ -125,14 +131,14 @@ module Spms1
     # The output level by the resonance, one entry per step of the dial as K_TABLE, so that a high
     # resonance is about as loud as a moderate one, while the loop, and so how readily the
     # self-oscillation starts and holds against the input, stays as it was. 1.0 up to i = 72 (CC
-    # 76, Q 5.7), then lower in lines in dB, to -2.8 dB at i = 114 (CC 118, Q 256): what the
-    # resonance brings up there is the harmonic near the cutoff. Past that
-    # the self-oscillation takes over, SELF_OSC_LEVEL * sqrt(t) in the loop, and the level is set
-    # so that it comes out at 0.15 at i = 115 (CC 119), as the level at i = 114, -2.8 dB, goes on
-    # to -3.5 dB there, 0.21 at i = 116, 0.25 at i = 117 (CC 121), 0.28 at i = 118, and
-    # SELF_OSC_OUTPUT_MAX at i = 119 (CC 123), held there, the level going down with the resonance
-    # all the way, to -4.4 dB: still louder with the resonance, but by less (as PRA32-U2). It scales the three outputs ahead of their clip, so Out, Out LP, Out HP
-    # and Out BP all follow it.
+    # 76, Q 5.7), then lower, -0.85 dB an octave of Q and 2 dB more from i = 108 (see below), to -6.7 dB
+    # at i = 114 (CC 118, Q 256): what the resonance brings up there is the harmonic near the cutoff.
+    # Past that the self-oscillation takes over, SELF_OSC_LEVEL * sqrt(t) in the loop (twice as high as
+    # before v0.11.0), and the level is set so that it comes out as before, at 0.15 at i = 115 (CC 119),
+    # 0.21 at i = 116, 0.25 at i = 117 (CC 121), 0.28 at i = 118, and SELF_OSC_OUTPUT_MAX at i = 119
+    # (CC 123), held there, the level going down with the resonance all the way, -9.5 dB at i = 115 to
+    # -10.5 dB at i = 119: still louder with the resonance, but by less (as PRA32-U2). It scales the three
+    # outputs ahead of their clip, so Out, Out LP, Out HP and Out BP all follow it.
     SELF_OSC_OUTPUT_MAX = 0.3
     RESONANCE_LEVEL_TABLE = Array.new(122, 1.0)
     for i in 0...121
@@ -150,15 +156,18 @@ module Spms1
         elsif i == 118
           target = 0.28
         end
-        RESONANCE_LEVEL_TABLE[i] = target / (0.5 * Math.sqrt(t))  # 0.5: SELF_OSC_LEVEL, below
+        RESONANCE_LEVEL_TABLE[i] = target / (1.0 * Math.sqrt(t))  # 1.0: SELF_OSC_LEVEL, below
       else
+        # Since v0.11.0 (as PRA32-U2 v3.25.0): from i = 72 (Q 5.7) to 114 (Q 256), -0.85 dB an octave of Q, and
+        # 2 dB more from i = 108 to 114 by a quadratic, so that the input steps down less where the
+        # self-oscillation, as loud as before and so with the input about 6 dB lower, takes over
         db = 0.0
-        if i > 110
-          db = -2.5 - 0.3 * (x - 110.0) / 4.0
-        elsif i > 105
-          db = -1.3 - 1.2 * (x - 105.0) / 5.0
-        elsif i > 72
-          db = -1.3 * (x - 72.0) / 33.0
+        if i > 72
+          db = -0.85 * Math.log(K_TABLE[72] / K_TABLE[i]) / Math.log(2.0)
+          if i > 108
+            ease = (x - 108.0) / 6.0
+            db -= 2.0 * ease * ease
+          end
         end
         RESONANCE_LEVEL_TABLE[i] = 10.0 ** (db / 20.0)
       end
@@ -171,10 +180,12 @@ module Spms1
     # leak's step that initialize sets, so at about 2 * ceiling * sqrt(|k| * g / h), 11.3 *
     # sqrt(|k| * g) at 48 kHz (11.4 as measured). Both sit in the same implicit equation, so the
     # balance holds whatever the cutoff, the top octaves included, and this holds the oscillation
-    # near SELF_OSC_LEVEL. Set below the output clip's knee, so that the oscillation leaves the filter as
-    # a clean sine. The value is for 48 kHz; initialize scales it with h.
-    SELF_OSC_LEVEL = 0.5
-    SELF_OSC_KAPPA = (SELF_OSC_LEVEL / 11.4) * (SELF_OSC_LEVEL / 11.4)
+    # near SELF_OSC_LEVEL, which the output level takes down to 0.3 at most (see RESONANCE_LEVEL_TABLE), below
+    # the output clip's knee, so that the oscillation leaves the filter as a clean sine. The value is for
+    # 48 kHz; initialize scales it with h.
+    # 1.0 with the ceiling 8.0 (0.5 with 4.0 before): the same kappa, 22.8 for 11.4 (2 * ceiling)
+    SELF_OSC_LEVEL = 1.0
+    SELF_OSC_KAPPA = (SELF_OSC_LEVEL / 22.8) * (SELF_OSC_LEVEL / 22.8)
     # How negative k may go. Below about 150 Hz, -kappa / g grows large enough to pull the
     # oscillation's pitch down; held here, the amplitude falls off there instead.
     SELF_OSC_K_FLOOR = -0.2
@@ -209,6 +220,7 @@ module Spms1
       # The leak's rate over the trapezoidal rule's step, LEAK_RATE * T / 2, as g is w_c * T / 2
       # (prewarped); a half at 48 kHz.
       @leak_step = 0.5 * LEAK_RATE / @sample_rate
+      @one_over_leak_step = 1.0 / @leak_step
       @self_osc_kappa = SELF_OSC_KAPPA * (48000.0 / @sample_rate)
       @dc_blocker_coefficient = DC_BLOCKER_COEFFICIENT_BASE * (48000.0 / @sample_rate)
       @self_osc_seed_lfsr = 0xACE1
@@ -306,6 +318,15 @@ module Spms1
       @leak_gain_scale = LEAK_CLIP_GAIN_SCALE
       @leak_offset = LEAK_CLIP_OFFSET
       @leak_slope_scale = LEAK_SLOPE_SCALE
+      @leak_bias_gain = SOFT_CLIP_BIAS_GAIN
+      @leak_slope_offset = LEAK_SLOPE_OFFSET
+      # The leak of the low pass integrator (since v0.11.0, see process): its bias, make-up gain, offset and gain
+      # scale at the Drive's gain, as the band pass's, and its step, by the cutoff (see update_coefficients)
+      @lp_leak_bias = 0.0
+      @lp_leak_bias_gain = 1.0
+      @lp_leak_offset = 0.0
+      @lp_leak_gain_scale = SOFT_CLIP_GAIN_SCALE
+      @lp_leak_step = 0.0
 
       update_coefficients
     end
@@ -444,12 +465,27 @@ module Spms1
       drive_gain = DRIVE_TABLE[index] + (position - index.to_f) * (DRIVE_TABLE[index + 1] - DRIVE_TABLE[index])
       one_over_drive = 1.0 / drive_gain
       drive_squared = drive_gain * drive_gain
-      @leak_bias = SOFT_CLIP_BIAS * one_over_drive
+      # The biases grow with the level that the Drive brings into the loop (since v0.11.0, as PRA32-U2 v3.25.0):
+      # the low pass's (gain - 1) / 16, 2.0 at most, and the band pass's SOFT_CLIP_BIAS and an eighth of that
+      # more, 0.5 at most, so that a higher Drive adds the 2nd harmonic too; each with the make-up gain
+      # 1 / (1 - bias^2 / ceiling^2) and the offset soft_clip(bias) that its bias needs, all at the Drive's
+      # gain as below (the ceiling and the biases down by it)
+      lp_bias = C.float_min((drive_gain - 1.0) * 0.0625, 2.0)
+      bp_bias = C.float_min(SOFT_CLIP_BIAS + lp_bias * 0.125, 0.5)
+      bp_bias_squared_scaled = bp_bias * bp_bias * SOFT_CLIP_GAIN_SCALE
+      lp_bias_squared_scaled = lp_bias * lp_bias * SOFT_CLIP_GAIN_SCALE
+      @leak_bias_gain = 1.0 / (1.0 - 3.0 * bp_bias_squared_scaled)
+      @leak_slope_offset = 1.0 - @leak_bias_gain
+      @lp_leak_bias_gain = 1.0 / (1.0 - 3.0 * lp_bias_squared_scaled)
+      @leak_bias = bp_bias * one_over_drive
       @leak_ceiling = SOFT_CLIP_CEILING * one_over_drive
       @leak_floor = SOFT_CLIP_FLOOR * one_over_drive
-      @leak_offset = LEAK_CLIP_OFFSET * one_over_drive
-      @leak_gain_scale = LEAK_CLIP_GAIN_SCALE * drive_squared
-      @leak_slope_scale = LEAK_SLOPE_SCALE * drive_squared
+      @leak_offset = @leak_bias_gain * bp_bias * (1.0 - bp_bias_squared_scaled) * one_over_drive
+      @leak_gain_scale = SOFT_CLIP_GAIN_SCALE * @leak_bias_gain * drive_squared
+      @leak_slope_scale = 3.0 * @leak_gain_scale
+      @lp_leak_bias = lp_bias * one_over_drive
+      @lp_leak_offset = @lp_leak_bias_gain * lp_bias * (1.0 - lp_bias_squared_scaled) * one_over_drive
+      @lp_leak_gain_scale = SOFT_CLIP_GAIN_SCALE * @lp_leak_bias_gain * drive_squared
     end
 
     def process(control_tick, audio_input_1 = 0.0, audio_input_2 = 0.0, pitch_input = 0.0, modulation_1_input = 0.0, modulation_2_input = 0.0)
@@ -500,14 +536,22 @@ module Spms1
       shifted = guess + @leak_bias
       clamped = Dsp.clamp(shifted, @leak_floor, @leak_ceiling)
       clamped_squared = clamped * clamped
-      leak = guess - clamped * (SOFT_CLIP_BIAS_GAIN - clamped_squared * @leak_gain_scale) + @leak_offset
-      leak_slope = LEAK_SLOPE_OFFSET + clamped_squared * @leak_slope_scale
+      leak = guess - clamped * (@leak_bias_gain - clamped_squared * @leak_gain_scale) + @leak_offset
+      leak_slope = @leak_slope_offset + clamped_squared * @leak_slope_scale
       band_pass = guess - (a0 * guess + @leak_step * leak - b) / (a0 + @leak_step * leak_slope)
 
       # Two trapezoidal integrators in series. Each new state is twice the output less the old
       # state, s1 + 2 * (g * high_pass - h * leak) and s2 + 2 * g * y, the leak taken as Newton's
       # step took it, which is what makes y satisfy its equation to the last bit.
       low_pass = s2 + @g * band_pass
+      # The low pass integrator leaks too (since v0.11.0, as PRA32-U2 v3.25.0), by the same curve with its own bias
+      # (see smooth_parameters), at a step in proportion to the cutoff (see update_coefficients), so that the Drive
+      # saturates the low pass: next to nothing at the Drive 0, and more and more of the 3rd and the 2nd harmonics
+      # as it goes up; within the integrator, so that what it adds comes out rolled off by the cutoff (low aliasing).
+      # The step taken from the explicit output, s2 + g * band_pass
+      lp_clamped = Dsp.clamp(low_pass + @lp_leak_bias, @leak_floor, @leak_ceiling)
+      lp_leak = low_pass - lp_clamped * (@lp_leak_bias_gain - lp_clamped * lp_clamped * @lp_leak_gain_scale) + @lp_leak_offset
+      low_pass -= @lp_leak_step * lp_leak
       # The high pass as the loop has it, x - s2 - (g + k) * y, taken from the solved band pass,
       # so that with the band pass the three add up as a state variable filter's do:
       # x = lp + k * bp + hp.
@@ -611,7 +655,11 @@ module Spms1
       # (CC 123) and held there.
       t = resonance * 24.0 - 22.8
       t = Dsp.clamp(t, 0.0, 1.0)
-      k = resonance_to_k_fast(resonance) - t * @self_osc_kappa / g
+      # The step of the leak of the low pass: 4 * g, 0.5 at most, faded out with the self-oscillation at a high
+      # cutoff (its 3rd harmonic would fold back); it takes out of the self-oscillation as the leak of the band pass
+      # does at h, so kappa is raised by 1 + step / h, so that the level holds as without it
+      @lp_leak_step = C.float_min(g * 4.0, 0.5) * weight
+      k = resonance_to_k_fast(resonance) - t * @self_osc_kappa * (1.0 + @lp_leak_step * @one_over_leak_step) / g
       # The output level by the resonance after the fade, so that it follows the self-oscillation
       # out at a high cutoff (see RESONANCE_LEVEL_TABLE).
       level_position = resonance * 120.0
