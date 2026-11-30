@@ -56,10 +56,12 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
   at 1.0, and -42 to -51 dB driven 6 dB over (Gain 1 x4); the sum of Mixer 2 over 1.0 -57 dB or lower (up to A7)
 - The self-oscillation: its 3rd harmonic folding back -88 dB or lower (12-24 kHz, Cutoff 112-114), as it fades out from about
   Cutoff 111 to 115 (f_s / 6 to f_s / 4.8); above that there is no self-oscillation (about -140 dBFS: the values against it look high)
-- Audio-rate modulations are not what the modulation inputs are for: they are read with the control rate (every 4 samples, 12 kHz;
-  the filter's coefficients ramped between), so a modulation at an audio rate folds back about it, and an FM of the pitch, exponential,
-  moves the pitch off the note too; both are inharmonic, more with the depth (below 5 kHz: the pitch -30 dB at 34, the cutoff -35 to -23 dB),
-  the same as v0.10.0. Kept to the LFO and the envelopes, or slow sources, they are clean (-84 dB at 4)
+- Audio-rate modulations are inharmonic, more with the depth, the same as v0.10.0 (below 5 kHz: the pitch -30 dB at 34, the cutoff -35 to -23 dB):
+  a filter reads its Mod Ins every fourth sample (12 kHz, its coefficients ramped between), so the modulator's partials above 6 kHz fold
+  back about 12 kHz; an oscillator reads its Pitch Mod Ins every sample, but an FM of the pitch, exponential, moves the pitch off the note.
+  Kept to the LFO and the envelopes, or slow sources, they are clean (-84 dB at 4). For the cutoff, a modulator with little above 6 kHz
+  keeps it clean (see Notes in "spms1_patching.md"): Osc 2 through Filter 1 at Cutoff 76 (about 1 kHz) -75 to -64 dB, at 88 (about 2.1 kHz)
+  -61 to -55 dB, and Osc 1's sub (a sine) -83 to -79 dB (measured once, at the depths 34 to 124)
 - Filter Mode LP, below 5 kHz: -55 dB or lower, the most at Cutoff 124 with Resonance 112 and Drive 124 (Saw -55 dB, -77 dBFS)
     - The filters add next to nothing by themselves: the sine stays at -78 dB or lower wherever the output is not very low
     - A high Drive is about the same as v0.10.0 or lower, by up to about 13 dB (Saw at Cutoff 116, Resonance 112, and Drive 124:

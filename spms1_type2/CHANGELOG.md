@@ -9,6 +9,8 @@ revised.
       measurement (v0.11.0, with v0.10.0 to compare) in "sim_aliasing/README.md"
     - Patching: the aliasing past the filter's output clip and a mixer's sum, as measured (-42 to -51 dB, and -57 dB or lower;
       about -30 dB before)
+    - Patching (Notes): an oscillator on a filter's Mod In (an FM of the filter) folds back about 12 kHz, and the modulators
+      that keep it clean (Osc 1's sub, or Osc 2 through Filter 1 as a low pass)
 - v0.11.0 (2026-11-30):
     - **Filter: the resonance of a loud input stands out more**: the leak of the band pass integrator
       twice as wide, the soft clip's ceiling 8.0 and its bias 1/4 (4.0 and 1/8 before), the same shape

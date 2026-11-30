@@ -329,8 +329,8 @@ that one's too, to compare.
   and more above 12 kHz the higher the note (PolyBLEP); the hard limits: Filter 1's output clip driven 6 dB over -42 to -51 dB below 5 kHz,
   and the sum of Mixer 2 over 1.0 -57 dB or lower
 - The self-oscillation: its 3rd harmonic folding back -88 dB or lower, as it fades out at a high cutoff; audio-rate modulations
-  (an oscillator on a pitch or a cutoff by a patch) fold back about the control rate (12 kHz) and are inharmonic, as they are not what
-  the modulation inputs are for
+  by a patch are inharmonic: on a cutoff, the filters reading their Mod Ins every fourth sample, they fold back about 12 kHz
+  (a modulator with little above 6 kHz keeps it clean, see Notes in "spms1_patching.md"), and on a pitch, an exponential FM, they move the pitch off the note
 
 
 ## GitHub Actions

@@ -1144,6 +1144,19 @@ unplugged reads its own CC or value again. A value is the 4 to 124 the editor sh
   smoothed, but for the mod wheel, the breath controller and the general controls, which a module input other than a gate
   input takes smoothed; parameters (category 2) are read once per buffer and are smoothed by their
   destination. Route a fast source through a module input, a stepped one through a parameter
+- A filter's Pitch, Mod 1 and Mod 2 In, read every fourth sample (12 kHz, its coefficients ramped between), are for the
+  envelopes, the LFO and the like. An oscillator on them, for an FM of the filter, folds back: its partials above 6 kHz come
+  back about 12 kHz as inharmonic sidebands, a metallic clang over the growl, more with the depth and the higher the note
+  (-35 to -23 dB below 5 kHz, Osc 2 straight on Filter 2 Mod 2 In at Filter Mod 2 Amt 34 to 124, C3 to C5). Feed them a
+  modulator with little above 6 kHz instead:
+    - Osc 1's sub, a sine an octave down: -83 to -79 dB. As MIDI: CC#99 = 113, CC#98 = 36, CC#6 = 59 (Filter 2 Mod 2 In
+      <- Osc 1 Output Sub), CC#98 = 31, CC#6 = 0 (Filter 1 Mod 2 In off the LFO), then CC#25 for the depth
+    - Osc 2 through Filter 1 as a low pass ahead of it, Filter 2 taking the oscillators from Mixer 2 alone: -75 to -64 dB
+      with Filter 1 Cutoff at 76 (about 1 kHz), -61 to -55 dB at 88. As MIDI: CC#99 = 113, CC#98 = 27, CC#6 = 60
+      (Filter 1 Audio In 1 <- Osc 2), CC#98 = 33, CC#6 = 66 (Filter 2 Audio In 2 <- Mixer 2), CC#98 = 36, CC#6 = 68
+      (Filter 2 Mod 2 In <- Filter 1), CC#98 = 31, CC#6 = 0; CC#99 = 115, CC#98 = 66, CC#6 = 0 (Filter 1 Cutoff off CC#74),
+      CC#99 = 116, CC#98 = 66, CC#6 = 76 (its value); then CC#25 for the depth. Osc 2 Coarse and Fine at 64 (CC#85, 76)
+      keep the modulator in tune, and Mixer 2 Level 2 (CC#20) at 4 keeps it out of the sound
 - The smoothing takes two stages (10.7 ms average delay, 99% in 35 ms at 48 kHz), which round off
   the steps of a controller sending sparse CCs (e.g. every 20 ms). What multiplies the audio --
   levels, gains, mixes, an oscillator's Wave, a filter's Mode -- is smoothed every 4 samples; the
