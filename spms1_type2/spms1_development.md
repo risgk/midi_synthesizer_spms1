@@ -259,12 +259,13 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.10.0 | 191642 / 191952 cycles, 1248 us (94%) | 191181 / 191376 cycles, 1245 us (93%) |
+| v0.11.0 | 195135 / 195445 cycles, 1270 us (95%) | 194642 / 194837 cycles, 1267 us (95%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.10.0
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.11.0
 6593 instructions, 10882 cycles, 71 us.
 
-The estimate is above Debug Print on the device: about 11% at v0.9.0, with Spinel 2026.10.25 (min 1121 us, max
+The estimate is above Debug Print on the device: about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
+about 85%, `underruns` 0, `gc roots` 1 or 2), about 11% at v0.9.0, with Spinel 2026.10.25 (min 1121 us, max
 1124 us with I2S, min 1122 us, max 1127 us with PWM Audio, about 84%, `underruns` 0, `gc roots` 1 or 2); at v0.10.0 as at v0.9.0, the synth core being the same; at v0.7.2 and v0.7.1 as at v0.6.1, the synth core being the same; about 10% at v0.7.0
 (with the input clip of Filter Drive, estimated at 1290 us on average and 1292 us at most: min 1149 us, max 1153 us with I2S,
 about 86%, `underruns` 0, `gc roots` 34), about 10% at v0.6.1 (min 1119 us, max 1122 us with I2S, about
@@ -292,8 +293,8 @@ order, split evenly; the common part left is the loop of the samples, the output
 
 | Module | Own | With common |
 | :-- | --: | --: |
-| Filter 1 | 9.5% (126 us) | 11.2% (150 us) |
-| Filter 2 | 9.5% (126 us) | 11.2% (150 us) |
+| Filter 1 | 10.3% (137 us) | 12.0% (160 us) |
+| Filter 2 | 10.3% (137 us) | 12.0% (160 us) |
 | Osc 2 (with Sync) | 9.3% (124 us) | 10.8% (144 us) |
 | Amp 1 (with the Distortion) | 8.9% (118 us) | 10.0% (134 us) |
 | Osc 1 | 6.0% (80 us) | 7.4% (99 us) |
@@ -306,7 +307,7 @@ order, split evenly; the common part left is the loop of the samples, the output
 | EG 1 | 1.9% (25 us) | 2.6% (34 us) |
 | EG 2 | 1.9% (25 us) | 2.6% (34 us) |
 | Noise 1 | 1.9% (25 us) | 2.6% (35 us) |
-| The common part left | | 9.1% (121 us) |
+| The common part left | | 9.2% (123 us) |
 
 
 ## GitHub Actions
