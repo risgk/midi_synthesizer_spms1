@@ -249,7 +249,7 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 
 見積もりは実機の Debug Print より大きめです。v0.12.0 に向けた途中の版 (フィルターの Mod In と LFO の Level Mod In、Reset In を毎サンプル読む) では
 11% ほど (見積もりは平均 1388 us、実機は I2S で min 1244 us、max 1248 us、約 94%、`underruns` 0、Program Change、パッチ送信、Get Patch 中も
-`underruns` 0、`gc roots` 1)。v0.11.0 では 11% ほど (実機は I2S で min 1133 us、
+`underruns` 0、`gc roots` 1。PWM Audio でも同じテストで `underruns` 0)。v0.11.0 では 11% ほど (実機は I2S で min 1133 us、
 max 1136 us、約 85%、`underruns` 0、`gc roots` 1 か 2)、Spinel 2026.10.25 の v0.9.0 では 11% ほど (実機は I2S で min 1121 us、
 max 1124 us、PWM Audio で min 1122 us、max 1127 us、約 84%、`underruns` 0、`gc roots` 1 か 2)。v0.10.0 では、シンセ本体が v0.9.0 と同じなので v0.9.0 と同じです。v0.7.2 と v0.7.1 では、シンセ本体が v0.6.1 と同じなので v0.6.1 と同じです。v0.7.0 では 10% ほど (Filter Drive の入力クリップあり。
 見積もりは平均 1290 us、最大 1292 us。実機は I2S で min 1149 us、max 1153 us、約 86%、`underruns` 0、`gc roots` 34)、v0.6.1 では 10% ほど (実機は I2S で min 1119 us、max 1122 us、約 84%、

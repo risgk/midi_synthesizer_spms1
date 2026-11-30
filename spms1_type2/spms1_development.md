@@ -266,7 +266,7 @@ Putting a program back at a Program Change (`--program-load`, once, while silent
 
 The estimate is above Debug Print on the device: about 11% on the way to v0.12.0, with the filters' Mod Ins and the LFO's Level Mod and
 Reset In read every sample (estimated at 1388 us on average: min 1244 us, max 1248 us with I2S, about 94%, `underruns` 0, also with
-Program Changes, a patch sent, and Get Patch, `gc roots` 1); about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
+Program Changes, a patch sent, and Get Patch, `gc roots` 1; `underruns` 0 with PWM Audio too, the same tested); about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
 about 85%, `underruns` 0, `gc roots` 1 or 2), about 11% at v0.9.0, with Spinel 2026.10.25 (min 1121 us, max
 1124 us with I2S, min 1122 us, max 1127 us with PWM Audio, about 84%, `underruns` 0, `gc roots` 1 or 2); at v0.10.0 as at v0.9.0, the synth core being the same; at v0.7.2 and v0.7.1 as at v0.6.1, the synth core being the same; about 10% at v0.7.0
 (with the input clip of Filter Drive, estimated at 1290 us on average and 1292 us at most: min 1149 us, max 1153 us with I2S,
