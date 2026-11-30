@@ -68,15 +68,23 @@ band pass bends into a soft clip curve, and that is what holds the resonance dow
 the leak is next to nothing, so the pass band passes nearly clean. The loop equation, leak
 included, is solved every sample by the one-step Newton method from the linear solution, which
 lands almost on the root. The leak's rate is fixed in time, so the sound does not change with the
-sample rate. The low pass state stays linear, with a
-clamp at 16 as a guard that ordinary use never reaches. The output clip comes last. At the top of
-the resonance dial k turns negative and the loop oscillates.
+sample rate. The soft clip's ceiling is 8.0 and its bias 1/4 (4.0 and 1/8 before v0.11.0), so the
+resonance of a loud input stands out more; the output level by the resonance, -0.85 dB an octave of Q
+from Q 5.7 up, and 2 dB more just below the self-oscillation, keeps it about as loud. The low pass
+integrator leaks too (since v0.11.0), by the same curve at a step in proportion to the cutoff (4 * g,
+0.5 at most, faded out at a high cutoff as the self-oscillation is), next to nothing until Drive brings
+it in; both states have a clamp at 16 as a guard that ordinary use never reaches. The output clip comes
+last. At the top of the resonance dial k turns negative and the loop oscillates, as loud as before
+v0.11.0 (twice as high in the loop, taken back down on the output), so an input is about 6 dB lower
+against it.
 
-Drive, on CC#31 for both filters, brings the leak's ceiling down, from x1 at value 4, where it powers up and the
+Drive, on CC#31 for both filters, brings the leaks' ceiling down, from x1 at value 4, where it powers up and the
 filter is as it was, to x32 at value 124, 6 dB every 24 values. That is the same as driving the
-loop that much harder and taking what leaves it down by as much ahead of the output clip: the
-resonance runs into the leak sooner and saturates, with its even harmonics, while the pass band
-stays clean, the level stays and the output clip stays where it is. A signal at the cutoff is held
+loop that much harder and taking what leaves it down by as much ahead of the output clip: the low
+pass saturates (since v0.11.0), the 3rd harmonic from about value 28 and the 2nd as much from about
+52, as the biases of the leaks grow with the Drive, and the resonance runs into the leak sooner and
+saturates, with its even harmonics, while the level stays about the same (lower as it saturates)
+and the output clip stays where it is. A signal at the cutoff is held
 down with the peak, so a cutoff on the notes' fundamentals comes out quieter as Drive goes up, and
 the self-oscillation comes out lower by the Drive too. Unlike turning Gain 1 or Gain 2 up, it does
 not drive the output clip, which would bend the whole band past the resonance.
@@ -120,8 +128,8 @@ flowchart LR
   OC -->|HP| XF
   OC -->|BP| XF
   XF --> OUT([Out])
-  SC["Nonlinear leak<br/>ceiling 4.0, one-step Newton"] -.- I1
-  L2["s2 is linear<br/>guard clamp at 16"] -.- I2
+  SC["Nonlinear leak<br/>ceiling 8.0, one-step Newton"] -.- I1
+  L2["Nonlinear leak (since v0.11.0)<br/>step 4g, for the Drive"] -.- I2
   I1 -->|"−k·BP"| SUM
   I2 -->|"−LP"| SUM
   classDef nl fill:#FAECE7,stroke:#D85A30,color:#712B13
@@ -852,8 +860,8 @@ saturation, is set by its Gain 1 and Gain 2 and ahead of it: by Mixer 2 Out Leve
 patch, which has no CC and holds 1.0, Mixer 2 Level 1 at 0.5, and Filter 1's Gain 1 at unity, so Osc 1
 alone reaches 0.25 at the filter. Osc 1 and Osc 2 both at 0.5 drive it to 0.5, and both at full level
 to 1.0, where Filter 1's output clip begins to round the peaks: turn Out Level or Gain 1 down to keep
-the level, or leave them up to drive the saturation. The saturation sits on the resonance rather than the pass band: a low cutoff
-passes a loud note nearly clean, while turning the drive up rounds off the resonant peak.
+the level, or leave them up to drive the saturation. At Drive x1 the saturation sits on the resonance rather than the pass band: a low cutoff
+passes a loud note nearly clean, while turning the drive up rounds off the resonant peak and saturates the low pass too.
 
 A filter moves the cutoff by each of its two modulations at a depth of its own, Mod 1 Amt and
 Mod 2 Amt, as Osc 1's PW Mod Amts move the pulse width. They are unipolar, on CC#24 and 25: Mod 1 Amt powers up at 0.2 (value 28), two octaves at the

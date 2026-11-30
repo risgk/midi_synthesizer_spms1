@@ -4,6 +4,22 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.11.0 (2026-??-??):
+    - **Filter: the resonance of a loud input stands out more**, as PRA32-U2 v3.25.0: the leak of the band pass integrator
+      twice as wide, the soft clip's ceiling 8.0 and its bias 1/4 (4.0 and 1/8 before), the same shape
+        - The output level by the resonance from Q 5.7: -0.85 dB an octave of Q, and 2 dB more just below the
+          self-oscillation (Resonance i = 108 to 114), so that it is about as loud as before
+        - The self-oscillation: the same pitch, tone, and level (twice as high in the loop), so that an input comes out
+          about 6 dB lower against it
+        - The default patch sounds the same (within -54 dB)
+    - **Filter Drive saturates the low pass**, as PRA32-U2 v3.25.0: the low pass integrator leaks too, by the same soft clip,
+      at a step in proportion to the cutoff (4 * g, 0.5 at most, faded out at a high cutoff as the self-oscillation), with
+      biases that grow with the Drive, so that a higher Drive adds the 3rd harmonic from about value 28, and the 2nd as much
+      from about 52 (next to nothing at x1, the default patch); the leak of the band pass holds the resonant peak down as
+      before (with half the effect, as it is twice as wide), its bias growing a little with the Drive too
+        - The self-oscillation as before (kappa raised to make up for the leak of the low pass)
+        - The load estimated: 1248 us to 1270 us a buffer of 1333 us (the default patch with a note held)
+
 - v0.10.0 (2026-11-29):
     - **Dump** (NRPN 117/6): the synth sends its patch back (the NRPN entries, the CC values and the name), by the port
       that it came from, one message a loop
