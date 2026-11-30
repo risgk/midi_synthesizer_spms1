@@ -12,7 +12,7 @@ module Spms1
   # Reference: https://www.discodsp.net/VAFilterDesign_2.1.2.pdf (The Art of VA Filter Design)
   # Reference: https://www.kvraudio.com/forum/viewtopic.php?t=349859 (Cheap non-linear zero-delay filters)
   # Reference: https://jatinchowdhury18.medium.com/complex-nonlinearities-episode-4-nonlinear-biquad-filters-ae6b3f23cb0e
-  # Coefficients are recomputed every sample (since v0.11.1; every 4 samples and ramped between before), so that
+  # Coefficients are recomputed every sample (since v0.12.0; every 4 samples and ramped between before), so that
   # a modulation at an audio rate (an oscillator on the cutoff) is not sampled at the control rate, which folded back
   # its partials above f_s / 8: the computation needs two table lookups and a division, about 50 us more a buffer
   # for the two filters. The parameters feeding it are smoothed at the control rate.

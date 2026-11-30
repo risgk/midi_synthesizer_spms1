@@ -728,13 +728,13 @@ LFO 1 Rate Mod In moves the rate by LFO 1 Rate Mod Amt, as Osc 1 Pitch Mod 2 In 
 pitch: a unit of input times depth is the whole rate range, ten octaves, so 0.1 is an octave.
 Rate Mod Amt has no CC and holds 1.0, and the default patch leaves Rate Mod In unrouted, so routing a source to it is all it takes. Rate Mod In
 is read every fourth sample, where the LFO works out its rate, rather than every sample as most module inputs are;
-Level Mod In is read every sample (since v0.11.1).
+Level Mod In is read every sample (since v0.12.0).
 
 LFO 1 Reset In restarts the LFO's cycle where it rises above zero, from the start, where Out is
 0.0 and the triangle on its way up. It takes Note Gate by default, so every note starts its
 vibrato the same way (key sync), but only with LFO 1 Reset Sw on: on CC#113, it takes Reset In
 at value 64 and above and ignores it below, and powers up off (value 4), so the LFO runs free until
-it is turned on. Reset In is read every sample (since v0.11.1; every fourth before), so an audio
+it is turned on. Reset In is read every sample (since v0.12.0; every fourth before), so an audio
 signal on it restarts the cycle on the sample it rises.
 
 EG 1 Level scales the envelope's output the same way, over the same range. It has no CC, and
@@ -1139,13 +1139,13 @@ unplugged reads its own CC or value again. A value is the 4 to 124 the editor sh
 
 ### Notes
 
-- Module inputs (category 1) are read every sample (EG 1's and EG 2's Gate In and LFO 1's Rate Mod In every fourth; since v0.11.1,
+- Module inputs (category 1) are read every sample (EG 1's and EG 2's Gate In and LFO 1's Rate Mod In every fourth; since v0.12.0,
   each filter's Pitch, Mod 1 and Mod 2 In, and LFO 1's Level Mod In and Reset In every sample, every fourth before) and are not
   smoothed, but for the mod wheel, the breath controller and the general controls, which a module input other than a gate
   input takes smoothed; parameters (category 2) are read once per buffer and are smoothed by their
   destination. Route a fast source through a module input, a stepped one through a parameter
 - An audio-rate source on a module input read every fourth sample is sampled there (12 kHz), so its partials above 6 kHz
-  fold back about 12 kHz as inharmonic sidebands. Since v0.11.1 the filters' Pitch, Mod 1 and Mod 2 In are read every
+  fold back about 12 kHz as inharmonic sidebands. Since v0.12.0 the filters' Pitch, Mod 1 and Mod 2 In are read every
   sample, with their coefficients computed every sample, so an oscillator on the cutoff (an FM of the filter) no longer
   folds back (-82 to -69 dB below 5 kHz, Osc 2 straight on Filter 2 Mod 2 In at Filter Mod 2 Amt 34 to 124, C3 to C5;
   -35 to -23 dB before), and LFO 1's Level Mod In and Reset In too. LFO 1's Rate Mod In and the envelopes' Gate In stay at

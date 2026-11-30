@@ -247,7 +247,7 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.11.0
 で 6593 命令、10882 サイクル、71 us です。
 
-見積もりは実機の Debug Print より大きめです。v0.11.1 に向けた途中の版 (フィルターの Mod In と LFO の Level Mod In、Reset In を毎サンプル読む) では
+見積もりは実機の Debug Print より大きめです。v0.12.0 に向けた途中の版 (フィルターの Mod In と LFO の Level Mod In、Reset In を毎サンプル読む) では
 11% ほど (見積もりは平均 1388 us、実機は I2S で min 1244 us、max 1248 us、約 94%、`underruns` 0、Program Change、パッチ送信、Get Patch 中も
 `underruns` 0、`gc roots` 1)。v0.11.0 では 11% ほど (実機は I2S で min 1133 us、
 max 1136 us、約 85%、`underruns` 0、`gc roots` 1 か 2)、Spinel 2026.10.25 の v0.9.0 では 11% ほど (実機は I2S で min 1121 us、
@@ -310,7 +310,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
   増えます (PolyBLEP)。ハードリミット: Filter 1 の出力クリップに 6 dB 超えで入れると 5 kHz 以下が -42〜-51 dB、Mixer 2 の合計が
   1.0 を超えるときは -57 dB 以下です
 - 自己発振: 3 倍音の折り返しは -88 dB 以下で、高いカットオフで弱める処理が効いています。パッチによるオーディオレートの変調は、
-  カットオフへは v0.11.1 から 5 kHz 以下で -82〜-69 dB です (フィルターが Mod In を毎サンプル読むため。それまでは 4 サンプルごとに読み、
+  カットオフへは v0.12.0 から 5 kHz 以下で -82〜-69 dB です (フィルターが Mod In を毎サンプル読むため。それまでは 4 サンプルごとに読み、
   12 kHz を基準に折り返して -35〜-23 dB)。ピッチへは、指数的な FM なので音程がずれ、倍音になりません
 
 

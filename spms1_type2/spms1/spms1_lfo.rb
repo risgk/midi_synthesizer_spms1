@@ -143,14 +143,14 @@ module Spms1
     # Rate Mod In is read at the control-rate step and not smoothed: the phase increment and the
     # PolyBLAMP scale below take a table lookup and a division, which every fourth sample can afford
     # and every sample would be paying for (about 21 us a buffer on the device). Level Mod In and
-    # Reset In are read every sample (since v0.11.1; at the control-rate step before), as they cost
+    # Reset In are read every sample (since v0.12.0; at the control-rate step before), as they cost
     # next to nothing, so that an audio-rate source on them is not sampled at the control rate. Rate Mod
     # In is held to the rate range after it is added, which also keeps the lookup in bounds, and
     # Level Mod In to the level's, so the wheel adds to the level up to its top and no further.
     # Reset In restarts the cycle where it rises above zero, as a gate does at a note on, with Reset
     # Sw on.
     def process(control_tick, rate_modulation_input = 0.0, level_modulation_input = 0.0, reset_input = 0.0)
-      # The reset and the level read every sample (since v0.11.1), so that an audio-rate source on them is not
+      # The reset and the level read every sample (since v0.12.0), so that an audio-rate source on them is not
       # sampled at the control rate
       reset_high = (reset_input > 0.0) ? @reset_switch : 0.0
       @phase -= (reset_high - reset_high * @reset_high) * @phase

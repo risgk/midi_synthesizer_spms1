@@ -264,7 +264,7 @@ or not, as the modules are meant to:
 Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.11.0
 6593 instructions, 10882 cycles, 71 us.
 
-The estimate is above Debug Print on the device: about 11% on the way to v0.11.1, with the filters' Mod Ins and the LFO's Level Mod and
+The estimate is above Debug Print on the device: about 11% on the way to v0.12.0, with the filters' Mod Ins and the LFO's Level Mod and
 Reset In read every sample (estimated at 1388 us on average: min 1244 us, max 1248 us with I2S, about 94%, `underruns` 0, also with
 Program Changes, a patch sent, and Get Patch, `gc roots` 1); about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
 about 85%, `underruns` 0, `gc roots` 1 or 2), about 11% at v0.9.0, with Spinel 2026.10.25 (min 1121 us, max
@@ -331,7 +331,7 @@ that one's too, to compare.
   and more above 12 kHz the higher the note (PolyBLEP); the hard limits: Filter 1's output clip driven 6 dB over -42 to -51 dB below 5 kHz,
   and the sum of Mixer 2 over 1.0 -57 dB or lower
 - The self-oscillation: its 3rd harmonic folding back -88 dB or lower, as it fades out at a high cutoff; an audio-rate modulation
-  by a patch: on a cutoff, -82 to -69 dB below 5 kHz since v0.11.1, the filters reading their Mod Ins every sample (-35 to -23 dB
+  by a patch: on a cutoff, -82 to -69 dB below 5 kHz since v0.12.0, the filters reading their Mod Ins every sample (-35 to -23 dB
   before, read every fourth, which folded back about 12 kHz), and on a pitch, an exponential FM, inharmonic as it moves the pitch off the note
 
 

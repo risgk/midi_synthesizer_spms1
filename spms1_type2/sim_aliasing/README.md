@@ -45,7 +45,7 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
 
 ## Results
 
-- v0.11.1 (in development; v0.11.0 in parentheses): the filters' Pitch and Mod Ins read every sample, which changes only an audio-rate modulation
+- v0.12.0 (in development; v0.11.0 in parentheses): the filters' Pitch and Mod Ins read every sample, which changes only an audio-rate modulation
   of the cutoff; v0.11.0 was about the same as v0.10.0 but where the comparisons below say (against v0.10.0, from the measurement at v0.11.0)
 - In short, the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most); the higher values are
   the oscillators' own above 12 kHz, passed by a high cutoff, HP, or BP, or against a very low output; the exceptions are a level past
