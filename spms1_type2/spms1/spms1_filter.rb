@@ -131,14 +131,14 @@ module Spms1
     # The output level by the resonance, one entry per step of the dial as K_TABLE, so that a high
     # resonance is about as loud as a moderate one, while the loop, and so how readily the
     # self-oscillation starts and holds against the input, stays as it was. 1.0 up to i = 72 (CC
-    # 76, Q 5.7), then lower in lines in dB, to -2.8 dB at i = 114 (CC 118, Q 256): what the
-    # resonance brings up there is the harmonic near the cutoff. Past that
-    # the self-oscillation takes over, SELF_OSC_LEVEL * sqrt(t) in the loop, and the level is set
-    # so that it comes out at 0.15 at i = 115 (CC 119), as the level at i = 114, -2.8 dB, goes on
-    # to -3.5 dB there, 0.21 at i = 116, 0.25 at i = 117 (CC 121), 0.28 at i = 118, and
-    # SELF_OSC_OUTPUT_MAX at i = 119 (CC 123), held there, the level going down with the resonance
-    # all the way, to -4.4 dB: still louder with the resonance, but by less (as PRA32-U2). It scales the three outputs ahead of their clip, so Out, Out LP, Out HP
-    # and Out BP all follow it.
+    # 76, Q 5.7), then lower, -0.85 dB an octave of Q and 2 dB more from i = 108 (see below), to -6.7 dB
+    # at i = 114 (CC 118, Q 256): what the resonance brings up there is the harmonic near the cutoff.
+    # Past that the self-oscillation takes over, SELF_OSC_LEVEL * sqrt(t) in the loop (twice as high as
+    # before v0.11.0), and the level is set so that it comes out as before, at 0.15 at i = 115 (CC 119),
+    # 0.21 at i = 116, 0.25 at i = 117 (CC 121), 0.28 at i = 118, and SELF_OSC_OUTPUT_MAX at i = 119
+    # (CC 123), held there, the level going down with the resonance all the way, -9.5 dB at i = 115 to
+    # -10.5 dB at i = 119: still louder with the resonance, but by less (as PRA32-U2). It scales the three
+    # outputs ahead of their clip, so Out, Out LP, Out HP and Out BP all follow it.
     SELF_OSC_OUTPUT_MAX = 0.3
     RESONANCE_LEVEL_TABLE = Array.new(122, 1.0)
     for i in 0...121
@@ -180,8 +180,9 @@ module Spms1
     # leak's step that initialize sets, so at about 2 * ceiling * sqrt(|k| * g / h), 11.3 *
     # sqrt(|k| * g) at 48 kHz (11.4 as measured). Both sit in the same implicit equation, so the
     # balance holds whatever the cutoff, the top octaves included, and this holds the oscillation
-    # near SELF_OSC_LEVEL. Set below the output clip's knee, so that the oscillation leaves the filter as
-    # a clean sine. The value is for 48 kHz; initialize scales it with h.
+    # near SELF_OSC_LEVEL, which the output level takes down to 0.3 at most (see RESONANCE_LEVEL_TABLE), below
+    # the output clip's knee, so that the oscillation leaves the filter as a clean sine. The value is for
+    # 48 kHz; initialize scales it with h.
     # 1.0 with the ceiling 8.0 (0.5 with 4.0 before): the same kappa, 22.8 for 11.4 (2 * ceiling)
     SELF_OSC_LEVEL = 1.0
     SELF_OSC_KAPPA = (SELF_OSC_LEVEL / 22.8) * (SELF_OSC_LEVEL / 22.8)

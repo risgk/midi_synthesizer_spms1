@@ -7,8 +7,8 @@ revised.
 - v0.11.0 (2026-??-??):
     - **Filter: the resonance of a loud input stands out more**, as PRA32-U2 v3.25.0: the leak of the band pass integrator
       twice as wide, the soft clip's ceiling 8.0 and its bias 1/4 (4.0 and 1/8 before), the same shape
-        - The output level by the resonance from Q 5.7: -0.85 dB an octave of Q, and 2 dB more just below the
-          self-oscillation (Resonance i = 108 to 114), so that it is about as loud as before
+        - The output level by the resonance from Q 5.7 (value 76): -0.85 dB an octave of Q, and 2 dB more just below the
+          self-oscillation (value 112 to 118), so that it is about as loud as before (-6.7 dB at value 118, -2.8 dB before)
         - The self-oscillation: the same pitch, tone, and level (twice as high in the loop), so that an input comes out
           about 6 dB lower against it
         - The default patch sounds the same (within -54 dB)
