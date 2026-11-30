@@ -47,7 +47,7 @@ module Spms1
     # 8.0 since v0.11.0 (4.0 before), the bias 1/4 with it (1/8 before): the curve twice as wide, its shape the
     # same, so that the band pass goes twice as high before the leak holds it down (the resonance of a loud
     # input stands out more), and the self-oscillation, the same k, twice as high in the loop with the same pitch
-    # and tone (taken back down on the output, see RESONANCE_LEVEL_TABLE), as PRA32-U2 v3.25.0
+    # and tone (taken back down on the output, see RESONANCE_LEVEL_TABLE)
     SOFT_CLIP_CEILING = 8.0
     # Everything the leak needs derived from the ceiling once, at startup. The vendored Spinel
     # emits Float constants as runtime globals rather than compile-time literals, so writing these
@@ -137,7 +137,7 @@ module Spms1
     # before v0.11.0), and the level is set so that it comes out as before, at 0.15 at i = 115 (CC 119),
     # 0.21 at i = 116, 0.25 at i = 117 (CC 121), 0.28 at i = 118, and SELF_OSC_OUTPUT_MAX at i = 119
     # (CC 123), held there, the level going down with the resonance all the way, -9.5 dB at i = 115 to
-    # -10.5 dB at i = 119: still louder with the resonance, but by less (as PRA32-U2). It scales the three
+    # -10.5 dB at i = 119: still louder with the resonance, but by less. It scales the three
     # outputs ahead of their clip, so Out, Out LP, Out HP and Out BP all follow it.
     SELF_OSC_OUTPUT_MAX = 0.3
     RESONANCE_LEVEL_TABLE = Array.new(122, 1.0)
@@ -158,7 +158,7 @@ module Spms1
         end
         RESONANCE_LEVEL_TABLE[i] = target / (1.0 * Math.sqrt(t))  # 1.0: SELF_OSC_LEVEL, below
       else
-        # Since v0.11.0 (as PRA32-U2 v3.25.0): from i = 72 (Q 5.7) to 114 (Q 256), -0.85 dB an octave of Q, and
+        # Since v0.11.0: from i = 72 (Q 5.7) to 114 (Q 256), -0.85 dB an octave of Q, and
         # 2 dB more from i = 108 to 114 by a quadratic, so that the input steps down less where the
         # self-oscillation, as loud as before and so with the input about 6 dB lower, takes over
         db = 0.0
@@ -465,7 +465,7 @@ module Spms1
       drive_gain = DRIVE_TABLE[index] + (position - index.to_f) * (DRIVE_TABLE[index + 1] - DRIVE_TABLE[index])
       one_over_drive = 1.0 / drive_gain
       drive_squared = drive_gain * drive_gain
-      # The biases grow with the level that the Drive brings into the loop (since v0.11.0, as PRA32-U2 v3.25.0):
+      # The biases grow with the level that the Drive brings into the loop (since v0.11.0):
       # the low pass's (gain - 1) / 16, 2.0 at most, and the band pass's SOFT_CLIP_BIAS and an eighth of that
       # more, 0.5 at most, so that a higher Drive adds the 2nd harmonic too; each with the make-up gain
       # 1 / (1 - bias^2 / ceiling^2) and the offset soft_clip(bias) that its bias needs, all at the Drive's
@@ -544,7 +544,7 @@ module Spms1
       # state, s1 + 2 * (g * high_pass - h * leak) and s2 + 2 * g * y, the leak taken as Newton's
       # step took it, which is what makes y satisfy its equation to the last bit.
       low_pass = s2 + @g * band_pass
-      # The low pass integrator leaks too (since v0.11.0, as PRA32-U2 v3.25.0), by the same curve with its own bias
+      # The low pass integrator leaks too (since v0.11.0), by the same curve with its own bias
       # (see smooth_parameters), at a step in proportion to the cutoff (see update_coefficients), so that the Drive
       # saturates the low pass: next to nothing at the Drive 0, and more and more of the 3rd and the 2nd harmonics
       # as it goes up; within the integrator, so that what it adds comes out rolled off by the cutoff (low aliasing).
