@@ -7,6 +7,8 @@ revised.
 - v0.11.1 (2026-??-??):
     - sim_aliasing: Add the aliasing measurement with sim_render (`spms1_development.md`), which keeps the latest
       measurement (v0.11.0, with v0.10.0 to compare) in "sim_aliasing/README.md"
+    - Patching: the aliasing past the filter's output clip and a mixer's sum, as measured (-42 to -51 dB, and -57 dB or lower;
+      about -30 dB before)
 - v0.11.0 (2026-11-30):
     - **Filter: the resonance of a loud input stands out more**: the leak of the band pass integrator
       twice as wide, the soft clip's ceiling 8.0 and its bias 1/4 (4.0 and 1/8 before), the same shape

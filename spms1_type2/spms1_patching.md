@@ -920,8 +920,10 @@ output is just as late, and the clamp is reached. Limiting is heard on a loud pa
 held level, and the release as the sound coming back up after one. The default patch stays under
 it, with Osc 1 on the sawtooth or on the pulse, and Amp 1 Gain 2 turned up to about value 86 (about 1.8 times)
 starts to reach it. The filter's output
-clip and a mixer's sum still have the hard limit, past which a sawtooth driven 6 dB over at A6 to
-A7 aliases about -30 dB under 5 kHz; keep the levels before the filters where the peaks only just
+clip (linear up to 0.75) and a mixer's sum (held to one unit) still round or cut what goes past them: a sawtooth
+driven 6 dB over into Filter 1 (Gain 1 x4) aliases -42 to -51 dB under 5 kHz at C3 to A7 (-42 and -45 dB at A6
+and A7), and the sum of Mixer 2 taken to 1.5 (Osc 1, Osc 2 and the sub at full level) -57 dB or lower
+(see [sim_aliasing/README.md](sim_aliasing/README.md)); keep the levels before the filters where the peaks only just
 reach one unit, and bring the sound up with the amp instead.
 
 Amp 1 Distortion (CC#95) drives the gained sound into a soft clip ahead of the limiter, from x1 at
