@@ -64,7 +64,7 @@ revised.
     - Editor: Save to Device with the program #0-7 to save as, and the name; Program Change sends it to the synth; the
       name of the patch sent (as SysEx) with the whole patch and whenever it changes; Clear, on the synth and of the
       user presets
-    - Editor: **User presets #0-7** in the browser (Presets panel): Store (to Browser) and Recall (from
+    - Editor: **User presets #0-7** in the browser (Presets panel), as PRA32-U2 Editor: Store (to Browser) and Recall (from
       Browser); Save to Device writes the user preset of the same number too, and a Program Change (sent, or at
       MIDI In) shows it as the synth has it, to edit on from there (otherwise Send Patch is marked); Undo Store, Import
       All and Export All of them
@@ -84,8 +84,9 @@ revised.
     - Editor: Lighter with a stream of CCs or NRPN received (e.g. a knob turned): the display, the export and the patch
       kept in the browser brought up to date once a frame, not at each of them
 - v0.7.2 (2026-11-20):
-    - The default patch: **Osc 1 PW** on CC 47 (114 before), **LFO 1 Level** on CC 45 (116 before),
-      and **Mixer 2 Level 1** on CC 42 (19 before)
+    - The default patch: **Osc 1 PW** on CC 47 (114 before) and **LFO 1 Level** on CC 45 (116 before), as Osc 1 Shape
+      and LFO Depth of PRA32-U2 v3.22.0 (CC 16 and 17, General 1 and 2, as its General Purpose Controller 1 and 2),
+      and **Mixer 2 Level 1** on CC 42 (19 before, which PRA32-U2 v3.22.0 makes General Purpose Controller 4)
         - Not compatible: a MIDI controller set to CC 114, 116 or 19 for them is to be set to CC 47, 45 or 42; a patch
           kept (saved to the device, or exported) keeps its own CCs
         - The load as v0.7.1 (the synth core the same)
@@ -100,7 +101,7 @@ revised.
         - Not compatible with v0.7.0: a patch with Filter Drive above x1 sounds as in v0.6.1 again
         - The load and the RAM as v0.6.1 (the synth core the same as v0.6.1)
 - v0.7.0 (2026-11-16):
-    - Filters: **Filter Drive** shared between the input and the loop: the input
+    - Filters: **Filter Drive** shared between the input and the loop, as PRA32-U2's: the input
       soft-clipped (the leak's curve, biased, the even harmonics too), and the leak's ceiling down by
       the square root of the gain, so that the Drive puts in harmonics at any resonance while the
       resonance, and the squelch of an envelope on the cutoff, is kept more (with the default patch, a
@@ -113,7 +114,7 @@ revised.
           default patch)
 - v0.6.1 (2026-11-11):
     - Filters: The self-oscillation comes out at 0.3 at most (0.25 before): 0.15 at Resonance CC 119
-      (as before), 0.21 at CC 120, 0.25 at CC 121, 0.28 at CC 122 and 0.3 at CC 123,
+      (as before), 0.21 at CC 120, 0.25 at CC 121, 0.28 at CC 122 and 0.3 at CC 123, as PRA32-U2 v3.21.0,
       with the outputs lowered less at a high resonance (-4.4 dB at CC 123, from -6.0 dB) and more at
       each step up
     - Filters: The self-oscillation starts from silence at any Resonance of it (at CC 119 too, where it did
