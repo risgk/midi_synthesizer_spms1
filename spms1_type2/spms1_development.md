@@ -259,9 +259,9 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.11.0 | 195135 / 195445 cycles, 1270 us (95%) | 194642 / 194837 cycles, 1267 us (95%) |
+| v0.12.0 | 202111 / 202421 cycles, 1316 us (99%) | 201810 / 202005 cycles, 1314 us (99%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.11.0
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.12.0
 6593 instructions, 10882 cycles, 71 us.
 
 The estimate is above Debug Print on the device: about 11% on the way to v0.12.0 (f1d96c6), with the part of the filters' coefficients by
@@ -297,14 +297,14 @@ order, split evenly; the common part left is the loop of the samples, the output
 
 | Module | Own | With common |
 | :-- | --: | --: |
-| Filter 1 | 10.3% (137 us) | 12.0% (160 us) |
-| Filter 2 | 10.3% (137 us) | 12.0% (160 us) |
+| Filter 1 | 11.5% (153 us) | 13.3% (178 us) |
+| Filter 2 | 11.5% (153 us) | 13.3% (178 us) |
 | Osc 2 (with Sync) | 9.3% (124 us) | 10.8% (144 us) |
 | Amp 1 (with the Distortion) | 8.9% (118 us) | 10.0% (134 us) |
 | Osc 1 | 6.0% (80 us) | 7.4% (99 us) |
 | Delay 1 | 5.8% (78 us) | 7.2% (96 us) |
 | Chorus 1 | 4.9% (65 us) | 6.1% (81 us) |
-| LFO 1 | 3.1% (42 us) | 4.0% (54 us) |
+| LFO 1 | 3.7% (49 us) | 4.8% (64 us) |
 | Pitch 1 | 2.2% (29 us) | 3.3% (45 us) |
 | Mixer 1 | 1.5% (20 us) | 2.7% (36 us) |
 | Mixer 2 | 1.5% (20 us) | 2.7% (36 us) |
@@ -323,7 +323,7 @@ values of Cutoff, Filter 2 Resonance, Drive, Mode, and Amp Distortion, and print
 in tables, against the whole output and as it is; with the "spms1_type2" of another version (a worktree of a tag),
 that one's too, to compare.
 
-- In short (v0.11.0), the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most),
+- In short (v0.12.0), the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most),
   the filters adding next to nothing by themselves (a sine -78 dB or lower), and a high Drive about the same as v0.10.0 or lower;
   the exceptions are a level past the hard limits, the sync at a high note, and an audio-rate modulation of a pitch by a patch (below)
 - The higher values are the oscillators' own above 12 kHz (PolyBLEP keeps less back there), passed by a high cutoff, HP, or BP,

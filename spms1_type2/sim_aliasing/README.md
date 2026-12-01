@@ -45,7 +45,7 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
 
 ## Results
 
-- v0.12.0 (in development; v0.11.0 in parentheses): the filters' Pitch and Mod Ins read every sample, which changes only an audio-rate modulation
+- v0.12.0 (v0.11.0 in parentheses): the filters' Pitch and Mod Ins read every sample, which changes only an audio-rate modulation
   of the cutoff, and the 2nd harmonic of the Drive lower (the bias of the leak of the low pass a quarter), which changes the rest by 3 dB or less
   below 5 kHz (Saw at Cutoff 100, Resonance 112, and Drive 124: -71 dB, v0.11.0 -74 dB) and lowers some above 12 kHz (by up to 10 dB); v0.11.0 was about the same as v0.10.0 but where the comparisons below say (against v0.10.0, from the measurement at v0.11.0)
 - In short, the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most); the higher values are
