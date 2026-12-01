@@ -954,7 +954,7 @@
     .btn-row .btn {
       flex: 1;
     }
-    /* The user presets, #0-7, as PRA32-U2 Editor has them: #4-7 above #0-3, each with its name. */
+    /* The user presets, #0-7: #4-7 above #0-3, each with its name. */
     .preset-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3588,7 +3588,7 @@
 
   // ---- User presets (in the browser) --------------------------------------------------------
 
-  // Eight patches kept in the browser, #0-7, as the user presets of PRA32-U2 Editor: Store keeps
+  // Eight patches kept in the browser, #0-7, the user presets: Store keeps
   // the patch shown as one, with a name asked for (that of the patch, which it becomes), and User
   // Preset puts one back as Load does (an empty one as Init does, keeping the layout).
   const PRESET_KEY = 'spms1-type2-editor-preset-';
@@ -3659,7 +3659,7 @@
 
   // Undo Store: the user preset that the last Store (or Save to Device) replaced, kept in the
   // browser as it was (null for an empty one); undoing swaps it back in, so that a second Undo
-  // Store redoes it, as Undo Write of PRA32-U2.
+  // Store redoes it.
   const UNDO_STORE_KEY = 'spms1-type2-editor-preset-undo';
   function keepForUndoStore(number) {
     try {
