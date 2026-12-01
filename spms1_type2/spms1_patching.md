@@ -1146,7 +1146,7 @@ unplugged reads its own CC or value again. A value is the 4 to 124 the editor sh
   destination. Route a fast source through a module input, a stepped one through a parameter
 - An audio-rate source on a module input read every fourth sample is sampled there (12 kHz), so its partials above 6 kHz
   fold back about 12 kHz as inharmonic sidebands. Since v0.12.0 the filters' Pitch, Mod 1 and Mod 2 In are read every
-  sample, with their coefficients computed every sample, so an oscillator on the cutoff (an FM of the filter) no longer
+  sample, with the part of their coefficients by the cutoff computed every sample (the part by the resonance every fourth), so an oscillator on the cutoff (an FM of the filter) no longer
   folds back (-82 to -69 dB below 5 kHz, Osc 2 straight on Filter 2 Mod 2 In at Filter Mod 2 Amt 34 to 124, C3 to C5;
   -35 to -23 dB before), and LFO 1's Level Mod In and Reset In too. LFO 1's Rate Mod In and the envelopes' Gate In stay at
   every fourth sample, which costs less: they are for slow sources, and an oscillator on them is read only at those steps

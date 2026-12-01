@@ -286,6 +286,7 @@ module Spms1
       @g_plus_k = 0.0
       @one_over_a0 = 1.0
       @output_level = 1.0
+      @k = 0.0
       @s1 = 0.0
       @s2 = 0.0
       @dc_blocker = 0.0
@@ -324,6 +325,7 @@ module Spms1
       @lp_leak_step = 0.0
 
       smooth_mode_and_gains
+      update_resonance
       update_coefficients
     end
 
@@ -491,6 +493,7 @@ module Spms1
 
       if control_tick
         smooth_mode_and_gains
+        update_resonance
         @self_osc_seed_lfsr = (@self_osc_seed_lfsr >> 1) ^ ((0 - (@self_osc_seed_lfsr & 1)) & 0xB400)
         @s1 = Dsp.flush_tiny(@s1) + SELF_OSC_SEED * ((@self_osc_seed_lfsr & 2) - 1).to_f
         @s2 = Dsp.flush_tiny(@s2)
@@ -633,13 +636,20 @@ module Spms1
       @current_gain_2 = Dsp.smooth(@stage_1_gain_2, @current_gain_2, @smoothing_target_blend)
     end
 
-    def update_coefficients
+    # The cutoff modulated (its inputs and its depths), clamped to the dial
+    def modulated_cutoff
       # The pitch and modulation inputs arrive as they are; clamping total_cutoff below is what holds
       # the table lookup in range, and a source that swings both ways moves the cutoff both ways.
       modulation = (@current_modulation_1_input * @current_modulation_1_depth) + (@current_modulation_2_input * @current_modulation_2_depth)
       total_cutoff = @current_cutoff + @current_pitch_input * @current_pitch_depth + modulation
-      clamped_cutoff = Dsp.clamp(total_cutoff, 0.0, 1.0)
+      Dsp.clamp(total_cutoff, 0.0, 1.0)
+    end
 
+    # The part of the coefficients by the resonance, at the control rate: k, the leak of the low pass,
+    # and the output level, with the cutoff of this step for the fade and for k's term by g, as the resonance is not
+    # modulated at an audio rate
+    def update_resonance
+      clamped_cutoff = modulated_cutoff
       g = cutoff_to_g_fast(clamped_cutoff)
 
       # The resonance past SELF_OSC_START, scaled down toward it by the fade's weight, so that a
@@ -664,13 +674,16 @@ module Spms1
       level_index = level_position.to_i
       level_fraction = level_position - level_index.to_f
       @output_level = RESONANCE_LEVEL_TABLE[level_index] + level_fraction * (RESONANCE_LEVEL_TABLE[level_index + 1] - RESONANCE_LEVEL_TABLE[level_index])
-      k = C.float_max(k, SELF_OSC_K_FLOOR)
-      g_plus_k = g + k
-      one_over_a0 = 1.0 / (1.0 + g * g_plus_k)
+      @k = C.float_max(k, SELF_OSC_K_FLOOR)
+    end
 
+    # The part by the cutoff, every sample, so that a modulation at an audio rate is not sampled at the control rate
+    def update_coefficients
+      g = cutoff_to_g_fast(modulated_cutoff)
+      g_plus_k = g + @k
       @g = g
       @g_plus_k = g_plus_k
-      @one_over_a0 = one_over_a0
+      @one_over_a0 = 1.0 / (1.0 + g * g_plus_k)
     end
 
     # Bounds what the module hands to the bus. Separate from the leak, which holds the band pass

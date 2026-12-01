@@ -588,6 +588,7 @@ struct sp_Filter_s {
   sp_float iv_g_plus_k;
   sp_float iv_one_over_a0;
   sp_float iv_output_level;
+  sp_float iv_k;
   sp_float iv_s1;
   sp_float iv_s2;
   sp_float iv_dc_blocker;
@@ -943,6 +944,7 @@ static sp_ofloat civ_Filter_g = SP_OFLOAT_NIL;
 static sp_ofloat civ_Filter_g_plus_k = SP_OFLOAT_NIL;
 static sp_ofloat civ_Filter_one_over_a0 = SP_OFLOAT_NIL;
 static sp_ofloat civ_Filter_output_level = SP_OFLOAT_NIL;
+static sp_ofloat civ_Filter_k = SP_OFLOAT_NIL;
 static sp_ofloat civ_Filter_s1 = SP_OFLOAT_NIL;
 static sp_ofloat civ_Filter_s2 = SP_OFLOAT_NIL;
 static sp_ofloat civ_Filter_dc_blocker = SP_OFLOAT_NIL;
@@ -1188,6 +1190,8 @@ static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_bp(sp_Filter *self);
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_cutoff_to_g_fast(sp_Filter *self, sp_float lv_clamped_cutoff);
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_resonance_to_k_fast(sp_Filter *self, sp_float lv_resonance);
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_smooth_mode_and_gains(sp_Filter *self);
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_modulated_cutoff(sp_Filter *self);
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_update_resonance(sp_Filter *self);
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_update_coefficients(sp_Filter *self);
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_clip_output(sp_Filter *self, sp_float lv_sample);
 static void sp_Amp_initialize(sp_Amp *self, sp_int lv_sample_rate);
@@ -2625,6 +2629,8 @@ static const char sp_insp_pool[] =
 #line 1 "<spinel-synthesized>"
 "@output_level\0"
 #line 1 "<spinel-synthesized>"
+"@k\0"
+#line 1 "<spinel-synthesized>"
 "@s1\0"
 #line 1 "<spinel-synthesized>"
 "@s2\0"
@@ -3293,75 +3299,77 @@ static const sp_insp_iv sp_insp_iv_10[] = {
 #line 1 "<spinel-synthesized>"
   { 2858, 1, __builtin_offsetof(sp_Filter, iv_output_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2872, 1, __builtin_offsetof(sp_Filter, iv_s1), -1, -1, 0, 0 },
+  { 2872, 1, __builtin_offsetof(sp_Filter, iv_k), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2876, 1, __builtin_offsetof(sp_Filter, iv_s2), -1, -1, 0, 0 },
+  { 2875, 1, __builtin_offsetof(sp_Filter, iv_s1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2880, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker), -1, -1, 0, 0 },
+  { 2879, 1, __builtin_offsetof(sp_Filter, iv_s2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2892, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_hp), -1, -1, 0, 0 },
+  { 2883, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2907, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_bp), -1, -1, 0, 0 },
+  { 2895, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_hp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2922, 1, __builtin_offsetof(sp_Filter, iv_output_lp), -1, -1, 0, 0 },
+  { 2910, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_bp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2933, 1, __builtin_offsetof(sp_Filter, iv_output_hp), -1, -1, 0, 0 },
+  { 2925, 1, __builtin_offsetof(sp_Filter, iv_output_lp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2944, 1, __builtin_offsetof(sp_Filter, iv_output_bp), -1, -1, 0, 0 },
+  { 2936, 1, __builtin_offsetof(sp_Filter, iv_output_hp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2955, 1, __builtin_offsetof(sp_Filter, iv_current_pitch_input), __builtin_offsetof(sp_Filter, iv__nilb) + 0, -1, 0, 0 },
+  { 2947, 1, __builtin_offsetof(sp_Filter, iv_output_bp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2976, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_1_input), __builtin_offsetof(sp_Filter, iv__nilb) + 1, -1, 0, 0 },
+  { 2958, 1, __builtin_offsetof(sp_Filter, iv_current_pitch_input), __builtin_offsetof(sp_Filter, iv__nilb) + 0, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3004, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_2_input), __builtin_offsetof(sp_Filter, iv__nilb) + 2, -1, 0, 0 },
+  { 2979, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_1_input), __builtin_offsetof(sp_Filter, iv__nilb) + 1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3032, 1, __builtin_offsetof(sp_Filter, iv_gain_1), -1, -1, 0, 0 },
+  { 3007, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_2_input), __builtin_offsetof(sp_Filter, iv__nilb) + 2, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3040, 1, __builtin_offsetof(sp_Filter, iv_stage_1_gain_1), -1, -1, 0, 0 },
+  { 3035, 1, __builtin_offsetof(sp_Filter, iv_gain_1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3056, 1, __builtin_offsetof(sp_Filter, iv_current_gain_1), -1, -1, 0, 0 },
+  { 3043, 1, __builtin_offsetof(sp_Filter, iv_stage_1_gain_1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3072, 1, __builtin_offsetof(sp_Filter, iv_gain_2), -1, -1, 0, 0 },
+  { 3059, 1, __builtin_offsetof(sp_Filter, iv_current_gain_1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3080, 1, __builtin_offsetof(sp_Filter, iv_stage_1_gain_2), -1, -1, 0, 0 },
+  { 3075, 1, __builtin_offsetof(sp_Filter, iv_gain_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3096, 1, __builtin_offsetof(sp_Filter, iv_current_gain_2), -1, -1, 0, 0 },
+  { 3083, 1, __builtin_offsetof(sp_Filter, iv_stage_1_gain_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3112, 1, __builtin_offsetof(sp_Filter, iv_drive), -1, -1, 0, 0 },
+  { 3099, 1, __builtin_offsetof(sp_Filter, iv_current_gain_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3119, 1, __builtin_offsetof(sp_Filter, iv_stage_1_drive), -1, -1, 0, 0 },
+  { 3115, 1, __builtin_offsetof(sp_Filter, iv_drive), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3134, 1, __builtin_offsetof(sp_Filter, iv_current_drive), -1, -1, 0, 0 },
+  { 3122, 1, __builtin_offsetof(sp_Filter, iv_stage_1_drive), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3149, 1, __builtin_offsetof(sp_Filter, iv_leak_bias), -1, -1, 0, 0 },
+  { 3137, 1, __builtin_offsetof(sp_Filter, iv_current_drive), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3160, 1, __builtin_offsetof(sp_Filter, iv_leak_ceiling), -1, -1, 0, 0 },
+  { 3152, 1, __builtin_offsetof(sp_Filter, iv_leak_bias), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3174, 1, __builtin_offsetof(sp_Filter, iv_leak_floor), -1, -1, 0, 0 },
+  { 3163, 1, __builtin_offsetof(sp_Filter, iv_leak_ceiling), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3186, 1, __builtin_offsetof(sp_Filter, iv_leak_gain_scale), -1, -1, 0, 0 },
+  { 3177, 1, __builtin_offsetof(sp_Filter, iv_leak_floor), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3203, 1, __builtin_offsetof(sp_Filter, iv_leak_offset), -1, -1, 0, 0 },
+  { 3189, 1, __builtin_offsetof(sp_Filter, iv_leak_gain_scale), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3216, 1, __builtin_offsetof(sp_Filter, iv_leak_slope_scale), -1, -1, 0, 0 },
+  { 3206, 1, __builtin_offsetof(sp_Filter, iv_leak_offset), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3234, 1, __builtin_offsetof(sp_Filter, iv_leak_bias_gain), -1, -1, 0, 0 },
+  { 3219, 1, __builtin_offsetof(sp_Filter, iv_leak_slope_scale), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3250, 1, __builtin_offsetof(sp_Filter, iv_leak_slope_offset), -1, -1, 0, 0 },
+  { 3237, 1, __builtin_offsetof(sp_Filter, iv_leak_bias_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3269, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_bias), -1, -1, 0, 0 },
+  { 3253, 1, __builtin_offsetof(sp_Filter, iv_leak_slope_offset), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3283, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_bias_gain), -1, -1, 0, 0 },
+  { 3272, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_bias), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3302, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_offset), -1, -1, 0, 0 },
+  { 3286, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_bias_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3318, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_gain_scale), -1, -1, 0, 0 },
+  { 3305, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_offset), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3338, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_step), -1, -1, 0, 0 },
+  { 3321, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_gain_scale), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3341, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_step), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_10 = { "Spms1::Filter", 78, 0, 0, 0, sp_insp_iv_10, NULL };
+static const sp_insp_cls sp_insp_c_10 = { "Spms1::Filter", 79, 0, 0, 0, sp_insp_iv_10, NULL };
 #line 1 "<spinel-synthesized>"
 _Static_assert(sizeof(sp_Amp) <= 32767, "sp_Amp: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
@@ -3371,73 +3379,73 @@ static const sp_insp_iv sp_insp_iv_11[] = {
 #line 1 "<spinel-synthesized>"
   { 188, 1, __builtin_offsetof(sp_Amp, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3352, 1, __builtin_offsetof(sp_Amp, iv_gain), -1, -1, 0, 0 },
+  { 3355, 1, __builtin_offsetof(sp_Amp, iv_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3358, 1, __builtin_offsetof(sp_Amp, iv_stage_1_gain), -1, -1, 0, 0 },
+  { 3361, 1, __builtin_offsetof(sp_Amp, iv_stage_1_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3372, 1, __builtin_offsetof(sp_Amp, iv_current_gain), -1, -1, 0, 0 },
+  { 3375, 1, __builtin_offsetof(sp_Amp, iv_current_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3072, 1, __builtin_offsetof(sp_Amp, iv_gain_2), -1, -1, 0, 0 },
+  { 3075, 1, __builtin_offsetof(sp_Amp, iv_gain_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3080, 1, __builtin_offsetof(sp_Amp, iv_stage_1_gain_2), -1, -1, 0, 0 },
+  { 3083, 1, __builtin_offsetof(sp_Amp, iv_stage_1_gain_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3096, 1, __builtin_offsetof(sp_Amp, iv_current_gain_2), -1, -1, 0, 0 },
+  { 3099, 1, __builtin_offsetof(sp_Amp, iv_current_gain_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3386, 1, __builtin_offsetof(sp_Amp, iv_modulation_mix), -1, -1, 0, 0 },
+  { 3389, 1, __builtin_offsetof(sp_Amp, iv_modulation_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3402, 1, __builtin_offsetof(sp_Amp, iv_stage_1_modulation_mix), -1, -1, 0, 0 },
+  { 3405, 1, __builtin_offsetof(sp_Amp, iv_stage_1_modulation_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3426, 1, __builtin_offsetof(sp_Amp, iv_current_modulation_mix), -1, -1, 0, 0 },
+  { 3429, 1, __builtin_offsetof(sp_Amp, iv_current_modulation_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3450, 0, __builtin_offsetof(sp_Amp, iv_limiter_lookahead), -1, -1, 0, 0 },
+  { 3453, 0, __builtin_offsetof(sp_Amp, iv_limiter_lookahead), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3469, 1, __builtin_offsetof(sp_Amp, iv_limiter_threshold), -1, -1, 0, 0 },
+  { 3472, 1, __builtin_offsetof(sp_Amp, iv_limiter_threshold), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3488, 0, __builtin_offsetof(sp_Amp, iv_limiter_hold), -1, -1, 0, 0 },
+  { 3491, 0, __builtin_offsetof(sp_Amp, iv_limiter_hold), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3502, 0, __builtin_offsetof(sp_Amp, iv_limiter_hold_left), -1, -1, 0, 0 },
+  { 3505, 0, __builtin_offsetof(sp_Amp, iv_limiter_hold_left), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3521, 1, __builtin_offsetof(sp_Amp, iv_limiter_release), -1, -1, 0, 0 },
+  { 3524, 1, __builtin_offsetof(sp_Amp, iv_limiter_release), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3538, 1, __builtin_offsetof(sp_Amp, iv_limiter_attack), -1, -1, 0, 0 },
+  { 3541, 1, __builtin_offsetof(sp_Amp, iv_limiter_attack), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3554, 3, __builtin_offsetof(sp_Amp, iv_limiter_line), -1, -1, 0, 0 },
+  { 3557, 3, __builtin_offsetof(sp_Amp, iv_limiter_line), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3568, 0, __builtin_offsetof(sp_Amp, iv_limiter_write_index), -1, -1, 0, 0 },
+  { 3571, 0, __builtin_offsetof(sp_Amp, iv_limiter_write_index), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3589, 1, __builtin_offsetof(sp_Amp, iv_limiter_block_peak), -1, -1, 0, 0 },
+  { 3592, 1, __builtin_offsetof(sp_Amp, iv_limiter_block_peak), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3609, 1, __builtin_offsetof(sp_Amp, iv_limiter_last_block_peak), -1, -1, 0, 0 },
+  { 3612, 1, __builtin_offsetof(sp_Amp, iv_limiter_last_block_peak), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3634, 1, __builtin_offsetof(sp_Amp, iv_limiter_gain), -1, -1, 0, 0 },
+  { 3637, 1, __builtin_offsetof(sp_Amp, iv_limiter_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3648, 1, __builtin_offsetof(sp_Amp, iv_limiter_switch), -1, -1, 0, 0 },
+  { 3651, 1, __builtin_offsetof(sp_Amp, iv_limiter_switch), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3664, 1, __builtin_offsetof(sp_Amp, iv_distortion), -1, -1, 0, 0 },
+  { 3667, 1, __builtin_offsetof(sp_Amp, iv_distortion), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3676, 1, __builtin_offsetof(sp_Amp, iv_stage_1_distortion), -1, -1, 0, 0 },
+  { 3679, 1, __builtin_offsetof(sp_Amp, iv_stage_1_distortion), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3696, 1, __builtin_offsetof(sp_Amp, iv_current_distortion), -1, -1, 0, 0 },
+  { 3699, 1, __builtin_offsetof(sp_Amp, iv_current_distortion), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3716, 1, __builtin_offsetof(sp_Amp, iv_distortion_gain), -1, -1, 0, 0 },
+  { 3719, 1, __builtin_offsetof(sp_Amp, iv_distortion_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3733, 1, __builtin_offsetof(sp_Amp, iv_distortion_comp), -1, -1, 0, 0 },
+  { 3736, 1, __builtin_offsetof(sp_Amp, iv_distortion_comp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3750, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_input), -1, -1, 0, 0 },
+  { 3753, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_input), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3773, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_antiderivative), -1, -1, 0, 0 },
+  { 3776, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_antiderivative), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3805, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_max_rest), -1, -1, 0, 0 },
+  { 3808, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_max_rest), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3831, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone), -1, -1, 0, 0 },
+  { 3834, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3848, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_rest), -1, -1, 0, 0 },
+  { 3851, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_rest), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3870, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_out), -1, -1, 0, 0 },
+  { 3873, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_out), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3891, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc_rate), -1, -1, 0, 0 },
+  { 3894, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3911, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc), -1, -1, 0, 0 },
+  { 3914, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
@@ -3453,17 +3461,17 @@ static const sp_insp_iv sp_insp_iv_12[] = {
 #line 1 "<spinel-synthesized>"
   { 212, 1, __builtin_offsetof(sp_Chorus, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3926, 1, __builtin_offsetof(sp_Chorus, iv_inv_control_rate), -1, -1, 0, 0 },
+  { 3929, 1, __builtin_offsetof(sp_Chorus, iv_inv_control_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3944, 1, __builtin_offsetof(sp_Chorus, iv_base_time), -1, -1, 0, 0 },
+  { 3947, 1, __builtin_offsetof(sp_Chorus, iv_base_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3955, 1, __builtin_offsetof(sp_Chorus, iv_full_scale_depth), -1, -1, 0, 0 },
+  { 3958, 1, __builtin_offsetof(sp_Chorus, iv_full_scale_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3973, 3, __builtin_offsetof(sp_Chorus, iv_delay_line), -1, -1, 0, 0 },
+  { 3976, 3, __builtin_offsetof(sp_Chorus, iv_delay_line), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3985, 0, __builtin_offsetof(sp_Chorus, iv_write_index), -1, -1, 0, 0 },
+  { 3988, 0, __builtin_offsetof(sp_Chorus, iv_write_index), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3998, 1, __builtin_offsetof(sp_Chorus, iv_filtered), -1, -1, 0, 0 },
+  { 4001, 1, __builtin_offsetof(sp_Chorus, iv_filtered), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
   { 674, 1, __builtin_offsetof(sp_Chorus, iv_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
@@ -3471,35 +3479,35 @@ static const sp_insp_iv sp_insp_iv_12[] = {
 #line 1 "<spinel-synthesized>"
   { 694, 1, __builtin_offsetof(sp_Chorus, iv_current_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4008, 1, __builtin_offsetof(sp_Chorus, iv_depth), -1, -1, 0, 0 },
+  { 4011, 1, __builtin_offsetof(sp_Chorus, iv_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4015, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_depth), -1, -1, 0, 0 },
+  { 4018, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4030, 1, __builtin_offsetof(sp_Chorus, iv_current_depth), -1, -1, 0, 0 },
+  { 4033, 1, __builtin_offsetof(sp_Chorus, iv_current_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4045, 1, __builtin_offsetof(sp_Chorus, iv_mix), -1, -1, 0, 0 },
+  { 4048, 1, __builtin_offsetof(sp_Chorus, iv_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4050, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_mix), -1, -1, 0, 0 },
+  { 4053, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4063, 1, __builtin_offsetof(sp_Chorus, iv_current_mix), -1, -1, 0, 0 },
+  { 4066, 1, __builtin_offsetof(sp_Chorus, iv_current_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
   { 641, 1, __builtin_offsetof(sp_Chorus, iv_phase), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4076, 1, __builtin_offsetof(sp_Chorus, iv_delay_l), -1, -1, 0, 0 },
+  { 4079, 1, __builtin_offsetof(sp_Chorus, iv_delay_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4085, 1, __builtin_offsetof(sp_Chorus, iv_delay_r), -1, -1, 0, 0 },
+  { 4088, 1, __builtin_offsetof(sp_Chorus, iv_delay_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4094, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_l), -1, -1, 0, 0 },
+  { 4097, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4108, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_r), -1, -1, 0, 0 },
+  { 4111, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4122, 1, __builtin_offsetof(sp_Chorus, iv_output_l), -1, -1, 0, 0 },
+  { 4125, 1, __builtin_offsetof(sp_Chorus, iv_output_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4132, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_l), -1, -1, 0, 0 },
+  { 4135, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4146, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_r), -1, -1, 0, 0 },
+  { 4149, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4160, 1, __builtin_offsetof(sp_Chorus, iv_output_r), -1, -1, 0, 0 },
+  { 4163, 1, __builtin_offsetof(sp_Chorus, iv_output_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
@@ -3515,59 +3523,59 @@ static const sp_insp_iv sp_insp_iv_13[] = {
 #line 1 "<spinel-synthesized>"
   { 212, 1, __builtin_offsetof(sp_Delay, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4170, 1, __builtin_offsetof(sp_Delay, iv_full_scale_time), -1, -1, 0, 0 },
+  { 4173, 1, __builtin_offsetof(sp_Delay, iv_full_scale_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4187, 1, __builtin_offsetof(sp_Delay, iv_min_time), -1, -1, 0, 0 },
+  { 4190, 1, __builtin_offsetof(sp_Delay, iv_min_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4197, 1, __builtin_offsetof(sp_Delay, iv_max_time), -1, -1, 0, 0 },
+  { 4200, 1, __builtin_offsetof(sp_Delay, iv_max_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4207, 1, __builtin_offsetof(sp_Delay, iv_time_slew_up), -1, -1, 0, 0 },
+  { 4210, 1, __builtin_offsetof(sp_Delay, iv_time_slew_up), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4221, 1, __builtin_offsetof(sp_Delay, iv_time_slew_down), -1, -1, 0, 0 },
+  { 4224, 1, __builtin_offsetof(sp_Delay, iv_time_slew_down), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4237, 3, __builtin_offsetof(sp_Delay, iv_delay_line_l), -1, -1, 0, 0 },
+  { 4240, 3, __builtin_offsetof(sp_Delay, iv_delay_line_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4251, 3, __builtin_offsetof(sp_Delay, iv_delay_line_r), -1, -1, 0, 0 },
+  { 4254, 3, __builtin_offsetof(sp_Delay, iv_delay_line_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3985, 0, __builtin_offsetof(sp_Delay, iv_write_index), -1, -1, 0, 0 },
+  { 3988, 0, __builtin_offsetof(sp_Delay, iv_write_index), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4265, 1, __builtin_offsetof(sp_Delay, iv_filtered_l), -1, -1, 0, 0 },
+  { 4268, 1, __builtin_offsetof(sp_Delay, iv_filtered_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4277, 1, __builtin_offsetof(sp_Delay, iv_filtered_r), -1, -1, 0, 0 },
+  { 4280, 1, __builtin_offsetof(sp_Delay, iv_filtered_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
   { 13, 1, __builtin_offsetof(sp_Delay, iv_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4289, 1, __builtin_offsetof(sp_Delay, iv_stage_1_time), -1, -1, 0, 0 },
+  { 4292, 1, __builtin_offsetof(sp_Delay, iv_stage_1_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4303, 1, __builtin_offsetof(sp_Delay, iv_current_time), -1, -1, 0, 0 },
+  { 4306, 1, __builtin_offsetof(sp_Delay, iv_current_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4317, 1, __builtin_offsetof(sp_Delay, iv_feedback), -1, -1, 0, 0 },
+  { 4320, 1, __builtin_offsetof(sp_Delay, iv_feedback), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4327, 1, __builtin_offsetof(sp_Delay, iv_stage_1_feedback), -1, -1, 0, 0 },
+  { 4330, 1, __builtin_offsetof(sp_Delay, iv_stage_1_feedback), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4345, 1, __builtin_offsetof(sp_Delay, iv_current_feedback), -1, -1, 0, 0 },
+  { 4348, 1, __builtin_offsetof(sp_Delay, iv_current_feedback), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4045, 1, __builtin_offsetof(sp_Delay, iv_mix), -1, -1, 0, 0 },
+  { 4048, 1, __builtin_offsetof(sp_Delay, iv_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4050, 1, __builtin_offsetof(sp_Delay, iv_stage_1_mix), -1, -1, 0, 0 },
+  { 4053, 1, __builtin_offsetof(sp_Delay, iv_stage_1_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4063, 1, __builtin_offsetof(sp_Delay, iv_current_mix), -1, -1, 0, 0 },
+  { 4066, 1, __builtin_offsetof(sp_Delay, iv_current_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4363, 1, __builtin_offsetof(sp_Delay, iv_dry_gain), -1, -1, 0, 0 },
+  { 4366, 1, __builtin_offsetof(sp_Delay, iv_dry_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4373, 1, __builtin_offsetof(sp_Delay, iv_wet_gain), -1, -1, 0, 0 },
+  { 4376, 1, __builtin_offsetof(sp_Delay, iv_wet_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4383, 1, __builtin_offsetof(sp_Delay, iv_delay), -1, -1, 0, 0 },
+  { 4386, 1, __builtin_offsetof(sp_Delay, iv_delay), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4390, 1, __builtin_offsetof(sp_Delay, iv_delay_step), -1, -1, 0, 0 },
+  { 4393, 1, __builtin_offsetof(sp_Delay, iv_delay_step), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4122, 1, __builtin_offsetof(sp_Delay, iv_output_l), -1, -1, 0, 0 },
+  { 4125, 1, __builtin_offsetof(sp_Delay, iv_output_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4132, 1, __builtin_offsetof(sp_Delay, iv_output_wet_l), -1, -1, 0, 0 },
+  { 4135, 1, __builtin_offsetof(sp_Delay, iv_output_wet_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4146, 1, __builtin_offsetof(sp_Delay, iv_output_wet_r), -1, -1, 0, 0 },
+  { 4149, 1, __builtin_offsetof(sp_Delay, iv_output_wet_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4160, 1, __builtin_offsetof(sp_Delay, iv_output_r), -1, -1, 0, 0 },
+  { 4163, 1, __builtin_offsetof(sp_Delay, iv_output_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
@@ -5897,710 +5905,734 @@ static void sp_Filter_initialize(sp_Filter *self, sp_int lv_sample_rate) {
 #line 288 "spms1_filter.rb"
   self->iv_output_level = 1.0;
 #line 289 "spms1_filter.rb"
-  self->iv_s1 = 0.0;
+  self->iv_k = 0.0;
 #line 290 "spms1_filter.rb"
-  self->iv_s2 = 0.0;
+  self->iv_s1 = 0.0;
 #line 291 "spms1_filter.rb"
-  self->iv_dc_blocker = 0.0;
+  self->iv_s2 = 0.0;
 #line 292 "spms1_filter.rb"
-  self->iv_dc_blocker_hp = 0.0;
+  self->iv_dc_blocker = 0.0;
 #line 293 "spms1_filter.rb"
-  self->iv_dc_blocker_bp = 0.0;
+  self->iv_dc_blocker_hp = 0.0;
 #line 294 "spms1_filter.rb"
-  self->iv_output_lp = 0.0;
+  self->iv_dc_blocker_bp = 0.0;
 #line 295 "spms1_filter.rb"
-  self->iv_output_hp = 0.0;
+  self->iv_output_lp = 0.0;
 #line 296 "spms1_filter.rb"
+  self->iv_output_hp = 0.0;
+#line 297 "spms1_filter.rb"
   self->iv_output_bp = 0.0;
-#line 298 "spms1_filter.rb"
-  self->iv_current_pitch_input = ({ sp_float _t12 = 0.0; self->iv__nilb[0] = 0; _t12; });
 #line 299 "spms1_filter.rb"
-  self->iv_current_modulation_1_input = ({ sp_float _t13 = 0.0; self->iv__nilb[1] = 0; _t13; });
+  self->iv_current_pitch_input = ({ sp_float _t12 = 0.0; self->iv__nilb[0] = 0; _t12; });
 #line 300 "spms1_filter.rb"
-  self->iv_current_modulation_2_input = ({ sp_float _t14 = 0.0; self->iv__nilb[2] = 0; _t14; });
+  self->iv_current_modulation_1_input = ({ sp_float _t13 = 0.0; self->iv__nilb[1] = 0; _t13; });
 #line 301 "spms1_filter.rb"
-  self->iv_gain_1 = 1.0;
+  self->iv_current_modulation_2_input = ({ sp_float _t14 = 0.0; self->iv__nilb[2] = 0; _t14; });
 #line 302 "spms1_filter.rb"
-  self->iv_stage_1_gain_1 = 0.0;
+  self->iv_gain_1 = 1.0;
 #line 303 "spms1_filter.rb"
-  self->iv_current_gain_1 = 0.0;
+  self->iv_stage_1_gain_1 = 0.0;
 #line 304 "spms1_filter.rb"
-  self->iv_gain_2 = 1.0;
+  self->iv_current_gain_1 = 0.0;
 #line 305 "spms1_filter.rb"
-  self->iv_stage_1_gain_2 = 0.0;
+  self->iv_gain_2 = 1.0;
 #line 306 "spms1_filter.rb"
-  self->iv_current_gain_2 = 0.0;
+  self->iv_stage_1_gain_2 = 0.0;
 #line 307 "spms1_filter.rb"
-  self->iv_drive = 0.0;
+  self->iv_current_gain_2 = 0.0;
 #line 308 "spms1_filter.rb"
-  self->iv_stage_1_drive = 0.0;
+  self->iv_drive = 0.0;
 #line 309 "spms1_filter.rb"
-  self->iv_current_drive = 0.0;
+  self->iv_stage_1_drive = 0.0;
 #line 310 "spms1_filter.rb"
-  self->iv_leak_bias = cst_SOFT_CLIP_BIAS;
+  self->iv_current_drive = 0.0;
 #line 311 "spms1_filter.rb"
-  self->iv_leak_ceiling = cst_SOFT_CLIP_CEILING;
+  self->iv_leak_bias = cst_SOFT_CLIP_BIAS;
 #line 312 "spms1_filter.rb"
-  self->iv_leak_floor = cst_SOFT_CLIP_FLOOR;
+  self->iv_leak_ceiling = cst_SOFT_CLIP_CEILING;
 #line 313 "spms1_filter.rb"
-  self->iv_leak_gain_scale = cst_LEAK_CLIP_GAIN_SCALE;
+  self->iv_leak_floor = cst_SOFT_CLIP_FLOOR;
 #line 314 "spms1_filter.rb"
-  self->iv_leak_offset = cst_LEAK_CLIP_OFFSET;
+  self->iv_leak_gain_scale = cst_LEAK_CLIP_GAIN_SCALE;
 #line 315 "spms1_filter.rb"
-  self->iv_leak_slope_scale = cst_LEAK_SLOPE_SCALE;
+  self->iv_leak_offset = cst_LEAK_CLIP_OFFSET;
 #line 316 "spms1_filter.rb"
-  self->iv_leak_bias_gain = cst_SOFT_CLIP_BIAS_GAIN;
+  self->iv_leak_slope_scale = cst_LEAK_SLOPE_SCALE;
 #line 317 "spms1_filter.rb"
+  self->iv_leak_bias_gain = cst_SOFT_CLIP_BIAS_GAIN;
+#line 318 "spms1_filter.rb"
   self->iv_leak_slope_offset = cst_LEAK_SLOPE_OFFSET;
-#line 320 "spms1_filter.rb"
-  self->iv_lp_leak_bias = 0.0;
 #line 321 "spms1_filter.rb"
-  self->iv_lp_leak_bias_gain = 1.0;
+  self->iv_lp_leak_bias = 0.0;
 #line 322 "spms1_filter.rb"
-  self->iv_lp_leak_offset = 0.0;
+  self->iv_lp_leak_bias_gain = 1.0;
 #line 323 "spms1_filter.rb"
-  self->iv_lp_leak_gain_scale = cst_SOFT_CLIP_GAIN_SCALE;
+  self->iv_lp_leak_offset = 0.0;
 #line 324 "spms1_filter.rb"
+  self->iv_lp_leak_gain_scale = cst_SOFT_CLIP_GAIN_SCALE;
+#line 325 "spms1_filter.rb"
   self->iv_lp_leak_step = 0.0;
-#line 326 "spms1_filter.rb"
+#line 327 "spms1_filter.rb"
   sp_Filter_smooth_mode_and_gains((sp_Filter *)self);
-#line 327 "spms1_filter.rb"
+#line 328 "spms1_filter.rb"
+  sp_Filter_update_resonance((sp_Filter *)self);
+#line 329 "spms1_filter.rb"
   sp_Filter_update_coefficients((sp_Filter *)self);
-#line 327 "spms1_filter.rb"
+#line 329 "spms1_filter.rb"
 }
-#line 331 "spms1_filter.rb"
+#line 333 "spms1_filter.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_drive(sp_Filter *self, sp_ofloat lv_drive) {
-#line 332 "spms1_filter.rb"
+#line 334 "spms1_filter.rb"
   self->iv_drive = sp_Dsp_s_clamp(lv_drive, 0.0, 1.0);
-#line 332 "spms1_filter.rb"
+#line 334 "spms1_filter.rb"
   return self->iv_drive;
-#line 332 "spms1_filter.rb"
+#line 334 "spms1_filter.rb"
   return 0.0;
-#line 332 "spms1_filter.rb"
+#line 334 "spms1_filter.rb"
 }
-#line 339 "spms1_filter.rb"
+#line 341 "spms1_filter.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_gain_1(sp_Filter *self, sp_ofloat lv_gain) {
-#line 339 "spms1_filter.rb"
-    sp_float lv_clamped_gain = 0.0;
-#line 340 "spms1_filter.rb"
-  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, 0.0, 1.0);
 #line 341 "spms1_filter.rb"
+    sp_float lv_clamped_gain = 0.0;
+#line 342 "spms1_filter.rb"
+  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, 0.0, 1.0);
+#line 343 "spms1_filter.rb"
   self->iv_gain_1 = ((4.0 * lv_clamped_gain) * lv_clamped_gain);
-#line 341 "spms1_filter.rb"
+#line 343 "spms1_filter.rb"
   return self->iv_gain_1;
-#line 341 "spms1_filter.rb"
+#line 343 "spms1_filter.rb"
   return 0.0;
-#line 341 "spms1_filter.rb"
+#line 343 "spms1_filter.rb"
 }
-#line 344 "spms1_filter.rb"
+#line 346 "spms1_filter.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_gain_2(sp_Filter *self, sp_ofloat lv_gain) {
-#line 344 "spms1_filter.rb"
+#line 346 "spms1_filter.rb"
     sp_float lv_clamped_gain = 0.0;
-#line 345 "spms1_filter.rb"
+#line 347 "spms1_filter.rb"
   lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, 0.0, 1.0);
-#line 346 "spms1_filter.rb"
+#line 348 "spms1_filter.rb"
   self->iv_gain_2 = ((4.0 * lv_clamped_gain) * lv_clamped_gain);
-#line 346 "spms1_filter.rb"
+#line 348 "spms1_filter.rb"
   return self->iv_gain_2;
-#line 346 "spms1_filter.rb"
+#line 348 "spms1_filter.rb"
   return 0.0;
-#line 346 "spms1_filter.rb"
+#line 348 "spms1_filter.rb"
 }
-#line 354 "spms1_filter.rb"
+#line 356 "spms1_filter.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_cutoff(sp_Filter *self, sp_ofloat lv_cutoff) {
-#line 355 "spms1_filter.rb"
+#line 357 "spms1_filter.rb"
   self->iv_cutoff = sp_Dsp_s_clamp(lv_cutoff, 0.0, 1.0);
-#line 355 "spms1_filter.rb"
+#line 357 "spms1_filter.rb"
   return self->iv_cutoff;
-#line 355 "spms1_filter.rb"
+#line 357 "spms1_filter.rb"
   return 0.0;
-#line 355 "spms1_filter.rb"
+#line 357 "spms1_filter.rb"
 }
-#line 361 "spms1_filter.rb"
+#line 363 "spms1_filter.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_modulation_1_amount(sp_Filter *self, sp_ofloat lv_amount) {
-#line 362 "spms1_filter.rb"
+#line 364 "spms1_filter.rb"
   self->iv_modulation_1_amount = sp_Dsp_s_clamp(lv_amount, 0.0, 1.0);
-#line 363 "spms1_filter.rb"
+#line 365 "spms1_filter.rb"
   self->iv_modulation_1_depth = (self->iv_modulation_1_amount * self->iv_modulation_1_polarity);
-#line 363 "spms1_filter.rb"
+#line 365 "spms1_filter.rb"
   return self->iv_modulation_1_depth;
-#line 363 "spms1_filter.rb"
+#line 365 "spms1_filter.rb"
   return 0.0;
-#line 363 "spms1_filter.rb"
+#line 365 "spms1_filter.rb"
 }
-#line 366 "spms1_filter.rb"
+#line 368 "spms1_filter.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_modulation_2_amount(sp_Filter *self, sp_ofloat lv_amount) {
-#line 367 "spms1_filter.rb"
+#line 369 "spms1_filter.rb"
   self->iv_modulation_2_amount = sp_Dsp_s_clamp(lv_amount, 0.0, 1.0);
-#line 368 "spms1_filter.rb"
+#line 370 "spms1_filter.rb"
   self->iv_modulation_2_depth = (self->iv_modulation_2_amount * self->iv_modulation_2_polarity);
-#line 368 "spms1_filter.rb"
+#line 370 "spms1_filter.rb"
   return self->iv_modulation_2_depth;
-#line 368 "spms1_filter.rb"
+#line 370 "spms1_filter.rb"
   return 0.0;
-#line 368 "spms1_filter.rb"
+#line 370 "spms1_filter.rb"
 }
-#line 374 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_modulation_1_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
-#line 374 "spms1_filter.rb"
-    sp_float lv_clamped = 0.0;
-#line 375 "spms1_filter.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_polarity, -0.5, 0.5);
 #line 376 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_modulation_1_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
+#line 376 "spms1_filter.rb"
+    sp_float lv_clamped = 0.0;
+#line 377 "spms1_filter.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_polarity, -0.5, 0.5);
+#line 378 "spms1_filter.rb"
   self->iv_modulation_1_polarity = (lv_clamped + lv_clamped);
-#line 377 "spms1_filter.rb"
+#line 379 "spms1_filter.rb"
   self->iv_modulation_1_depth = (self->iv_modulation_1_amount * self->iv_modulation_1_polarity);
-#line 377 "spms1_filter.rb"
+#line 379 "spms1_filter.rb"
   return self->iv_modulation_1_depth;
-#line 377 "spms1_filter.rb"
+#line 379 "spms1_filter.rb"
   return 0.0;
-#line 377 "spms1_filter.rb"
+#line 379 "spms1_filter.rb"
 }
-#line 380 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_modulation_2_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
-#line 380 "spms1_filter.rb"
-    sp_float lv_clamped = 0.0;
-#line 381 "spms1_filter.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_polarity, -0.5, 0.5);
 #line 382 "spms1_filter.rb"
-  self->iv_modulation_2_polarity = (lv_clamped + lv_clamped);
-#line 383 "spms1_filter.rb"
-  self->iv_modulation_2_depth = (self->iv_modulation_2_amount * self->iv_modulation_2_polarity);
-#line 383 "spms1_filter.rb"
-  return self->iv_modulation_2_depth;
-#line 383 "spms1_filter.rb"
-  return 0.0;
-#line 383 "spms1_filter.rb"
-}
-#line 393 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_pitch_amount(sp_Filter *self, sp_ofloat lv_amount) {
-#line 394 "spms1_filter.rb"
-  self->iv_pitch_amount = sp_Dsp_s_clamp(lv_amount, 0.0, 1.0);
-#line 395 "spms1_filter.rb"
-  self->iv_pitch_depth = (self->iv_pitch_amount * self->iv_pitch_polarity);
-#line 395 "spms1_filter.rb"
-  return self->iv_pitch_depth;
-#line 395 "spms1_filter.rb"
-  return 0.0;
-#line 395 "spms1_filter.rb"
-}
-#line 398 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_pitch_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
-#line 398 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_modulation_2_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
+#line 382 "spms1_filter.rb"
     sp_float lv_clamped = 0.0;
-#line 399 "spms1_filter.rb"
+#line 383 "spms1_filter.rb"
   lv_clamped = sp_Dsp_s_clamp(lv_polarity, -0.5, 0.5);
-#line 400 "spms1_filter.rb"
-  self->iv_pitch_polarity = (lv_clamped + lv_clamped);
-#line 401 "spms1_filter.rb"
+#line 384 "spms1_filter.rb"
+  self->iv_modulation_2_polarity = (lv_clamped + lv_clamped);
+#line 385 "spms1_filter.rb"
+  self->iv_modulation_2_depth = (self->iv_modulation_2_amount * self->iv_modulation_2_polarity);
+#line 385 "spms1_filter.rb"
+  return self->iv_modulation_2_depth;
+#line 385 "spms1_filter.rb"
+  return 0.0;
+#line 385 "spms1_filter.rb"
+}
+#line 395 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_pitch_amount(sp_Filter *self, sp_ofloat lv_amount) {
+#line 396 "spms1_filter.rb"
+  self->iv_pitch_amount = sp_Dsp_s_clamp(lv_amount, 0.0, 1.0);
+#line 397 "spms1_filter.rb"
   self->iv_pitch_depth = (self->iv_pitch_amount * self->iv_pitch_polarity);
-#line 401 "spms1_filter.rb"
+#line 397 "spms1_filter.rb"
   return self->iv_pitch_depth;
-#line 401 "spms1_filter.rb"
+#line 397 "spms1_filter.rb"
   return 0.0;
-#line 401 "spms1_filter.rb"
+#line 397 "spms1_filter.rb"
 }
-#line 406 "spms1_filter.rb"
+#line 400 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_pitch_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
+#line 400 "spms1_filter.rb"
+    sp_float lv_clamped = 0.0;
+#line 401 "spms1_filter.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_polarity, -0.5, 0.5);
+#line 402 "spms1_filter.rb"
+  self->iv_pitch_polarity = (lv_clamped + lv_clamped);
+#line 403 "spms1_filter.rb"
+  self->iv_pitch_depth = (self->iv_pitch_amount * self->iv_pitch_polarity);
+#line 403 "spms1_filter.rb"
+  return self->iv_pitch_depth;
+#line 403 "spms1_filter.rb"
+  return 0.0;
+#line 403 "spms1_filter.rb"
+}
+#line 408 "spms1_filter.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_resonance(sp_Filter *self, sp_ofloat lv_resonance) {
-#line 407 "spms1_filter.rb"
+#line 409 "spms1_filter.rb"
   self->iv_resonance = sp_Dsp_s_clamp(lv_resonance, 0.0, 1.0);
-#line 407 "spms1_filter.rb"
+#line 409 "spms1_filter.rb"
   return self->iv_resonance;
-#line 407 "spms1_filter.rb"
+#line 409 "spms1_filter.rb"
   return 0.0;
-#line 407 "spms1_filter.rb"
+#line 409 "spms1_filter.rb"
 }
-#line 419 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_mode(sp_Filter *self, sp_ofloat lv_mode) {
-#line 419 "spms1_filter.rb"
-    sp_float lv_x = 0.0;
-#line 420 "spms1_filter.rb"
-  lv_x = (sp_Dsp_s_clamp(lv_mode, 0.0, 1.0) * 4.0);
 #line 421 "spms1_filter.rb"
-  if ((lv_x <= 1.0)) {
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_set_mode(sp_Filter *self, sp_ofloat lv_mode) {
+#line 421 "spms1_filter.rb"
+    sp_float lv_x = 0.0;
 #line 422 "spms1_filter.rb"
-    self->iv_mode_lp = 1.0;
+  lv_x = (sp_Dsp_s_clamp(lv_mode, 0.0, 1.0) * 4.0);
 #line 423 "spms1_filter.rb"
+  if ((lv_x <= 1.0)) {
+#line 424 "spms1_filter.rb"
+    self->iv_mode_lp = 1.0;
+#line 425 "spms1_filter.rb"
     self->iv_mode_hp = lv_x;
-#line 424 "spms1_filter.rb"
-    self->iv_mode_bp = 0.0;
-#line 424 "spms1_filter.rb"
-    return self->iv_mode_bp;
-#line 424 "spms1_filter.rb"
-  }
-#line 424 "spms1_filter.rb"
-  else {
-#line 424 "spms1_filter.rb"
-    if ((lv_x <= 2.0)) {
 #line 426 "spms1_filter.rb"
+    self->iv_mode_bp = 0.0;
+#line 426 "spms1_filter.rb"
+    return self->iv_mode_bp;
+#line 426 "spms1_filter.rb"
+  }
+#line 426 "spms1_filter.rb"
+  else {
+#line 426 "spms1_filter.rb"
+    if ((lv_x <= 2.0)) {
+#line 428 "spms1_filter.rb"
       self->iv_mode_lp = (2.0 - lv_x);
-#line 427 "spms1_filter.rb"
+#line 429 "spms1_filter.rb"
       self->iv_mode_hp = 1.0;
-#line 428 "spms1_filter.rb"
-      self->iv_mode_bp = 0.0;
-#line 428 "spms1_filter.rb"
-      return self->iv_mode_bp;
-#line 428 "spms1_filter.rb"
-    }
-#line 428 "spms1_filter.rb"
-    else {
-#line 428 "spms1_filter.rb"
-      if ((lv_x <= 3.0)) {
 #line 430 "spms1_filter.rb"
-        self->iv_mode_lp = 0.0;
-#line 431 "spms1_filter.rb"
-        self->iv_mode_hp = (3.0 - lv_x);
-#line 432 "spms1_filter.rb"
-        self->iv_mode_bp = (lv_x - 2.0);
-#line 432 "spms1_filter.rb"
-        return self->iv_mode_bp;
-#line 432 "spms1_filter.rb"
-      }
-#line 432 "spms1_filter.rb"
-      else {
-#line 434 "spms1_filter.rb"
-        self->iv_mode_lp = (lv_x - 3.0);
-#line 435 "spms1_filter.rb"
-        self->iv_mode_hp = 0.0;
-#line 436 "spms1_filter.rb"
-        self->iv_mode_bp = (4.0 - lv_x);
-#line 436 "spms1_filter.rb"
-        return self->iv_mode_bp;
-#line 436 "spms1_filter.rb"
-      }
-#line 436 "spms1_filter.rb"
+      self->iv_mode_bp = 0.0;
+#line 430 "spms1_filter.rb"
+      return self->iv_mode_bp;
+#line 430 "spms1_filter.rb"
     }
+#line 430 "spms1_filter.rb"
+    else {
+#line 430 "spms1_filter.rb"
+      if ((lv_x <= 3.0)) {
+#line 432 "spms1_filter.rb"
+        self->iv_mode_lp = 0.0;
+#line 433 "spms1_filter.rb"
+        self->iv_mode_hp = (3.0 - lv_x);
+#line 434 "spms1_filter.rb"
+        self->iv_mode_bp = (lv_x - 2.0);
+#line 434 "spms1_filter.rb"
+        return self->iv_mode_bp;
+#line 434 "spms1_filter.rb"
+      }
+#line 434 "spms1_filter.rb"
+      else {
 #line 436 "spms1_filter.rb"
+        self->iv_mode_lp = (lv_x - 3.0);
+#line 437 "spms1_filter.rb"
+        self->iv_mode_hp = 0.0;
+#line 438 "spms1_filter.rb"
+        self->iv_mode_bp = (4.0 - lv_x);
+#line 438 "spms1_filter.rb"
+        return self->iv_mode_bp;
+#line 438 "spms1_filter.rb"
+      }
+#line 438 "spms1_filter.rb"
+    }
+#line 438 "spms1_filter.rb"
   }
-#line 436 "spms1_filter.rb"
+#line 438 "spms1_filter.rb"
   return 0.0;
-#line 436 "spms1_filter.rb"
+#line 438 "spms1_filter.rb"
 }
-#line 444 "spms1_filter.rb"
-static sp_float sp_Filter_smooth_parameters(sp_Filter *self) {
-#line 444 "spms1_filter.rb"
-    sp_float lv_position = 0.0;
-#line 444 "spms1_filter.rb"
-    sp_int lv_index = 0;
-#line 444 "spms1_filter.rb"
-    sp_float lv_drive_gain = 0.0;
-#line 444 "spms1_filter.rb"
-    sp_float lv_one_over_drive = 0.0;
-#line 444 "spms1_filter.rb"
-    sp_float lv_drive_squared = 0.0;
-#line 444 "spms1_filter.rb"
-    sp_float lv_lp_bias = 0.0;
-#line 444 "spms1_filter.rb"
-    sp_float lv_bp_bias = 0.0;
-#line 444 "spms1_filter.rb"
-    sp_float lv_bp_bias_squared_scaled = 0.0;
-#line 444 "spms1_filter.rb"
-    sp_float lv_lp_bias_squared_scaled = 0.0;
-#line 445 "spms1_filter.rb"
-  self->iv_stage_1_cutoff = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_cutoff), sp_ofloat_of(self->iv_stage_1_cutoff), self->iv_smoothing_16_blend);
 #line 446 "spms1_filter.rb"
-  self->iv_current_cutoff = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_cutoff), sp_ofloat_of(self->iv_current_cutoff), self->iv_smoothing_16_blend);
+static sp_float sp_Filter_smooth_parameters(sp_Filter *self) {
+#line 446 "spms1_filter.rb"
+    sp_float lv_position = 0.0;
+#line 446 "spms1_filter.rb"
+    sp_int lv_index = 0;
+#line 446 "spms1_filter.rb"
+    sp_float lv_drive_gain = 0.0;
+#line 446 "spms1_filter.rb"
+    sp_float lv_one_over_drive = 0.0;
+#line 446 "spms1_filter.rb"
+    sp_float lv_drive_squared = 0.0;
+#line 446 "spms1_filter.rb"
+    sp_float lv_lp_bias = 0.0;
+#line 446 "spms1_filter.rb"
+    sp_float lv_bp_bias = 0.0;
+#line 446 "spms1_filter.rb"
+    sp_float lv_bp_bias_squared_scaled = 0.0;
+#line 446 "spms1_filter.rb"
+    sp_float lv_lp_bias_squared_scaled = 0.0;
 #line 447 "spms1_filter.rb"
-  self->iv_stage_1_resonance = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_resonance), sp_ofloat_of(self->iv_stage_1_resonance), self->iv_smoothing_16_blend);
+  self->iv_stage_1_cutoff = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_cutoff), sp_ofloat_of(self->iv_stage_1_cutoff), self->iv_smoothing_16_blend);
 #line 448 "spms1_filter.rb"
-  self->iv_current_resonance = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_resonance), sp_ofloat_of(self->iv_current_resonance), self->iv_smoothing_16_blend);
+  self->iv_current_cutoff = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_cutoff), sp_ofloat_of(self->iv_current_cutoff), self->iv_smoothing_16_blend);
 #line 449 "spms1_filter.rb"
-  self->iv_stage_1_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_1_depth), sp_ofloat_of(self->iv_stage_1_modulation_1_depth), self->iv_smoothing_16_blend);
+  self->iv_stage_1_resonance = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_resonance), sp_ofloat_of(self->iv_stage_1_resonance), self->iv_smoothing_16_blend);
 #line 450 "spms1_filter.rb"
-  self->iv_current_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_1_depth), sp_ofloat_of(self->iv_current_modulation_1_depth), self->iv_smoothing_16_blend);
+  self->iv_current_resonance = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_resonance), sp_ofloat_of(self->iv_current_resonance), self->iv_smoothing_16_blend);
 #line 451 "spms1_filter.rb"
-  self->iv_stage_1_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_2_depth), sp_ofloat_of(self->iv_stage_1_modulation_2_depth), self->iv_smoothing_16_blend);
+  self->iv_stage_1_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_1_depth), sp_ofloat_of(self->iv_stage_1_modulation_1_depth), self->iv_smoothing_16_blend);
 #line 452 "spms1_filter.rb"
-  self->iv_current_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_2_depth), sp_ofloat_of(self->iv_current_modulation_2_depth), self->iv_smoothing_16_blend);
+  self->iv_current_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_1_depth), sp_ofloat_of(self->iv_current_modulation_1_depth), self->iv_smoothing_16_blend);
 #line 453 "spms1_filter.rb"
-  self->iv_stage_1_pitch_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pitch_depth), sp_ofloat_of(self->iv_stage_1_pitch_depth), self->iv_smoothing_16_blend);
+  self->iv_stage_1_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_2_depth), sp_ofloat_of(self->iv_stage_1_modulation_2_depth), self->iv_smoothing_16_blend);
 #line 454 "spms1_filter.rb"
-  self->iv_current_pitch_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pitch_depth), sp_ofloat_of(self->iv_current_pitch_depth), self->iv_smoothing_16_blend);
+  self->iv_current_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_2_depth), sp_ofloat_of(self->iv_current_modulation_2_depth), self->iv_smoothing_16_blend);
 #line 455 "spms1_filter.rb"
-  self->iv_stage_1_drive = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_drive), sp_ofloat_of(self->iv_stage_1_drive), self->iv_smoothing_16_blend);
+  self->iv_stage_1_pitch_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pitch_depth), sp_ofloat_of(self->iv_stage_1_pitch_depth), self->iv_smoothing_16_blend);
 #line 456 "spms1_filter.rb"
+  self->iv_current_pitch_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pitch_depth), sp_ofloat_of(self->iv_current_pitch_depth), self->iv_smoothing_16_blend);
+#line 457 "spms1_filter.rb"
+  self->iv_stage_1_drive = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_drive), sp_ofloat_of(self->iv_stage_1_drive), self->iv_smoothing_16_blend);
+#line 458 "spms1_filter.rb"
   self->iv_current_drive = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_drive), sp_ofloat_of(self->iv_current_drive), self->iv_smoothing_16_blend);
-#line 459 "spms1_filter.rb"
-  lv_position = (self->iv_current_drive * 32.0);
-#line 460 "spms1_filter.rb"
-  lv_index = sp_float_to_i_checked(lv_position);
 #line 461 "spms1_filter.rb"
-  lv_drive_gain = ({ sp_ofloat _t16 = sp_FloatArray_oget(cst_DRIVE_TABLE, lv_index); sp_float _t17 = ({ sp_float _t14 = (lv_position - ({ sp_oint _t13 = sp_oint_of(lv_index); _t13.nil ? 0.0 : (sp_float)_t13.v; })); sp_float _t15 = ((sp_ofloat_val(sp_FloatArray_oget(cst_DRIVE_TABLE, sp_int_add(lv_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_DRIVE_TABLE, lv_index)))); (_t14 * _t15); }); (sp_ofloat_val(_t16, "+") + _t17); });
+  lv_position = (self->iv_current_drive * 32.0);
 #line 462 "spms1_filter.rb"
-  lv_one_over_drive = (1.0 / lv_drive_gain);
+  lv_index = sp_float_to_i_checked(lv_position);
 #line 463 "spms1_filter.rb"
+  lv_drive_gain = ({ sp_ofloat _t16 = sp_FloatArray_oget(cst_DRIVE_TABLE, lv_index); sp_float _t17 = ({ sp_float _t14 = (lv_position - ({ sp_oint _t13 = sp_oint_of(lv_index); _t13.nil ? 0.0 : (sp_float)_t13.v; })); sp_float _t15 = ((sp_ofloat_val(sp_FloatArray_oget(cst_DRIVE_TABLE, sp_int_add(lv_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_DRIVE_TABLE, lv_index)))); (_t14 * _t15); }); (sp_ofloat_val(_t16, "+") + _t17); });
+#line 464 "spms1_filter.rb"
+  lv_one_over_drive = (1.0 / lv_drive_gain);
+#line 465 "spms1_filter.rb"
   lv_drive_squared = (lv_drive_gain * lv_drive_gain);
-#line 469 "spms1_filter.rb"
-  lv_lp_bias = ((sp_float)(float_min(((float)(((lv_drive_gain - 1.0) * 0.0625))), ((float)(2.0)))));
-#line 470 "spms1_filter.rb"
-  lv_bp_bias = ((sp_float)(float_min(((float)((cst_SOFT_CLIP_BIAS + (lv_lp_bias * 0.125)))), ((float)(0.5)))));
 #line 471 "spms1_filter.rb"
-  lv_bp_bias_squared_scaled = ((lv_bp_bias * lv_bp_bias) * cst_SOFT_CLIP_GAIN_SCALE);
+  lv_lp_bias = ((sp_float)(float_min(((float)(((lv_drive_gain - 1.0) * 0.0625))), ((float)(2.0)))));
 #line 472 "spms1_filter.rb"
-  lv_lp_bias_squared_scaled = ((lv_lp_bias * lv_lp_bias) * cst_SOFT_CLIP_GAIN_SCALE);
+  lv_bp_bias = ((sp_float)(float_min(((float)((cst_SOFT_CLIP_BIAS + (lv_lp_bias * 0.125)))), ((float)(0.5)))));
 #line 473 "spms1_filter.rb"
-  self->iv_leak_bias_gain = (1.0 / ((1.0 - (3.0 * lv_bp_bias_squared_scaled))));
+  lv_bp_bias_squared_scaled = ((lv_bp_bias * lv_bp_bias) * cst_SOFT_CLIP_GAIN_SCALE);
 #line 474 "spms1_filter.rb"
-  self->iv_leak_slope_offset = (1.0 - self->iv_leak_bias_gain);
+  lv_lp_bias_squared_scaled = ((lv_lp_bias * lv_lp_bias) * cst_SOFT_CLIP_GAIN_SCALE);
 #line 475 "spms1_filter.rb"
-  self->iv_lp_leak_bias_gain = (1.0 / ((1.0 - (3.0 * lv_lp_bias_squared_scaled))));
+  self->iv_leak_bias_gain = (1.0 / ((1.0 - (3.0 * lv_bp_bias_squared_scaled))));
 #line 476 "spms1_filter.rb"
-  self->iv_leak_bias = (lv_bp_bias * lv_one_over_drive);
+  self->iv_leak_slope_offset = (1.0 - self->iv_leak_bias_gain);
 #line 477 "spms1_filter.rb"
-  self->iv_leak_ceiling = (cst_SOFT_CLIP_CEILING * lv_one_over_drive);
+  self->iv_lp_leak_bias_gain = (1.0 / ((1.0 - (3.0 * lv_lp_bias_squared_scaled))));
 #line 478 "spms1_filter.rb"
-  self->iv_leak_floor = (cst_SOFT_CLIP_FLOOR * lv_one_over_drive);
+  self->iv_leak_bias = (lv_bp_bias * lv_one_over_drive);
 #line 479 "spms1_filter.rb"
-  self->iv_leak_offset = (((self->iv_leak_bias_gain * lv_bp_bias) * ((1.0 - lv_bp_bias_squared_scaled))) * lv_one_over_drive);
+  self->iv_leak_ceiling = (cst_SOFT_CLIP_CEILING * lv_one_over_drive);
 #line 480 "spms1_filter.rb"
-  self->iv_leak_gain_scale = ((cst_SOFT_CLIP_GAIN_SCALE * self->iv_leak_bias_gain) * lv_drive_squared);
+  self->iv_leak_floor = (cst_SOFT_CLIP_FLOOR * lv_one_over_drive);
 #line 481 "spms1_filter.rb"
-  self->iv_leak_slope_scale = (3.0 * self->iv_leak_gain_scale);
+  self->iv_leak_offset = (((self->iv_leak_bias_gain * lv_bp_bias) * ((1.0 - lv_bp_bias_squared_scaled))) * lv_one_over_drive);
 #line 482 "spms1_filter.rb"
-  self->iv_lp_leak_bias = (lv_lp_bias * lv_one_over_drive);
+  self->iv_leak_gain_scale = ((cst_SOFT_CLIP_GAIN_SCALE * self->iv_leak_bias_gain) * lv_drive_squared);
 #line 483 "spms1_filter.rb"
+  self->iv_leak_slope_scale = (3.0 * self->iv_leak_gain_scale);
+#line 484 "spms1_filter.rb"
+  self->iv_lp_leak_bias = (lv_lp_bias * lv_one_over_drive);
+#line 485 "spms1_filter.rb"
   self->iv_lp_leak_offset = (((self->iv_lp_leak_bias_gain * lv_lp_bias) * ((1.0 - lv_lp_bias_squared_scaled))) * lv_one_over_drive);
-#line 484 "spms1_filter.rb"
+#line 486 "spms1_filter.rb"
   self->iv_lp_leak_gain_scale = ((cst_SOFT_CLIP_GAIN_SCALE * self->iv_lp_leak_bias_gain) * lv_drive_squared);
-#line 484 "spms1_filter.rb"
+#line 486 "spms1_filter.rb"
   return self->iv_lp_leak_gain_scale;
-#line 484 "spms1_filter.rb"
+#line 486 "spms1_filter.rb"
   return 0.0;
-#line 484 "spms1_filter.rb"
+#line 486 "spms1_filter.rb"
 }
-#line 487 "spms1_filter.rb"
-static sp_float sp_Filter_process(sp_Filter *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input_1, sp_ofloat lv_audio_input_2, sp_ofloat lv_pitch_input, sp_ofloat lv_modulation_1_input, sp_ofloat lv_modulation_2_input) {
-#line 487 "spms1_filter.rb"
-    sp_float lv_audio_input = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_s2 = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_b = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_a0 = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_guess = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_shifted = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_clamped = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_clamped_squared = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_leak = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_leak_slope = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_band_pass = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_low_pass = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_lp_clamped = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_lp_leak = 0.0;
-#line 487 "spms1_filter.rb"
-    sp_float lv_high_pass = 0.0;
-#line 488 "spms1_filter.rb"
-  self->iv_current_pitch_input = ({ sp_ofloat _t1 = lv_pitch_input; self->iv__nilb[0] = _t1.nil; _t1.v; });
 #line 489 "spms1_filter.rb"
-  self->iv_current_modulation_1_input = ({ sp_ofloat _t2 = lv_modulation_1_input; self->iv__nilb[1] = _t2.nil; _t2.v; });
-#line 490 "spms1_filter.rb"
-  self->iv_current_modulation_2_input = ({ sp_ofloat _t3 = lv_modulation_2_input; self->iv__nilb[2] = _t3.nil; _t3.v; });
-#line 492 "spms1_filter.rb"
-  if (lv_control_tick) {
-#line 493 "spms1_filter.rb"
-    sp_Filter_smooth_mode_and_gains((sp_Filter *)self);
-#line 494 "spms1_filter.rb"
-    self->iv_self_osc_seed_lfsr = ((self->iv_self_osc_seed_lfsr >> 1LL) ^ ((sp_int_sub(0LL, ((self->iv_self_osc_seed_lfsr & 1LL))) & 46080LL)));
-#line 495 "spms1_filter.rb"
-    self->iv_s1 = ({ sp_float _t5 = sp_Dsp_s_flush_tiny(self->iv_s1); sp_float _t6 = (cst_SELF_OSC_SEED * ((sp_float)(sp_int_sub((self->iv_self_osc_seed_lfsr & 2LL), 1LL)))); (_t5 + _t6); });
-#line 496 "spms1_filter.rb"
-    self->iv_s2 = sp_Dsp_s_flush_tiny(self->iv_s2);
-#line 497 "spms1_filter.rb"
-    self->iv_dc_blocker = sp_Dsp_s_flush_tiny(self->iv_dc_blocker);
-#line 498 "spms1_filter.rb"
-    self->iv_dc_blocker_hp = sp_Dsp_s_flush_tiny(self->iv_dc_blocker_hp);
-#line 499 "spms1_filter.rb"
-    self->iv_dc_blocker_bp = sp_Dsp_s_flush_tiny(self->iv_dc_blocker_bp);
-#line 499 "spms1_filter.rb"
-  }
-#line 504 "spms1_filter.rb"
-  sp_Filter_update_coefficients((sp_Filter *)self);
-#line 506 "spms1_filter.rb"
-  lv_audio_input = ((sp_ofloat_val(lv_audio_input_1, "*") * self->iv_current_gain_1) + (sp_ofloat_val(lv_audio_input_2, "*") * self->iv_current_gain_2));
-#line 512 "spms1_filter.rb"
-  lv_s2 = sp_Dsp_s_clamp(sp_ofloat_of(self->iv_s2), cst_LOW_PASS_STATE_FLOOR, cst_LOW_PASS_STATE_CEILING);
-#line 529 "spms1_filter.rb"
-  lv_b = (self->iv_s1 + (self->iv_g * ((lv_audio_input - lv_s2))));
-#line 530 "spms1_filter.rb"
-  lv_a0 = (1.0 + (self->iv_g * self->iv_g_plus_k));
-#line 531 "spms1_filter.rb"
-  lv_guess = (lv_b * self->iv_one_over_a0);
-#line 532 "spms1_filter.rb"
-  lv_shifted = (lv_guess + self->iv_leak_bias);
-#line 533 "spms1_filter.rb"
-  lv_clamped = sp_Dsp_s_clamp(sp_ofloat_of(lv_shifted), self->iv_leak_floor, self->iv_leak_ceiling);
-#line 534 "spms1_filter.rb"
-  lv_clamped_squared = (lv_clamped * lv_clamped);
-#line 535 "spms1_filter.rb"
-  lv_leak = ((lv_guess - (lv_clamped * ((self->iv_leak_bias_gain - (lv_clamped_squared * self->iv_leak_gain_scale))))) + self->iv_leak_offset);
-#line 536 "spms1_filter.rb"
-  lv_leak_slope = (self->iv_leak_slope_offset + (lv_clamped_squared * self->iv_leak_slope_scale));
-#line 537 "spms1_filter.rb"
-  lv_band_pass = (lv_guess - ((((lv_a0 * lv_guess) + (self->iv_leak_step * lv_leak)) - lv_b) / ((lv_a0 + (self->iv_leak_step * lv_leak_slope)))));
-#line 542 "spms1_filter.rb"
-  lv_low_pass = (lv_s2 + (self->iv_g * lv_band_pass));
-#line 548 "spms1_filter.rb"
-  lv_lp_clamped = sp_Dsp_s_clamp(sp_ofloat_of((lv_low_pass + self->iv_lp_leak_bias)), self->iv_leak_floor, self->iv_leak_ceiling);
-#line 549 "spms1_filter.rb"
-  lv_lp_leak = ((lv_low_pass - (lv_lp_clamped * ((self->iv_lp_leak_bias_gain - ((lv_lp_clamped * lv_lp_clamped) * self->iv_lp_leak_gain_scale))))) + self->iv_lp_leak_offset);
-#line 550 "spms1_filter.rb"
-  lv_low_pass -= (self->iv_lp_leak_step * lv_lp_leak);
-#line 554 "spms1_filter.rb"
-  lv_high_pass = ((lv_audio_input - lv_s2) - (self->iv_g_plus_k * lv_band_pass));
-#line 555 "spms1_filter.rb"
-  self->iv_s1 = ((lv_band_pass + lv_band_pass) - self->iv_s1);
-#line 556 "spms1_filter.rb"
-  self->iv_s2 = ((lv_low_pass + lv_low_pass) - lv_s2);
-#line 561 "spms1_filter.rb"
-  self->iv_dc_blocker_hp += ((lv_high_pass - self->iv_dc_blocker_hp) * self->iv_dc_blocker_coefficient);
-#line 562 "spms1_filter.rb"
-  sp_float _t14 = ((lv_high_pass - self->iv_dc_blocker_hp) * self->iv_output_level);
-#line 562 "spms1_filter.rb"
-  self->iv_output_hp = sp_Filter_clip_output((sp_Filter *)self, _t14);
-#line 563 "spms1_filter.rb"
-  self->iv_dc_blocker += ((lv_low_pass - self->iv_dc_blocker) * self->iv_dc_blocker_coefficient);
-#line 564 "spms1_filter.rb"
-  sp_float _t15 = ((lv_low_pass - self->iv_dc_blocker) * self->iv_output_level);
-#line 564 "spms1_filter.rb"
-  self->iv_output_lp = sp_Filter_clip_output((sp_Filter *)self, _t15);
-#line 565 "spms1_filter.rb"
-  self->iv_dc_blocker_bp += ((lv_band_pass - self->iv_dc_blocker_bp) * self->iv_dc_blocker_coefficient);
-#line 566 "spms1_filter.rb"
-  sp_float _t16 = ((lv_band_pass - self->iv_dc_blocker_bp) * self->iv_output_level);
-#line 566 "spms1_filter.rb"
-  self->iv_output_bp = sp_Filter_clip_output((sp_Filter *)self, _t16);
-#line 570 "spms1_filter.rb"
-  return (((self->iv_output_lp * self->iv_current_mode_lp) + (self->iv_output_hp * self->iv_current_mode_hp)) + (self->iv_output_bp * self->iv_current_mode_bp));
-#line 570 "spms1_filter.rb"
-  return 0.0;
-#line 570 "spms1_filter.rb"
-}
-#line 576 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_lp(sp_Filter *self) {
-#line 577 "spms1_filter.rb"
-  return self->iv_output_lp;
-#line 577 "spms1_filter.rb"
-  return 0.0;
-#line 577 "spms1_filter.rb"
-}
-#line 580 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_br(sp_Filter *self) {
-#line 581 "spms1_filter.rb"
-  return (self->iv_output_lp + self->iv_output_hp);
-#line 581 "spms1_filter.rb"
-  return 0.0;
-#line 581 "spms1_filter.rb"
-}
-#line 584 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_hp(sp_Filter *self) {
-#line 585 "spms1_filter.rb"
-  return self->iv_output_hp;
-#line 585 "spms1_filter.rb"
-  return 0.0;
-#line 585 "spms1_filter.rb"
-}
-#line 588 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_bp(sp_Filter *self) {
-#line 589 "spms1_filter.rb"
-  return self->iv_output_bp;
-#line 589 "spms1_filter.rb"
-  return 0.0;
-#line 589 "spms1_filter.rb"
-}
-#line 594 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_cutoff_to_g_fast(sp_Filter *self, sp_float lv_clamped_cutoff) {
-#line 594 "spms1_filter.rb"
-    sp_float lv_internal_cutoff = 0.0;
-#line 594 "spms1_filter.rb"
-    sp_int lv_index = 0;
-#line 594 "spms1_filter.rb"
-    sp_float lv_fraction = 0.0;
-#line 594 "spms1_filter.rb"
-    sp_ofloat lv_g0 = sp_ofloat_of(0.0);
-#line 594 "spms1_filter.rb"
-    sp_ofloat lv_g1 = sp_ofloat_of(0.0);
-#line 595 "spms1_filter.rb"
-  lv_internal_cutoff = (lv_clamped_cutoff * 120.0);
-#line 596 "spms1_filter.rb"
-  lv_index = sp_float_to_i_checked(lv_internal_cutoff);
-#line 597 "spms1_filter.rb"
-  lv_fraction = (lv_internal_cutoff - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? 0.0 : (sp_float)_t1.v; }));
-#line 599 "spms1_filter.rb"
-  lv_g0 = sp_FloatArray_oget(self->iv_g_table, lv_index);
-#line 600 "spms1_filter.rb"
-  lv_g1 = sp_FloatArray_oget(self->iv_g_table, sp_int_add(lv_index, 1LL));
-#line 602 "spms1_filter.rb"
-  return (sp_ofloat_val(lv_g0, "+") + (lv_fraction * ((sp_ofloat_val(lv_g1, "-") - sp_ofloat_opnd(lv_g0)))));
-#line 602 "spms1_filter.rb"
-  return 0.0;
-#line 602 "spms1_filter.rb"
-}
-#line 605 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_resonance_to_k_fast(sp_Filter *self, sp_float lv_resonance) {
-#line 605 "spms1_filter.rb"
-    sp_float lv_internal_resonance = 0.0;
-#line 605 "spms1_filter.rb"
-    sp_int lv_index = 0;
-#line 605 "spms1_filter.rb"
-    sp_float lv_fraction = 0.0;
-#line 605 "spms1_filter.rb"
-    sp_ofloat lv_k0 = sp_ofloat_of(0.0);
-#line 605 "spms1_filter.rb"
-    sp_ofloat lv_k1 = sp_ofloat_of(0.0);
-#line 606 "spms1_filter.rb"
-  lv_internal_resonance = (lv_resonance * 120.0);
-#line 607 "spms1_filter.rb"
-  lv_index = sp_float_to_i_checked(lv_internal_resonance);
-#line 608 "spms1_filter.rb"
-  lv_fraction = (lv_internal_resonance - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? 0.0 : (sp_float)_t1.v; }));
-#line 610 "spms1_filter.rb"
-  lv_k0 = sp_FloatArray_oget(cst_K_TABLE, lv_index);
-#line 611 "spms1_filter.rb"
-  lv_k1 = sp_FloatArray_oget(cst_K_TABLE, sp_int_add(lv_index, 1LL));
-#line 613 "spms1_filter.rb"
-  return (sp_ofloat_val(lv_k0, "+") + (lv_fraction * ((sp_ofloat_val(lv_k1, "-") - sp_ofloat_opnd(lv_k0)))));
-#line 613 "spms1_filter.rb"
-  return 0.0;
-#line 613 "spms1_filter.rb"
-}
-#line 623 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_smooth_mode_and_gains(sp_Filter *self) {
-#line 624 "spms1_filter.rb"
-  self->iv_stage_1_mode_lp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_lp), sp_ofloat_of(self->iv_stage_1_mode_lp), self->iv_smoothing_target_blend);
-#line 625 "spms1_filter.rb"
-  self->iv_current_mode_lp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_lp), sp_ofloat_of(self->iv_current_mode_lp), self->iv_smoothing_target_blend);
-#line 626 "spms1_filter.rb"
-  self->iv_stage_1_mode_hp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_hp), sp_ofloat_of(self->iv_stage_1_mode_hp), self->iv_smoothing_target_blend);
-#line 627 "spms1_filter.rb"
-  self->iv_current_mode_hp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_hp), sp_ofloat_of(self->iv_current_mode_hp), self->iv_smoothing_target_blend);
-#line 628 "spms1_filter.rb"
-  self->iv_stage_1_mode_bp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_bp), sp_ofloat_of(self->iv_stage_1_mode_bp), self->iv_smoothing_target_blend);
-#line 629 "spms1_filter.rb"
-  self->iv_current_mode_bp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_bp), sp_ofloat_of(self->iv_current_mode_bp), self->iv_smoothing_target_blend);
-#line 630 "spms1_filter.rb"
-  self->iv_stage_1_gain_1 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain_1), sp_ofloat_of(self->iv_stage_1_gain_1), self->iv_smoothing_target_blend);
-#line 631 "spms1_filter.rb"
-  self->iv_current_gain_1 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain_1), sp_ofloat_of(self->iv_current_gain_1), self->iv_smoothing_target_blend);
-#line 632 "spms1_filter.rb"
-  self->iv_stage_1_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain_2), sp_ofloat_of(self->iv_stage_1_gain_2), self->iv_smoothing_target_blend);
-#line 633 "spms1_filter.rb"
-  self->iv_current_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain_2), sp_ofloat_of(self->iv_current_gain_2), self->iv_smoothing_target_blend);
-#line 633 "spms1_filter.rb"
-  return self->iv_current_gain_2;
-#line 633 "spms1_filter.rb"
-  return 0.0;
-#line 633 "spms1_filter.rb"
-}
-#line 636 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_update_coefficients(sp_Filter *self) {
-#line 636 "spms1_filter.rb"
-    sp_float lv_modulation = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_total_cutoff = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_clamped_cutoff = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_g = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_weight = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_self_osc_over = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_resonance = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_t = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_k = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_level_position = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_int lv_level_index = 0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_level_fraction = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_g_plus_k = 0.0;
-#line 636 "spms1_filter.rb"
-    sp_float lv_one_over_a0 = 0.0;
-#line 639 "spms1_filter.rb"
-  lv_modulation = ((sp_ofloat_val(((sp_ofloat){ self->iv_current_modulation_1_input, (self->iv__nilb[1]) != 0 }), "*") * self->iv_current_modulation_1_depth) + ((sp_ofloat_val(((sp_ofloat){ self->iv_current_modulation_2_input, (self->iv__nilb[2]) != 0 }), "*") * self->iv_current_modulation_2_depth)));
-#line 640 "spms1_filter.rb"
-  lv_total_cutoff = ((self->iv_current_cutoff + (sp_ofloat_val(((sp_ofloat){ self->iv_current_pitch_input, (self->iv__nilb[0]) != 0 }), "*") * self->iv_current_pitch_depth)) + lv_modulation);
-#line 641 "spms1_filter.rb"
-  lv_clamped_cutoff = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_cutoff), 0.0, 1.0);
-#line 643 "spms1_filter.rb"
-  sp_float _t2 = lv_clamped_cutoff;
-#line 643 "spms1_filter.rb"
-  lv_g = sp_Filter_cutoff_to_g_fast((sp_Filter *)self, _t2);
-#line 647 "spms1_filter.rb"
-  lv_weight = (self->iv_self_osc_fade_offset - (lv_clamped_cutoff * self->iv_self_osc_fade_scale));
-#line 648 "spms1_filter.rb"
-  lv_weight = sp_Dsp_s_clamp(sp_ofloat_of(lv_weight), 0.0, 1.0);
-#line 649 "spms1_filter.rb"
-  lv_self_osc_over = ((sp_float)(float_max(((float)((self->iv_current_resonance - cst_SELF_OSC_START))), ((float)(0.0)))));
-#line 650 "spms1_filter.rb"
-  lv_resonance = (self->iv_current_resonance - (lv_self_osc_over * ((1.0 - lv_weight))));
-#line 654 "spms1_filter.rb"
-  lv_t = ((lv_resonance * 24.0) - 22.800000000000001);
-#line 655 "spms1_filter.rb"
-  lv_t = sp_Dsp_s_clamp(sp_ofloat_of(lv_t), 0.0, 1.0);
-#line 659 "spms1_filter.rb"
-  self->iv_lp_leak_step = (((sp_float)(float_min(((float)((lv_g * 4.0))), ((float)(0.5))))) * lv_weight);
-#line 660 "spms1_filter.rb"
-  sp_float _t7 = lv_resonance;
-#line 660 "spms1_filter.rb"
-  lv_k = (sp_Filter_resonance_to_k_fast((sp_Filter *)self, _t7) - (((lv_t * self->iv_self_osc_kappa) * ((1.0 + (self->iv_lp_leak_step * self->iv_one_over_leak_step)))) / lv_g));
-#line 663 "spms1_filter.rb"
-  lv_level_position = (lv_resonance * 120.0);
-#line 664 "spms1_filter.rb"
-  lv_level_index = sp_float_to_i_checked(lv_level_position);
-#line 665 "spms1_filter.rb"
-  lv_level_fraction = (lv_level_position - ({ sp_oint _t8 = sp_oint_of(lv_level_index); _t8.nil ? 0.0 : (sp_float)_t8.v; }));
-#line 666 "spms1_filter.rb"
-  self->iv_output_level = (sp_ofloat_val(sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, lv_level_index), "+") + (lv_level_fraction * ((sp_ofloat_val(sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, sp_int_add(lv_level_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, lv_level_index))))));
-#line 667 "spms1_filter.rb"
-  lv_k = ((sp_float)(float_max(((float)(lv_k)), ((float)(cst_SELF_OSC_K_FLOOR)))));
-#line 668 "spms1_filter.rb"
-  lv_g_plus_k = (lv_g + lv_k);
-#line 669 "spms1_filter.rb"
-  lv_one_over_a0 = (1.0 / ((1.0 + (lv_g * lv_g_plus_k))));
-#line 671 "spms1_filter.rb"
-  self->iv_g = lv_g;
-#line 672 "spms1_filter.rb"
-  self->iv_g_plus_k = lv_g_plus_k;
-#line 673 "spms1_filter.rb"
-  self->iv_one_over_a0 = lv_one_over_a0;
-#line 673 "spms1_filter.rb"
-  return self->iv_one_over_a0;
-#line 673 "spms1_filter.rb"
-  return 0.0;
-#line 673 "spms1_filter.rb"
-}
-#line 688 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_clip_output(sp_Filter *self, sp_float lv_sample) {
-#line 688 "spms1_filter.rb"
+static sp_float sp_Filter_process(sp_Filter *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input_1, sp_ofloat lv_audio_input_2, sp_ofloat lv_pitch_input, sp_ofloat lv_modulation_1_input, sp_ofloat lv_modulation_2_input) {
+#line 489 "spms1_filter.rb"
+    sp_float lv_audio_input = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_s2 = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_b = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_a0 = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_guess = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_shifted = 0.0;
+#line 489 "spms1_filter.rb"
     sp_float lv_clamped = 0.0;
-#line 688 "spms1_filter.rb"
-    sp_float lv_excess = 0.0;
-#line 689 "spms1_filter.rb"
-  lv_clamped = ((sp_float)(float_min(((float)(((sp_float)(float_max(((float)(lv_sample)), ((float)(cst_OUTPUT_FLOOR))))))), ((float)(cst_OUTPUT_CEILING)))));
-#line 690 "spms1_filter.rb"
-  lv_excess = ({ sp_float _t5 = ((sp_float)(float_max(((float)((lv_clamped - cst_OUTPUT_KNEE))), ((float)(0.0))))); sp_float _t6 = ((sp_float)(float_min(((float)((lv_clamped + cst_OUTPUT_KNEE))), ((float)(0.0))))); (_t5 + _t6); });
-#line 691 "spms1_filter.rb"
-  return (lv_clamped - ((lv_excess * fabs(lv_excess)) * cst_OUTPUT_KNEE_SCALE));
-#line 691 "spms1_filter.rb"
+#line 489 "spms1_filter.rb"
+    sp_float lv_clamped_squared = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_leak = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_leak_slope = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_band_pass = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_low_pass = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_lp_clamped = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_lp_leak = 0.0;
+#line 489 "spms1_filter.rb"
+    sp_float lv_high_pass = 0.0;
+#line 490 "spms1_filter.rb"
+  self->iv_current_pitch_input = ({ sp_ofloat _t1 = lv_pitch_input; self->iv__nilb[0] = _t1.nil; _t1.v; });
+#line 491 "spms1_filter.rb"
+  self->iv_current_modulation_1_input = ({ sp_ofloat _t2 = lv_modulation_1_input; self->iv__nilb[1] = _t2.nil; _t2.v; });
+#line 492 "spms1_filter.rb"
+  self->iv_current_modulation_2_input = ({ sp_ofloat _t3 = lv_modulation_2_input; self->iv__nilb[2] = _t3.nil; _t3.v; });
+#line 494 "spms1_filter.rb"
+  if (lv_control_tick) {
+#line 495 "spms1_filter.rb"
+    sp_Filter_smooth_mode_and_gains((sp_Filter *)self);
+#line 496 "spms1_filter.rb"
+    sp_Filter_update_resonance((sp_Filter *)self);
+#line 497 "spms1_filter.rb"
+    self->iv_self_osc_seed_lfsr = ((self->iv_self_osc_seed_lfsr >> 1LL) ^ ((sp_int_sub(0LL, ((self->iv_self_osc_seed_lfsr & 1LL))) & 46080LL)));
+#line 498 "spms1_filter.rb"
+    self->iv_s1 = ({ sp_float _t5 = sp_Dsp_s_flush_tiny(self->iv_s1); sp_float _t6 = (cst_SELF_OSC_SEED * ((sp_float)(sp_int_sub((self->iv_self_osc_seed_lfsr & 2LL), 1LL)))); (_t5 + _t6); });
+#line 499 "spms1_filter.rb"
+    self->iv_s2 = sp_Dsp_s_flush_tiny(self->iv_s2);
+#line 500 "spms1_filter.rb"
+    self->iv_dc_blocker = sp_Dsp_s_flush_tiny(self->iv_dc_blocker);
+#line 501 "spms1_filter.rb"
+    self->iv_dc_blocker_hp = sp_Dsp_s_flush_tiny(self->iv_dc_blocker_hp);
+#line 502 "spms1_filter.rb"
+    self->iv_dc_blocker_bp = sp_Dsp_s_flush_tiny(self->iv_dc_blocker_bp);
+#line 502 "spms1_filter.rb"
+  }
+#line 507 "spms1_filter.rb"
+  sp_Filter_update_coefficients((sp_Filter *)self);
+#line 509 "spms1_filter.rb"
+  lv_audio_input = ((sp_ofloat_val(lv_audio_input_1, "*") * self->iv_current_gain_1) + (sp_ofloat_val(lv_audio_input_2, "*") * self->iv_current_gain_2));
+#line 515 "spms1_filter.rb"
+  lv_s2 = sp_Dsp_s_clamp(sp_ofloat_of(self->iv_s2), cst_LOW_PASS_STATE_FLOOR, cst_LOW_PASS_STATE_CEILING);
+#line 532 "spms1_filter.rb"
+  lv_b = (self->iv_s1 + (self->iv_g * ((lv_audio_input - lv_s2))));
+#line 533 "spms1_filter.rb"
+  lv_a0 = (1.0 + (self->iv_g * self->iv_g_plus_k));
+#line 534 "spms1_filter.rb"
+  lv_guess = (lv_b * self->iv_one_over_a0);
+#line 535 "spms1_filter.rb"
+  lv_shifted = (lv_guess + self->iv_leak_bias);
+#line 536 "spms1_filter.rb"
+  lv_clamped = sp_Dsp_s_clamp(sp_ofloat_of(lv_shifted), self->iv_leak_floor, self->iv_leak_ceiling);
+#line 537 "spms1_filter.rb"
+  lv_clamped_squared = (lv_clamped * lv_clamped);
+#line 538 "spms1_filter.rb"
+  lv_leak = ((lv_guess - (lv_clamped * ((self->iv_leak_bias_gain - (lv_clamped_squared * self->iv_leak_gain_scale))))) + self->iv_leak_offset);
+#line 539 "spms1_filter.rb"
+  lv_leak_slope = (self->iv_leak_slope_offset + (lv_clamped_squared * self->iv_leak_slope_scale));
+#line 540 "spms1_filter.rb"
+  lv_band_pass = (lv_guess - ((((lv_a0 * lv_guess) + (self->iv_leak_step * lv_leak)) - lv_b) / ((lv_a0 + (self->iv_leak_step * lv_leak_slope)))));
+#line 545 "spms1_filter.rb"
+  lv_low_pass = (lv_s2 + (self->iv_g * lv_band_pass));
+#line 551 "spms1_filter.rb"
+  lv_lp_clamped = sp_Dsp_s_clamp(sp_ofloat_of((lv_low_pass + self->iv_lp_leak_bias)), self->iv_leak_floor, self->iv_leak_ceiling);
+#line 552 "spms1_filter.rb"
+  lv_lp_leak = ((lv_low_pass - (lv_lp_clamped * ((self->iv_lp_leak_bias_gain - ((lv_lp_clamped * lv_lp_clamped) * self->iv_lp_leak_gain_scale))))) + self->iv_lp_leak_offset);
+#line 553 "spms1_filter.rb"
+  lv_low_pass -= (self->iv_lp_leak_step * lv_lp_leak);
+#line 557 "spms1_filter.rb"
+  lv_high_pass = ((lv_audio_input - lv_s2) - (self->iv_g_plus_k * lv_band_pass));
+#line 558 "spms1_filter.rb"
+  self->iv_s1 = ((lv_band_pass + lv_band_pass) - self->iv_s1);
+#line 559 "spms1_filter.rb"
+  self->iv_s2 = ((lv_low_pass + lv_low_pass) - lv_s2);
+#line 564 "spms1_filter.rb"
+  self->iv_dc_blocker_hp += ((lv_high_pass - self->iv_dc_blocker_hp) * self->iv_dc_blocker_coefficient);
+#line 565 "spms1_filter.rb"
+  sp_float _t14 = ((lv_high_pass - self->iv_dc_blocker_hp) * self->iv_output_level);
+#line 565 "spms1_filter.rb"
+  self->iv_output_hp = sp_Filter_clip_output((sp_Filter *)self, _t14);
+#line 566 "spms1_filter.rb"
+  self->iv_dc_blocker += ((lv_low_pass - self->iv_dc_blocker) * self->iv_dc_blocker_coefficient);
+#line 567 "spms1_filter.rb"
+  sp_float _t15 = ((lv_low_pass - self->iv_dc_blocker) * self->iv_output_level);
+#line 567 "spms1_filter.rb"
+  self->iv_output_lp = sp_Filter_clip_output((sp_Filter *)self, _t15);
+#line 568 "spms1_filter.rb"
+  self->iv_dc_blocker_bp += ((lv_band_pass - self->iv_dc_blocker_bp) * self->iv_dc_blocker_coefficient);
+#line 569 "spms1_filter.rb"
+  sp_float _t16 = ((lv_band_pass - self->iv_dc_blocker_bp) * self->iv_output_level);
+#line 569 "spms1_filter.rb"
+  self->iv_output_bp = sp_Filter_clip_output((sp_Filter *)self, _t16);
+#line 573 "spms1_filter.rb"
+  return (((self->iv_output_lp * self->iv_current_mode_lp) + (self->iv_output_hp * self->iv_current_mode_hp)) + (self->iv_output_bp * self->iv_current_mode_bp));
+#line 573 "spms1_filter.rb"
   return 0.0;
-#line 691 "spms1_filter.rb"
+#line 573 "spms1_filter.rb"
+}
+#line 579 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_lp(sp_Filter *self) {
+#line 580 "spms1_filter.rb"
+  return self->iv_output_lp;
+#line 580 "spms1_filter.rb"
+  return 0.0;
+#line 580 "spms1_filter.rb"
+}
+#line 583 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_br(sp_Filter *self) {
+#line 584 "spms1_filter.rb"
+  return (self->iv_output_lp + self->iv_output_hp);
+#line 584 "spms1_filter.rb"
+  return 0.0;
+#line 584 "spms1_filter.rb"
+}
+#line 587 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_hp(sp_Filter *self) {
+#line 588 "spms1_filter.rb"
+  return self->iv_output_hp;
+#line 588 "spms1_filter.rb"
+  return 0.0;
+#line 588 "spms1_filter.rb"
+}
+#line 591 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_bp(sp_Filter *self) {
+#line 592 "spms1_filter.rb"
+  return self->iv_output_bp;
+#line 592 "spms1_filter.rb"
+  return 0.0;
+#line 592 "spms1_filter.rb"
+}
+#line 597 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_cutoff_to_g_fast(sp_Filter *self, sp_float lv_clamped_cutoff) {
+#line 597 "spms1_filter.rb"
+    sp_float lv_internal_cutoff = 0.0;
+#line 597 "spms1_filter.rb"
+    sp_int lv_index = 0;
+#line 597 "spms1_filter.rb"
+    sp_float lv_fraction = 0.0;
+#line 597 "spms1_filter.rb"
+    sp_ofloat lv_g0 = sp_ofloat_of(0.0);
+#line 597 "spms1_filter.rb"
+    sp_ofloat lv_g1 = sp_ofloat_of(0.0);
+#line 598 "spms1_filter.rb"
+  lv_internal_cutoff = (lv_clamped_cutoff * 120.0);
+#line 599 "spms1_filter.rb"
+  lv_index = sp_float_to_i_checked(lv_internal_cutoff);
+#line 600 "spms1_filter.rb"
+  lv_fraction = (lv_internal_cutoff - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? 0.0 : (sp_float)_t1.v; }));
+#line 602 "spms1_filter.rb"
+  lv_g0 = sp_FloatArray_oget(self->iv_g_table, lv_index);
+#line 603 "spms1_filter.rb"
+  lv_g1 = sp_FloatArray_oget(self->iv_g_table, sp_int_add(lv_index, 1LL));
+#line 605 "spms1_filter.rb"
+  return (sp_ofloat_val(lv_g0, "+") + (lv_fraction * ((sp_ofloat_val(lv_g1, "-") - sp_ofloat_opnd(lv_g0)))));
+#line 605 "spms1_filter.rb"
+  return 0.0;
+#line 605 "spms1_filter.rb"
+}
+#line 608 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_resonance_to_k_fast(sp_Filter *self, sp_float lv_resonance) {
+#line 608 "spms1_filter.rb"
+    sp_float lv_internal_resonance = 0.0;
+#line 608 "spms1_filter.rb"
+    sp_int lv_index = 0;
+#line 608 "spms1_filter.rb"
+    sp_float lv_fraction = 0.0;
+#line 608 "spms1_filter.rb"
+    sp_ofloat lv_k0 = sp_ofloat_of(0.0);
+#line 608 "spms1_filter.rb"
+    sp_ofloat lv_k1 = sp_ofloat_of(0.0);
+#line 609 "spms1_filter.rb"
+  lv_internal_resonance = (lv_resonance * 120.0);
+#line 610 "spms1_filter.rb"
+  lv_index = sp_float_to_i_checked(lv_internal_resonance);
+#line 611 "spms1_filter.rb"
+  lv_fraction = (lv_internal_resonance - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? 0.0 : (sp_float)_t1.v; }));
+#line 613 "spms1_filter.rb"
+  lv_k0 = sp_FloatArray_oget(cst_K_TABLE, lv_index);
+#line 614 "spms1_filter.rb"
+  lv_k1 = sp_FloatArray_oget(cst_K_TABLE, sp_int_add(lv_index, 1LL));
+#line 616 "spms1_filter.rb"
+  return (sp_ofloat_val(lv_k0, "+") + (lv_fraction * ((sp_ofloat_val(lv_k1, "-") - sp_ofloat_opnd(lv_k0)))));
+#line 616 "spms1_filter.rb"
+  return 0.0;
+#line 616 "spms1_filter.rb"
+}
+#line 626 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_smooth_mode_and_gains(sp_Filter *self) {
+#line 627 "spms1_filter.rb"
+  self->iv_stage_1_mode_lp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_lp), sp_ofloat_of(self->iv_stage_1_mode_lp), self->iv_smoothing_target_blend);
+#line 628 "spms1_filter.rb"
+  self->iv_current_mode_lp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_lp), sp_ofloat_of(self->iv_current_mode_lp), self->iv_smoothing_target_blend);
+#line 629 "spms1_filter.rb"
+  self->iv_stage_1_mode_hp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_hp), sp_ofloat_of(self->iv_stage_1_mode_hp), self->iv_smoothing_target_blend);
+#line 630 "spms1_filter.rb"
+  self->iv_current_mode_hp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_hp), sp_ofloat_of(self->iv_current_mode_hp), self->iv_smoothing_target_blend);
+#line 631 "spms1_filter.rb"
+  self->iv_stage_1_mode_bp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_bp), sp_ofloat_of(self->iv_stage_1_mode_bp), self->iv_smoothing_target_blend);
+#line 632 "spms1_filter.rb"
+  self->iv_current_mode_bp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_bp), sp_ofloat_of(self->iv_current_mode_bp), self->iv_smoothing_target_blend);
+#line 633 "spms1_filter.rb"
+  self->iv_stage_1_gain_1 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain_1), sp_ofloat_of(self->iv_stage_1_gain_1), self->iv_smoothing_target_blend);
+#line 634 "spms1_filter.rb"
+  self->iv_current_gain_1 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain_1), sp_ofloat_of(self->iv_current_gain_1), self->iv_smoothing_target_blend);
+#line 635 "spms1_filter.rb"
+  self->iv_stage_1_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain_2), sp_ofloat_of(self->iv_stage_1_gain_2), self->iv_smoothing_target_blend);
+#line 636 "spms1_filter.rb"
+  self->iv_current_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain_2), sp_ofloat_of(self->iv_current_gain_2), self->iv_smoothing_target_blend);
+#line 636 "spms1_filter.rb"
+  return self->iv_current_gain_2;
+#line 636 "spms1_filter.rb"
+  return 0.0;
+#line 636 "spms1_filter.rb"
+}
+#line 640 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_modulated_cutoff(sp_Filter *self) {
+#line 640 "spms1_filter.rb"
+    sp_float lv_modulation = 0.0;
+#line 640 "spms1_filter.rb"
+    sp_float lv_total_cutoff = 0.0;
+#line 643 "spms1_filter.rb"
+  lv_modulation = ((sp_ofloat_val(((sp_ofloat){ self->iv_current_modulation_1_input, (self->iv__nilb[1]) != 0 }), "*") * self->iv_current_modulation_1_depth) + ((sp_ofloat_val(((sp_ofloat){ self->iv_current_modulation_2_input, (self->iv__nilb[2]) != 0 }), "*") * self->iv_current_modulation_2_depth)));
+#line 644 "spms1_filter.rb"
+  lv_total_cutoff = ((self->iv_current_cutoff + (sp_ofloat_val(((sp_ofloat){ self->iv_current_pitch_input, (self->iv__nilb[0]) != 0 }), "*") * self->iv_current_pitch_depth)) + lv_modulation);
+#line 645 "spms1_filter.rb"
+  return sp_Dsp_s_clamp(sp_ofloat_of(lv_total_cutoff), 0.0, 1.0);
+#line 645 "spms1_filter.rb"
+  return 0.0;
+#line 645 "spms1_filter.rb"
+}
+#line 651 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_update_resonance(sp_Filter *self) {
+#line 651 "spms1_filter.rb"
+    sp_float lv_clamped_cutoff = 0.0;
+#line 651 "spms1_filter.rb"
+    sp_float lv_g = 0.0;
+#line 651 "spms1_filter.rb"
+    sp_float lv_weight = 0.0;
+#line 651 "spms1_filter.rb"
+    sp_float lv_self_osc_over = 0.0;
+#line 651 "spms1_filter.rb"
+    sp_float lv_resonance = 0.0;
+#line 651 "spms1_filter.rb"
+    sp_float lv_t = 0.0;
+#line 651 "spms1_filter.rb"
+    sp_float lv_k = 0.0;
+#line 651 "spms1_filter.rb"
+    sp_float lv_level_position = 0.0;
+#line 651 "spms1_filter.rb"
+    sp_int lv_level_index = 0;
+#line 651 "spms1_filter.rb"
+    sp_float lv_level_fraction = 0.0;
+#line 652 "spms1_filter.rb"
+  lv_clamped_cutoff = sp_Filter_modulated_cutoff((sp_Filter *)self);
+#line 653 "spms1_filter.rb"
+  sp_float _t1 = lv_clamped_cutoff;
+#line 653 "spms1_filter.rb"
+  lv_g = sp_Filter_cutoff_to_g_fast((sp_Filter *)self, _t1);
+#line 657 "spms1_filter.rb"
+  lv_weight = (self->iv_self_osc_fade_offset - (lv_clamped_cutoff * self->iv_self_osc_fade_scale));
+#line 658 "spms1_filter.rb"
+  lv_weight = sp_Dsp_s_clamp(sp_ofloat_of(lv_weight), 0.0, 1.0);
+#line 659 "spms1_filter.rb"
+  lv_self_osc_over = ((sp_float)(float_max(((float)((self->iv_current_resonance - cst_SELF_OSC_START))), ((float)(0.0)))));
+#line 660 "spms1_filter.rb"
+  lv_resonance = (self->iv_current_resonance - (lv_self_osc_over * ((1.0 - lv_weight))));
+#line 664 "spms1_filter.rb"
+  lv_t = ((lv_resonance * 24.0) - 22.800000000000001);
+#line 665 "spms1_filter.rb"
+  lv_t = sp_Dsp_s_clamp(sp_ofloat_of(lv_t), 0.0, 1.0);
+#line 669 "spms1_filter.rb"
+  self->iv_lp_leak_step = (((sp_float)(float_min(((float)((lv_g * 4.0))), ((float)(0.5))))) * lv_weight);
+#line 670 "spms1_filter.rb"
+  sp_float _t6 = lv_resonance;
+#line 670 "spms1_filter.rb"
+  lv_k = (sp_Filter_resonance_to_k_fast((sp_Filter *)self, _t6) - (((lv_t * self->iv_self_osc_kappa) * ((1.0 + (self->iv_lp_leak_step * self->iv_one_over_leak_step)))) / lv_g));
+#line 673 "spms1_filter.rb"
+  lv_level_position = (lv_resonance * 120.0);
+#line 674 "spms1_filter.rb"
+  lv_level_index = sp_float_to_i_checked(lv_level_position);
+#line 675 "spms1_filter.rb"
+  lv_level_fraction = (lv_level_position - ({ sp_oint _t7 = sp_oint_of(lv_level_index); _t7.nil ? 0.0 : (sp_float)_t7.v; }));
+#line 676 "spms1_filter.rb"
+  self->iv_output_level = (sp_ofloat_val(sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, lv_level_index), "+") + (lv_level_fraction * ((sp_ofloat_val(sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, sp_int_add(lv_level_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, lv_level_index))))));
+#line 677 "spms1_filter.rb"
+  self->iv_k = ((sp_float)(float_max(((float)(lv_k)), ((float)(cst_SELF_OSC_K_FLOOR)))));
+#line 677 "spms1_filter.rb"
+  return self->iv_k;
+#line 677 "spms1_filter.rb"
+  return 0.0;
+#line 677 "spms1_filter.rb"
+}
+#line 681 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_update_coefficients(sp_Filter *self) {
+#line 681 "spms1_filter.rb"
+    sp_float lv_g = 0.0;
+#line 681 "spms1_filter.rb"
+    sp_float lv_g_plus_k = 0.0;
+#line 682 "spms1_filter.rb"
+  sp_float _t1 = sp_Filter_modulated_cutoff((sp_Filter *)self);
+#line 682 "spms1_filter.rb"
+  lv_g = sp_Filter_cutoff_to_g_fast((sp_Filter *)self, _t1);
+#line 683 "spms1_filter.rb"
+  lv_g_plus_k = (lv_g + self->iv_k);
+#line 684 "spms1_filter.rb"
+  self->iv_g = lv_g;
+#line 685 "spms1_filter.rb"
+  self->iv_g_plus_k = lv_g_plus_k;
+#line 686 "spms1_filter.rb"
+  self->iv_one_over_a0 = (1.0 / ((1.0 + (lv_g * lv_g_plus_k))));
+#line 686 "spms1_filter.rb"
+  return self->iv_one_over_a0;
+#line 686 "spms1_filter.rb"
+  return 0.0;
+#line 686 "spms1_filter.rb"
+}
+#line 701 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_clip_output(sp_Filter *self, sp_float lv_sample) {
+#line 701 "spms1_filter.rb"
+    sp_float lv_clamped = 0.0;
+#line 701 "spms1_filter.rb"
+    sp_float lv_excess = 0.0;
+#line 702 "spms1_filter.rb"
+  lv_clamped = ((sp_float)(float_min(((float)(((sp_float)(float_max(((float)(lv_sample)), ((float)(cst_OUTPUT_FLOOR))))))), ((float)(cst_OUTPUT_CEILING)))));
+#line 703 "spms1_filter.rb"
+  lv_excess = ({ sp_float _t5 = ((sp_float)(float_max(((float)((lv_clamped - cst_OUTPUT_KNEE))), ((float)(0.0))))); sp_float _t6 = ((sp_float)(float_min(((float)((lv_clamped + cst_OUTPUT_KNEE))), ((float)(0.0))))); (_t5 + _t6); });
+#line 704 "spms1_filter.rb"
+  return (lv_clamped - ((lv_excess * fabs(lv_excess)) * cst_OUTPUT_KNEE_SCALE));
+#line 704 "spms1_filter.rb"
+  return 0.0;
+#line 704 "spms1_filter.rb"
 }
 #line 85 "spms1_amp.rb"
 static void sp_Amp_initialize(sp_Amp *self, sp_int lv_sample_rate) {

@@ -8,7 +8,8 @@ revised.
     - **Filter: an oscillator on the cutoff (an FM of the filter) no longer folds back**: the Pitch, Mod 1 and Mod 2 In and the
       coefficients every sample (every 4 samples before): -82 to -69 dB below 5 kHz (-35 to -23 dB before)
     - LFO: Level Mod In and Reset In every sample (every 4 samples before); Rate Mod In as before
-        - With the Filter's: about 10% more load on the device (max 1248 us with I2S, about 94%; 1136 us before)
+        - With the Filter's: about 4% more load (the part of the coefficients by the resonance at the control rate; expected about
+          1183 us with I2S on the device, about 89%, from the estimate 1316 us; 1136 us before)
     - Add sim_aliasing ("sim_aliasing" folder), which measures the aliasing with sim_render and keeps the latest measurement
     - Patching: the aliasing past the filter's output clip and a mixer's sum, as measured (about -30 dB before)
 - v0.11.0 (2026-11-30):
