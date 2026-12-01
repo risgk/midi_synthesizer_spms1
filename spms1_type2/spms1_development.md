@@ -259,12 +259,16 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.11.0 | 195135 / 195445 cycles, 1270 us (95%) | 194642 / 194837 cycles, 1267 us (95%) |
+| v0.12.0 | 202111 / 202421 cycles, 1316 us (99%) | 201810 / 202005 cycles, 1314 us (99%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.11.0
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.12.0
 6593 instructions, 10882 cycles, 71 us.
 
-The estimate is above Debug Print on the device: about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
+The estimate is above Debug Print on the device: about 11% on the way to v0.12.0 (f1d96c6), with the part of the filters' coefficients by
+the resonance back at the control rate (estimated at 1316 us on average: min 1185 us, max 1190 us with I2S, about 89%, `underruns` 0,
+`gc roots` 1); about 11% before it, with the filters' Mod Ins and the LFO's Level Mod and
+Reset In read every sample and all of the filters' coefficients every sample (estimated at 1388 us on average: min 1244 us, max 1248 us with I2S, about 94%, `underruns` 0, also with
+Program Changes, a patch sent, and Get Patch, `gc roots` 1; min 1241 us, max 1247 us with PWM Audio, `underruns` 0 with it too, the same tested); about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
 about 85%, `underruns` 0, `gc roots` 1 or 2), about 11% at v0.9.0, with Spinel 2026.10.25 (min 1121 us, max
 1124 us with I2S, min 1122 us, max 1127 us with PWM Audio, about 84%, `underruns` 0, `gc roots` 1 or 2); at v0.10.0 as at v0.9.0, the synth core being the same; at v0.7.2 and v0.7.1 as at v0.6.1, the synth core being the same; about 10% at v0.7.0
 (with the input clip of Filter Drive, estimated at 1290 us on average and 1292 us at most: min 1149 us, max 1153 us with I2S,
@@ -293,14 +297,14 @@ order, split evenly; the common part left is the loop of the samples, the output
 
 | Module | Own | With common |
 | :-- | --: | --: |
-| Filter 1 | 10.3% (137 us) | 12.0% (160 us) |
-| Filter 2 | 10.3% (137 us) | 12.0% (160 us) |
+| Filter 1 | 11.5% (153 us) | 13.3% (178 us) |
+| Filter 2 | 11.5% (153 us) | 13.3% (178 us) |
 | Osc 2 (with Sync) | 9.3% (124 us) | 10.8% (144 us) |
 | Amp 1 (with the Distortion) | 8.9% (118 us) | 10.0% (134 us) |
 | Osc 1 | 6.0% (80 us) | 7.4% (99 us) |
 | Delay 1 | 5.8% (78 us) | 7.2% (96 us) |
 | Chorus 1 | 4.9% (65 us) | 6.1% (81 us) |
-| LFO 1 | 3.1% (42 us) | 4.0% (54 us) |
+| LFO 1 | 3.7% (49 us) | 4.8% (64 us) |
 | Pitch 1 | 2.2% (29 us) | 3.3% (45 us) |
 | Mixer 1 | 1.5% (20 us) | 2.7% (36 us) |
 | Mixer 2 | 1.5% (20 us) | 2.7% (36 us) |
@@ -308,6 +312,29 @@ order, split evenly; the common part left is the loop of the samples, the output
 | EG 2 | 1.9% (25 us) | 2.6% (34 us) |
 | Noise 1 | 1.9% (25 us) | 2.6% (35 us) |
 | The common part left | | 9.2% (123 us) |
+
+
+## Aliasing Measurement
+
+"sim_aliasing" measures the aliasing of the synth with sim_render, and keeps the latest measurement in
+[sim_aliasing/README.md](sim_aliasing/README.md): `sh sim_aliasing/spms1_aliasing.sh [--no-spinel] [DIRECTORY]`
+renders single notes of the default patch, made steady by CCs, with Saw, Pulse, and a sine (Osc 1's sub), at a few
+values of Cutoff, Filter 2 Resonance, Drive, Mode, and Amp Distortion, and prints the inharmonic part of the output
+in tables, against the whole output and as it is; with the "spms1_type2" of another version (a worktree of a tag),
+that one's too, to compare.
+
+- In short (v0.12.0), the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most),
+  the filters adding next to nothing by themselves (a sine -78 dB or lower), and a high Drive about the same as v0.10.0 or lower;
+  the exceptions are a level past the hard limits, the sync at a high note, and an audio-rate modulation of a pitch by a patch (below)
+- The higher values are the oscillators' own above 12 kHz (PolyBLEP keeps less back there), passed by a high cutoff, HP, or BP,
+  or against a very low output (a note far above a low cutoff: as it is, about -115 dBFS or lower)
+- Amp Distortion (ADAA): a sine -87 dB or lower below 5 kHz with any Distortion; Saw -55 dB at the most (124)
+- The oscillators alone: -65 dB or lower below 5 kHz up to C8 (with the sync, more at a high note: -58 dB at C7 a fifth up, -51 dB at C8 +19 semitones),
+  and more above 12 kHz the higher the note (PolyBLEP); the hard limits: Filter 1's output clip driven 6 dB over -42 to -51 dB below 5 kHz,
+  and the sum of Mixer 2 over 1.0 -57 dB or lower
+- The self-oscillation: its 3rd harmonic folding back -88 dB or lower, as it fades out at a high cutoff; an audio-rate modulation
+  by a patch: on a cutoff, -82 to -69 dB below 5 kHz since v0.12.0, the filters reading their Mod Ins every sample (-35 to -23 dB
+  before, read every fourth, which folded back about 12 kHz), and on a pitch, an exponential FM, inharmonic as it moves the pitch off the note
 
 
 ## GitHub Actions
@@ -343,7 +370,10 @@ Basically, a release goes as follows (the dates in JST):
    `<span class="version">`, and in "spms1_midi_chart.md" with its Date (at every release, even if
    the MIDI implementation is the same)
 4. Estimate the load (`sh sim_load/estimate.sh`, with a note held and with `--gate 0`, and
-   `--modules`), and replace the tables under Load Estimate with them
+   `--modules`), and replace the tables under Load Estimate with them;
+   if the sound of the oscillators, the filters, or the amp's distortion changed, also measure the aliasing
+   (`sh sim_aliasing/spms1_aliasing.sh` with the worktree of the last release), and replace the tables (and the results) in
+   "sim_aliasing/README.md"
    If the default patch or the numbering changed, save "patches/Init-spms1_type2.json" again from the editor
    (Init, then Save in the Patch panel)
 5. Commit as "type-2: Version X.Y.Z"

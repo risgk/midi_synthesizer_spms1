@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.11.0
+MIDI Synthesizer SPMS-1 (type-2) v0.12.0
 ========================================
 
 - Spinel (Ruby AOT コンパイラ) で作った MIDI シンセサイザー
@@ -190,7 +190,7 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - 鍵盤のシグナルと Mod Wheel、Breath は Controller ノードに、値がパッチの一部になる General 1・2 は、シンセにはない
       モジュールですが、便宜上 General ノード（Controls タブでは General パネル）に分けて表示します
     - パッチを JSON で保存・読み込みします ("patches/Init-spms1_type2.json" は、Init (デフォルトのパッチ) をエディタの Save で保存したものです)
-    - PRA32-U2 Editor と同じく、ブラウザーにパッチを 8 つ (ユーザー・プリセット #0-7、Presets パネル) 保存できます。
+    - ブラウザーにパッチを 8 つ (ユーザー・プリセット #0-7、Presets パネル) 保存できます。
       Store (to Browser) で名前 (ASCII 32 文字まで、パッチの名前になります) を付けて保存し、Recall (from Browser)
       で読み込みます (空のものは Init と同じ)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
       ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます

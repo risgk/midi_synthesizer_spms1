@@ -4,6 +4,14 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.12.0 (2026-12-01):
+    - **Filter: an oscillator on the cutoff (an FM of the filter) no longer folds back**: the Pitch, Mod 1 and Mod 2 In, and the
+      coefficients by the cutoff, every sample (every 4 samples before): -82 to -69 dB below 5 kHz (-35 to -23 dB before)
+    - LFO: Level Mod In and Reset In every sample (every 4 samples before); Rate Mod In as before
+        - With the Filter's: about 5% more load (max 1190 us with I2S on the device, about 89%; 1136 us before)
+    - Filter Drive: less of the 2nd harmonic, about 6 to 12 dB below the 3rd (as much as the 3rd before); the same at x1 (the default)
+    - Add sim_aliasing ("sim_aliasing" folder), which measures the aliasing with sim_render and keeps the latest measurement
+    - Patching: the aliasing as measured, and the Filter Drive at a high and a low cutoff
 - v0.11.0 (2026-11-30):
     - **Filter: the resonance of a loud input stands out more**: the leak of the band pass integrator
       twice as wide, the soft clip's ceiling 8.0 and its bias 1/4 (4.0 and 1/8 before), the same shape
