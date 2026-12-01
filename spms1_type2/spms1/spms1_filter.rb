@@ -12,10 +12,11 @@ module Spms1
   # Reference: https://www.discodsp.net/VAFilterDesign_2.1.2.pdf (The Art of VA Filter Design)
   # Reference: https://www.kvraudio.com/forum/viewtopic.php?t=349859 (Cheap non-linear zero-delay filters)
   # Reference: https://jatinchowdhury18.medium.com/complex-nonlinearities-episode-4-nonlinear-biquad-filters-ae6b3f23cb0e
-  # Coefficients are recomputed every sample (since v0.12.0; every 4 samples and ramped between before), so that
-  # a modulation at an audio rate (an oscillator on the cutoff) is not sampled at the control rate, which folded back
-  # its partials above f_s / 8: the computation needs two table lookups and a division, about 50 us more a buffer
-  # for the two filters. The parameters feeding it are smoothed at the control rate.
+  # The part of the coefficients by the cutoff is recomputed every sample (since v0.12.0; every 4 samples and ramped
+  # between before), so that a modulation at an audio rate (an oscillator on the cutoff) is not sampled at the control
+  # rate, which folded back its partials above f_s / 8: a table lookup and a division every sample. The part by the
+  # resonance (k, the leak of the low pass, and the output level) stays at the control rate, as the resonance is not
+  # modulated at an audio rate (see update_resonance). The parameters feeding them are smoothed at the control rate.
   class Filter
     # What leaves the filter, as opposed to what circulates inside it: exactly linear up to
     # OUTPUT_KNEE, then a quadratic shoulder that reaches OUTPUT_LIMIT with zero slope at
@@ -504,8 +505,9 @@ module Spms1
         @dc_blocker_bp = Dsp.flush_tiny(@dc_blocker_bp)
       end
 
-      # The coefficients every sample, so that a modulation at an audio rate is not sampled at the
-      # control rate, which folds back its partials above f_s / 8 (6 kHz at 48 kHz)
+      # The part of the coefficients by the cutoff every sample (the part by the resonance at the control tick above),
+      # so that a modulation at an audio rate is not sampled at the control rate, which folds back its partials above
+      # f_s / 8 (6 kHz at 48 kHz)
       update_coefficients
 
       audio_input = audio_input_1 * @current_gain_1 + audio_input_2 * @current_gain_2

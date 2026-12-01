@@ -197,7 +197,7 @@ its programs #0-7, which Program Change #0-7 puts back.
       whose values are a part of the patch, on a General node of their own (a General panel on the
       Controls tab), though the synth has no such module
     - Saves and loads patches as JSON ("patches/Init-spms1_type2.json" is Init, the default patch, as the editor's Save saves it)
-    - Keeps 8 patches in the browser, the user presets #0-7 (Presets panel), as PRA32-U2 Editor does: Store (to Browser)
+    - Keeps 8 patches in the browser, the user presets #0-7 (Presets panel): Store (to Browser)
       keeps the patch shown with a name (up to 32 ASCII characters, which the patch takes), and Recall (from
       Browser) puts one back (an empty one as Init); Clear empties one; Undo Store brings back the one the last Store,
       Clear (or Save to Device) replaced, in the browser only (again to redo it); Save All and Load All save them to a JSON file and put them back

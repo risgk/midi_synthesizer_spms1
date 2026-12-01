@@ -5,16 +5,13 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.12.0 (2026-??-??):
-    - **Filter: an oscillator on the cutoff (an FM of the filter) no longer folds back**: the Pitch, Mod 1 and Mod 2 In and the
-      coefficients every sample (every 4 samples before): -82 to -69 dB below 5 kHz (-35 to -23 dB before)
+    - **Filter: an oscillator on the cutoff (an FM of the filter) no longer folds back**: the Pitch, Mod 1 and Mod 2 In, and the
+      coefficients by the cutoff, every sample (every 4 samples before): -82 to -69 dB below 5 kHz (-35 to -23 dB before)
     - LFO: Level Mod In and Reset In every sample (every 4 samples before); Rate Mod In as before
-        - With the Filter's: about 5% more load on the device (max 1190 us with I2S, about 89%; 1136 us before), the part of the
-          coefficients by the resonance at the control rate
-    - Filter Drive: less of the 2nd harmonic, about 6 to 12 dB below the 3rd (as much as the 3rd, or more, before); the same at x1
-      (value 4, the default)
+        - With the Filter's: about 5% more load (max 1190 us with I2S on the device, about 89%; 1136 us before)
+    - Filter Drive: less of the 2nd harmonic, about 6 to 12 dB below the 3rd (as much as the 3rd before); the same at x1 (the default)
     - Add sim_aliasing ("sim_aliasing" folder), which measures the aliasing with sim_render and keeps the latest measurement
-    - Patching: the aliasing past the filter's output clip and a mixer's sum, as measured (about -30 dB before); the Drive adds no
-      harmonics near the top of the cutoff (drive an open sound with the Amp's Distortion), and the leak of the band pass bends sooner at a low cutoff
+    - Patching: the aliasing as measured, and the Filter Drive at a high and a low cutoff
 - v0.11.0 (2026-11-30):
     - **Filter: the resonance of a loud input stands out more**: the leak of the band pass integrator
       twice as wide, the soft clip's ceiling 8.0 and its bias 1/4 (4.0 and 1/8 before), the same shape
@@ -67,7 +64,7 @@ revised.
     - Editor: Save to Device with the program #0-7 to save as, and the name; Program Change sends it to the synth; the
       name of the patch sent (as SysEx) with the whole patch and whenever it changes; Clear, on the synth and of the
       user presets
-    - Editor: **User presets #0-7** in the browser (Presets panel), as PRA32-U2 Editor: Store (to Browser) and Recall (from
+    - Editor: **User presets #0-7** in the browser (Presets panel): Store (to Browser) and Recall (from
       Browser); Save to Device writes the user preset of the same number too, and a Program Change (sent, or at
       MIDI In) shows it as the synth has it, to edit on from there (otherwise Send Patch is marked); Undo Store, Import
       All and Export All of them
