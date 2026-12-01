@@ -247,7 +247,9 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.11.0
 で 6593 命令、10882 サイクル、71 us です。
 
-見積もりは実機の Debug Print より大きめです。v0.12.0 に向けた途中の版 (フィルターの Mod In と LFO の Level Mod In、Reset In を毎サンプル読む) では
+見積もりは実機の Debug Print より大きめです。v0.12.0 に向けた途中の版 (f1d96c6。フィルター係数のうちレゾナンスによる部分を制御レートに戻した版) では
+11% ほど (見積もりは平均 1316 us、実機は I2S で min 1185 us、max 1190 us、約 89%、`underruns` 0、`gc roots` 1)。その前の版 (フィルターの Mod In と
+LFO の Level Mod In、Reset In を毎サンプル読み、フィルター係数もすべて毎サンプル計算する) では
 11% ほど (見積もりは平均 1388 us、実機は I2S で min 1244 us、max 1248 us、約 94%、`underruns` 0、Program Change、パッチ送信、Get Patch 中も
 `underruns` 0、`gc roots` 1。PWM Audio では min 1241 us、max 1247 us、同じテストで `underruns` 0)。v0.11.0 では 11% ほど (実機は I2S で min 1133 us、
 max 1136 us、約 85%、`underruns` 0、`gc roots` 1 か 2)、Spinel 2026.10.25 の v0.9.0 では 11% ほど (実機は I2S で min 1121 us、

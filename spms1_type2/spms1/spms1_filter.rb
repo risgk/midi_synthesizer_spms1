@@ -464,12 +464,14 @@ module Spms1
       one_over_drive = 1.0 / drive_gain
       drive_squared = drive_gain * drive_gain
       # The biases grow with the level that the Drive brings into the loop (since v0.11.0):
-      # the low pass's (gain - 1) / 16, 2.0 at most, and the band pass's SOFT_CLIP_BIAS and an eighth of that
-      # more, 0.5 at most, so that a higher Drive adds the 2nd harmonic too; each with the make-up gain
+      # the low pass's (gain - 1) / 64 (0.48 at x32; (gain - 1) / 16 in v0.11.0), so that the 2nd harmonic stays about
+      # 6 dB below the 3rd (as much as the 3rd, or more, in v0.11.0), and the band pass's SOFT_CLIP_BIAS and a half of
+      # that more, (gain - 1) / 128 (the same as in v0.11.0), 0.5 at most, so that a higher Drive adds the 2nd harmonic
+      # to the resonance too; each with the make-up gain
       # 1 / (1 - bias^2 / ceiling^2) and the offset soft_clip(bias) that its bias needs, all at the Drive's
       # gain as below (the ceiling and the biases down by it)
-      lp_bias = C.float_min((drive_gain - 1.0) * 0.0625, 2.0)
-      bp_bias = C.float_min(SOFT_CLIP_BIAS + lp_bias * 0.125, 0.5)
+      lp_bias = C.float_min((drive_gain - 1.0) * 0.015625, 0.5)
+      bp_bias = C.float_min(SOFT_CLIP_BIAS + lp_bias * 0.5, 0.5)
       bp_bias_squared_scaled = bp_bias * bp_bias * SOFT_CLIP_GAIN_SCALE
       lp_bias_squared_scaled = lp_bias * lp_bias * SOFT_CLIP_GAIN_SCALE
       @leak_bias_gain = 1.0 / (1.0 - 3.0 * bp_bias_squared_scaled)

@@ -81,10 +81,15 @@ against it.
 Drive, on CC#31 for both filters, brings the leaks' ceiling down, from x1 at value 4, where it powers up and the
 filter is as it was, to x32 at value 124, 6 dB every 24 values. That is the same as driving the
 loop that much harder and taking what leaves it down by as much ahead of the output clip: the low
-pass saturates (since v0.11.0), the 3rd harmonic from about value 28 and the 2nd as much from about
-52, as the biases of the leaks grow with the Drive, and the resonance runs into the leak sooner and
-saturates, with its even harmonics, while the level stays about the same (lower as it saturates)
-and the output clip stays where it is. A signal at the cutoff is held
+pass saturates (since v0.11.0), the 3rd harmonic from about value 28 and the 2nd about 6 to 12 dB
+below it (since v0.12.0; as much as the 3rd from about 52 in v0.11.0), as the biases of the leaks grow
+with the Drive, and the resonance runs into the leak sooner and saturates, with its even harmonics,
+while the level stays about the same (lower as it saturates) and the output clip stays where it is.
+The low pass saturates about the same at any cutoff, but it fades out near the top with the
+oscillation (from about value 111 to 115, below): above that the Drive adds no harmonics, so drive an
+open sound with the Amp's Distortion. The leak of the band pass, its rate fixed in time, bends sooner
+the lower the cutoff (about 6 dB more of the harmonics an octave down), so a resonant bass at a low
+cutoff gets a little rough even at Drive x1. A signal at the cutoff is held
 down with the peak, so a cutoff on the notes' fundamentals comes out quieter as Drive goes up, and
 the self-oscillation comes out lower by the Drive too. Unlike turning Gain 1 or Gain 2 up, it does
 not drive the output clip, which would bend the whole band past the resonance.
