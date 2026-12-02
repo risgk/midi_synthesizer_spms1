@@ -211,7 +211,7 @@ module Spms1
     # that is 8 kHz to 10 kHz, CC 108 to 112. The fade's width on the dial does not depend on the
     # sample rate: log2(6 / 4.8) octaves, at 10 octaves to the dial.
     SELF_OSC_FADE_WIDTH = Math.log(6.0 / 4.8) / (10.0 * Math.log(2.0))
-    # The weight of the leak of the low pass left at the top of the cutoff (since v0.12.1; 0 before): the fade
+    # The weight of the leak of the low pass left at the top of the cutoff (since v0.13.0; 0 before): the fade
     # goes down to a quarter, not to zero, so that the Drive adds a little there too (the harmonics about 12 dB
     # lower than below the fade), with its 3rd harmonic folding back little
     LP_LEAK_TOP_WEIGHT = 0.25

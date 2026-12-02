@@ -87,7 +87,7 @@ with the Drive, and the resonance runs into the leak sooner and saturates, with 
 while the level stays about the same (lower as it saturates) and the output clip stays where it is.
 The low pass saturates about the same at any cutoff, but it fades down to a quarter near the top with the
 oscillation (from about value 111 to 115, below): above that the Drive adds a little (the harmonics about
-12 dB lower; none before v0.12.1), so drive an open sound harder with the Amp's Distortion. The leak of the band pass, its rate fixed in time, bends sooner
+12 dB lower; none before v0.13.0), so drive an open sound harder with the Amp's Distortion. The leak of the band pass, its rate fixed in time, bends sooner
 the lower the cutoff (about 6 dB more of the harmonics an octave down), so a resonant bass at a low
 cutoff gets a little rough even at Drive x1. A signal at the cutoff is held
 down with the peak, so a cutoff on the notes' fundamentals comes out quieter as Drive goes up, and

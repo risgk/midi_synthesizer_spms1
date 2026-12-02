@@ -45,7 +45,7 @@ oscillators, the filters, or the amp's distortion change the sound; the earlier 
 
 ## Results
 
-- v0.12.1 (v0.12.0 in parentheses): a quarter of the saturation of the low pass left at the top of the cutoff (from about Cutoff 115 up),
+- v0.13.0 (v0.12.0 in parentheses): a quarter of the saturation of the low pass left at the top of the cutoff (from about Cutoff 115 up),
   so that the Drive adds a little there: the same up to Cutoff 100, and at Drive x1 within 1 dB; at Cutoff 116 and 124 with Drive 100 and 124,
   higher below 5 kHz where it adds the harmonics, up to -61 dB (Pulse at Cutoff 124, Resonance 112, and Drive 124; -73 dB in v0.12.0),
   and lower where it holds the resonant peak down (Saw at Cutoff 124, Resonance 112, and Drive 124: -63 dB, -55 dB in v0.12.0); above 12 kHz
