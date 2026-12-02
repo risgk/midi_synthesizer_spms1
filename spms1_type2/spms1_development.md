@@ -259,12 +259,14 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.12.0 | 202111 / 202421 cycles, 1316 us (99%) | 201810 / 202005 cycles, 1314 us (99%) |
+| v0.13.0 | 202367 / 202677 cycles, 1317 us (99%) | 202066 / 202261 cycles, 1316 us (99%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.12.0
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.13.0
 6593 instructions, 10882 cycles, 71 us.
 
-The estimate is above Debug Print on the device: about 11% on the way to v0.12.0 (f1d96c6), with the part of the filters' coefficients by
+The estimate is above Debug Print on the device: about 10% on the way to v0.13.0 (494e0f1), with a quarter of the saturation of the
+low pass left at the top of the cutoff (estimated at 1317 us on average: min 1192 us, max 1196 us with I2S, about 90%, `underruns` 0,
+`gc roots` 1, peak 2); about 11% on the way to v0.12.0 (f1d96c6), with the part of the filters' coefficients by
 the resonance back at the control rate (estimated at 1316 us on average: min 1185 us, max 1190 us with I2S, about 89%, `underruns` 0,
 `gc roots` 1); about 11% before it, with the filters' Mod Ins and the LFO's Level Mod and
 Reset In read every sample and all of the filters' coefficients every sample (estimated at 1388 us on average: min 1244 us, max 1248 us with I2S, about 94%, `underruns` 0, also with
@@ -297,8 +299,8 @@ order, split evenly; the common part left is the loop of the samples, the output
 
 | Module | Own | With common |
 | :-- | --: | --: |
-| Filter 1 | 11.5% (153 us) | 13.3% (178 us) |
-| Filter 2 | 11.5% (153 us) | 13.3% (178 us) |
+| Filter 1 | 11.5% (154 us) | 13.4% (179 us) |
+| Filter 2 | 11.5% (154 us) | 13.4% (179 us) |
 | Osc 2 (with Sync) | 9.3% (124 us) | 10.8% (144 us) |
 | Amp 1 (with the Distortion) | 8.9% (118 us) | 10.0% (134 us) |
 | Osc 1 | 6.0% (80 us) | 7.4% (99 us) |
@@ -323,7 +325,7 @@ values of Cutoff, Filter 2 Resonance, Drive, Mode, and Amp Distortion, and print
 in tables, against the whole output and as it is; with the "spms1_type2" of another version (a worktree of a tag),
 that one's too, to compare.
 
-- In short (v0.12.0), the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most),
+- In short (v0.13.0), the aliasing is low enough in almost all cases: -55 dB or lower below 5 kHz (heard the most),
   the filters adding next to nothing by themselves (a sine -78 dB or lower), and a high Drive about the same as v0.10.0 or lower;
   the exceptions are a level past the hard limits, the sync at a high note, and an audio-rate modulation of a pitch by a patch (below)
 - The higher values are the oscillators' own above 12 kHz (PolyBLEP keeps less back there), passed by a high cutoff, HP, or BP,
