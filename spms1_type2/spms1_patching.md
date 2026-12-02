@@ -94,6 +94,15 @@ down with the peak, so a cutoff on the notes' fundamentals comes out quieter as 
 the self-oscillation comes out lower by the Drive too. Unlike turning Gain 1 or Gain 2 up, it does
 not drive the output clip, which would bend the whole band past the resonance.
 
+The two leaks differ on purpose, as they do different jobs. The leak of the band pass holds the
+resonance and the self-oscillation down, as a limiter (e.g. diodes) across the capacitor of an analog
+filter, whose time constant does not follow the cutoff: its rate fixed in time keeps the
+self-oscillation steady, and it bends sooner the lower the cutoff (a resonant bass at a low cutoff
+gets a little rough, above). The leak of the low pass makes the tone of the Drive, as the saturation
+of the OTAs whose gain sets the cutoff, in proportion to it, so that the Drive sounds about the same
+at any cutoff (at the fixed rate of the band pass, it would be far stronger at a low cutoff, the level
+and the tone changing with the cutoff, and fold back more).
+
 The filter puts out its low pass and high pass at once, as Out LP and Out HP, each through a DC
 blocker and an output clip of its own, and Out BR, the band reject, the two summed; and Out, the low
 pass, the high pass and the band pass mixed by Mode (CC#39), LP to BR to HP to BP to LP. At 0.0
