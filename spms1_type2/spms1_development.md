@@ -264,7 +264,9 @@ or not, as the modules are meant to:
 Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.12.0
 6593 instructions, 10882 cycles, 71 us.
 
-The estimate is above Debug Print on the device: about 11% on the way to v0.12.0 (f1d96c6), with the part of the filters' coefficients by
+The estimate is above Debug Print on the device: about 10% on the way to v0.13.0 (494e0f1), with a quarter of the saturation of the
+low pass left at the top of the cutoff (estimated at 1317 us on average: min 1192 us, max 1196 us with I2S, about 90%, `underruns` 0,
+`gc roots` 1, peak 2); about 11% on the way to v0.12.0 (f1d96c6), with the part of the filters' coefficients by
 the resonance back at the control rate (estimated at 1316 us on average: min 1185 us, max 1190 us with I2S, about 89%, `underruns` 0,
 `gc roots` 1); about 11% before it, with the filters' Mod Ins and the LFO's Level Mod and
 Reset In read every sample and all of the filters' coefficients every sample (estimated at 1388 us on average: min 1244 us, max 1248 us with I2S, about 94%, `underruns` 0, also with
