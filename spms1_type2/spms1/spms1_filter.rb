@@ -211,6 +211,10 @@ module Spms1
     # that is 8 kHz to 10 kHz, CC 108 to 112. The fade's width on the dial does not depend on the
     # sample rate: log2(6 / 4.8) octaves, at 10 octaves to the dial.
     SELF_OSC_FADE_WIDTH = Math.log(6.0 / 4.8) / (10.0 * Math.log(2.0))
+    # The weight of the leak of the low pass left at the top of the cutoff (since v0.12.1; 0 before): the fade
+    # goes down to a quarter, not to zero, so that the Drive adds a little there too (the harmonics about 12 dB
+    # lower than below the fade), with its 3rd harmonic folding back little
+    LP_LEAK_TOP_WEIGHT = 0.25
 
     def initialize(sample_rate)
       @sample_rate = sample_rate
@@ -667,10 +671,10 @@ module Spms1
       # (CC 123) and held there.
       t = resonance * 24.0 - 22.8
       t = Dsp.clamp(t, 0.0, 1.0)
-      # The step of the leak of the low pass: 4 * g, 0.5 at most, faded out with the self-oscillation at a high
-      # cutoff (its 3rd harmonic would fold back); it takes out of the self-oscillation as the leak of the band pass
-      # does at h, so kappa is raised by 1 + step / h, so that the level holds as without it
-      @lp_leak_step = C.float_min(g * 4.0, 0.5) * weight
+      # The step of the leak of the low pass: 4 * g, 0.5 at most, faded down to LP_LEAK_TOP_WEIGHT with the
+      # self-oscillation at a high cutoff (its 3rd harmonic would fold back); it takes out of the self-oscillation as
+      # the leak of the band pass does at h, so kappa is raised by 1 + step / h, so that the level holds as without it
+      @lp_leak_step = C.float_min(g * 4.0, 0.5) * (LP_LEAK_TOP_WEIGHT + (1.0 - LP_LEAK_TOP_WEIGHT) * weight)
       k = resonance_to_k_fast(resonance) - t * @self_osc_kappa * (1.0 + @lp_leak_step * @one_over_leak_step) / g
       # The output level by the resonance after the fade, so that it follows the self-oscillation
       # out at a high cutoff (see RESONANCE_LEVEL_TABLE).

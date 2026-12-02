@@ -4,6 +4,9 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.12.1 (2026-??-??):
+    - Filter Drive: a little from about Cutoff 115 up too (e.g. the filters open), a quarter of the saturation of the low pass
+      left there (none before); about the same at x1 (the default)
 - v0.12.0 (2026-12-01):
     - **Filter: an oscillator on the cutoff (an FM of the filter) no longer folds back**: the Pitch, Mod 1 and Mod 2 In, and the
       coefficients by the cutoff, every sample (every 4 samples before): -82 to -69 dB below 5 kHz (-35 to -23 dB before)

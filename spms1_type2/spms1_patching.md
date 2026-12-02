@@ -72,7 +72,7 @@ sample rate. The soft clip's ceiling is 8.0 and its bias 1/4 (4.0 and 1/8 before
 resonance of a loud input stands out more; the output level by the resonance, -0.85 dB an octave of Q
 from Q 5.7 up, and 2 dB more just below the self-oscillation, keeps it about as loud. The low pass
 integrator leaks too (since v0.11.0), by the same curve at a step in proportion to the cutoff (4 * g,
-0.5 at most, faded out at a high cutoff as the self-oscillation is), next to nothing until Drive brings
+0.5 at most, faded down to a quarter at a high cutoff as the self-oscillation fades out), next to nothing until Drive brings
 it in; both states have a clamp at 16 as a guard that ordinary use never reaches. The output clip comes
 last. At the top of the resonance dial k turns negative and the loop oscillates, as loud as before
 v0.11.0 (twice as high in the loop, taken back down on the output), so an input is about 6 dB lower
@@ -85,9 +85,9 @@ pass saturates (since v0.11.0), the 3rd harmonic from about value 28 and the 2nd
 below it (since v0.12.0; as much as the 3rd from about 52 in v0.11.0), as the biases of the leaks grow
 with the Drive, and the resonance runs into the leak sooner and saturates, with its even harmonics,
 while the level stays about the same (lower as it saturates) and the output clip stays where it is.
-The low pass saturates about the same at any cutoff, but it fades out near the top with the
-oscillation (from about value 111 to 115, below): above that the Drive adds no harmonics, so drive an
-open sound with the Amp's Distortion. The leak of the band pass, its rate fixed in time, bends sooner
+The low pass saturates about the same at any cutoff, but it fades down to a quarter near the top with the
+oscillation (from about value 111 to 115, below): above that the Drive adds a little (the harmonics about
+12 dB lower; none before v0.12.1), so drive an open sound harder with the Amp's Distortion. The leak of the band pass, its rate fixed in time, bends sooner
 the lower the cutoff (about 6 dB more of the harmonics an octave down), so a resonant bass at a low
 cutoff gets a little rough even at Drive x1. A signal at the cutoff is held
 down with the peak, so a cutoff on the notes' fundamentals comes out quieter as Drive goes up, and
