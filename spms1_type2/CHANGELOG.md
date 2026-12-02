@@ -4,7 +4,7 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
-- v0.13.0 (2026-??-??):
+- v0.13.0 (2026-12-02):
     - Filter Drive: a little from about Cutoff 115 up too (e.g. the filters open; none before), a quarter of the saturation of
       the low pass left there; about the same at x1 (the default)
     - Patching: why the two leaks of the filter differ (the band pass as a limiter across the capacitor, the low pass as the OTAs)
