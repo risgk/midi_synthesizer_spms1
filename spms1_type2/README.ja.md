@@ -86,7 +86,9 @@ MIDI Synthesizer SPMS-1 (type-2) v0.13.0
       モジュールの実行順も同じく C 配列で、シンセがバッファごとにパラメータのたびに読む CC の値と NRPN の
       テーブルの読み出しも "spms1_midi_read.h" からインライン展開されます
     - クランプは、同じように読み込む "spms1_dsp.h" の 2 つの Float の大きい方と小さい方で、Ruby なら
-      比較して選ぶところがそれぞれ 1 命令 (`vmaxnm.f32` か `vminnm.f32`) になります
+      比較して選ぶところがそれぞれ 1 命令 (`vmaxnm.f32` か `vminnm.f32`) になります。コーラスのディレイラインも
+      ここにあり (v0.14.0 から)、シグナルバスと同じく C 配列なので、3 次補間が 1 タップで読む 4 サンプルは
+      ロード 4 つになります (補間そのものは Ruby です)
     - "spms1_main.c" は "spms1" で `spinel spms1_main.rb -c --rbs sig` を実行して生成し、"spms1_type2" で
       `sh spinel_mcu/after_spinel.sh spms1/spms1_main.c` を実行して手を加えます (理由はそのスクリプトに
       あります。"sim_render/build.sh" は両方を行います)。"spms1/sig" の

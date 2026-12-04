@@ -88,7 +88,9 @@ Required Software for Modification
       per-sample dispatch reads for every module, and the reads of the CC values and the NRPN table
       that the synth makes for every parameter once a buffer inline from "spms1_midi_read.h"
     - The clamps are the larger and the smaller of two Floats, from "spms1_dsp.h", included the same
-      way, each one instruction (`vmaxnm.f32` or `vminnm.f32`) where Ruby would compare and select
+      way, each one instruction (`vmaxnm.f32` or `vminnm.f32`) where Ruby would compare and select;
+      so is the delay line of the chorus (since v0.14.0), a C array as the signal bus, so that the four
+      samples a tap its cubic interpolation reads are four loads (the interpolation itself is in Ruby)
     - "spms1_main.c" is generated in "spms1" with `spinel spms1_main.rb -c --rbs sig`, then changed by
       `sh spinel_mcu/after_spinel.sh spms1/spms1_main.c` (run from "spms1_type2"; "sim_render/build.sh"
       does both), which says why. The type seeds
