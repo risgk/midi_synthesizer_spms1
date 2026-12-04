@@ -4,6 +4,14 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.14.0 (2026-??-??):
+    - Chorus: the 4-point cubic interpolation of the delayed sound instead of the linear one
+        - The high frequencies less affected by the delay time sweep (about 1 dB at 12 kHz; up to 3 dB before)
+        - The delay line in a C array of the host, as the signal bus, so that the load stays as it was
+    - PWM Audio: the 3rd-order noise shaping instead of the 1st order
+        - The noise lower below 13 kHz (by about 3 dB)
+    - Patching: the saturation of the low pass by Filter Drive in the op-amp diagram (across C2), and the same at any cutoff
+      up to about 1.9 kHz, where its step stops growing
 - v0.13.0 (2026-12-02):
     - Filter Drive: a little from about Cutoff 115 up too (e.g. the filters open; none before), a quarter of the saturation of
       the low pass left there; about the same at x1 (the default)
