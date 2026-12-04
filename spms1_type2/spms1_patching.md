@@ -221,7 +221,9 @@ delay is: Mix sets the balance of dry and chorused, rather than a send level. Th
 filter into one short delay line, which is read at two taps. A triangle LFO swings the two taps in
 opposite directions about 5.33 ms, so the left and right delayed signals bend in pitch against
 each other. Each output is a crossfade of the input with its own tap, so a mono source comes out
-spread across the stereo field.
+spread across the stereo field. The taps are read between the samples by the 4-point cubic interpolation
+(since v0.14.0; the linear one before), which keeps the high frequencies of the delayed signals as the delay
+sweeps (about 1 dB down at 12 kHz at most; up to 3 dB before), held to one unit, as it can go a little past them.
 
 ```mermaid
 flowchart LR
