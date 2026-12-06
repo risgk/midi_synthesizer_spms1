@@ -7,9 +7,11 @@ revised.
 - v0.14.0 (2026-??-??):
     - Chorus: the 4-point cubic interpolation of the delayed sound instead of the linear one
         - The high frequencies less affected by the delay time sweep (about 1 dB at 12 kHz; up to 3 dB before)
-        - The delay line in a C array of the host, as the signal bus, so that the load stays as it was
+        - The delay line in a C array of the host, as the signal bus, so that the load stays as it was (max 1188 us with
+          I2S on the device, about 89%; 1190 us before)
     - PWM Audio: the 3rd-order noise shaping instead of the 1st order
         - The noise lower below 13 kHz (by about 3 dB)
+        - The load a little more than with I2S (max 1197 us on the device, about 90%; `underruns` 0)
     - Patching: the saturation of the low pass by Filter Drive
         - In the op-amp diagram (across C2)
         - The same at any cutoff up to about 1.9 kHz, where its step stops growing, and what it rounds at a low cutoff (far below the output)
