@@ -1133,6 +1133,25 @@ unplugged reads its own CC or value again. A value is the 4 to 124 the editor sh
   on syncs it, Osc 1 Pitch Mod 1 Sw off keeps Osc 1 on the note it is synced to, and Osc 1 Pitch Mod
   1 Amt turned up then sweeps Osc 2 alone with the envelope (Osc 2's amount follows it, on the same
   CC). As MIDI: CC#42 = 4, CC#20 = 124, CC#112 = 124, CC#118 = 4, then CC#89
+- The envelope on the resonance: on the Patch tab, wire EG 2 Out to Filter 1 and Filter 2 Resonance,
+  the parameters themselves, so that the peak rises as a note starts and falls back with the decay:
+  EG 2 Sustain at 4 and EG 2 Decay set how fast. EG 2 is on the amp's Mod 2 In, which the amp does not
+  hear at its power-up Mod 1/2 Mix, so it is free for this; EG 2 Level, with no CC, at 112 stops the
+  peak at value 112, just below where the filter oscillates (118). As MIDI: CC#99 = 114, CC#98 = 67
+  and 79, CC#6 = 46; CC#99 = 116, CC#98 = 17, CC#6 = 112; then CC#54 = 4 and CC#53
+- The envelope on the wave, a pulse that turns into a sawtooth: on the Patch tab, wire EG 2 Out to Osc
+  1 Wave, the morph itself, so that a note starts at the pulse end and slides to the sawtooth as EG 2
+  decays, with EG 2 Sustain at 4 and EG 2 Decay setting how fast. As MIDI: CC#99 = 114, CC#98 = 29,
+  CC#6 = 46, then CC#54 = 4 and CC#53
+- A ring modulator: on the Patch tab, wire Osc 2 Out to Amp 1 Mod 2 In, and Amp 1 Mod 1/2 Mix at 124
+  makes the amp multiply the filtered Osc 1 by Osc 2, which swings both ways and so inverts it every
+  other half cycle: what comes out is the sum and the difference of the two pitches. The envelope is
+  then off the amp, so wire EG 1 Out to Mixer 2 Out Level, the filters' input level, to close the
+  sound between the notes (a parameter, smoothed, so the attack takes about 10 ms at the least).
+  Osc 2 at full level reaches half a unit, so Amp 1 Gain 2 at 64, unity, makes up for it. Osc 2 Pitch
+  Coarse and Fine set the second pitch: at 76 and 64, an octave up in tune, it sounds harmonic, and
+  off the semitones a bell. As MIDI: CC#99 = 113, CC#98 = 40, CC#6 = 60; CC#99 = 114, CC#98 = 64,
+  CC#6 = 44; then CC#36 = 124, CC#15 = 64, CC#85 and CC#76
 - Take the filters out of the chain: on the Patch tab, wire Mixer 2 Out to Amp 1 Audio In 2, the
   amp's second audio input, the one heard. The filters keep running and keep their slots; nothing
   reads them. As MIDI: CC#99 = 113, CC#98 = 38, CC#6 = 66

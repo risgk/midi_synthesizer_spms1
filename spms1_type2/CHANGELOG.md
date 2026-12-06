@@ -15,6 +15,7 @@ revised.
     - Patching: the saturation of the low pass by Filter Drive
         - In the op-amp diagram (across C2)
         - The same at any cutoff up to about 1.9 kHz, where its step stops growing, and what it rounds at a low cutoff (far below the output)
+    - Patching: examples of the envelope on the resonance and on the wave (Osc 1 Wave), and a ring modulator (Osc 2 on the amp)
 - v0.13.0 (2026-12-02):
     - Filter Drive: a little from about Cutoff 115 up too (e.g. the filters open; none before), a quarter of the saturation of
       the low pass left there; about the same at x1 (the default)
