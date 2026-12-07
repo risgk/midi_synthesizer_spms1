@@ -4,7 +4,7 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
-- v0.14.0 (2026-??-??):
+- v0.14.0 (2026-12-07):
     - Chorus: the 4-point cubic interpolation of the delayed sound (the linear one before)
         - Less of the high frequencies wavering with the delay time sweep (about 1 dB at 12 kHz; 0 to -3 dB before)
         - The load the same, with the delay line in a C array of the host, as the signal bus (max 1188 us with I2S on the device,

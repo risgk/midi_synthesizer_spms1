@@ -1,6 +1,6 @@
 ```
-  [MIDI Synthesizer]                                              Date: 2026-12-02                      
-  Model: SPMS-1 (type-2)          MIDI Implementation Chart       Version: 0.13.0                       
+  [MIDI Synthesizer]                                              Date: 2026-12-07                      
+  Model: SPMS-1 (type-2)          MIDI Implementation Chart       Version: 0.14.0                       
 +-------------------------------+---------------+---------------+--------------------------------------+
 | Function...                   | Transmitted   | Recognized    | Remarks                              |
 +-------------------------------+---------------+---------------+--------------------------------------+

@@ -259,9 +259,9 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.13.0 | 202367 / 202677 cycles, 1317 us (99%) | 202066 / 202261 cycles, 1316 us (99%) |
+| v0.14.0 | 202341 / 202651 cycles, 1317 us (99%) | 202040 / 202235 cycles, 1315 us (99%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.13.0
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.14.0
 6593 instructions, 10882 cycles, 71 us.
 
 The estimate is above Debug Print on the device: about 10% on the way to v0.13.0 (494e0f1), with a quarter of the saturation of the
@@ -299,21 +299,21 @@ order, split evenly; the common part left is the loop of the samples, the output
 
 | Module | Own | With common |
 | :-- | --: | --: |
-| Filter 1 | 11.5% (154 us) | 13.4% (179 us) |
-| Filter 2 | 11.5% (154 us) | 13.4% (179 us) |
-| Osc 2 (with Sync) | 9.3% (124 us) | 10.8% (144 us) |
-| Amp 1 (with the Distortion) | 8.9% (118 us) | 10.0% (134 us) |
-| Osc 1 | 6.0% (80 us) | 7.4% (99 us) |
-| Delay 1 | 5.8% (78 us) | 7.2% (96 us) |
-| Chorus 1 | 4.9% (65 us) | 6.1% (81 us) |
-| LFO 1 | 3.7% (49 us) | 4.8% (64 us) |
-| Pitch 1 | 2.2% (29 us) | 3.3% (45 us) |
-| Mixer 1 | 1.5% (20 us) | 2.7% (36 us) |
-| Mixer 2 | 1.5% (20 us) | 2.7% (36 us) |
-| EG 1 | 1.9% (25 us) | 2.6% (34 us) |
-| EG 2 | 1.9% (25 us) | 2.6% (34 us) |
-| Noise 1 | 1.9% (25 us) | 2.6% (35 us) |
-| The common part left | | 9.2% (123 us) |
+| Filter 1 | 11.6% (154 us) | 13.4% (179 us) |
+| Filter 2 | 11.6% (154 us) | 13.4% (179 us) |
+| Osc 2 (with Sync) | 9.3% (124 us) | 10.7% (143 us) |
+| Amp 1 (with the Distortion) | 8.9% (118 us) | 10.0% (133 us) |
+| Osc 1 | 6.0% (80 us) | 7.3% (98 us) |
+| Delay 1 | 5.9% (79 us) | 7.2% (96 us) |
+| Chorus 1 | 6.0% (80 us) | 6.8% (91 us) |
+| LFO 1 | 3.7% (49 us) | 4.7% (63 us) |
+| Pitch 1 | 2.2% (29 us) | 3.3% (44 us) |
+| Mixer 1 | 1.5% (20 us) | 2.6% (35 us) |
+| Mixer 2 | 1.5% (20 us) | 2.6% (35 us) |
+| Noise 1 | 1.9% (25 us) | 2.5% (34 us) |
+| EG 1 | 1.9% (25 us) | 2.5% (33 us) |
+| EG 2 | 1.9% (25 us) | 2.5% (33 us) |
+| The common part left | | 9.1% (121 us) |
 
 
 ## Aliasing Measurement
