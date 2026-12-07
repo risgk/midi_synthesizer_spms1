@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.13.0
+MIDI Synthesizer SPMS-1 (type-2) v0.14.0
 ========================================
 
 - MIDI Synthesizer made with Spinel (Ruby AOT Compiler)
@@ -49,7 +49,7 @@ Required Hardware
         - Without the RC filter, reduce the level with resistors or the input gain (volume) of the connected device:
           the PWM ripple (3.3 V square waves) may saturate the input (e.g. of an audio interface) and cause beeps or noises,
           even when its level meter looks fine
-        - The PWM level (3200 steps) is quantized with 1st-order noise shaping and TPDF dither
+        - The PWM level (3200 steps) is quantized with 3rd-order noise shaping (1st-order before v0.14.0) and TPDF dither
         - Each sample is split into 4 PWM periods (PWM carrier: 192 kHz instead of 48 kHz), so the carrier is easier to filter out
           and less likely to cause beeps or whines in active speakers (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1, 2, 4, or 8)
     - NOTE: The RP2350 system clock (sysclk) changes to overclocked 153.6 MHz, set by the sketch's own I2S or PWM Audio output
@@ -88,7 +88,9 @@ Required Software for Modification
       per-sample dispatch reads for every module, and the reads of the CC values and the NRPN table
       that the synth makes for every parameter once a buffer inline from "spms1_midi_read.h"
     - The clamps are the larger and the smaller of two Floats, from "spms1_dsp.h", included the same
-      way, each one instruction (`vmaxnm.f32` or `vminnm.f32`) where Ruby would compare and select
+      way, each one instruction (`vmaxnm.f32` or `vminnm.f32`) where Ruby would compare and select;
+      so is the delay line of the chorus (since v0.14.0), a C array as the signal bus, so that the four
+      samples a tap its cubic interpolation reads are four loads (the interpolation itself is in Ruby)
     - "spms1_main.c" is generated in "spms1" with `spinel spms1_main.rb -c --rbs sig`, then changed by
       `sh spinel_mcu/after_spinel.sh spms1/spms1_main.c` (run from "spms1_type2"; "sim_render/build.sh"
       does both), which says why. The type seeds

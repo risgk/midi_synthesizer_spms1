@@ -69,6 +69,8 @@ module Spms1
     ffi_func :set_active_module,          [:int32, :int32],          :void
     ffi_func :float_max,                  [:float, :float],          :float
     ffi_func :float_min,                  [:float, :float],          :float
+    ffi_func :set_chorus_line,            [:int32, :float],          :void
+    ffi_func :get_chorus_line,            [:int32],                  :float
   end
 
   # The signal bus, indexed as an Array would be. Its slots are a C array of the host's

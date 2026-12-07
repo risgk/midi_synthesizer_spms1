@@ -4,6 +4,18 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.14.0 (2026-12-07):
+    - Chorus: the 4-point cubic interpolation of the delayed sound (the linear one before)
+        - Less of the high frequencies wavering with the delay time sweep (about 1 dB at 12 kHz; 0 to -3 dB before)
+        - The load the same, with the delay line in a C array of the host, as the signal bus (max 1188 us with I2S on the device,
+          about 89%; 1190 us before)
+    - PWM Audio: the 3rd-order noise shaping (the 1st order before)
+        - The noise about 3 dB lower below 13 kHz
+        - A little more of the load than with I2S (max 1197 us on the device, about 90%; `underruns` 0)
+    - Patching:
+        - Filter Drive: the saturation of the low pass in the op-amp diagram (across C2), the same at any cutoff up to about 1.9 kHz,
+          where its step stops growing
+        - Examples: the envelope on the resonance and on the wave (Osc 1 Wave), and a ring modulator (Osc 2 on the amp)
 - v0.13.0 (2026-12-02):
     - Filter Drive: a little from about Cutoff 115 up too (e.g. the filters open; none before), a quarter of the saturation of
       the low pass left there; about the same at x1 (the default)

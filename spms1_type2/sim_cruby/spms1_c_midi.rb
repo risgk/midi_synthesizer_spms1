@@ -41,6 +41,8 @@ module Spms1
     # The signal bus SignalBus reads and writes, as spms1_bus.h has it for the C builds.
     @bus_signals = Array.new(512, 0.0)
     @active_modules = Array.new(32, 0)
+    # The delay line of the chorus, as spms1_dsp.h has it for the C builds.
+    @chorus_line = Array.new(512, 0.0)
 
     @sample_rate = 48000
     @audio_buffers = 2
@@ -134,6 +136,9 @@ module Spms1
       def set_active_module(slot, v) = (@active_modules[slot & 31] = v)
       def float_max(a, b) = (a > b ? a : b)
       def float_min(a, b) = (a < b ? a : b)
+      def set_chorus_line(index, v) = (@chorus_line[index & 511] = v)
+
+      def get_chorus_line(index) = @chorus_line[index & 511]
       def set_sample_rate(v) = (@sample_rate = v)
       def get_sample_rate = @sample_rate
       def set_audio_buffers(v) = (@audio_buffers = v)

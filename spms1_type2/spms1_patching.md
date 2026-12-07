@@ -72,7 +72,7 @@ sample rate. The soft clip's ceiling is 8.0 and its bias 1/4 (4.0 and 1/8 before
 resonance of a loud input stands out more; the output level by the resonance, -0.85 dB an octave of Q
 from Q 5.7 up, and 2 dB more just below the self-oscillation, keeps it about as loud. The low pass
 integrator leaks too (since v0.11.0), by the same curve at a step in proportion to the cutoff (4 * g,
-0.5 at most, faded down to a quarter at a high cutoff as the self-oscillation fades out), next to nothing until Drive brings
+0.5 at most, from about 1.9 kHz, value 86, up; faded down to a quarter at a high cutoff as the self-oscillation fades out), next to nothing until Drive brings
 it in; both states have a clamp at 16 as a guard that ordinary use never reaches. The output clip comes
 last. At the top of the resonance dial k turns negative and the loop oscillates, as loud as before
 v0.11.0 (twice as high in the loop, taken back down on the output), so an input is about 6 dB lower
@@ -85,9 +85,13 @@ pass saturates (since v0.11.0), the 3rd harmonic from about value 28 and the 2nd
 below it (since v0.12.0; as much as the 3rd from about 52 in v0.11.0), as the biases of the leaks grow
 with the Drive, and the resonance runs into the leak sooner and saturates, with its even harmonics,
 while the level stays about the same (lower as it saturates) and the output clip stays where it is.
-The low pass saturates about the same at any cutoff, but it fades down to a quarter near the top with the
+The low pass saturates about the same at any cutoff up to about 1.9 kHz (value 86); above it the step is
+held at 0.5 (the step of the leak of the band pass), so it gets milder as the cutoff goes up (the step a half of
+4 * g at about 4 kHz, value 99), and it fades down to a quarter near the top with the
 oscillation (from about value 111 to 115, below): above that the Drive adds a little (the harmonics about
-12 dB lower; none before v0.13.0), so drive an open sound harder with the Amp's Distortion. The leak of the band pass, its rate fixed in time, bends sooner
+12 dB lower; none before v0.13.0), so drive an open sound harder with the Amp's Distortion.
+At a low cutoff the step is small (0.0043 at value 4), and what it rounds stays far below the output (the
+inharmonic part -125 dBFS or lower at Cutoff 4-28 with a low resonance, at any Drive). The leak of the band pass, its rate fixed in time, bends sooner
 the lower the cutoff (about 6 dB more of the harmonics an octave down), so a resonant bass at a low
 cutoff gets a little rough even at Drive x1. A signal at the cutoff is held
 down with the peak, so a cutoff on the notes' fundamentals comes out quieter as Drive goes up, and
@@ -100,7 +104,7 @@ filter, whose time constant does not follow the cutoff: its rate fixed in time k
 self-oscillation steady, and it bends sooner the lower the cutoff (a resonant bass at a low cutoff
 gets a little rough, above). The leak of the low pass makes the tone of the Drive, as the saturation
 of the OTAs whose gain sets the cutoff, in proportion to it, so that the Drive sounds about the same
-at any cutoff (at the fixed rate of the band pass, it would be far stronger at a low cutoff, the level
+at any cutoff up to about 1.9 kHz (at the fixed rate of the band pass, it would be far stronger at a low cutoff, the level
 and the tone changing with the cutoff, and fold back more).
 
 The filter puts out its low pass and high pass at once, as Out LP and Out HP, each through a DC
@@ -143,15 +147,15 @@ flowchart LR
   OC -->|BP| XF
   XF --> OUT([Out])
   SC["Nonlinear leak<br/>ceiling 8.0, one-step Newton"] -.- I1
-  L2["Nonlinear leak (since v0.11.0)<br/>step 4g, for the Drive"] -.- I2
+  L2["Nonlinear leak (since v0.11.0)<br/>step 4g (0.5 at most), for the Drive,<br/>faded to 1/4 at a high cutoff"] -.- I2
   I1 -->|"−k·BP"| SUM
   I2 -->|"−LP"| SUM
   classDef nl fill:#FAECE7,stroke:#D85A30,color:#712B13
-  class SC,OC nl
+  class SC,L2,OC nl
 ```
 
-The same structure redrawn as an op-amp integrator filter. The diode pair stands for the
-nonlinear leak and the output limiter for the output clip. It is an interpretation, not a reproduction of
+The same structure redrawn as an op-amp integrator filter. The diode pairs stand for the
+nonlinear leaks (the one across C2, since v0.11.0, for the saturation of the low pass by the Drive) and the output limiter for the output clip. It is an interpretation, not a reproduction of
 an actual circuit.
 
 ```mermaid
@@ -160,7 +164,8 @@ flowchart LR
   A1 -->|HP| A2["Integrator ∫<br/>C1"]
   D["Diode pair"] -.-|across C1| A2
   A2 -->|BP| LIM
-  A2 -->|BP| A3["Integrator ∫<br/>C2, linear"]
+  A2 -->|BP| A3["Integrator ∫<br/>C2"]
+  D2["Diode pair<br/>scaled by the cutoff, for the Drive"] -.-|across C2| A3
   A3 -->|LP| LIM["Output limiters"]
   A1 -->|HP| LIM
   LIM -->|LP| OUT_LP([Out LP])
@@ -174,7 +179,7 @@ flowchart LR
   A2 -->|"R/k (resonance)"| A1
   A3 -->|R| A1
   classDef nl fill:#FAECE7,stroke:#D85A30,color:#712B13
-  class D,LIM nl
+  class D,D2,LIM nl
 ```
 
 ### Amp 1
@@ -216,7 +221,9 @@ delay is: Mix sets the balance of dry and chorused, rather than a send level. Th
 filter into one short delay line, which is read at two taps. A triangle LFO swings the two taps in
 opposite directions about 5.33 ms, so the left and right delayed signals bend in pitch against
 each other. Each output is a crossfade of the input with its own tap, so a mono source comes out
-spread across the stereo field.
+spread across the stereo field. The taps are read between the samples by the 4-point cubic interpolation
+(since v0.14.0; the linear one before), which keeps the high frequencies of the delayed signals as the delay
+sweeps (about 1 dB down at 12 kHz at most; up to 3 dB before), held to one unit, as it can go a little past them.
 
 ```mermaid
 flowchart LR
@@ -1126,6 +1133,25 @@ unplugged reads its own CC or value again. A value is the 4 to 124 the editor sh
   on syncs it, Osc 1 Pitch Mod 1 Sw off keeps Osc 1 on the note it is synced to, and Osc 1 Pitch Mod
   1 Amt turned up then sweeps Osc 2 alone with the envelope (Osc 2's amount follows it, on the same
   CC). As MIDI: CC#42 = 4, CC#20 = 124, CC#112 = 124, CC#118 = 4, then CC#89
+- The envelope on the resonance: on the Patch tab, wire EG 2 Out to Filter 1 and Filter 2 Resonance,
+  the parameters themselves, so that the peak rises as a note starts and falls back with the decay:
+  EG 2 Sustain at 4 and EG 2 Decay set how fast. EG 2 is on the amp's Mod 2 In, which the amp does not
+  hear at its power-up Mod 1/2 Mix, so it is free for this; EG 2 Level, with no CC, at 112 stops the
+  peak at value 112, just below where the filter oscillates (118). As MIDI: CC#99 = 114, CC#98 = 67
+  and 79, CC#6 = 46; CC#99 = 116, CC#98 = 17, CC#6 = 112; then CC#54 = 4 and CC#53
+- The envelope on the wave, a pulse that turns into a sawtooth: on the Patch tab, wire EG 2 Out to Osc
+  1 Wave, the morph itself, so that a note starts at the pulse end and slides to the sawtooth as EG 2
+  decays, with EG 2 Sustain at 4 and EG 2 Decay setting how fast. As MIDI: CC#99 = 114, CC#98 = 29,
+  CC#6 = 46, then CC#54 = 4 and CC#53
+- A ring modulator: on the Patch tab, wire Osc 2 Out to Amp 1 Mod 2 In, and Amp 1 Mod 1/2 Mix at 124
+  makes the amp multiply the filtered Osc 1 by Osc 2, which swings both ways and so inverts it every
+  other half cycle: what comes out is the sum and the difference of the two pitches. The envelope is
+  then off the amp, so wire EG 1 Out to Mixer 2 Out Level, the filters' input level, to close the
+  sound between the notes (a parameter, smoothed, so the attack takes about 10 ms at the least).
+  Osc 2 at full level reaches half a unit, so Amp 1 Gain 2 at 64, unity, makes up for it. Osc 2 Pitch
+  Coarse and Fine set the second pitch: at 76 and 64, an octave up in tune, it sounds harmonic, and
+  off the semitones a bell. As MIDI: CC#99 = 113, CC#98 = 40, CC#6 = 60; CC#99 = 114, CC#98 = 64,
+  CC#6 = 44; then CC#36 = 124, CC#15 = 64, CC#85 and CC#76
 - Take the filters out of the chain: on the Patch tab, wire Mixer 2 Out to Amp 1 Audio In 2, the
   amp's second audio input, the one heard. The filters keep running and keep their slots; nothing
   reads them. As MIDI: CC#99 = 113, CC#98 = 38, CC#6 = 66

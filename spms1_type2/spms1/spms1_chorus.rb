@@ -5,9 +5,11 @@ module Spms1
   # in opposite directions about a fixed delay, so the left and right outputs bend in pitch against
   # each other, and a mono source comes out spread across the stereo field.
   #
-  # It keeps the bus's one unit without a limiter or a clip: the input is held to one unit on the
-  # way in, and the low pass filter in front of the line, the reading between two samples and the
-  # crossfade are all weighted averages, which cannot reach past what they average.
+  # It keeps the bus's one unit: the input is held to one unit on the way in, and the low pass
+  # filter in front of the line and the crossfade are weighted averages, which cannot reach past
+  # what they average. The reading between samples, a cubic through four of them, can go a little
+  # past them (up to about 11% after the low pass, on a full-scale edge), so it is held to one
+  # unit as well.
   #
   # The outputs are read after process, from output_l and output_r: returning both would build an
   # Array every sample. output_mono, a sub output, is the two averaged, for a mono destination.
@@ -26,9 +28,12 @@ module Spms1
     CONTROL_RATE_DIVISOR = 4
 
     # The delay line, a power of two so that its index wraps with a mask: Ruby's % is a
-    # floor-modulo, and sp_imod carries a sign correction the index can never need. It holds the longest delay at 48 kHz, 508 samples, plus the older of the
-    # two samples the interpolation reads; a higher sample rate would need it longer. One line
-    # serves both taps, since the input is mono.
+    # floor-modulo, and sp_imod carries a sign correction the index can never need. It holds the longest delay at 48 kHz, 508 samples, plus the two older
+    # samples the interpolation reads; a higher sample rate would need it longer. One line
+    # serves both taps, since the input is mono. It is the host's (C.get_chorus_line and
+    # C.set_chorus_line; spms1_dsp.h for the C builds, SPMS1_CHORUS_LINE_SIZE the same), as the
+    # signal bus is, so that a read is one load (an Array checks the index and the element at each),
+    # as the cubic reads four samples a tap; so the synth has one Chorus.
     DELAY_LINE_SIZE = 512
     DELAY_LINE_MASK = DELAY_LINE_SIZE - 1
 
@@ -68,7 +73,11 @@ module Spms1
       @inv_control_rate = CONTROL_RATE_DIVISOR.to_f / sample_rate
       @base_time = BASE_TIME_AT_48K * (@sample_rate / 48000.0)
       @full_scale_depth = FULL_SCALE_DEPTH_AT_48K * (@sample_rate / 48000.0)
-      @delay_line = Array.new(DELAY_LINE_SIZE, 0.0)
+      i = 0
+      while i < DELAY_LINE_SIZE
+        C.set_chorus_line(i, 0.0)
+        i += 1
+      end
       @write_index = 0
       # The state of the low pass filter in front of the line.
       @filtered = 0.0
@@ -159,22 +168,20 @@ module Spms1
       @delay_r += @delay_step_r
       @write_index = (@write_index + 1) & DELAY_LINE_MASK
       # Read before this sample's write, from at least 4 samples back, so truncating a delay is
-      # flooring it and neither sample read is the one about to be written.
+      # flooring it and none of the samples read is the one about to be written. The 4-point cubic
+      # (Hermite, Catmull-Rom) interpolation, through the sample a step newer and the two older
+      # (since v0.14.0; linear between two before), which keeps the high frequencies of the delayed
+      # signal as the delay sweeps (the linear one took them down, and moved them with the sweep,
+      # by up to 3 dB at 12 kHz; about 1 dB now).
       whole_l = @delay_l.to_i
-      fraction_l = @delay_l - whole_l.to_f
-      newer_l = @delay_line[(@write_index - whole_l) & DELAY_LINE_MASK]
-      older_l = @delay_line[(@write_index - whole_l - 1) & DELAY_LINE_MASK]
-      delayed_l = newer_l + fraction_l * (older_l - newer_l)
+      delayed_l = read_cubic(@write_index - whole_l, @delay_l - whole_l.to_f)
       whole_r = @delay_r.to_i
-      fraction_r = @delay_r - whole_r.to_f
-      newer_r = @delay_line[(@write_index - whole_r) & DELAY_LINE_MASK]
-      older_r = @delay_line[(@write_index - whole_r - 1) & DELAY_LINE_MASK]
-      delayed_r = newer_r + fraction_r * (older_r - newer_r)
+      delayed_r = read_cubic(@write_index - whole_r, @delay_r - whole_r.to_f)
 
       # A gentle low pass in front of the line: 0.75 of what goes in and 0.25 of
       # the last value, which takes the edge off the delayed signal alone.
       @filtered = input + (@filtered - input) * 0.25
-      @delay_line[@write_index] = @filtered
+      C.set_chorus_line(@write_index, @filtered)
 
       @output_wet_l = delayed_l
       @output_wet_r = delayed_r
@@ -183,6 +190,21 @@ module Spms1
     end
 
     private
+
+    # The line at index - fraction (fraction in [0.0, 1.0), toward the older sample): the cubic through
+    # x0 (a step newer), x1 (at index), x2 and x3 (older), in the form of the polynomial's coefficients,
+    # held to one unit, as it can go a little past the samples (see the class comment).
+    def read_cubic(index, fraction)
+      x0 = C.get_chorus_line(index + 1)
+      x1 = C.get_chorus_line(index)
+      x2 = C.get_chorus_line(index - 1)
+      x3 = C.get_chorus_line(index - 2)
+      c1 = 0.5 * (x2 - x0)
+      c2 = x0 - 2.5 * x1 + 2.0 * x2 - 0.5 * x3
+      c3 = 0.5 * (x3 - x0) + 1.5 * (x1 - x2)
+      y = ((c3 * fraction + c2) * fraction + c1) * fraction + x1
+      C.float_min(C.float_max(y, -1.0), 1.0)
+    end
 
     def rate_to_freq_fast(rate)
       internal_rate = rate * 120.0
