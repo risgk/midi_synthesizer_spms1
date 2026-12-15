@@ -32,11 +32,11 @@ Required Hardware
 
 - Raspberry Pi Pico 2 (RP2350)
     - [Raspberry Pi Pico 2](https://www.raspberrypi.com/products/raspberry-pi-pico-2/)
-    - I2S DAC hardware (48 kHz/24 bit): uncomment `SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO`
+    - I2S DAC hardware (48 kHz/24 bit, the default of the sketch)
         - Pimoroni [Pico Audio Pack](https://shop.pimoroni.com/products/pico-audio-pack) (PIM544)
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC Module)
-    - Or PWM Audio output, without a DAC (the default of the sketch)
+    - Or PWM Audio output, without a DAC: uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S`
         - L on GP28 and R on GP27, as on the Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553)
         - Connect the pins to a line input of an amplifier or an active speaker. Do not connect headphones or a
           passive speaker to the pins: a large current may flow and damage the Pico or the devices

@@ -32,11 +32,11 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
 
 - Raspberry Pi Pico 2 (RP2350)
     - [Raspberry Pi Pico 2](https://www.raspberrypi.com/products/raspberry-pi-pico-2/)
-    - I2S DAC ハードウェア (48 kHz/24 bit): `SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO` のコメントを外してください
+    - I2S DAC ハードウェア (48 kHz/24 bit、スケッチのデフォルト)
         - Pimoroni [Pico Audio Pack](https://shop.pimoroni.com/products/pico-audio-pack) (PIM544)
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC モジュール)
-    - または PWM Audio 出力 (DAC 不要、スケッチのデフォルト)
+    - または PWM Audio 出力 (DAC 不要): `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` のコメントを外してください
         - L は GP28、R は GP27 で、Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553) と同じです
         - ピンはアンプかアクティブスピーカーのライン入力につないでください。ピンにヘッドホンやパッシブスピーカーはつながないで
           ください: 大きな電流が流れ、Pico や機器を傷めることがあります

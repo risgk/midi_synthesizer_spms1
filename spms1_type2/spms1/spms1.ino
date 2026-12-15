@@ -30,17 +30,17 @@
 #define SPMS1_UART_MIDI_TX_PIN              (4)
 #define SPMS1_UART_MIDI_RX_PIN              (5)
 
-// for Pimoroni Pico VGA Demo Base (PIM553)
-#define SPMS1_PWM_AUDIO_L_PIN               (28)
-#define SPMS1_PWM_AUDIO_R_PIN               (27)
-
-//#define SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO
-
 // for Pimoroni Pico Audio Pack (PIM544)
 #define SPMS1_I2S_DAC_MUTE_OFF_PIN          (22)  // Comment out if GP22 is used for something else
 #define SPMS1_I2S_DATA_PIN                  (9)
 #define SPMS1_I2S_BCLK_PIN                  (10)  // LRCLK is SPMS1_I2S_BCLK_PIN + 1
 #define SPMS1_I2S_SWAP_LEFT_AND_RIGHT       (false)
+
+//#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S
+
+// for Pimoroni Pico VGA Demo Base (PIM553)
+#define SPMS1_PWM_AUDIO_L_PIN               (28)
+#define SPMS1_PWM_AUDIO_R_PIN               (27)
 
 ////////////////////////////////////////////////////////////////
 
@@ -70,13 +70,13 @@ SerialPIO g_uart_midi_serial(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, 256
 MIDI_CREATE_CUSTOM_INSTANCE(HardwareSerial, SPMS1_UART_MIDI_SERIAL, UART_MIDI, MySettings);
 #endif
 
-#if !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 #include "spms1_pico2_pwm_audio.h"
 SPMS1_PWMAudioOutput g_pwm_output(SPMS1_PWM_AUDIO_L_PIN, SPMS1_PWM_AUDIO_R_PIN);
-#else  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 #include "spms1_pico2_i2s.h"
 SPMS1_I2SOutput g_i2s_output;
-#endif  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 // The programs kept by Save (NRPN 117/2), each in a 4 KB sector of the flash, below the file
 // system (none, as built here) and the EEPROM's sector at the end of the flash; and the patch that
@@ -215,11 +215,11 @@ void spms1_storage_write(int32_t program, const uint8_t* image) {
   if (memcmp(sector, image, SPMS1_PATCH_IMAGE_WRITTEN) == 0) {
     return;
   }
-#if !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
   SPMS1_AudioRingBuffer& output = g_pwm_output;
-#else  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
   SPMS1_AudioRingBuffer& output = g_i2s_output;
-#endif  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
   for (uint32_t i = 0; i < output.getBufferFrames() + 8; ++i) {
     output.writeSilence();
   }
@@ -261,7 +261,7 @@ uint32_t get_audio_buffer_words() {
   return g_audio_buffer_words;
 }
 
-#if !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 void start_audio() {
   g_pwm_output.setSysClk(g_sample_rate);
@@ -283,7 +283,7 @@ SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
   g_pwm_output.write24(clamped_l << 8, clamped_r << 8);
 }
 
-#else  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 void start_audio() {
   g_i2s_output.setSysClk(g_sample_rate);
@@ -312,7 +312,7 @@ SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
   g_i2s_output.write24(clamped_l << 8, clamped_r << 8);
 }
 
-#endif  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 SPMS1_RAM_FUNC void start_debug_measure(void) {
 #if defined(SPMS1_USE_DEBUG_PRINT)
@@ -585,11 +585,11 @@ void loop() {
     // The writes to the output come after the span min and max measure, so they show up here first.
     SPMS1_DEBUG_PRINT_SERIAL.print("\e[4;1H\e[K");
     SPMS1_DEBUG_PRINT_SERIAL.print("underruns ");
-#if !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
     SPMS1_DEBUG_PRINT_SERIAL.print(g_pwm_output.getUnderruns());
-#else  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
     SPMS1_DEBUG_PRINT_SERIAL.print(g_i2s_output.getUnderruns());
-#endif  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
     // The name of the patch the synth has (channel 1, as the synth plays), and that of one of the

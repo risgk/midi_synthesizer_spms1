@@ -4,6 +4,9 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.14.1 (2026-??-??):
+    - The sketch builds for I2S by default (PWM Audio before); for PWM Audio, uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S`
+      (`SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO` is gone). The UF2 files are the same
 - v0.14.0 (2026-12-07):
     - Chorus: the 4-point cubic interpolation of the delayed sound (the linear one before)
         - Less of the high frequencies wavering with the delay time sweep (about 1 dB at 12 kHz; 0 to -3 dB before)
