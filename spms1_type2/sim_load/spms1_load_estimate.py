@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# Load estimate for SPMS-1 (type-2): runs Spms1_main from the sketch's RP2350 ELF in Unicorn, an
+# Load estimate for SPMS-1 (type-2): runs the synth (Spms1_main, then sp_Spms1_s_process_buffer)
+# from the sketch's RP2350 ELF in Unicorn, an
 # instruction emulator (Cortex-M33, Thumb-2 and the FPU), and counts the instructions each audio
 # buffer takes between the start_debug_measure and stop_debug_measure calls the main loop makes
 # around it -- the span the device's Debug Print measures -- and turns them into cycles and time
@@ -99,6 +100,8 @@ mu.mem_write(0xe000ed88, struct.pack('<I', 0xf << 20))
 STACK_TOP = 0x20080000 - 0x100
 mu.reg_write(UC_ARM_REG_SP, STACK_TOP)
 RET_MAGIC = 0x10fffff0
+# The function the synth core is: Spms1.process_buffer, as Spinel writes it with --ext-entry.
+PROCESS_BUFFER = 'sp_Spms1_s_process_buffer'
 mu.mem_write(RET_MAGIC, b'\xfe\xe7')  # b .
 
 md = Cs(CS_ARCH_ARM, CS_MODE_THUMB | CS_MODE_MCLASS | CS_MODE_V8)
@@ -393,7 +396,7 @@ if args.modules:
     span_of = {}  # address -> name of the method inlined into Spms1_main at its top level
     for cu in dw.iter_CUs():
         for top in cu.iter_DIEs():
-            if top.tag == 'DW_TAG_subprogram' and die_name(top) == 'Spms1_main' and die_ranges(top, cu):
+            if top.tag == 'DW_TAG_subprogram' and die_name(top) == PROCESS_BUFFER and die_ranges(top, cu):
                 def walk(die):
                     for ch in die.iter_children():
                         if ch.tag == 'DW_TAG_inlined_subroutine' and die_name(ch) == '_sp_main_body':
@@ -408,7 +411,8 @@ if args.modules:
                 walk(top)
     # The modules of the dispatch, by their ids, as patch_gen writes them in spms1_main.rb
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'spms1', 'spms1_main.rb')).read()
-    classes = dict(re.findall(r'^(\w+) = (\w+)\.new\(', src, re.M))
+    # (each instance a constant, PITCH_1, that Spms1.process_buffer reads into its local, pitch_1)
+    classes = {k.lower(): v for k, v in re.findall(r'^(\w+) = (\w+)\.new\(SAMPLE_RATE\)', src, re.M)}
     dispatch_ids = [(int(i), v) for i, v in re.findall(r'^\s*when (\d+) # MODULE_\w+\n\s*(?:signals\[\d+\] = )?(\w+)\.', src, re.M)]
     dispatch_ids.sort()
     jump = {}  # jump table instruction -> index register
@@ -467,13 +471,14 @@ if args.modules:
             mstate['pending'] = []
 mu.hook_add(UC_HOOK_CODE, hook_code)
 
-main = syms['Spms1_main']
-mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
-mu.reg_write(UC_ARM_REG_R0, 0)
-mu.reg_write(UC_ARM_REG_R1, 0)
-
+# Spms1_main sets the synth up and returns; then sp_Spms1_s_process_buffer is called a buffer at a
+# time, as the sketch's loop1 does, until hook_measure stops the emulation.
 try:
-    mu.emu_start(main | 1, RET_MAGIC, count=2_000_000_000)
+    mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
+    mu.emu_start(syms['Spms1_main'] | 1, RET_MAGIC, count=2_000_000_000)
+    while len(state['buffers']) < args.buffers:
+        mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
+        mu.emu_start(syms[PROCESS_BUFFER] | 1, RET_MAGIC, count=2_000_000_000)
 except UcError as e:
     pc = mu.reg_read(UC_ARM_REG_PC)
     print('emulation stopped: %s at 0x%08x (%s)' % (e, pc, sym_of(pc)), file=sys.stderr)

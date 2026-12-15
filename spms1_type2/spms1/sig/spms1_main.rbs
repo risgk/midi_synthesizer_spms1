@@ -1,0 +1,9 @@
+# Type seeds for Spinel (spinel --rbs sig), passed by sim_spinel/build.sh.
+#
+# Spms1.process_buffer is the entry the host calls a buffer (--ext-entry, see spms1_run.h), and its
+# type is the C signature of the entry: it takes nothing and answers 0. It is defined as
+# `def Spms1.process_buffer` at the top level of spms1_main.rb, where an inline annotation is not
+# applied.
+module Spms1
+  def self.process_buffer: () -> Integer
+end

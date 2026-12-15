@@ -46,7 +46,7 @@ esac
 # Spinel runs in a scratch directory on copies under the same names, so that the #line directives
 # in its output name the files as a run in the sketch folder, spms1, would. The type seeds in
 # spms1/sig go with them; spms1/sig/spms1_filter.rbs says why they are needed.
-spinel_script='set -e; dir=$1; tmp=$(mktemp -d); cp "$dir"/spms1_*.rb "$tmp"/; cp -R "$dir"/sig "$tmp"/; cd "$tmp"; spinel spms1_main.rb -c --rbs sig; cp spms1_main.c "$dir"/; rm -rf "$tmp"'
+spinel_script='set -e; dir=$1; tmp=$(mktemp -d); cp "$dir"/spms1_*.rb "$tmp"/; cp -R "$dir"/sig "$tmp"/; cd "$tmp"; spinel spms1_main.rb -c --rbs sig --ext-init Spms1_main --ext-entry Spms1.process_buffer; cp spms1_main.c "$dir"/; rm -rf "$tmp"'
 if [ "$use_spinel" = 1 ]; then
   if command -v spinel > /dev/null 2>&1; then
     bash -c "$spinel_script" _ "$(pwd)/spms1"

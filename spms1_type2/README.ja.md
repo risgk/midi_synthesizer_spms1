@@ -72,11 +72,13 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
     - 情報: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
     - リリース: 2026.10.25 <https://github.com/matz/spinel/tree/2026.10.25>
-    - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。本スケッチの
-      "spinel_rt_mcu_head.h" ("spinel_rt.h" の先頭で読み込み) が
-      `#define main __attribute__((section(".time_critical"), flatten)) Spms1_main` を持っており、改名と
-      シンセ本体の RAM 配置を同時に行います。手で改名すると、このマクロが一致しなく
-      なって属性が付かず、本体が flash から実行されます
+    - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。Spinel で
+      `--ext-init Spms1_main --ext-entry Spms1.process_buffer` を付けて生成します。`Spms1_main()` がシンセを
+      準備し、`sp_Spms1_s_process_buffer()` が 1 バッファを作って戻ります。スケッチの `loop1()` がこれを、Spinel の
+      ヘッダーの約束どおり `Spms1_main_try` を通して呼び、Ruby の raise をクラス名とメッセージとして受け取ります
+      ("spms1/spms1_run.h"。SPMS-1 Web 以外のホストと共有)。
+      本スケッチの "spinel_rt_mcu_cold.h" ("spinel_rt.h" の最後で読み込み) が `sp_Spms1_s_process_buffer` を
+      `__attribute__((section(".time_critical"), flatten))` 付きで宣言し、シンセ本体を RAM に置きます
     - 本体が演奏中に呼ぶ関数 ("spms1_midi_state.h" の MIDI 読み出しと "spms1.ino" の音声出力) も
       `SPMS1_RAM_FUNC` で RAM に置きます。flash にあると、core 0 の MIDI と USB のコードと共有の
       XIP キャッシュ経由で読まれ、MIDI が続くとキャッシュが追い出されてシンセのバッファ処理が遅れます
@@ -89,7 +91,8 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
       比較して選ぶところがそれぞれ 1 命令 (`vmaxnm.f32` か `vminnm.f32`) になります。コーラスのディレイラインも
       ここにあり (v0.14.0 から)、シグナルバスと同じく C 配列なので、3 次補間が 1 タップで読む 4 サンプルは
       ロード 4 つになります (補間そのものは Ruby です)
-    - "spms1_main.c" は "spms1" で `spinel spms1_main.rb -c --rbs sig` を実行して生成し、"spms1_type2" で
+    - "spms1_main.c" は "spms1" で
+      `spinel spms1_main.rb -c --rbs sig --ext-init Spms1_main --ext-entry Spms1.process_buffer` を実行して生成し、"spms1_type2" で
       `sh spinel_mcu/after_spinel.sh spms1/spms1_main.c` を実行して手を加えます (理由はそのスクリプトに
       あります。"sim_render/build.sh" は両方を行います)。"spms1/sig" の
       型シードがフィルタの状態、パラメータのスムージング、バスへの書き込みをボックス化させずに保ちます。

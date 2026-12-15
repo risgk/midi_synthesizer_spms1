@@ -104,22 +104,23 @@ OUTPUT_HOLD_BUFFERS = (SAMPLE_RATE * 11 / 1000 + AUDIO_BUFFER_WORDS - 1) / AUDIO
 # A CC number of 0 means the control has no CC: a parameter's control slot then holds its value
 # from 512.., whatever CC it had before, so a patch sets it alone, and a controller's slot holds 0.0.
 
-# One instance of each module, by its class in spms1_patch.yaml. Written by patch_gen.
+# One instance of each module, by its class in spms1_patch.yaml, a constant so that
+# Spms1.process_buffer reaches it from one buffer to the next. Written by patch_gen.
 # patch_gen instances
-pitch_1 = Pitch.new(SAMPLE_RATE)
-eg_1 = EnvGen.new(SAMPLE_RATE)
-eg_2 = EnvGen.new(SAMPLE_RATE)
-lfo_1 = LFO.new(SAMPLE_RATE)
-mixer_1 = Mixer.new(SAMPLE_RATE)
-osc_1 = Osc.new(SAMPLE_RATE)
-osc_2 = Osc.new(SAMPLE_RATE)
-noise_1 = Noise.new(SAMPLE_RATE)
-mixer_2 = Mixer.new(SAMPLE_RATE)
-filter_1 = Filter.new(SAMPLE_RATE)
-filter_2 = Filter.new(SAMPLE_RATE)
-amp_1 = Amp.new(SAMPLE_RATE)
-chorus_1 = Chorus.new(SAMPLE_RATE)
-delay_1 = Delay.new(SAMPLE_RATE)
+PITCH_1 = Pitch.new(SAMPLE_RATE)
+EG_1 = EnvGen.new(SAMPLE_RATE)
+EG_2 = EnvGen.new(SAMPLE_RATE)
+LFO_1 = LFO.new(SAMPLE_RATE)
+MIXER_1 = Mixer.new(SAMPLE_RATE)
+OSC_1 = Osc.new(SAMPLE_RATE)
+OSC_2 = Osc.new(SAMPLE_RATE)
+NOISE_1 = Noise.new(SAMPLE_RATE)
+MIXER_2 = Mixer.new(SAMPLE_RATE)
+FILTER_1 = Filter.new(SAMPLE_RATE)
+FILTER_2 = Filter.new(SAMPLE_RATE)
+AMP_1 = Amp.new(SAMPLE_RATE)
+CHORUS_1 = Chorus.new(SAMPLE_RATE)
+DELAY_1 = Delay.new(SAMPLE_RATE)
 # patch_gen end
 
 # The run order, the module of each slot, is C.get_active_module and C.set_active_module, a C array
@@ -128,32 +129,40 @@ delay_1 = Delay.new(SAMPLE_RATE)
 # The slot of the run order each module id runs at, by id: 128 entries, as an id read from NRPN
 # is 7-bit. Only the entries of the ids listed in the same buffer are read, and those are reset
 # first, so it is never cleared.
-winning_slot = Array.new(128, 0)
+WINNING_SLOT = Array.new(128, 0)
 # When each slot was last written, from spms1_midi_state.h, for the slots in the order.
-order_written = Array.new(MODULES_SIZE, 0)
+ORDER_WRITTEN = Array.new(MODULES_SIZE, 0)
 
 # The output fader: where the fade is, in samples, from 0 (silent) to OUTPUT_FADE_SAMPLES (the
 # output as it is), and which way it goes, 1 in, -1 out or 0; the count of Mute ons it has taken,
 # with one waiting while the output fades out, and so for Save; and the buffers left to
-# hold the output silent before it may fade in.
-output_fade_position = OUTPUT_FADE_SAMPLES
-output_fade_direction = 0
-mute_count = 0
-mute_waiting = false
-save_count = 0
-save_waiting = false
-program_count = 0
-program_waiting = false
-output_hold_buffers = 0
+# hold the output silent before it may fade in. Kept in an object, so that they carry from one call
+# of Spms1.process_buffer to the next, each with its own type (a global that holds false is boxed).
+class Spms1FaderState
+  attr_accessor :output_fade_position, :output_fade_direction, :mute_count, :mute_waiting, :save_count, :save_waiting, :program_count, :program_waiting, :output_hold_buffers
 
-audio_buffer_l = Array.new(AUDIO_BUFFER_WORDS, 0.0)
-audio_buffer_r = Array.new(AUDIO_BUFFER_WORDS, 0.0)
+  def initialize
+    @output_fade_position = OUTPUT_FADE_SAMPLES
+    @output_fade_direction = 0
+    @mute_count = 0
+    @mute_waiting = false
+    @save_count = 0
+    @save_waiting = false
+    @program_count = 0
+    @program_waiting = false
+    @output_hold_buffers = 0
+  end
+end
+FADER_STATE = Spms1FaderState.new
+
+AUDIO_BUFFER_L = Array.new(AUDIO_BUFFER_WORDS, 0.0)
+AUDIO_BUFFER_R = Array.new(AUDIO_BUFFER_WORDS, 0.0)
 
 # The signal bus: each module's latest output, in its SIGNAL_* slot. Its slots live with the host
 # (SignalBus, in spms1_framework.rb), so they carry across buffers, since a routing with feedback
 # reads last sample's value and at a buffer edge that is the previous iteration's.
-signals = SignalBus.new
-spms1_fill_constant_signals(signals)
+SIGNALS = SignalBus.new
+spms1_fill_constant_signals(SIGNALS)
 
 # The default patch, written into the NRPN table the loop reads it back from. Why it is what it is,
 # spms1_patch.yaml says, above default_order.
@@ -674,10 +683,44 @@ def spms1_apply_parameters(signals, pitch_1, eg_1, eg_2, lfo_1, mixer_1, osc_1, 
 end
 # patch_gen end
 
-# while rather than loop: Spinel builds a loop block with a setjmp, for the StopIteration that ends
-# one, which makes every local written inside it volatile, so that the per-sample code would load
-# and store each of them, slot and i included, at every use: about 6% of all instructions.
-while true
+# One buffer: the host calls it again and again, Spinel's output from the sketch's loop1 (with
+# --ext-init and --ext-entry, see README.md), so that it returns between buffers rather than looping
+# for ever. What carries from one buffer to the next is held in the constants above;
+# it is read into locals here, so that the per-sample code works on locals as it did in a loop.
+def Spms1.process_buffer
+  # The modules, by their locals. Written by patch_gen.
+  # patch_gen locals
+  pitch_1 = PITCH_1
+  eg_1 = EG_1
+  eg_2 = EG_2
+  lfo_1 = LFO_1
+  mixer_1 = MIXER_1
+  osc_1 = OSC_1
+  osc_2 = OSC_2
+  noise_1 = NOISE_1
+  mixer_2 = MIXER_2
+  filter_1 = FILTER_1
+  filter_2 = FILTER_2
+  amp_1 = AMP_1
+  chorus_1 = CHORUS_1
+  delay_1 = DELAY_1
+  # patch_gen end
+  winning_slot = WINNING_SLOT
+  order_written = ORDER_WRITTEN
+  audio_buffer_l = AUDIO_BUFFER_L
+  audio_buffer_r = AUDIO_BUFFER_R
+  signals = SIGNALS
+  fader_state = FADER_STATE
+  output_fade_position = fader_state.output_fade_position
+  output_fade_direction = fader_state.output_fade_direction
+  mute_count = fader_state.mute_count
+  mute_waiting = fader_state.mute_waiting
+  save_count = fader_state.save_count
+  save_waiting = fader_state.save_waiting
+  program_count = fader_state.program_count
+  program_waiting = fader_state.program_waiting
+  output_hold_buffers = fader_state.output_hold_buffers
+
   C.start_debug_measure
 
   signals[SIGNAL_NOTE_PITCH] = C.get_midi_note_on_pitch(MIDI_CH).to_f * (1.0 / 120.0) - 0.5
@@ -994,5 +1037,26 @@ while true
   if loading
     C.load_program_patch(MIDI_CH)
     output_hold_buffers = OUTPUT_HOLD_BUFFERS
+  end
+
+  fader_state.output_fade_position = output_fade_position
+  fader_state.output_fade_direction = output_fade_direction
+  fader_state.mute_count = mute_count
+  fader_state.mute_waiting = mute_waiting
+  fader_state.save_count = save_count
+  fader_state.save_waiting = save_waiting
+  fader_state.program_count = program_count
+  fader_state.program_waiting = program_waiting
+  fader_state.output_hold_buffers = output_hold_buffers
+  0
+end
+
+# The loop, where the program runs on its own: CRuby (sim_cruby) and Spinel without --ext-init.
+# With --ext-init the host calls Spms1.process_buffer itself, and Spinel leaves this out.
+# while rather than loop: Spinel builds a loop block with a setjmp, for the StopIteration that ends
+# one, which makes every local written inside it volatile.
+if __FILE__ == $0
+  while true
+    Spms1.process_buffer
   end
 end

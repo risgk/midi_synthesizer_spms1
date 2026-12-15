@@ -31,11 +31,8 @@ _Static_assert(!SPINEL_FLOAT32 || sizeof(sp_float) == sizeof(float), "sp_float m
 #define DBL_MIN_EXP FLT_MIN_EXP
 #endif
 
-/* The top level on the stack Spms1_main is on, called directly, so that flatten pulls it into
-   Spms1_main, in RAM, as it did when Spinel wrote it into main itself. There is no stack of its
-   own to map and no fault handler to arm (sp_fiber.c is left out with SPINEL_BARE_METAL). */
 #if SPINEL_BARE_METAL
-#define sp_main_stack_run(body) (body())
+/* No fault handler to arm for the stack (sp_fiber.c is left out with SPINEL_BARE_METAL). */
 #define sp_stack_guard_init() ((void)0)
 /* No signal ever arrives, so the poll Spinel puts at the back edge of every loop, a load of this
    volatile flag and a branch, reads a constant 0 and goes. It is the generated code's only use of
@@ -51,7 +48,19 @@ static const int sp_sig_pending_flag_mcu = 0;
 #include "spms1_bus.h"
 #include "spms1_dsp.h"
 #include "spms1_midi_read.h"
-/* The generated code's per-buffer parameter function, declared to stay out of Spms1_main. */
+/* The generated code's per-buffer parameter function, declared to stay out of the buffer's own. */
 #include "spms1_parameters.h"
+
+/* Puts the synth core in RAM: Spms1.process_buffer (spms1_main.rb), the function the host calls a
+   buffer, which Spinel writes with --ext-entry. Its declaration here, ahead of Spinel's own, gives it
+   the attributes, as GCC merges them. flatten pulls the module process methods into it. Without it
+   GCC stops inlining them once a module type has two instances and so two call sites, and anything
+   not inlined into it runs from XIP flash, it being the only function that carries .time_critical.
+   Spms1_main, the top level that sets the synth up (--ext-init), runs once and stays in flash. */
+sp_int sp_Spms1_s_process_buffer(void) __attribute__((section(".time_critical"), flatten));
+/* The wrapper the host makes each buffer's call through (spms1_run.h), in RAM as well: its setjmp
+   (in the C library, from flash) is the one thing a buffer costs more for it. */
+int Spms1_main_try(void (*fn)(void *), void *ctx, const char **cls, const char **msg)
+  __attribute__((section(".time_critical")));
 
 #endif /* SPINEL_RT_MCU_COLD_H */

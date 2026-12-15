@@ -5,11 +5,7 @@
 #ifndef SPINEL_RT_MCU_HEAD_H
 #define SPINEL_RT_MCU_HEAD_H
 
-/* Puts the synth core in RAM. */
-/* flatten pulls the module process methods into Spms1_main. Without it GCC stops inlining them
-   once a module type has two instances and so two call sites, and anything not inlined into main
-   runs from XIP flash, main being the only function that carries .time_critical. */
-#define main __attribute__((section(".time_critical"), flatten)) Spms1_main
+/* The synth core goes in RAM by the declaration of Spms1.process_buffer in spinel_rt_mcu_cold.h. */
 /* Float literals of the generated code as float where Float is float (SPINEL_FLOAT32 in sp_types.h,
    1 unless defined otherwise), as a Spinel that spelled them SP_FLT(0.5) would not need. */
 #if !defined(SPINEL_FLOAT32) || SPINEL_FLOAT32

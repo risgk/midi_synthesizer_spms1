@@ -506,7 +506,12 @@ def main_smoothing
 end
 
 def main_instances
-  SPEC.modules.map { |m| "#{m['key'].downcase} = #{m.fetch('class')}.new(SAMPLE_RATE)\n" }.join
+  SPEC.modules.map { |m| "#{m['key'].upcase} = #{m.fetch('class')}.new(SAMPLE_RATE)\n" }.join
+end
+
+# Each module's constant read into its local, at the top of Spms1.process_buffer.
+def main_locals
+  SPEC.modules.map { |m| "  #{m['key'].downcase} = #{m['key'].upcase}\n" }.join
 end
 
 def main_sources
@@ -671,7 +676,7 @@ end
 
 def main_rb(content)
   check_wiring
-  { 'requires' => main_requires, 'instances' => main_instances, 'parameters' => main_parameters, 'sources' => main_sources,
+  { 'requires' => main_requires, 'instances' => main_instances, 'locals' => main_locals, 'parameters' => main_parameters, 'sources' => main_sources,
     'apply' => main_apply, 'smoothing' => main_smoothing, 'dispatch' => main_dispatch }.each do |name, text|
     content = replace_block(content, 'spms1/spms1_main.rb', name, text)
   end

@@ -135,7 +135,6 @@ void handleSystemExclusive(byte* array, unsigned size);
 
 extern "C" {
 
-extern int Spms1_main(int argc, char **argv);
 
 // How many GC roots the synth actually has pushed. sp_gc_roots is sized by SP_GC_STACK_MAX in
 // sp_gc.h and costs 4 bytes a slot whether used or not, so this says how much of it is real.
@@ -143,8 +142,8 @@ extern int Spms1_main(int argc, char **argv);
 // writes. Diagnostic only.
 extern int sp_gc_nroots;
 
-// What core 1 calls from the synth while it plays goes in RAM, as Spms1_main does
-// (spinel_rt_mcu_head.h). From flash it would be fetched through the XIP cache, which core 0's
+// What core 1 calls from the synth while it plays goes in RAM, as sp_Spms1_s_process_buffer does
+// (spinel_rt_mcu_cold.h). From flash it would be fetched through the XIP cache, which core 0's
 // MIDI and USB code shares: a burst of MIDI evicts it, and the misses land on the synth's buffer.
 #if defined(ARDUINO_ARCH_RP2040)
 #define SPMS1_RAM_FUNC __attribute__((section(".time_critical.spms1")))
@@ -157,6 +156,8 @@ extern int sp_gc_nroots;
 #define SPMS1_STORAGE_PROVIDED
 #define SPMS1_DUMP_PROVIDED
 #include "spms1_midi_state.h"
+// Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them.
+#include "spms1_run.h"
 
 // Dump (NRPN 117/6, see spms1_midi_state.h): asked here, by the port that it came from (1: USB MIDI,
 // 2: UART MIDI, as the handlers of each set g_spms1_midi_rx_port before they pass a message on), and
@@ -474,10 +475,26 @@ void setup1() {
   __asm volatile("vmrs %0, fpscr" : "=r"(fpscr));
   fpscr |= (1u << 24);  // FZ
   __asm volatile("vmsr fpscr, %0" : : "r"(fpscr));
+
+  // The synth set up, on this core: its modules, the default patch, and the audio output started.
+  Spms1_main();
 }
 
+// A Ruby raise out of the synth, its class name and message, for Debug Print; core 1 stops there.
+const char* volatile g_spms1_raise_class = NULL;
+const char* volatile g_spms1_raise_message = NULL;
+
 void loop1() {
-  Spms1_main(0, NULL);
+  // A buffer, and back: write_to_audio_buffer waits while the output is full.
+  const char* cls;
+  const char* msg;
+  if (spms1_process_buffer(&cls, &msg)) {
+    g_spms1_raise_message = msg;
+    g_spms1_raise_class = cls;
+    for (;;) {
+      tight_loop_contents();
+    }
+  }
 }
 
 void setup() {

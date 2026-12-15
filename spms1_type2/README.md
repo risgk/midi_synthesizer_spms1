@@ -74,10 +74,14 @@ Required Software for Modification
     - Info: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
     - Release: 2026.10.25 <https://github.com/matz/spinel/tree/2026.10.25>
-    - The Spinel output file "spms1_main.c" needs no editing. "spinel_rt_mcu_head.h" in this sketch,
-      included at the top of "spinel_rt.h", carries `#define main __attribute__((section(".time_critical"), flatten)) Spms1_main`,
-      which renames it and puts the synth core in RAM at the same time. Renaming it by hand
-      instead leaves the macro with nothing to match, and the core runs from flash
+    - The Spinel output file "spms1_main.c" needs no editing. Spinel writes it with
+      `--ext-init Spms1_main --ext-entry Spms1.process_buffer`: `Spms1_main()` sets the synth up, and
+      `sp_Spms1_s_process_buffer()` makes a buffer and returns, which the sketch's `loop1()` calls
+      through `Spms1_main_try`, as the contract of Spinel's header says, so that a Ruby raise comes
+      back as its class name and message ("spms1/spms1_run.h", shared with the hosts but SPMS-1 Web).
+      "spinel_rt_mcu_cold.h" in this sketch, included at the end of "spinel_rt.h", declares
+      `sp_Spms1_s_process_buffer` with `__attribute__((section(".time_critical"), flatten))`, which puts
+      the synth core in RAM
     - What the core calls while it plays, the MIDI accessors in "spms1_midi_state.h" and the audio
       output in "spms1.ino", is put in RAM as well, with `SPMS1_RAM_FUNC`. From flash it would be
       fetched through the XIP cache, which core 0's MIDI and USB code shares, and a burst of MIDI
@@ -91,7 +95,8 @@ Required Software for Modification
       way, each one instruction (`vmaxnm.f32` or `vminnm.f32`) where Ruby would compare and select;
       so is the delay line of the chorus (since v0.14.0), a C array as the signal bus, so that the four
       samples a tap its cubic interpolation reads are four loads (the interpolation itself is in Ruby)
-    - "spms1_main.c" is generated in "spms1" with `spinel spms1_main.rb -c --rbs sig`, then changed by
+    - "spms1_main.c" is generated in "spms1" with
+      `spinel spms1_main.rb -c --rbs sig --ext-init Spms1_main --ext-entry Spms1.process_buffer`, then changed by
       `sh spinel_mcu/after_spinel.sh spms1/spms1_main.c` (run from "spms1_type2"; "sim_render/build.sh"
       does both), which says why. The type seeds
       in "spms1/sig" keep the filter states, the parameter smoothing and the bus writes unboxed;
