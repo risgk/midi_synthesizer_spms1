@@ -7,6 +7,8 @@ revised.
 - v0.14.1 (2026-??-??):
     - The sketch builds for I2S by default (PWM Audio before); for PWM Audio, uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S`
       (`SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO` is gone). The UF2 files are the same
+        - Not compatible: the sketch as it is now builds for I2S, with no sound from GP28 and GP27; for PWM Audio as
+          before, uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S`
     - The synth runs as Spinel entries (`--ext-init`, `--ext-entry`): set up once, then a call a buffer from `loop1()`, which
       returns between buffers (the rename of `main` in the runtime gone); a Ruby raise comes back to the sketch
         - About 1% more of the load (max 1201 us with I2S on the device, about 90%; 1188 us before; `underruns` 0),
