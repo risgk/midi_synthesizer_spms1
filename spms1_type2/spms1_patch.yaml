@@ -46,7 +46,7 @@ modules:
   - { key: PITCH_1,    id: 1, label: Pitch 1, class: Pitch, process: [PITCH_IN, GATE_IN, BEND_IN] }
   - { key: EG_1, id: 2, label: EG 1, class: EnvGen, process: [GATE_IN] }
   - { key: EG_2, id: 3, label: EG 2, class: EnvGen, process: [GATE_IN] }
-  - { key: LFO_1,     id: 4, label: LFO 1, class: LFO, process: [RATE_MOD_IN, LEVEL_MOD_IN, RESET_IN] }
+  - { key: LFO_1,     id: 4, label: LFO 1, class: LFO, process: [RATE_MOD_IN, LEVEL_MOD_IN, RESET_IN, S_H_IN] }
   - { key: MIXER_1,   id: 5, label: Mixer 1, class: Mixer, process: [IN_1, IN_2, IN_3, IN_4] }
   - { key: OSC_1,     id: 6, label: Osc 1, class: Osc, process: [PITCH_IN, PITCH_MOD_1_IN, PITCH_MOD_2_IN, PW_MOD_1_IN, PW_MOD_2_IN] }
   - { key: OSC_2,      id: 7, label: Osc 2, class: Osc, method: process_synced, process: [PITCH_IN, PITCH_MOD_1_IN, PITCH_MOD_2_IN, PW_MOD_1_IN, PW_MOD_2_IN, SYNC_IN] }
@@ -250,6 +250,9 @@ signals:
   - { key: DELAY_1_OUTPUT_MONO,  id: 86, module: DELAY_1,  output: Out Mono, label: Delay 1 Output Mono,  bipolar: true, get: output_mono }
   - { key: DELAY_1_OUTPUT_WET_L, id: 87, module: DELAY_1,  output: Out Wet L, label: Delay 1 Output Wet L, bipolar: true, get: output_wet_l }
   - { key: DELAY_1_OUTPUT_WET_R, id: 88, module: DELAY_1,  output: Out Wet R, label: Delay 1 Output Wet R, bipolar: true, get: output_wet_r }
+  # Appended, so that no id before it moves: LFO 1's S&H, what S&H In held at the start of the last
+  # cycle (or at the last Reset), times the level.
+  - { key: LFO_1_OUTPUT_S_H,   id: 89, module: LFO_1,    output: Out S&H, label: LFO 1 Output S&H,  bipolar: true, get: output_sample_hold }
 
 # Module inputs, NRPN category 1, listed in the editor's order, each by its entry: what feeds each
 # one in the default patch (`source`, a signal key). `label` is the editor's, on the module; `name`
@@ -304,6 +307,9 @@ inputs:
   - { entry: 43, module: DELAY_1,     key: AUDIO_IN_R,     label: Audio In R,     name: Audio In R,     source: CHORUS_1_OUTPUT_R }
   - { entry: 44, key: OUTPUT_L,    label: L,              name: Final Output L, name_ja: 最終出力 L, source: DELAY_1_OUTPUT_L }
   - { entry: 45, key: OUTPUT_R,    label: R,              name: Final Output R, name_ja: 最終出力 R, source: DELAY_1_OUTPUT_R }
+  # Appended, so that no entry before it moves: LFO 1 S&H In, held at the start of each cycle and at
+  # a Reset; nothing on it in the default patch (Noise 1 White on it for the random steps).
+  - { entry: 46, module: LFO_1,       key: S_H_IN,         label: S&H In,         name: S&H In,         source: NONE }
 
 # Controls, listed in the order of their entries, which is the editor's but for a control with
 # `after` (below), each by its entry: a parameter is one entry of NRPN

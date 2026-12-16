@@ -5,6 +5,11 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
+    - LFO 1: **S&H In and Out S&H added**, a sample and hold: S&H In held at the start of each cycle and at a reset, put out
+      times Level (e.g. Noise 1 White on it for random steps at the rate); nothing on S&H In in the default patch
+        - Not compatible: a patch saved in the flash (NRPN Save) is not loaded, the numbers of the patch being more (the default
+          patch instead); keep it with Get Patch in the editor before updating, and send it again after
+        - About 0.6% more of the load (estimated: 1341 / 1344 us, 1333 / 1335 us before)
     - The sketch builds for I2S by default (PWM Audio before); for PWM Audio, uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S`
       (`SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO` is gone). The UF2 files are the same
         - Not compatible: the sketch as it is now builds for I2S, with no sound from GP28 and GP27; for PWM Audio as

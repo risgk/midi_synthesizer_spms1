@@ -899,6 +899,8 @@ def Spms1.process_buffer
   source_delay_1_audio_in_r += ((source_delay_1_audio_in_r - 8) | (41 - source_delay_1_audio_in_r)) >= 0 ? 466 : 0 # CONTROLLER_SLOT_FIRST, CONTROLLER_SLOT_LAST, SMOOTHED_SLOT_OFFSET
   source_output_l = C.get_midi_nrpn_value(0, 172) # NRPN_SOURCE_OUTPUT_L
   source_output_r = C.get_midi_nrpn_value(0, 173) # NRPN_SOURCE_OUTPUT_R
+  source_lfo_1_s_h_in = C.get_midi_nrpn_value(0, 174) # NRPN_SOURCE_LFO_1_S_H_IN
+  source_lfo_1_s_h_in += ((source_lfo_1_s_h_in - 8) | (41 - source_lfo_1_s_h_in)) >= 0 ? 466 : 0 # CONTROLLER_SLOT_FIRST, CONTROLLER_SLOT_LAST, SMOOTHED_SLOT_OFFSET
   # patch_gen end
 
   # The parameters and the controller slots, once per buffer (see spms1_apply_parameters).
@@ -955,12 +957,13 @@ def Spms1.process_buffer
         signals[46] = eg_2.process(control_tick, signals[source_eg_2_gate_in]) # SIGNAL_EG_2_OUTPUT
         signals[47] = eg_2.output_inverted # SIGNAL_EG_2_OUTPUT_INV
       when 4 # MODULE_LFO_1
-        signals[48] = lfo_1.process(control_tick, signals[source_lfo_1_rate_mod_in], signals[source_lfo_1_level_mod_in], signals[source_lfo_1_reset_in]) # SIGNAL_LFO_1_OUTPUT
+        signals[48] = lfo_1.process(control_tick, signals[source_lfo_1_rate_mod_in], signals[source_lfo_1_level_mod_in], signals[source_lfo_1_reset_in], signals[source_lfo_1_s_h_in]) # SIGNAL_LFO_1_OUTPUT
         signals[49] = lfo_1.output_inverted # SIGNAL_LFO_1_OUTPUT_INV
         signals[50] = lfo_1.output_triangle # SIGNAL_LFO_1_OUTPUT_TRIANGLE
         signals[51] = lfo_1.output_triangle_inverted # SIGNAL_LFO_1_OUTPUT_TRIANGLE_INV
         signals[52] = lfo_1.output_square # SIGNAL_LFO_1_OUTPUT_SQUARE
         signals[53] = lfo_1.output_square_inverted # SIGNAL_LFO_1_OUTPUT_SQUARE_INV
+        signals[89] = lfo_1.output_sample_hold # SIGNAL_LFO_1_OUTPUT_S_H
       when 5 # MODULE_MIXER_1
         signals[54] = mixer_1.process(control_tick, signals[source_mixer_1_in_1], signals[source_mixer_1_in_2], signals[source_mixer_1_in_3], signals[source_mixer_1_in_4]) # SIGNAL_MIXER_1_OUTPUT
         signals[55] = mixer_1.output_inverted # SIGNAL_MIXER_1_OUTPUT_INV

@@ -108,6 +108,7 @@ SIGNAL_DELAY_1_OUTPUT_R          = 85
 SIGNAL_DELAY_1_OUTPUT_MONO       = 86
 SIGNAL_DELAY_1_OUTPUT_WET_L      = 87
 SIGNAL_DELAY_1_OUTPUT_WET_R      = 88
+SIGNAL_LFO_1_OUTPUT_S_H          = 89
 
 # A parameter source of SIGNAL_OWN is the parameter's own control slot, at PARAM_SLOT_BASE + its
 # entry, off the bus: the slots below.
@@ -281,6 +282,7 @@ NRPN_SOURCE_DELAY_1_AUDIO_IN_L   = 170
 NRPN_SOURCE_DELAY_1_AUDIO_IN_R   = 171
 NRPN_SOURCE_OUTPUT_L             = 172
 NRPN_SOURCE_OUTPUT_R             = 173
+NRPN_SOURCE_LFO_1_S_H_IN         = 174
 
 NRPN_SOURCE_PITCH_1_GLIDE          = 256
 NRPN_SOURCE_PITCH_1_OUT_1_GLIDE_SW = 257
@@ -667,6 +669,7 @@ def spms1_write_default_patch(midi_ch)
   C.set_midi_nrpn_value(midi_ch, NRPN_SOURCE_DELAY_1_AUDIO_IN_R  , SIGNAL_CHORUS_1_OUTPUT_R)
   C.set_midi_nrpn_value(midi_ch, NRPN_SOURCE_OUTPUT_L            , SIGNAL_DELAY_1_OUTPUT_L)
   C.set_midi_nrpn_value(midi_ch, NRPN_SOURCE_OUTPUT_R            , SIGNAL_DELAY_1_OUTPUT_R)
+  C.set_midi_nrpn_value(midi_ch, NRPN_SOURCE_LFO_1_S_H_IN        , SIGNAL_NONE)
 
   C.set_midi_nrpn_value(midi_ch, NRPN_SOURCE_PITCH_1_GLIDE         , SIGNAL_OWN)
   C.set_midi_nrpn_value(midi_ch, NRPN_SOURCE_PITCH_1_OUT_1_GLIDE_SW, SIGNAL_OWN)
