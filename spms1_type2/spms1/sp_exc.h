@@ -13,11 +13,11 @@
  * raise-site introspection staging slots) are the same shape: already
  * SP_TLS globals, just needed `static` removed.
  *
- * sp_exc_sym_slot/sp_exc_recover_named (need sp_sym_intern, a REAL
+ * sp_exc_recover_named (need sp_sym_intern, a REAL
  * program-generated function whose body differs per compiled program --
  * not a hook) stay in spinel_rt.h,
  * along with sp_exc_reason_acc/sp_exc_tag_acc (the two accessors that
- * call sp_exc_sym_slot) and the raise/longjmp control flow
+ * access the staged value) and the raise/longjmp control flow
  * (sp_raise_exc/sp_raise_cls and friends), which threads through the
  * TU-local exception-stack globals.
  *
@@ -26,6 +26,7 @@
 #include "sp_types.h"   /* sp_int, sp_bool */
 #include "sp_gc.h"      /* sp_RbVal, sp_gc_alloc, sp_gc_mark, sp_mark_string */
 #include "sp_alloc.h"   /* sp_box_nil/int, sp_str_empty, sp_raise_cls, sp_sprintf */
+#include "sp_builtin_classes.h"   /* SP_BCLS_*: the class ids an exception carries */
 #include <signal.h>     /* SIGINT for sp_exc_new's Interrupt#signo default */
 
 typedef struct sp_Exception_s {
@@ -42,6 +43,14 @@ typedef struct sp_Exception_s {
                                   receiver (nil.foo), so the box cannot say (#3036) */
   sp_bool has_key;            /* likewise for KeyError#key (#3030) */
   sp_bool priv_call;          /* NoMethodError#private_call? (#3042) */
+  int cls_id;                 /* cls_name's builtin class id (SP_BCLS_*) when it names a builtin
+                                 exception class, else 0: class questions about a builtin compare
+                                 ids (sp_exc_id_is_a) and only a class of the program's, or a name
+                                 without an id, walks names. Set where the exception is made
+                                 (sp_exc_set_cls_id); an instance the generated code builds for a
+                                 class of the program's leaves it 0. The generated subclass structs
+                                 mirror this field (codegen.c, emit_class_struct), between priv_call
+                                 and backtrace. */
   sp_StrArray *backtrace;     /* an attached backtrace set by #set_backtrace; nil
                                  means "no caller ever set one" (CRuby answers
                                  nil for the unset case). The GC mark visits it
@@ -53,9 +62,23 @@ typedef struct sp_Exception_s {
                                  (sp_exc_attach_msg). Read the message
                                  through sp_exc_message / sp_exc_msg_text. */
 } sp_Exception;
+/* The message of a class method's super that finds no method
+   (sp_raise_super_nomethod): CRuby builds its text from the receiving class
+   (xrecv) and the method's name (xname) each time it is read, so it calls no
+   method of the program's at the raise. Copies keep it as it is; every reader
+   of the text gets it through sp_exc_msg_resolve. */
+extern const char *const sp_exc_msg_deferred;
+static inline int sp_exc_msg_built_on_read(const char *m) { return m == sp_exc_msg_deferred; }
+/* the program's builder of that text, which codegen emits beside such a super's raise */
+extern const char *(*sp_exc_super_text_fn)(sp_RbVal recv, sp_RbVal name);
+/* The text of message m, which exception o (NULL for none) holds or the
+   handler stack carries beside it: m itself, or the text a deferred one
+   builds now */
+const char *sp_exc_msg_resolve(const char *m, const void *o);
 /* No message was given: msg is NULL (a constructor given none, or super(nil)).
-   #message then answers the class name, read when it is asked. */
-static inline int sp_exc_msg_absent(const sp_Exception *e) { return !e->msg; }
+   #message then answers the class name, read when it is asked; a deferred one
+   also builds its text when asked. */
+static inline int sp_exc_msg_absent(const sp_Exception *e) { return !e->msg || sp_exc_msg_built_on_read(e->msg); }
 
 extern const char *(*sp_user_exc_parent_fn)(const char *);   /* set by the generated main() */
 /* A program's exception class with ivars of its own, for an instance the
@@ -79,11 +102,32 @@ const char *const *sp_exc_modules_of_name(const char *cls);
 const char *sp_exc_canonical_name(const char *cls);
 extern SP_TLS sp_RbVal sp_pending_exc_recv, sp_pending_exc_key, sp_pending_exc_val;
 extern SP_TLS unsigned char sp_pending_exc_flags;
+extern SP_TLS const char *sp_pending_exc_name;
 
 int sp_exc_cls_matches(const char *raised, const char *target);
+/* Does the builtin exception class `cid` descend from the builtin exception
+   class `tid` (SP_BCLS_* ids)? 1 or 0 when the id hierarchy answers, -1 when
+   it does not (an id of 0, a class without an id, a target that is no
+   exception class): the caller then walks names. */
+int sp_exc_id_is_a(int cid, int tid);
+/* e's class against the builtin exception class `tid` named `name`: by id
+   where the ids answer, else by name. */
+static inline int sp_exc_is_cls(const sp_Exception *e, int tid, const char *name) {
+  if (e->cls_id == tid) return 1;
+  if (e->cls_id) {
+    int r = sp_exc_id_is_a(e->cls_id, tid);
+    if (r >= 0) return r;
+  }
+  return sp_exc_cls_matches(e->cls_name, name);
+}
 sp_bool sp_exc_has_acc(sp_Exception *e, const char *acc);   /* has the class-gated accessor */
 int sp_exc_nearest_cls(const char *raised, const char *const *targets, int n);
-SP_COLD void sp_exc_acc_gate(sp_Exception *e, const char *cls, const char *acc);
+SP_COLD void sp_exc_acc_gate_slow(sp_Exception *e, int tid, const char *cls, const char *acc);
+/* The accessor `acc` is defined on builtin exception class `cls` (id `tid`):
+   an exception of exactly that class passes with one compare. */
+static inline void sp_exc_acc_gate(sp_Exception *e, int tid, const char *cls, const char *acc) {
+  if (!e || e->cls_id != tid) sp_exc_acc_gate_slow(e, tid, cls, acc);
+}
 int sp_exc_is_standard_error(const char *raised);
 sp_Exception *sp_exc_new_for_catch(const char *cls, const char *msg);
 /* the object an ensure holds for the exception passing through it */
@@ -99,6 +143,11 @@ extern const char *const sp_exc_no_msg_frozen;
    laundered onto the heap unless it is one, which keeps its identity. */
 static inline int sp_exc_msg_empty_given(const char *m) {
   return m == sp_exc_no_msg || m == sp_exc_no_msg_frozen;
+}
+/* Is m a sentinel a raise keeps by its identity: one of those two, or the
+   deferred one? */
+static inline int sp_exc_msg_sentinel(const char *m) {
+  return sp_exc_msg_empty_given(m) || sp_exc_msg_built_on_read(m);
 }
 /* An explicitly given raise message: an empty one stays empty rather than
    falling back to the class name the way a message-less raise does. */
@@ -147,30 +196,57 @@ const char *sp_exc_class_name(volatile sp_Exception *ve);
 const char *sp_exc_cls_display(const char *cn);   /* how class `cn` prints (a Class.new class: #<Class:0x...>) */
 sp_bool sp_exc_cls_unnamed(const char *shown);   /* an unnamed Class.new class's address form */
 const char *sp_exc_message(volatile sp_Exception *ve);
+/* the message a raise of e carries on the handler stack: the one it holds as
+   it is (a deferred one too), else its text (a message never given) */
+const char *sp_exc_raise_msg(volatile sp_Exception *ve);
 /* the message's text now, not to be kept (a handle's live buffer) */
 const char *sp_exc_msg_text(volatile sp_Exception *ve);
 /* e with the String handle h as its message (sp_Exception.msg_h); answers e */
 void *sp_exc_attach_msg(void *e, void *h);
+/* e's message in place of the one before; NULL clears it */
+void sp_exc_set_msg(sp_Exception *e, const char *msg);
 /* #to_s as #inspect renders it: a user override (the generated program's
    sp_user_exc_to_s, installed in the hook) else the stored message */
 extern const char *(*sp_user_exc_to_s_fn)(sp_Exception *);
 /* #message the same way (the program's sp_user_exc_message), for the report of
    an uncaught exception; NULL when no exception class overrides its text */
 extern const char *(*sp_user_exc_message_fn)(sp_Exception *);
+/* The program's reopenings of builtin exception classes that define initialize
+   (sp_user_exc_reinit): an error the runtime raises itself is built by the
+   runtime, which CRuby builds through that initialize. Asked with the class
+   name, the message the runtime has for it and the object already made for the
+   raise (or NULL); answers the object whose initialize ran, or NULL when no
+   reopening applies to the class. NULL when the program has none. */
+extern void *(*sp_user_exc_reinit_fn)(const char *cls, const char *msg, void *obj);
+extern SP_TLS int sp_exc_user_raise;   /* set by the raise a program wrote (sp_raise_cls_u / sp_raise_u) */
+const char *sp_exc_to_s_fallback(sp_Exception *e);
 const char *sp_exc_to_s_text(sp_Exception *e);
 const char *sp_exc_inspect(void *p);   /* #<Cls: msg>, for the inspect dispatch */
 sp_Exception *sp_exc_cause(volatile sp_Exception *ve);
 sp_RbVal sp_exc_result(volatile sp_Exception *ve);
+sp_RbVal sp_exc_result_acc(sp_Exception *e);   /* StopIteration#result, gated on the class */
 const char *sp_errno_class_name(int e);   /* "Errno::ENOENT" for ENOENT; the parent for an unlisted one */
 sp_RbVal sp_exc_errno_acc(sp_Exception *e);   /* SystemCallError#errno */
 sp_RbVal sp_exc_error_code_acc(sp_Exception *e);   /* Socket::ResolutionError#error_code */
 SP_NORETURN void sp_raise_resolution_error(int code, const char *msg);
+sp_RbVal sp_exc_parse_line_acc(sp_Exception *e);     /* JSON::ParserError#line */
+sp_RbVal sp_exc_parse_column_acc(sp_Exception *e);   /* JSON::ParserError#column */
 enum { SP_SYSERR_NONE, SP_SYSERR_NUM, SP_SYSERR_BASE, SP_SYSERR_BARE };
 int sp_syserr_kind(const char *cls, sp_int *num);   /* where cls stands in the SystemCallError family */
 const char *sp_syserr_text(int has_num, sp_int num, const char *func, const char *msg);
 void sp_exc_syserr_init(sp_Exception *e);   /* #errno from the class's Errno ancestor */
 sp_int sp_errno_num(const char *cls);   /* Errno::ENOENT::Errno; -1 for a name outside Errno:: */
 const char *sp_exc_parent_of_name(const char *cls);
+/* FNV-1a over a class name, for the name-keyed tables of the exception
+   hierarchy. src/codegen.c fills the slots of the generated
+   sp_user_exc_parent with the same function: change both together. */
+static inline unsigned sp_exc_name_hash(const char *n) {
+  unsigned h = 2166136261u;
+  for (; *n; n++) h = (h ^ (unsigned char)*n) * 16777619u;
+  return h;
+}
+int sp_exc_name_slot(const char *n, const char *const *keys, int stride,
+                     const unsigned short *slots, unsigned mask);
 sp_RbVal sp_exc_name_acc(sp_Exception *e);
 sp_RbVal sp_exc_key_acc(sp_Exception *e);
 sp_RbVal sp_exc_receiver_acc(sp_Exception *e);

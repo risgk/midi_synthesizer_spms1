@@ -34,6 +34,10 @@ static inline double sp_time_ns_to_f(int64_t sec, int64_t nsec) {
   return (double)sec + (double)nsec / 1e9;
 }
 
+/* The Time a Time subclass instance starts with, inside the instance, before
+   its `new`, `at` or `now` sets it: the epoch, local (Time.allocate's). */
+static inline void sp_Time_init_embedded(sp_Time *t) { *t = (sp_Time){0, 0, 0, 0}; }
+
 /* Constructors */
 sp_Time sp_timev_now(void);
 sp_Time sp_timev_at_int(int64_t sec);
@@ -45,6 +49,8 @@ sp_Time sp_timev_in_zone_s(sp_Time t, const char *z);
 sp_Time sp_timev_at_float(double epoch);
 sp_Time sp_timev_at_div(int64_t num, int64_t den);
 sp_Time sp_timev_parse(const char *s);
+sp_Time sp_timev_parse_in(const char *s, int dz, int64_t doff);
+int sp_time_str_has_zone(const char *s);
 /* require "time"'s strict class parsers */
 sp_Time sp_timev_s_httpdate(const char *s);
 sp_Time sp_timev_s_rfc2822(const char *s);
@@ -125,6 +131,7 @@ sp_Time *sp_time_in_zone_s(const sp_Time *t, const char *z);
 sp_Time *sp_time_at_float(double epoch);
 sp_Time *sp_time_at_div(int64_t num, int64_t den);
 sp_Time *sp_time_parse(const char *s);
+sp_Time *sp_time_parse_in(const char *s, int dz, int64_t doff);
 sp_Time *sp_time_s_httpdate(const char *s);
 sp_Time *sp_time_s_rfc2822(const char *s);
 sp_Time *sp_time_s_xmlschema(const char *s);
@@ -156,6 +163,7 @@ sp_Time *sp_time_add_i(const sp_Time *t, int64_t secs);
 sp_Time *sp_time_sub_i(const sp_Time *t, int64_t secs);
 double sp_time_sub_t(const sp_Time *a, const sp_Time *b);
 const char *sp_time_strftime(const sp_Time *t, const char *fmt);
+const char *sp_time_strftime_s(const sp_Time *t, const char *fmt);   /* fmt by its byte length */
 const char *sp_time_iso8601(const sp_Time *t);
 const char *sp_time_httpdate(const sp_Time *t);
 const char *sp_time_rfc2822(const sp_Time *t);

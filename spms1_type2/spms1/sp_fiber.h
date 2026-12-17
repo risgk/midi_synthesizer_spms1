@@ -52,7 +52,11 @@ void sp_fiber_stack_hint(size_t bytes);
 #define SP_TSAN 1
 #endif
 
-typedef struct sp_Fiber{sp_fiber_ctx ctx;sp_fiber_ctx caller_ctx;char*stack;size_t stack_size;int state;int transferred;sp_RbVal yielded_value;sp_RbVal resumed_value;void(*body)(struct sp_Fiber*);void*user_data;int saved_exc_top;int saved_catch_top;void*exc_ctx;int raised;const char*raised_cls;const char*raised_msg;void*raised_obj;int inject;int inject_defer;const char*inj_cls;const char*inj_msg;void*inj_obj;void*storage;void*attrs;/* per-fiber attributes (Fiber.attr_accessor): a table of the fiber's own, never copied into a new fiber as `storage` is */void***saved_roots;int saved_nroots;int saved_roots_cap;struct sp_Fiber*fiber_next;struct sp_Fiber*fiber_prev;struct sp_Fiber*resumer;/* the fiber suspended inside #resume of this one, until it returns: the chain from the running fiber back to the root is what the collector roots; every other suspended fiber lives by reference (#4525) */const char*birth_file;sp_int birth_line;int pass_argc;unsigned owner;/* id + 1 of the thread that made it (#6110); 0: no owner */struct sp_Fiber*return_to;/* where it goes if it ends after a transfer: the innermost fiber still inside a resume (NULL: the thread's main fiber) */unsigned char thread_main;/* a Thread's own fiber (its main fiber) */unsigned char blocking;/* Fiber.new(blocking: true), or inside Fiber.blocking { } */unsigned char stack_released;/* its stack went back to the cache when its thread ended (sp_fiber_release_stack) *//* how many values the first resume passed (-1: not known), so |a| can tell resume(1, 2) from resume([1, 2]) *//* the Fiber.new site, for #inspect */
+/* Or-ed into the count of values a resume or transfer passes where the last
+   of them is the call's keywords; sp_Fiber_resume_n sets pass_kw from it */
+#define SP_PASS_KW 0x40000000
+typedef struct sp_Fiber{sp_fiber_ctx ctx;sp_fiber_ctx caller_ctx;char*stack;size_t stack_size;int state;int transferred;sp_RbVal yielded_value;sp_RbVal resumed_value;void(*body)(struct sp_Fiber*);void*user_data;int saved_exc_top;int saved_catch_top;void*exc_ctx;int raised;const char*raised_cls;const char*raised_msg;void*raised_obj;int inject;int inject_defer;const char*inj_cls;const char*inj_msg;void*inj_obj;void*storage;void*attrs;/* per-fiber attributes (Fiber.attr_accessor): a table of the fiber's own, never copied into a new fiber as `storage` is */void***saved_roots;int saved_nroots;int saved_roots_cap;struct sp_Fiber*fiber_next;struct sp_Fiber*fiber_prev;struct sp_Fiber*resumer;/* the fiber suspended inside #resume of this one, until it returns: the chain from the running fiber back to the root is what the collector roots; every other suspended fiber lives by reference (#4525) */const char*birth_file;sp_int birth_line;int pass_argc;unsigned char pass_kw;/* the last of those values is the call's keywords (`resume(1, k: 2)`), which a block taking keywords binds by name */unsigned owner;/* id + 1 of the thread that made it (#6110); 0: no owner */struct sp_Fiber*return_to;/* where it goes if it ends after a transfer: the innermost fiber still inside a resume (NULL: the thread's main fiber) */unsigned char thread_main;/* a Thread's own fiber (its main fiber) */unsigned char blocking;/* Fiber.new(blocking: true), or inside Fiber.blocking { } */unsigned char stack_released;/* its stack went back to the cache when its thread ended (sp_fiber_release_stack) *//* how many values the first resume passed (-1: not known), so |a| can tell resume(1, 2) from resume([1, 2]) *//* the Fiber.new site, for #inspect */
+  unsigned long long uid;           /* never reused, as an address may be once the Fiber is collected: a Mutex's owner Fiber is this (0: none made) */
 #ifdef SP_TSAN
   void *tsan_fiber;                 /* __tsan fiber handle for this coroutine */
   struct sp_Fiber *caller_fiber;    /* who switched into us (the swap-out target) */
@@ -89,6 +93,8 @@ void      sp_fiber_mark_chain(sp_Fiber *f);   /* f and every resumer waiting on 
 
 /* Public Fiber API (called from the generated TU). */
 sp_Fiber *sp_Fiber_new(void (*body)(sp_Fiber *));
+/* The running Fiber's uid, 0 where none is running */
+static inline unsigned long long sp_fiber_current_uid(void) { return sp_fiber_current ? sp_fiber_current->uid : 0; }
 sp_RbVal sp_Fiber_resume(sp_Fiber *f, sp_RbVal val);
 sp_RbVal sp_Fiber_yield(sp_RbVal val);
 unsigned sp_thread_owner_id(void);   /* lib/sp_sched.c */
@@ -125,6 +131,17 @@ sp_sym sp_Fiber_storage_key(sp_Fiber *f, sp_int i);
 sp_RbVal sp_Fiber_storage_val(sp_Fiber *f, sp_int i);
 void sp_Fiber_storage_clear(sp_Fiber *f);
 void sp_Fiber_storage_empty(sp_Fiber *f);
+/* Only defaulted storage needs a Hash. Its operations live beside the Hash
+   runtime in the generated TU; ordinary stores keep their compact layout. */
+typedef struct {
+  sp_RbVal (*copy)(sp_RbVal);
+  sp_RbVal (*get)(sp_RbVal, sp_sym);
+  sp_RbVal (*put)(sp_RbVal, sp_sym, sp_RbVal);
+  sp_RbVal (*remove)(sp_RbVal, sp_RbVal);
+} sp_FiberStorageHashOps;
+void sp_Fiber_storage_from_hash(sp_Fiber *f, sp_RbVal hash, const sp_FiberStorageHashOps *ops);
+sp_RbVal sp_Fiber_storage_hash_copy(sp_Fiber *f);
+
 sp_RbVal sp_Fiber_attr_get(sp_Fiber *f, sp_sym k);
 void sp_Fiber_attr_set(sp_Fiber *f, sp_sym k, sp_RbVal v);
 /* Reached from sp_re_mark_globals in the generated TU during a GC pass. */
@@ -133,10 +150,12 @@ void sp_mark_fiber_root_storage(void);
 /* Thread #kill / #raise: the scheduler queues a pending inject on a target
    fiber, then fires it when that thread next runs (in its own context). */
 void sp_fiber_set_raise_inject(sp_Fiber *f, const char *cls, const char *msg, void *obj);
+void sp_fiber_set_raise_inject_behind_exit(sp_Fiber *f, const char *cls, const char *msg, void *obj);
 void sp_fiber_set_kill_inject(sp_Fiber *f);
 /* ConditionVariable waits defer async delivery until their mutex is reacquired. */
 void sp_fiber_defer_inject(void);
 void sp_fiber_undefer_inject(void);
+int sp_fiber_inject_deferred(void);
 void sp_fiber_fire_inject_if_pending(void);
 int  sp_fiber_inject_pending(sp_Fiber *f);   /* lock-free acquire peek */
 /* The slot held across a park's publication or a delivery's look at its
@@ -160,6 +179,7 @@ void sp_stack_guard_init(void);
    wins over it. */
 void sp_main_stack_hint(size_t bytes);
 void sp_main_stack_run(void (*body)(void));
+void sp_sigpipe_default(void);   /* SIGPIPE does nothing: a write raises Errno::EPIPE */
 
 /* The running thread's own stack, for the fault handler's overflow test: a
    fault just below `lo` is this stack growing past its end. Recorded per
@@ -167,6 +187,14 @@ void sp_main_stack_run(void (*body)(void));
 extern SP_TLS char *sp_thread_stack_lo;
 /* the PROT_NONE bytes below a fiber's usable stack, at f->stack */
 size_t sp_fiber_guard(void);
+/* The stack left above the running stack's guard is under SP_STACK_MARGIN
+   (sp_stack_headroom_low): the allocator's slow paths raise SystemStackError
+   there, ahead of malloc's lock and of a collection, where an overflow could
+   not be raised out of (sp_slab.c). */
+#ifndef SP_STACK_MARGIN
+#define SP_STACK_MARGIN (64 * 1024)
+#endif
+int sp_stack_headroom_low(void);
 extern SP_TLS char *sp_thread_stack_hi;
 
 #endif

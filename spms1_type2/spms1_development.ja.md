@@ -441,7 +441,7 @@ SPMS-1 Web も同じようにランタイムをビルドします。
 2. 実行結果のまとめを見ます。"spinel_mcu/size_report.sh" が 2 つのビルドを比べ、RAM 上のシンセ本体
    (`Spms1_main`)、RAM、flash がどれだけ増えたかを表示し、2% を超えると警告します。本体が大きく
    なると 1 サンプルあたりの命令が増えますが、音にもシミュレーターにも表れません。リリースが
-   `lib` に足したファイルもここに出ます (ほかと同じくコピーされます): POSIX を必要とするものは
+   `lib` に足したファイル (それらが読み込む .inc ファイルも) もここに出ます (ほかと同じくコピーされます): POSIX を必要とするものは
    ビルドできないので、ほかと同じく `SPINEL_BARE_METAL` で外します ("NAME.orig" にコピーし、中身を
    `#include "sp_types.h"` `#if !SPINEL_BARE_METAL` と `#endif` で囲み、`sh spinel_mcu/update.sh save`)
 3. 成果物の "spinel-TAG.diff" をリポジトリの最上位で当て (`git apply spinel-TAG.diff`)、
@@ -451,6 +451,10 @@ SPMS-1 Web も同じようにランタイムをビルドします。
    入っています。diff を当てた後で手で変更し、`sh spinel_mcu/update.sh save` でパッチを書き直します
    (diff だけで動きます。Windows では Git Bash にあります)。そのうえで、ブランチで手順 1 を
    もう一度実行します
+   - シミュレーターはランタイムを実機と同じく (`SPINEL_BARE_METAL` で) ビルドするので、リリースの
+     Spinel を PATH に入れて `sh sim_render/build.sh` を実行すると、まだ POSIX が必要なところが
+     手元でわかります: リリースが足した関数でビルドできないものは、周りと同じく
+     `#if !SPINEL_BARE_METAL` と `#endif` で外します
 
 手動実行のワークフローは GitHub がデフォルトブランチのものを使うので、デフォルトブランチに
 入ってから実行できます。実行するブランチはそのとき選べます。

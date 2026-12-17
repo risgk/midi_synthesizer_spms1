@@ -11,6 +11,7 @@
    range plus Bignums up to the unsigned bound. Messages mirror CRuby's,
    including the "integer ... to" (fixnum) / "bignum ... into" wording. */
 #include "sp_iobuffer.h"
+#include "sp_string.h"
 #include "sp_io.h"       /* the IO integration: sp_File, the readiness parks */
 #include <stdlib.h>
 #include <string.h>
@@ -23,6 +24,7 @@
 #include <sys/stat.h>
 
 extern const char *sp_sprintf(const char *fmt, ...);
+extern const char *sp_poly_class_name(sp_RbVal v);
 extern SP_NORETURN void sp_raise_cls(const char *cls, const char *msg);
 
 /* sp_bigint.c helpers (sp_bigint.h is mruby-shim territory; the u64 pair is
@@ -53,10 +55,16 @@ static int iob_slice_invalid(sp_IOBuffer *b);
    CRuby validates them as reads (iob_io_span). The typed setters split it
    (iob_value_wptr) so that a write looks at the slice once. */
 static void iob_readonly(sp_IOBuffer *b) {
-  if (b->flags & SP_IOB_READONLY) sp_raise_cls("IO::Buffer::AccessError", "Buffer is not writable!");
+  if ((b->flags & SP_IOB_READONLY) || (b->source && sp_gc_is_frozen(b->source->borrowed_string)))
+    sp_raise_cls("IO::Buffer::AccessError", "Buffer is not writable!");
+}
+static void iob_string_changed(sp_IOBuffer *b) {
+  if (b->source && b->source->borrowed_string)
+    sp_fd_publish(b->source->borrowed_string);
 }
 static void iob_writable_slice(sp_IOBuffer *b) {
   if (iob_slice_invalid(b)) sp_raise_cls("IO::Buffer::InvalidatedError", "Buffer is invalid!");
+  iob_string_changed(b);
 }
 static void iob_writable(sp_IOBuffer *b) {
   iob_readonly(b);
@@ -66,12 +74,12 @@ static void iob_writable(sp_IOBuffer *b) {
 /* the value's Ruby spelling for TypeError messages (nil/true/false read as
    themselves, like CRuby's) */
 static const char *iob_val_name(sp_RbVal v) {
+  if (sp_rbval_is_string(v)) return sp_poly_class_name(v);
   switch (v.tag) {
     case SP_TAG_NIL:  return "nil";
     case SP_TAG_BOOL: return v.v.i ? "true" : "false";
     case SP_TAG_INT: case SP_TAG_BIGINT: return "Integer";
     case SP_TAG_FLT:  return "Float";
-    case SP_TAG_STR:  return "String";
     case SP_TAG_SYM:  return "Symbol";
     case SP_TAG_CLASS: return "Class";
     case SP_TAG_OBJ:
@@ -98,20 +106,18 @@ static const char *iob_val_name(sp_RbVal v) {
 /* ---- base pointer + bounds ---- */
 
 static uint8_t *iob_base(sp_IOBuffer *b) {
-  if (b->source) return b->source->data ? b->source->data + b->off : NULL;
-  return b->data;
+  return b->source ? sp_iob_slice_base(b) : b->data;
 }
 
-/* A slice whose root was freed, transferred, or shrunk below the view's
-   range must not be read through: CRuby raises InvalidatedError there, and
-   the stale base would be NULL or past the live allocation. */
+/* A slice can lose its backing bytes when its source changes. */
 static int iob_slice_invalid(sp_IOBuffer *b) {
-  return b->source && (!b->source->data || b->off > b->source->size - b->size);
+  return b->source && !sp_iob_slice_base(b);
 }
 static uint8_t *iob_ptr(sp_IOBuffer *b) {
-  if (iob_slice_invalid(b))
+  uint8_t *base = iob_base(b);
+  if (b->source && !base)
     sp_raise_cls("IO::Buffer::InvalidatedError", "Buffer has been invalidated!");
-  return iob_base(b);
+  return base;
 }
 
 /* Overflow-safe: `off + len > size` wraps for large operands, so compare
@@ -179,19 +185,6 @@ static uint8_t *iob_value_wptr(sp_IOBuffer *b, int64_t off, int width) {
   }
   iob_writable_slice(b);
   return iob_base(b) + off;
-}
-
-/* ---- raw loads/stores (byte-assembled: host-endian agnostic) ---- */
-
-static uint64_t iob_load(const uint8_t *p, int width, int be) {
-  uint64_t v = 0;
-  if (be) for (int i = 0; i < width; i++) v = (v << 8) | p[i];
-  else    for (int i = 0; i < width; i++) v |= (uint64_t)p[i] << (8 * i);
-  return v;
-}
-static void iob_store(uint8_t *p, int width, int be, uint64_t v) {
-  if (be) for (int i = 0; i < width; i++) p[i] = (uint8_t)(v >> (8 * (width - 1 - i)));
-  else    for (int i = 0; i < width; i++) p[i] = (uint8_t)(v >> (8 * i));
 }
 
 /* ---- value conversion (CRuby NUM2* semantics + messages) ---- */
@@ -291,11 +284,11 @@ static sp_RbVal iob_get_core(sp_IOBuffer *b, int ty, int64_t off) {
   iob_readable(b);
   const uint8_t *p = iob_value_ptr(b, off, t->width);
   if (t->flt) {
-    uint64_t raw = iob_load(p, t->width, t->be);
+    uint64_t raw = sp_iob_load(p, t->width, t->be);
     if (t->width == 4) { union { uint32_t u; float f; } u; u.u = (uint32_t)raw; return sp_box_float(u.f); }
     union { uint64_t u; double f; } u; u.u = raw; return sp_box_float(u.f);
   }
-  uint64_t raw = iob_load(p, t->width, t->be);
+  uint64_t raw = sp_iob_load(p, t->width, t->be);
   /* A loaded value goes out as a machine int when it fits sp_int, and as a
      Bignum otherwise. That is by the WIDTH OF sp_int, not of the field: on a
      32-bit build a U32 above 2**31-1 is a Bignum the same way a u64 above
@@ -329,10 +322,10 @@ static sp_int iob_set_core(sp_IOBuffer *b, int ty, int64_t off, sp_RbVal val) {
     uint64_t raw;
     if (t->width == 4) { union { uint32_t u; float f; } u; u.f = (float)f; raw = u.u; }
     else { union { uint64_t u; double f; } u; u.f = f; raw = u.u; }
-    iob_store(p, t->width, t->be, raw);
+    sp_iob_store(p, t->width, t->be, raw);
   }
   else {
-    iob_store(p, t->width, t->be, iob_int_operand(ty, val));
+    sp_iob_store(p, t->width, t->be, iob_int_operand(ty, val));
   }
   return off + t->width;
 }
@@ -342,6 +335,7 @@ static sp_int iob_set_core(sp_IOBuffer *b, int ty, int64_t off, sp_RbVal val) {
 static void iob_scan(void *p) {
   sp_IOBuffer *b = (sp_IOBuffer *)p;
   if (b->source) sp_gc_mark(b->source);
+  if (b->borrowed_string) sp_gc_mark(b->borrowed_string);
 }
 /* The bytes this buffer's own malloc holds: a slice's data is NULL, a
    mapping is the file's pages, not the heap's. They are counted to the
@@ -385,7 +379,7 @@ static void iob_allocate(sp_IOBuffer *b, int64_t size, uint32_t flags, int flags
   b->size = size;
   if (size > 0) {
     b->data = (uint8_t *)calloc(1, (size_t)size);
-    if (!b->data) sp_oom_die();
+    if (!b->data) sp_raise_cls("IO::Buffer::AllocationError", "Could not allocate buffer!");
     sp_gc_payload_resize(b, 0, (size_t)size);
   }
 }
@@ -421,6 +415,37 @@ sp_IOBuffer *sp_IOBuffer_become_for(sp_IOBuffer *b, const char *s) {
   return b;
 }
 
+/* The private root releases the temporary String lock at block exit.
+   Slices and transfers keep the root, and through it the String, alive. */
+sp_IOBuffer *sp_IOBuffer_borrow_string(sp_IOBuffer *owner, const char *s) {
+  SP_GC_ROOT(owner);
+  SP_GC_ROOT_STR(s);
+  if (owner->data || owner->source || owner->borrowed_string) iob_arg("Borrow owner is already in use");
+  sp_String *string = sp_String_new_shared(s);
+  SP_GC_ROOT(string);
+  if (string->temporarily_locked) sp_raise_locked_str();
+  sp_IOBuffer *view = iob_alloc_obj(owner->cls_id);
+  const int readonly = sp_String_is_frozen(string);
+  if (!readonly) string->temporarily_locked = 1;
+  sp_gc_wb(owner);
+  owner->borrowed_string = string;
+  owner->string_capacity = string->cap;
+  view->source = owner;
+  view->size = string->len;
+  view->flags = SP_IOB_EXTERNAL | (readonly ? SP_IOB_READONLY : 0);
+  return view;
+}
+
+sp_IOBuffer *sp_IOBuffer_end_borrow(sp_IOBuffer *owner) {
+  sp_String *string = owner->borrowed_string;
+  if (!string) return owner;
+  if (string->temporarily_locked) {
+    sp_fd_publish(string);
+    string->temporarily_locked = 0;
+  }
+  return owner;
+}
+
 /* ---- generic + typed accessors ---- */
 
 sp_RbVal sp_IOBuffer_get_value(sp_IOBuffer *b, sp_RbVal type, sp_int off) {
@@ -442,7 +467,7 @@ sp_int sp_IOBuffer_get_i(sp_IOBuffer *b, sp_int ty, sp_int off) {
   const IobType *t = &iob_types[ty];
   iob_readable(b);
   const uint8_t *p = iob_value_ptr(b, off, t->width);
-  uint64_t raw = iob_load(p, t->width, t->be);
+  uint64_t raw = sp_iob_load(p, t->width, t->be);
   if (t->sign) { int shift = 64 - 8 * t->width; return (int64_t)(raw << shift) >> shift; }
   return (sp_int)raw;
 }
@@ -453,7 +478,7 @@ double sp_IOBuffer_get_f(sp_IOBuffer *b, sp_int ty, sp_int off) {
   const IobType *t = &iob_types[ty];
   iob_readable(b);
   const uint8_t *p = iob_value_ptr(b, off, t->width);
-  uint64_t raw = iob_load(p, t->width, t->be);
+  uint64_t raw = sp_iob_load(p, t->width, t->be);
   if (t->width == 4) { union { uint32_t u; float f; } u; u.u = (uint32_t)raw; return u.f; }
   union { uint64_t u; double f; } u; u.u = raw; return u.f;
 }
@@ -494,7 +519,8 @@ static const char *iob_get_string(sp_IOBuffer *b, int64_t off, int64_t len, int 
   if (len < 0) iob_arg("Length can't be negative!");
   if (off > b->size || len > b->size - off) iob_arg("Specified offset+length is bigger than the buffer size!");
   char *r = sp_str_alloc_raw((size_t)len + 1);
-  if (len > 0) memcpy(r, iob_ptr(b) + off, (size_t)len);
+  const uint8_t *base = iob_ptr(b);
+  if (len > 0) memcpy(r, base + off, (size_t)len);
   r[len] = '\0';
   sp_str_set_len(r, (size_t)len);
   sp_str_mark_binary(r);
@@ -777,16 +803,18 @@ const char *sp_IOBuffer_hexdump2(sp_IOBuffer *b, sp_int off, sp_int len) { retur
 const char *sp_IOBuffer_hexdump3(sp_IOBuffer *b, sp_int off, sp_int len, sp_int width) { return iob_hexdump(b, off, len, width, 1); }
 
 static size_t iob_header(sp_IOBuffer *b, char *out, size_t cap) {
-  uint8_t *base = iob_base(b);
+  /* Show a slice's address even when a buffer resize put it out of range. */
+  uintptr_t base = b->source && b->source->data
+      ? (uintptr_t)b->source->data + (uintptr_t)b->off : (uintptr_t)iob_base(b);
   size_t n = (size_t)snprintf(out, cap, "#<IO::Buffer 0x%016llx+%lld",
-                              (unsigned long long)(uintptr_t)base, (long long)b->size);
+                              (unsigned long long)base, (long long)b->size);
   static const struct { uint32_t bit; const char *name; } FLAGS[] = {
     {0, "NULL"}, {SP_IOB_EXTERNAL, "EXTERNAL"}, {SP_IOB_INTERNAL, "INTERNAL"},
     {SP_IOB_MAPPED, "MAPPED"}, {SP_IOB_SHARED, "SHARED"}, {SP_IOB_LOCKED, "LOCKED"},
     {SP_IOB_PRIVATE, "PRIVATE"}, {SP_IOB_READONLY, "READONLY"}, {SP_IOB_SLICE, "SLICE"},
   };
   for (size_t i = 0; i < sizeof FLAGS / sizeof FLAGS[0]; i++) {
-    int on = i == 0 ? base == NULL : (b->flags & FLAGS[i].bit) != 0;
+    int on = i == 0 ? base == 0 : (b->flags & FLAGS[i].bit) != 0;
     if (on) n += (size_t)snprintf(out + n, cap - n, " %s", FLAGS[i].name);
   }
   n += (size_t)snprintf(out + n, cap - n, ">");
@@ -934,10 +962,13 @@ sp_IOBuffer *sp_IOBuffer_unlock(sp_IOBuffer *b) {
    a writing slot, "Buffer has been invalidated!" in :buffer_in), and
    AccessError for a read-only buffer in a slot other than :buffer_in. A
    nil (a buffer-typed local that holds none) is NULL, as it is for :ptr. */
-void *sp_IOBuffer_ffi_base(sp_IOBuffer *b, sp_int writing) {
+void *sp_IOBuffer_ffi_base(sp_IOBuffer *b, sp_int writing, void **string_data) {
   if (!b) return NULL;
   if (writing) iob_writable(b);
   uint8_t *p = iob_ptr(b);          /* an invalidated slice raises first */
+  /* Keep this allocation alive even if a callback moves the String.
+     The caller's raw GC root also marks retired String allocations. */
+  if (b->source && b->source->borrowed_string) *string_data = p - b->off;
   return b->size > 0 ? p : NULL;    /* a zero-size view is a null buffer too */
 }
 /* Held across a `blocking: true` call, during which other threads run: the
@@ -966,9 +997,9 @@ void sp_IOBuffer_ffi_release_v(sp_RbVal v, sp_int cls_id, sp_int m) {
 }
 /* a boxed pointer argument: an IO::Buffer (class `cls_id`) gives its base,
    anything else its raw pointer as before */
-void *sp_IOBuffer_ffi_ptr(sp_RbVal v, sp_int cls_id, sp_int writing) {
+void *sp_IOBuffer_ffi_ptr(sp_RbVal v, sp_int cls_id, sp_int writing, void **string_data) {
   if (v.tag == SP_TAG_OBJ && v.cls_id == cls_id && v.v.p)
-    return sp_IOBuffer_ffi_base((sp_IOBuffer *)v.v.p, writing);
+    return sp_IOBuffer_ffi_base((sp_IOBuffer *)v.v.p, writing, string_data);
   return v.v.p;
 }
 
@@ -1004,8 +1035,9 @@ static uint8_t *iob_io_span(sp_IOBuffer *b, sp_int *length, sp_int offset, int w
      only bounds the check, so `b.read(io, 5)` into a 16-byte buffer reads
      16, and `b.write(io, 5)` from an 11-byte one writes 11 */
   *length = b->size - offset;
-  if (writing && (b->flags & SP_IOB_READONLY)) sp_raise_cls("IO::Buffer::AccessError", "Buffer is not writable!");
+  if (writing) iob_readonly(b);
   if (!base) sp_raise_cls("IO::Buffer::AccessError", "Buffer is not allocated!");
+  if (writing) iob_string_changed(b);
   return base + offset;
 }
 sp_int sp_IOBuffer_read_io(sp_IOBuffer *b, sp_RbVal io, sp_int length, sp_int offset) {
@@ -1015,10 +1047,19 @@ sp_int sp_IOBuffer_read_io(sp_IOBuffer *b, sp_RbVal io, sp_int length, sp_int of
   if (length == 0) return 0;
   /* what stdio already holds is data the stream has delivered: take it
      first, or a raw read would step over it */
-  size_t pend = sp_io_stdio_buffered(f->fp);
+  if (f->own_buf) {   /* the handle reads into its own buffer: what it holds, or one fill */
+    for (;;) {
+      if (!sp_io_pending(f) && !sp_io_rbuf_fill(f)) return 0;
+      at = iob_io_span(b, &length, offset, 1);   /* the fill can park and raise, as below */
+      size_t pend = sp_io_pending(f), want = (size_t)length < pend ? (size_t)length : pend;
+      size_t got = sp_io_rbuf_take(f, at, want);
+      if (got) return (sp_int)got;   /* else another reader took them first */
+    }
+  }
+  size_t pend = sp_io_pending(f);
   if (pend > 0) {
     size_t want = (size_t)length < pend ? (size_t)length : pend;
-    return (sp_int)SP_SIG_BLOCKING(fread(at, 1, want, f->fp));
+    return (sp_int)sp_io_fread(f, at, want);
   }
   sp_io_wait_readable(f);
   at = iob_io_span(b, &length, offset, 1);   /* the park can raise, never move a locked buffer */
@@ -1038,7 +1079,11 @@ sp_int sp_IOBuffer_write_io(sp_IOBuffer *b, sp_RbVal io, sp_int length, sp_int o
     ssize_t n = write(fd, at, (size_t)length);
     if (n >= 0) return (sp_int)n;
     if (errno == EINTR) continue;
-    if (errno == EAGAIN || errno == EWOULDBLOCK) { sp_io_wait_writable(f); continue; }
+    if (errno == EAGAIN || errno == EWOULDBLOCK) {
+      sp_io_wait_writable(f);
+      at = iob_io_span(b, &length, offset, 0);
+      continue;
+    }
     return -(sp_int)errno;
   }
 }

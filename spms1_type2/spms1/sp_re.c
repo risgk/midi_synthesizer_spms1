@@ -34,9 +34,8 @@ const char *sp_re_startup_err = NULL;
 /* Stop-the-world support: push this worker's live match-register strings onto its
    GC root stack so a collector marks them while the worker is parked at a
    safepoint (the registers are per-worker TLS, so the collector's own globals
-   hook does not reach another worker's copy). Only heap strings still unmarked
-   (leading byte 0xfe, or 0xfa frozen) are pushed: frozen literals (0xf1) are
-   immortal and never swept, and sp_gc_mark only understands those markers. The
+   hook does not reach another worker's copy). Push the collectible register
+   views with marker 0xfe or 0xfa. The
    caller snapshots the root stack right after and then restores its depth, so
    these entries live only inside the published snapshot. */
 void sp_re_push_match_roots(void) {
@@ -59,6 +58,11 @@ const char *sp_re_last_paren_match(void) {
 void sp_MatchData_scan(void *p);   /* defined below */
 static sp_MatchData *sp_md_alloc(int pairs);   /* defined below */
 SP_TLS int sp_re_last_ncap = 0;
+sp_int sp_re_group_nth(sp_int n) {
+  if (n >= 0) return n;
+  n += sp_re_last_ncap;
+  return n > 0 ? n : -1;
+}
 SP_TLS const mrb_regexp_pattern *sp_re_last_pat = NULL;
 /* Set when the last match was a String pattern's (gsub / sub / scan with a
    String). CRuby's `$~.regexp` for one is the String escaped into a Regexp,
@@ -147,6 +151,63 @@ void sp_re_frame_pop(sp_re_frame *f) {
   /* drop the slots sp_re_frame_push rooted */
   if (sp_gc_nroots > f->nroots) sp_gc_nroots = f->nroots;
 }
+/* A green thread leaves its worker and comes back (sp_re.h). The saved
+   strings are rooted as a frame's are: the root stack is the thread's own
+   and stays with it while another thread runs on the worker. */
+static void sp_re_switch_keep(const char **slot, const char *val) {
+  *slot = val;
+  if (val) _sp_gc_root_push((void **)((uintptr_t)slot | (uintptr_t)2));
+}
+/* Whether the registers hold a match. The subject is set before every other
+   string of a match (sp_re_set_captures), and every clear takes all of them
+   together, so with no subject there is no string to keep. */
+static int sp_re_switch_held(void) { return sp_re_last_str != NULL; }
+void sp_re_switch_out(sp_re_switch *s) {
+  s->sub_matched = sp_re_sub_matched;
+  s->held = sp_re_switch_held();
+  if (!s->held) return;
+  sp_re_frame *f = &s->f;
+  /* as sp_re_frame_push, for the positions the last match has and the
+     strings that are set: a switch is more frequent than a method's entry */
+  int n = sp_re_last_ncap * 2;
+  if (n > 64 || n < 0) n = 64;
+  for (int i = 0; i < n; i++) f->caps[i] = sp_re_caps[i];
+  f->last_ncap = sp_re_last_ncap;
+  f->last_pat = sp_re_last_pat;
+  f->last_lit = sp_re_last_lit;
+  f->pp_span[0] = sp_re_pp_span[0]; f->pp_span[1] = sp_re_pp_span[1];
+  f->nroots = sp_gc_nroots;
+  for (int i = 0; i < 10; i++) sp_re_switch_keep(&f->captures[i], sp_re_captures[i]);
+  sp_re_switch_keep(&f->last_str, sp_re_last_str);
+  sp_re_switch_keep(&f->match_str, sp_re_match_str);
+  sp_re_switch_keep(&f->match_pre, sp_re_match_pre);
+  sp_re_switch_keep(&f->match_post, sp_re_match_post);
+}
+void sp_re_switch_in(sp_re_switch *s) {
+  sp_re_sub_matched = s->sub_matched;
+  if (!s->held) {
+    if (sp_re_switch_held()) sp_re_clear_last_match();
+    return;
+  }
+  const sp_re_frame *f = &s->f;
+  int n = f->last_ncap * 2;
+  if (n > 64 || n < 0) n = 64;
+  for (int i = 0; i < n; i++) sp_re_caps[i] = f->caps[i];
+  for (int i = 0; i < 10; i++) sp_re_captures[i] = f->captures[i];
+  sp_re_last_str = f->last_str;
+  sp_re_match_str = f->match_str;
+  sp_re_match_pre = f->match_pre;
+  sp_re_match_post = f->match_post;
+  sp_re_last_ncap = f->last_ncap;
+  sp_re_last_pat = f->last_pat;
+  sp_re_last_lit = f->last_lit;
+  sp_re_pp_span[0] = f->pp_span[0]; sp_re_pp_span[1] = f->pp_span[1];
+  if (sp_gc_nroots > f->nroots) sp_gc_nroots = f->nroots;
+}
+void sp_re_thread_begin(void) {
+  sp_re_clear_last_match();
+  sp_re_sub_matched = 0;
+}
 void sp_re_set_captures(const char *str, int *caps, int ncaps) {SP_GC_ROOT_STR(str);
   /* $~ keeps the target past the call: a copy of a live payload, which a
      later write (a bang's write-back, a growth's realloc) changes or frees
@@ -155,6 +216,11 @@ void sp_re_set_captures(const char *str, int *caps, int ncaps) {SP_GC_ROOT_STR(s
   sp_re_last_str = str;
   sp_re_last_ncap = ncaps;
   sp_re_last_lit = 0;
+  /* `$~` is built from sp_re_caps (sp_re_last_matchdata): a caller that
+     matched into its own array (Regexp#match, String#match) has its
+     positions copied there, or `$~` read the positions of an older match */
+  if (caps != sp_re_caps)
+    for (int i = 0; i < ncaps * 2 && i < 64; i++) sp_re_caps[i] = caps[i];
   for (int i = 0; i < 10; i++) sp_re_captures[i] = NULL;
   for (int i = 1; i < ncaps && i < 10; i++) {
     if (caps[i*2] >= 0 && caps[(i*2)+1] >= 0) {
@@ -350,6 +416,31 @@ const char *sp_str_splice_re(mrb_regexp_pattern *pat, const char *s, const char 
   if (n <= 0) { sp_raise_cls("IndexError", "regexp not matched"); return s; }
   return sp_sprintf("%.*s%s%s", (int)caps[0], s, val, s + caps[1]);
 }
+/* The byte span of group nth of re's first match in s, for s[/re/, nth] =
+   val, checked as CRuby's rb_str_subpat_set checks it: no match raises
+   "regexp not matched", an nth past the pattern's groups (a negative one
+   counts back from the last) "index N out of regexp", and a group that took
+   no part in the match "regexp group N not matched". The span is written
+   through b and e before the value is converted, which CRuby does after
+   these checks and which can run a match of its own (a #to_str). */
+void sp_re_nth_span(mrb_regexp_pattern *pat, const char *s, sp_int nth, sp_int *b, sp_int *e) {SP_GC_ROOT_STR(s);
+  /* the match as sp_re_match makes it, but asking for every group the
+     engine supports (sp_re_caps holds them all, RE_MAX_CAPTURES pairs):
+     sp_re_match asks for 16, and a group past them read stale offsets */
+  sp_re_check_subject(s);
+  int at, n = s ? re_exec_attempt(pat, s, (int64_t)sp_str_byte_len(s), 0, sp_re_caps,
+                                  (int)(sizeof sp_re_caps / sizeof sp_re_caps[0]), sp_str_is_binary(s), &at) : 0;
+  if (n <= 0) { sp_re_clear_last_match(); sp_raise_cls("IndexError", "regexp not matched"); }
+  sp_re_last_pat = pat;
+  sp_re_set_captures(s, sp_re_caps, n / 2);
+  sp_int ng = sp_re_last_ncap, g = nth < 0 ? nth + ng : nth;
+  if (g < 0 || g >= ng || (nth < 0 && g == 0))
+    sp_raise_cls("IndexError", sp_sprintf("index %lld out of regexp", (long long)nth));
+  if (sp_re_caps[2 * g] < 0)
+    sp_raise_cls("IndexError", sp_sprintf("regexp group %lld not matched", (long long)g));
+  *b = sp_re_caps[2 * g];
+  *e = sp_re_caps[2 * g + 1];
+}
 /* String#slice!(regexp): the removed match (or NULL when unmatched), with
    the receiver's remainder written through rest_out and the match
    registers set (cleared on no-match, like sp_re_match). */
@@ -374,6 +465,14 @@ const char *sp_str_slice_re(mrb_regexp_pattern *pat, const char *s, const char *
   if (rest_out) *rest_out = sp_sprintf("%.*s%s", mb, s, s + me);
   return m;
 }
+/* The character index of byte offset `byteoff` in a match's subject: a
+   BINARY string's characters are its bytes, whatever they spell in UTF-8
+   (sp_str_byte_to_char); counted as UTF-8, "\xc3\xa9" was one character
+   and rindex, index(re, start) and MatchData#begin answered early. */
+static sp_int sp_re_char_index(const char *s, size_t byteoff) {
+  if (sp_str_is_binary(s)) return (sp_int)byteoff;
+  return sp_str_count_chars(s, byteoff);
+}
 sp_int sp_re_rindex(mrb_regexp_pattern *pat, const char *str) {SP_GC_ROOT_STR(str);
   sp_re_check_subject(str);
   int64_t slen = (int64_t)sp_str_byte_len(str);
@@ -391,46 +490,48 @@ sp_int sp_re_rindex(mrb_regexp_pattern *pat, const char *str) {SP_GC_ROOT_STR(st
     pos = at + 1;
   }
   /* the result is a character index; caps[] holds byte offsets */
-  return last < 0 ? -1 : sp_str_count_chars(str, (size_t)last);
+  return last < 0 ? -1 : sp_re_char_index(str, (size_t)last);
 }
 sp_StrArray *sp_re_rpartition(mrb_regexp_pattern *pat, const char *str) {
   sp_re_check_subject(str);
   SP_GC_ROOT_STR(str);
   int64_t slen = (int64_t)sp_str_byte_len(str);
-  int caps[2], at;
+  int caps[64], lastcaps[64], lastn = 0, at;
   int64_t pos = 0;
   sp_int ms = -1, me = -1;
   while (pos <= slen) {
-    int n = re_exec_attempt(pat, str, slen, pos, caps, 2, sp_str_is_binary(str), &at);
+    int n = re_exec_attempt(pat, str, slen, pos, caps, 64, sp_str_is_binary(str), &at);
     if (n <= 0) break;
     ms = caps[0]; me = caps[1];
+    if (sp_re_track_last) { lastn = n > 64 ? 64 : n; memcpy(lastcaps, caps, sizeof(int) * (size_t)lastn); }
     /* rpartition keys on the rightmost match START (MRI reverse search),
        so step one past this start to look for a later-starting match. */
     pos = at + 1;
   }
+  if (sp_re_track_last) sp_re_set_last_match(pat, str, lastcaps, lastn);
   sp_StrArray *r = sp_StrArray_new();
   SP_GC_ROOT(r);
   if (ms < 0) {
     /* new Strings, as CRuby's: not the receiver, nor one shared "" */
-    sp_StrArray_push_e(r, SP_SEF(sp_str_empty_like(str)));
-    sp_StrArray_push_e(r, SP_SEF(sp_str_empty_like(str)));
-    sp_StrArray_push_e(r, SP_SEF(sp_str_dup(str)));
+    sp_StrArray_push_e(r, sp_String_new_shared(sp_str_empty_like(str)));
+    sp_StrArray_push_e(r, sp_String_new_shared(sp_str_empty_like(str)));
+    sp_StrArray_push_e(r, sp_String_new_shared(sp_str_dup(str)));
     return r;
   }
   char *before = sp_str_alloc_raw(ms + 1);
   memcpy(before, str, ms); before[ms] = 0;
   sp_str_set_len(before, (size_t)ms);
-  sp_StrArray_push_e(r, SP_SEF(sp_str_bin_like(str, before)));
+  sp_StrArray_push_e(r, sp_String_new_shared(sp_str_bin_like(str, before)));
   int mlen = (int)(me - ms);
   char *mid = sp_str_alloc_raw(mlen + 1);
   memcpy(mid, str + ms, mlen); mid[mlen] = 0;
   sp_str_set_len(mid, (size_t)mlen);
-  sp_StrArray_push_e(r, SP_SEF(sp_str_bin_like(str, mid)));
+  sp_StrArray_push_e(r, sp_String_new_shared(sp_str_bin_like(str, mid)));
   int alen = (int)(slen - me);
   char *after = sp_str_alloc_raw(alen + 1);
   memcpy(after, str + me, alen); after[alen] = 0;
   sp_str_set_len(after, (size_t)alen);
-  sp_StrArray_push_e(r, SP_SEF(sp_str_bin_like(str, after)));
+  sp_StrArray_push_e(r, sp_String_new_shared(sp_str_bin_like(str, after)));
   return r;
 }
 sp_bool sp_re_match_p(mrb_regexp_pattern *pat, const char *str) {
@@ -457,13 +558,11 @@ const char *sp_poly_class_name(sp_RbVal v);   /* lib/sp_poly_cold.c */
    `strict` (=~, !~, match, match?) and is NULL when not (===, which asks
    rb_check_string_type). */
 const char *sp_re_operand(sp_RbVal v, int strict) {SP_GC_ROOT_RBVAL(v);
-  if (v.tag == SP_TAG_STR) return v.v.s;
+  if (sp_rbval_is_string(v)) return sp_rbval_string_bytes(v);
   if (v.tag == SP_TAG_NIL) return NULL;
-  if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_STRBUF && v.v.p)
-    return sp_String_cstr((sp_String *)v.v.p);
   if (v.tag == SP_TAG_SYM && sp_sym_name_fn) return sp_sym_name_fn((sp_sym)v.v.i);
   if (v.tag == SP_TAG_OBJ && v.cls_id >= 0 && v.v.p && sp_obj_to_str_fn) {
-    const char *r = sp_obj_to_str_fn((int)v.cls_id, v.v.p);
+    const char *r = sp_String_cstr_nil(sp_obj_to_str_handle((int)v.cls_id, v.v.p));
     if (r) return r;
   }
   if (!strict) return NULL;
@@ -480,9 +579,10 @@ const char *sp_re_operand(sp_RbVal v, int strict) {SP_GC_ROOT_RBVAL(v);
    nil there). */
 sp_bool sp_re_case_eq(mrb_regexp_pattern *pat, sp_RbVal v) {SP_GC_ROOT_RBVAL(v);
   const char *s = NULL;
-  if (v.tag == SP_TAG_STR) s = v.v.s ? v.v.s : "";
-  else if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_STRBUF && v.v.p)
-    s = sp_String_cstr((sp_String *)v.v.p);
+  if (sp_rbval_is_string(v)) {
+    s = sp_rbval_string_bytes(v);
+    if (!s) s = "";
+  }
   else s = sp_re_operand(v, 0);
   if (!s) {
     for (int i = 0; i < 10; i++) sp_re_captures[i] = NULL;
@@ -497,40 +597,22 @@ sp_bool sp_re_case_eq(mrb_regexp_pattern *pat, sp_RbVal v) {SP_GC_ROOT_RBVAL(v);
 /* The pattern behind a boxed value: a Regexp box is one already, and a String
    is compiled the way `str.match?("b")` compiles its argument. Answers NULL for
    anything else. Used by the poly-receiver match forms below (#3961). */
-/* Noted once each at startup, before any thread runs, and only read after:
-   a handful, so a list does. A note that cannot grow the list is out of
-   memory, as an allocation is. */
-static const mrb_regexp_pattern **sp_re_literals = NULL;
-static size_t sp_re_nliterals = 0, sp_re_cliterals = 0;
-void sp_re_note_literal(const mrb_regexp_pattern *pat) {
-  if (!pat) return;
-  if (sp_re_nliterals == sp_re_cliterals) {
-    size_t nc = sp_re_cliterals ? sp_re_cliterals * 2 : 16;
-    const mrb_regexp_pattern **nl = (const mrb_regexp_pattern **)realloc((void *)sp_re_literals, nc * sizeof *nl);
-    if (!nl) { fputs("spinel: out of memory\n", stderr); exit(1); }
-    sp_re_literals = nl; sp_re_cliterals = nc;
-  }
-  sp_re_literals[sp_re_nliterals++] = pat;
-}
-int sp_re_noted_literal_p(const void *pat) {
-  for (size_t i = 0; i < sp_re_nliterals; i++) if ((const void *)sp_re_literals[i] == pat) return 1;
-  return 0;
-}
 mrb_regexp_pattern *sp_poly_as_pattern(sp_RbVal v) {SP_GC_ROOT_RBVAL(v);
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_REGEX) return (mrb_regexp_pattern *)v.v.p;
   const char *s = NULL;
-  if (v.tag == SP_TAG_STR) s = v.v.s ? v.v.s : "";
-  else if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_STRBUF && v.v.p)
-    s = sp_String_cstr((sp_String *)v.v.p);
+  if (sp_rbval_is_string(v)) {
+    s = sp_rbval_string_bytes(v);
+    if (!s) s = "";
+  }
   if (!s) return NULL;
   return re_compile(s, (int64_t)sp_str_byte_len(s), 0);
 }
-/* The subject string behind a boxed value (a plain string, a shared handle, a
-   Symbol); NULL when the value is not one. */
+/* The text of a String or Symbol accepted as a regexp subject. */
 static const char *sp_poly_subject(sp_RbVal v) {
-  if (v.tag == SP_TAG_STR) return v.v.s ? v.v.s : SPL("");
-  if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_STRBUF && v.v.p)
-    return sp_String_cstr((sp_String *)v.v.p);
+  if (sp_rbval_is_string(v)) {
+    const char *s = sp_rbval_string_bytes(v);
+    return s ? s : SPL("");
+  }
   if (v.tag == SP_TAG_SYM && sp_sym_name_fn) return sp_sym_name_fn((sp_sym)v.v.i);
   return NULL;
 }
@@ -582,8 +664,11 @@ sp_MatchData *sp_poly_match_data_at(sp_RbVal a, sp_RbVal b, sp_int pos) {SP_GC_R
 sp_oint sp_poly_match_index(sp_RbVal a, sp_RbVal b) {SP_GC_ROOT_RBVAL(a);SP_GC_ROOT_RBVAL(b);
   mrb_regexp_pattern *p; const char *s;
   /* the subject of `re =~ x` converts as reg_operand takes it */
-  if (a.tag == SP_TAG_OBJ && a.cls_id == SP_BUILTIN_REGEX) b = sp_box_str(sp_re_operand(b, 1));
-  if (!sp_poly_match_pair(a, b, &p, &s)) return sp_oint_nil();
+  if (a.tag == SP_TAG_OBJ && a.cls_id == SP_BUILTIN_REGEX) {
+    p = a.v.p;
+    s = sp_re_operand(b, 1);
+    if (!s || !p) return sp_oint_nil();
+  } else if (!sp_poly_match_pair(a, b, &p, &s)) return sp_oint_nil();
   sp_int r = sp_re_match(p, s);
   /* a character position, as the typed form answers: sp_re_match's is a
      byte offset, which is not one past a multibyte character */
@@ -727,10 +812,12 @@ const char *sp_re_gsub(mrb_regexp_pattern *pat, const char *str, const char *rep
   char *out = (char *)malloc(cap); size_t olen = 0;
   int64_t pos = 0; int caps[64];
   int lastcaps[64], lastn = 0;   /* the last match, for `$~` */
+  int hit = 0;   /* a replacement was made */
   while (pos <= slen) {
     int n = spinel_re_exec(pat, str, slen, pos, caps, 64, sp_str_is_binary(str));
     if (n <= 0 || caps[0] < 0) break;
     sp_re_sub_matched = 1;
+    hit = 1;
     if (sp_re_track_last) { lastn = n > 64 ? 64 : n; memcpy(lastcaps, caps, sizeof(int) * (size_t)lastn); }
     size_t before = caps[0] - pos;
     if (olen+before+rlen >= cap) { cap = ((olen+before+rlen)*2)+64; out = (char*)realloc(out, cap); }
@@ -764,7 +851,8 @@ else {
   char *res = sp_str_alloc(olen);
   memcpy(res, out, olen);
   free(out);
-  return sp_str_bin_like(str, res);
+  /* (no match: nothing of rep is in the result, which keeps the subject's encoding) */
+  return hit ? sp_str_bin_cat_like(str, rep, res) : sp_str_bin_like(str, res);
 }
 const char *sp_re_sub(mrb_regexp_pattern *pat, const char *str, const char *rep) {SP_GC_ROOT_STR(str);SP_GC_ROOT_STR(rep);if(!str)sp_nil_recv("sub");
   sp_re_check_subject(str);
@@ -789,7 +877,7 @@ const char *sp_re_sub(mrb_regexp_pattern *pat, const char *str, const char *rep)
   char *res = sp_str_alloc(olen);
   memcpy(res, out, olen);
   free(out);
-  return sp_str_bin_like(str, res);
+  return sp_str_bin_cat_like(str, rep, res);
 }
 sp_StrArray *sp_re_scan(mrb_regexp_pattern *pat, const char *str) {
   sp_re_check_subject(str);
@@ -806,13 +894,12 @@ sp_StrArray *sp_re_scan(mrb_regexp_pattern *pat, const char *str) {
     int len = caps[1] - caps[0];
     char *m = sp_str_alloc_raw(len+1); memcpy(m, str+caps[0], len); m[len] = 0;
     sp_str_set_len(m, (size_t)len);
-    sp_StrArray_push_e(arr, SP_SEF(sp_str_bin_like(str, m)));
+    sp_StrArray_push_e(arr, sp_String_new_shared(sp_str_bin_like(str, m)));
     pos = caps[1]; if (caps[0] == caps[1]) pos++;
   }
   if (sp_re_track_last) sp_re_set_last_match(pat, str, lastcaps, lastn);
   return arr;
 }
-#ifdef SP_ONE_STRING
 const char *sp_re_scan_next(mrb_regexp_pattern *pat, sp_re_scan_it *it) {
   sp_String *h = it->h;
   if (!h) sp_nil_recv("scan");
@@ -841,11 +928,23 @@ const char *sp_re_scan_next(mrb_regexp_pattern *pat, sp_re_scan_it *it) {
   it->data = h->data; it->len = h->len;
   return sp_str_bin_like(str, m);
 }
+/* Each participating span makes its own mutable String, even when empty.
+   Construct the handle directly from the byte span and its encoding. */
+static sp_RbVal sp_re_capture_box(const char *str, int start, int end) {
+  if (start < 0 || end < start) return sp_box_nil();
+  int length = end - start;
+  sp_String *value = sp_str_is_binary(str)
+                   ? sp_String_from_cbinstr(str + start, length)
+                   : sp_String_new_inline_len(str + start, length);
+  return sp_box_obj(value, SP_BUILTIN_STRBUF);
+}
+
 /* ...and for a pattern with groups: the next match's row of groups, each a
    String of its own or nil, as sp_re_scan_poly's rows are */
 sp_PolyArray *sp_re_scan_next_row(mrb_regexp_pattern *pat, sp_re_scan_it *it) {
   sp_String *h = it->h;
   if (!h) sp_nil_recv("scan");
+  SP_GC_ROOT(h);
   if (it->started && h->len != it->len)
     sp_raise_cls("RuntimeError", "string modified");
   const char *str = h->data;
@@ -865,22 +964,12 @@ sp_PolyArray *sp_re_scan_next_row(mrb_regexp_pattern *pat, sp_re_scan_it *it) {
   sp_PolyArray *row = sp_PolyArray_new();
   SP_GC_ROOT(row);
   int pairs = n / 2;
-  for (int gi = pairs <= 1 ? 0 : 1; gi < (pairs <= 1 ? 1 : pairs); gi++) {
-    if (caps[gi * 2] >= 0 && caps[(gi * 2) + 1] >= 0) {
-      int glen = caps[(gi * 2) + 1] - caps[gi * 2];
-      char *gm = sp_str_alloc_raw(glen + 1);
-      memcpy(gm, h->data + caps[gi * 2], glen);
-      gm[glen] = 0;
-      sp_str_set_len(gm, (size_t)glen);
-      sp_PolyArray_push(row, sp_box_str(sp_str_bin_like(h->data, gm)));
-    }
-    else sp_PolyArray_push(row, sp_box_nil());
-  }
+  for (int gi = pairs <= 1 ? 0 : 1; gi < (pairs <= 1 ? 1 : pairs); gi++)
+    sp_PolyArray_push(row, sp_re_capture_box(h->data, caps[gi * 2], caps[gi * 2 + 1]));
   it->pos = caps[1]; if (caps[0] == caps[1]) it->pos++;
   it->data = h->data; it->len = h->len;
   return row;
 }
-#endif
 /* Forward decl from the regexp engine (lib/regexp/re_utf8.c). */
 int re_utf8_charlen(const char *s, const char *end);
 
@@ -897,7 +986,7 @@ static void split_push_slice(sp_StrArray *arr, const char *str, int64_t from, in
   char *m = sp_str_alloc_raw(len + 1);
   memcpy(m, str + from, len); m[len] = 0;
   sp_str_set_len(m, (size_t)len);
-  sp_StrArray_push_e(arr, SP_SEF(sp_str_bin_like(str, m)));
+  sp_StrArray_push_e(arr, sp_String_new_shared(sp_str_bin_like(str, m)));
 }
 
 sp_StrArray *sp_re_split_limit(mrb_regexp_pattern *pat, const char *str, sp_int limit) {SP_GC_ROOT_STR(str);if(!str)sp_nil_recv("split");
@@ -958,9 +1047,9 @@ sp_StrArray *sp_re_split_limit(mrb_regexp_pattern *pat, const char *str, sp_int 
     split_push_slice(arr, str, field_start, slen);
   }
 
-  /* Default limit strips trailing empty fields. */
+  /* Default limit strips empty fields, not fields that start with a NUL. */
   if (limit == 0) {
-    while (arr->len > 0 && SP_SEB(arr->data[arr->len - 1])[0] == '\0') arr->len--;
+    while (arr->len > 0 && sp_str_byte_len(SP_SEB(arr->data[arr->len - 1])) == 0) arr->len--;
   }
   return arr;
 }
@@ -977,32 +1066,41 @@ sp_RbVal sp_re_index_poly(mrb_regexp_pattern *pat, const char *str) {SP_GC_ROOT_
 /* String#byteindex(regexp[, start]): first match at or after BYTE offset
    `start`, answered as a byte offset (nil on miss). */
 sp_oint sp_re_byteindex_opt(mrb_regexp_pattern *pat, const char *str, sp_int start) {
+  SP_GC_ROOT_STR(str);
   sp_re_check_subject(str);
   if (!str) return sp_oint_nil();
   sp_int bl = (sp_int)sp_str_byte_len(str);
   if (start < 0) start += bl;
-  if (start < 0 || start > bl) return sp_oint_nil();
+  if (start < 0 || start > bl) { if (sp_re_track_last) sp_re_clear_last_match(); return sp_oint_nil(); }
+  sp_str_byte_pos_check(str, bl, start);
   int caps[64];
   int n = spinel_re_exec(pat, str, (int64_t)bl, start, caps, 64, sp_str_is_binary(str));
+  if (sp_re_track_last) sp_re_set_last_match(pat, str, caps, n);
   if (n <= 0 || caps[0] < 0) return sp_oint_nil();
   return sp_oint_of((sp_int)caps[0]);
 }
 /* String#byterindex(regexp[, start]): last match starting at or before BYTE
    offset `start`, answered as a byte offset (nil on miss). */
 sp_oint sp_re_byterindex_opt(mrb_regexp_pattern *pat, const char *str, sp_int start) {
+  SP_GC_ROOT_STR(str);
   sp_re_check_subject(str);
   if (!str) return sp_oint_nil();
   sp_int bl = (sp_int)sp_str_byte_len(str);
   if (start < 0) start += bl;
-  if (start < 0) return sp_oint_nil();
+  if (start < 0) { if (sp_re_track_last) sp_re_clear_last_match(); return sp_oint_nil(); }
   if (start > bl) start = bl;
+  sp_str_byte_pos_check(str, bl, start);
   /* the match STARTING latest wins (a match at 3 beats a longer one at 2),
      so probe each start position from `start` downward */
-  int caps[2], at;
+  int caps[64], at;
   for (sp_int p = start; p >= 0; p--) {
-    int n = re_exec_attempt(pat, str, (int64_t)bl, p, caps, 2, sp_str_is_binary(str), &at);
-    if (n > 0 && at == (int)p) return sp_oint_of(caps[0]);
+    int n = re_exec_attempt(pat, str, (int64_t)bl, p, caps, 64, sp_str_is_binary(str), &at);
+    if (n > 0 && at == (int)p) {
+      if (sp_re_track_last) sp_re_set_last_match(pat, str, caps, n);
+      return sp_oint_of(caps[0]);
+    }
   }
+  if (sp_re_track_last) sp_re_clear_last_match();
   return sp_oint_nil();
 }
 sp_oint sp_re_index_from_opt(mrb_regexp_pattern *pat, const char *str, sp_int start) {SP_GC_ROOT_STR(str);
@@ -1015,7 +1113,7 @@ sp_oint sp_re_index_from_opt(mrb_regexp_pattern *pat, const char *str, sp_int st
   int caps[64];
   int n = spinel_re_exec(pat, str, (int64_t)sp_str_byte_len(str), (sp_int)boff, caps, 64, sp_str_is_binary(str));
   if (n <= 0 || caps[0] < 0) return sp_oint_nil();
-  return sp_oint_of(sp_str_count_chars(str, (size_t)caps[0]));
+  return sp_oint_of(sp_re_char_index(str, (size_t)caps[0]));
 }
 /* String#rindex(regexp, start): last match whose start is at or before char
    position `start`, as a char index (nil on miss). */
@@ -1040,7 +1138,7 @@ sp_oint sp_re_rindex_from_opt(mrb_regexp_pattern *pat, const char *str, sp_int s
        is 1), and jumping to the match end skipped it */
     pos = (int64_t)at + 1;
   }
-  return last < 0 ? sp_oint_nil() : sp_oint_of(sp_str_count_chars(str, (size_t)last));
+  return last < 0 ? sp_oint_nil() : sp_oint_of(sp_re_char_index(str, (size_t)last));
 }
 sp_RbVal sp_re_match_poly(mrb_regexp_pattern *pat, const char *str) {SP_GC_ROOT_STR(str); sp_int n = sp_re_match(pat, str); return n < 0 ? sp_box_nil() : sp_box_int(sp_str_byte_to_char(str, n)); }  /* char offset (#3056) */
 /* Value of the named group `name` from the most recent match registers (set by
@@ -1061,7 +1159,7 @@ const char *sp_re_named_capture(const mrb_regexp_pattern *pat, const char *name)
   int len = e - b;
   char *out = sp_str_alloc(len);
   memcpy(out, sp_re_last_str + b, len);
-  return out;
+  return sp_str_bin_like(sp_re_last_str, out);
 }
 /* `a|b`, built byte-wise: sp_sprintf's %s ends at an embedded NUL, so a
    branch carrying one joined short. Used by Regexp.union, both the runtime
@@ -1097,7 +1195,7 @@ else {
     }
   }
   if (out_len == in_len) {
-    return SP_ONE_ANSWER(src);
+    return sp_str_dup(src);   /* a new String, as CRuby answers, never the argument */
   }
   char *buf = sp_str_alloc(out_len);
   size_t j = 0;
@@ -1137,10 +1235,12 @@ mrb_regexp_pattern *sp_re_union_array(sp_PolyArray *a) {SP_GC_ROOT(a);
   const char *joined = NULL;
   SP_GC_ROOT_STR(joined);
   for (sp_int i = 0; i < a->len; i++) {
-    /* (a String a variable shares is its handle's box: read as its bytes) */
-    sp_RbVal v = sp_rbval_str(sp_PolyArray_get(a, i));
+    sp_RbVal v = sp_PolyArray_get(a, i);
     const char *part;
-    if (v.tag == SP_TAG_STR) part = sp_re_escape(v.v.s ? v.v.s : "");
+    if (sp_rbval_is_string(v)) {
+      const char *s = sp_rbval_string_bytes(v);
+      part = sp_re_escape(s ? s : "");
+    }
     else if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_REGEX) part = sp_re_to_s_str(v.v.p);
     else { sp_raise_cls("TypeError", "no implicit conversion of element into String or Regexp"); return NULL; }
     joined = (i == 0) ? part : sp_re_alt_join(joined, part);
@@ -1164,29 +1264,12 @@ sp_PolyArray *sp_re_scan_poly(mrb_regexp_pattern *pat, const char *str) {
     if (sp_re_track_last) { lastn = n > ncaps ? ncaps : n; memcpy(lastcaps, caps, sizeof(int) * (size_t)lastn); }
     int pairs = (n > ncaps ? ncaps : n) / 2;
     if (pairs <= 1) {
-      int len = caps[1] - caps[0];
-      char *m = sp_str_alloc_raw(len + 1);
-      memcpy(m, str + caps[0], len);
-      m[len] = 0;
-      sp_str_set_len(m, (size_t)len);
-      sp_PolyArray_push(arr, sp_box_str(sp_str_bin_like(str, m)));
-    }
-else {
+      sp_PolyArray_push(arr, sp_re_capture_box(str, caps[0], caps[1]));
+    } else {
       sp_PolyArray *row = sp_PolyArray_new();
       SP_GC_ROOT(row);
-      for (int gi = 1; gi < pairs; gi++) {
-        if (caps[gi * 2] >= 0 && caps[(gi * 2) + 1] >= 0) {
-          int glen = caps[(gi * 2) + 1] - caps[gi * 2];
-          char *gm = sp_str_alloc_raw(glen + 1);
-          memcpy(gm, str + caps[gi * 2], glen);
-          gm[glen] = 0;
-          sp_str_set_len(gm, (size_t)glen);
-          sp_PolyArray_push(row, sp_box_str(sp_str_bin_like(str, gm)));
-        }
-else {
-          sp_PolyArray_push(row, sp_box_nil());
-        }
-      }
+      for (int gi = 1; gi < pairs; gi++)
+        sp_PolyArray_push(row, sp_re_capture_box(str, caps[gi * 2], caps[gi * 2 + 1]));
       sp_PolyArray_push(arr, sp_box_poly_array(row));
     }
     pos = caps[1];
@@ -1222,9 +1305,8 @@ sp_PolyArray *sp_re_match_data(mrb_regexp_pattern *pat, const char *str) {
       memcpy(buf, str + start, len);
       buf[len] = 0;
       sp_str_set_len(buf, (size_t)len);
-      sp_PolyArray_push(arr, sp_box_str(sp_str_bin_like(str, buf)));
-    }
-else {
+      sp_PolyArray_push(arr, sp_box_str_new(sp_str_bin_like(str, buf)));
+    } else {
       sp_PolyArray_push(arr, sp_box_nil());
     }
   }
@@ -1312,6 +1394,7 @@ sp_MatchData *sp_re_matchdata(mrb_regexp_pattern *pat, const char *str) {SP_GC_R
   }
   int pairs = (n > 64 ? 64 : n) / 2;
   str = sp_str_keep(str);   /* (the MatchData and $~ keep the target: a copy of a live payload, sp_str_keep) */
+  sp_re_last_pat = pat;
   sp_re_set_captures(str, caps, pairs);
   sp_MatchData *m = sp_md_alloc(pairs);
   m->source = str;
@@ -1339,6 +1422,7 @@ sp_MatchData *sp_re_matchdata_at(mrb_regexp_pattern *pat, const char *str, sp_in
   }
   int pairs = (n > 64 ? 64 : n) / 2;
   str = sp_str_keep(str);   /* (the MatchData and $~ keep the target: a copy of a live payload, sp_str_keep) */
+  sp_re_last_pat = pat;
   sp_re_set_captures(str, caps, pairs);
   sp_MatchData *m = sp_md_alloc(pairs);
   m->source = str;
@@ -1347,14 +1431,27 @@ sp_MatchData *sp_re_matchdata_at(mrb_regexp_pattern *pat, const char *str, sp_in
   for (int i = 0; i < pairs * 2; i++) m->caps[i] = caps[i];
   return m;
 }
-/* group i substring, or NULL for a non-participating / out-of-range group */
-const char *sp_MatchData_aref(sp_MatchData *m, sp_int i) {SP_GC_ROOT(m);
-  if (!m) return NULL;
+/* Offset into the span table, or -1 for an out-of-range group. */
+static sp_int sp_md_span(const sp_MatchData *m, sp_int i) {
+  if (!m) return -1;
   /* A negative index reaches the CAPTURE groups only: m[-1] is the last one and
      m[-(ncap)] -- which would be the whole match -- is nil, as in CRuby (#3628). */
-  if (i < 0) { i += m->ncap; if (i < 1) return NULL; }
-  if (i >= m->ncap) return NULL;
-  int s = m->caps[i * 2], e = m->caps[(i * 2) + 1];
+  if (i < 0) { i += m->ncap; if (i < 1) return -1; }
+  return i < m->ncap ? i * 2 : -1;
+}
+
+sp_RbVal sp_MatchData_aref_box(sp_MatchData *m, sp_int i) {
+  sp_int span = sp_md_span(m, i);
+  if (span < 0) return sp_box_nil();
+  return sp_re_capture_box(m->source, m->caps[span], m->caps[span + 1]);
+}
+
+/* group i substring, or NULL for a non-participating / out-of-range group */
+const char *sp_MatchData_aref(sp_MatchData *m, sp_int i) {
+  SP_GC_ROOT(m);
+  sp_int span = sp_md_span(m, i);
+  if (span < 0) return NULL;
+  int s = m->caps[span], e = m->caps[span + 1];
   if (s < 0 || e < s) return NULL;
   int len = e - s;
   char *b = sp_str_alloc((size_t)len);
@@ -1406,7 +1503,7 @@ sp_StrArray *sp_Regexp_names(const mrb_regexp_pattern *pat) {
        whose length sp_str_dup and the comparison take from the byte before
        it -- the allocator's, past the start of the block. */
     nm = sp_str_dup_external(nm);
-    sp_strelem el = SP_SEF(nm);
+    sp_strelem el = sp_String_new_shared(nm);
     /* a name reused across alternatives is one name, however many groups
        carry it (#3682) */
     if (!sp_StrArray_include_e(a, el)) sp_StrArray_push_e(a, el);
@@ -1428,7 +1525,7 @@ sp_StrArray *sp_MatchData_names(sp_MatchData *m) {SP_GC_ROOT(m);
     const char *nm = re_named_name(m->pat, i, NULL);
     if (!nm) continue;
     nm = sp_str_dup_external(nm);   /* as in sp_Regexp_names */
-    sp_strelem el = SP_SEF(nm);
+    sp_strelem el = sp_String_new_shared(nm);
     if (!sp_StrArray_include_e(a, el)) sp_StrArray_push_e(a, el);
   }
   return a;
@@ -1469,7 +1566,7 @@ sp_PolyArray *sp_MatchData_aref_range(sp_MatchData *m, sp_int beg, sp_int end, i
   if (beg < 0 || beg > n) return NULL;   /* nil in Ruby */
   for (sp_int i = beg; i <= last && i < n; i++) {
     const char *g = sp_MatchData_aref(m, i);
-    sp_PolyArray_push(a, g ? sp_box_str(g) : sp_box_nil());
+    sp_PolyArray_push(a, g ? sp_box_str_new(g) : sp_box_nil());
   }
   return a;
 }
@@ -1482,14 +1579,22 @@ sp_PolyArray *sp_MatchData_aref_len(sp_MatchData *m, sp_int start, sp_int len) {
   if (start < 0 || start > m->ncap || len < 0) return NULL;   /* nil in Ruby */
   for (sp_int i = start; i < start + len && i < m->ncap; i++) {
     const char *g = sp_MatchData_aref(m, i);
-    sp_PolyArray_push(a, g ? sp_box_str(g) : sp_box_nil());
+    sp_PolyArray_push(a, g ? sp_box_str_new(g) : sp_box_nil());
   }
   return a;
+}
+/* MatchData#match(n): group n's String, or nil when the group did not
+   take part. Unlike m[n], a negative n or one past the groups is CRuby's
+   IndexError. */
+const char *sp_MatchData_match(sp_MatchData *m, sp_int i) {SP_GC_ROOT(m);
+  if (m && (i < 0 || i >= m->ncap))
+    sp_raise_cls("IndexError", sp_sprintf("index %lld out of matches", (long long)i));
+  return sp_MatchData_aref(m, i);
 }
 /* char offset of a byte position within source */
 sp_oint sp_md_char_off(sp_MatchData *m, int byteoff) {SP_GC_ROOT(m);
   if (byteoff < 0) return sp_oint_nil();
-  return sp_oint_of(sp_str_count_chars(m->source, (size_t)byteoff));
+  return sp_oint_of(sp_re_char_index(m->source, (size_t)byteoff));
 }
 /* An index outside the match's groups is CRuby's IndexError, not nil (#3626). */
 static void sp_md_check_index(sp_MatchData *m, sp_int i) {
@@ -1526,6 +1631,7 @@ sp_oint sp_MatchData_byteend(sp_MatchData *m, sp_int i) {
   return sp_oint_of(m->caps[(i * 2) + 1]);
 }
 sp_IntArray *sp_MatchData_byteoffset(sp_MatchData *m, sp_int i) {SP_GC_ROOT(m);
+  sp_md_check_index(m, i);
   sp_IntArray *a = sp_IntArray_new();
   if (!m || i < 0 || i >= m->ncap || m->caps[i * 2] < 0) { sp_IntArray_push_nil(a); sp_IntArray_push_nil(a); return a; }
   sp_IntArray_push(a, m->caps[i * 2]);
@@ -1554,7 +1660,7 @@ static sp_PolyArray *sp_md_groups_from(sp_MatchData *m, sp_int from) {SP_GC_ROOT
   SP_GC_ROOT(r);
   for (sp_int i = from; i < m->ncap; i++) {
     const char *g = sp_MatchData_aref(m, i);
-    sp_PolyArray_push(r, g ? sp_box_str(g) : sp_box_nil());
+    sp_PolyArray_push(r, g ? sp_box_str_new(g) : sp_box_nil());
   }
   return r;
 }
@@ -1603,15 +1709,25 @@ void sp_re_default_error_handler(const char *msg) {SP_GC_ROOT_STR(msg);
    copy (re_compile), with no tag byte in front: hashed over its bytes, as a
    String of it would be, not through sp_str_hash, which reads the byte
    before it for a header and writes the hash into one when it finds a tag
-   there -- the allocator's bytes, before the block. */
+   there -- the allocator's bytes, before the block. sp_str_hash_bytes reads
+   that byte too, for the length of a String that goes on past a NUL: the
+   pattern holds its own length, and the walk goes on to it. */
 sp_int sp_re_source_hash(void *pat) {
   const char *src = pat ? sp_re_source(pat) : NULL;
-  int hi = 0;
-  return src ? (sp_int)sp_str_hash_bytes(src, &hi) : (sp_int)sp_str_hash(NULL);
+  if (!src) return (sp_int)sp_str_hash(NULL);
+  uint64_t h;
+  int hi;
+  const char *q = sp_str_hash_walk(src, &h, &hi);
+  size_t n = sp_re_source_len(pat);
+  if (n > (size_t)(q - src)) h = sp_str_hash_walk_on(src, q, n, h, &hi);
+  return (sp_int)h;
 }
-/* Regexp#hash: the source AND the flags. /ab/ and /ab/i are not eql?, so a
-   hash over the source alone made them collide as Hash keys (#3816). */
+/* Regexp#hash: the source AND the effective flags (/ab/ and /ab/i differ,
+   /a/ and /a/n are eql? and hash alike). */
 sp_int sp_re_hash(void *pat) {
   sp_int h = sp_re_source_hash(pat);
-  return h ^ ((sp_int)sp_re_options(pat) * 0x9E3779B1);
+  sp_int k = (sp_re_options(pat) & 7) |
+             (sp_re_fixed_encoding_p(pat) ? 16 : 0) |
+             ((sp_int)sp_re_encoding_kind(pat) << 5);
+  return h ^ (k * 0x9E3779B1);
 }

@@ -4,6 +4,63 @@
 #include <stdarg.h>
 #include "sp_exc_ctx.h"
 #include <errno.h>
+#include <string.h>
+#include <stddef.h>
+#include "sp_compat.h"
+
+/* (here, not in sp_poly_cold.c: the table is written on its first lookup,
+   and sp_poly_cold.c holds no writable static, tools/poly_cold_check.rb) */
+/* The class list's names by hash: sp_bcls_slot[h] is 1 + the index of the row
+   whose name hashes to slot h (open addressing), 0 for an empty slot. Built on
+   the first lookup from the rows that have an id, so it cannot drift from the
+   list; a lookup is one hash of the name and, for a hit, one compare. */
+/* the names are packed into one struct of exact-size char arrays and a row
+   holds its name's offset there, so the table needs no load-time relocation
+   and carries no padding (fixed-width name rows were ~6 KB, four times the
+   names: that matters on a 64 KB-flash part) */
+#define X(k, nm, id, flags) char k[sizeof(nm)];
+struct sp_bcls_names_t { SP_BUILTIN_CLASSES(X) };
+#undef X
+#define X(k, nm, id, flags) nm,
+static const struct sp_bcls_names_t sp_bcls_names = { SP_BUILTIN_CLASSES(X) };
+#undef X
+#define X(k, nm, id, flags) _Static_assert(offsetof(struct sp_bcls_names_t, k) <= 0xffff && (id) >= -32768 && (id) <= 32767, "widen sp_bcls_rows");
+SP_BUILTIN_CLASSES(X)
+#undef X
+#define X(k, nm, id, flags) {offsetof(struct sp_bcls_names_t, k), id},
+static const struct { unsigned short off; short id; } sp_bcls_rows[] = { SP_BUILTIN_CLASSES(X) };
+#undef X
+#define SP_BCLS_NAME(i) ((const char *)&sp_bcls_names + sp_bcls_rows[i].off)
+#define SP_BCLS_NROWS ((int)(sizeof sp_bcls_rows / sizeof sp_bcls_rows[0]))
+#define SP_BCLS_SLOTS 256   /* a power of two, over twice the rows */
+_Static_assert(SP_BCLS_SLOTS >= 2 * (int)(sizeof sp_bcls_rows / sizeof sp_bcls_rows[0]), "raise SP_BCLS_SLOTS");
+static unsigned char sp_bcls_slot[SP_BCLS_SLOTS];
+static int sp_bcls_state;   /* 0 not built, 1 a thread is building it, 2 built */
+static inline unsigned sp_bcls_hash(const char *n) {
+  unsigned h = 2166136261u;
+  for (; *n; n++) h = (h ^ (unsigned char)*n) * 16777619u;
+  return h & (SP_BCLS_SLOTS - 1);
+}
+static void sp_bcls_build(void) {
+  int none = 0;
+  if (!SP_ATOMIC_CAS(&sp_bcls_state, &none, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+    while (SP_ATOMIC_LOAD(&sp_bcls_state, __ATOMIC_ACQUIRE) != 2) {}
+    return;
+  }
+  for (int i = 0; i < SP_BCLS_NROWS; i++) {
+    if (!sp_bcls_rows[i].id) continue;
+    unsigned h = sp_bcls_hash(SP_BCLS_NAME(i));
+    while (sp_bcls_slot[h]) h = (h + 1) & (SP_BCLS_SLOTS - 1);
+    sp_bcls_slot[h] = (unsigned char)(i + 1);
+  }
+  SP_ATOMIC_STORE(&sp_bcls_state, 2, __ATOMIC_RELEASE);
+}
+int sp_builtin_class_id_of(const char *n) {
+  if (SP_ATOMIC_LOAD(&sp_bcls_state, __ATOMIC_ACQUIRE) != 2) sp_bcls_build();
+  for (unsigned h = sp_bcls_hash(n); sp_bcls_slot[h]; h = (h + 1) & (SP_BCLS_SLOTS - 1))
+    if (!strcmp(n, SP_BCLS_NAME(sp_bcls_slot[h] - 1))) return sp_bcls_rows[sp_bcls_slot[h] - 1].id;
+  return -1;
+}
 
 /* Check if exception class name `raised` is the same as or a subclass of
    `target`, using both the built-in hierarchy and the user hierarchy callback. */
@@ -33,6 +90,147 @@ const char *const *sp_exc_modules_of_name(const char *cls) {
   return 0;
 }
 
+/* The builtin exception hierarchy, as {class, direct superclass} pairs: the
+   one source of the name walk (sp_exc_parent_of_name, shared by
+   Exception#is_a? and the by-name #superclass lookup, #3031) and of the id
+   hierarchy below. */
+static const char *const SP_EXC_HIER[][2] = {
+  {"RuntimeError",          "StandardError"},
+  {"ArgumentError",         "StandardError"},
+  {"TypeError",             "StandardError"},
+  {"NameError",             "StandardError"},
+  {"NoMethodError",         "NameError"},
+  {"IndexError",            "StandardError"},
+  {"KeyError",              "IndexError"},
+  {"RangeError",            "StandardError"},
+  {"IOError",               "StandardError"},
+  {"IO::TimeoutError",      "IOError"},
+  /* the socket library's: a lookup that fails is the subclass */
+  {"SocketError",           "StandardError"},
+  {"Socket::ResolutionError", "SocketError"},
+  {"EOFError",              "IOError"},
+  {"ZeroDivisionError",     "StandardError"},
+  {"NotImplementedError",   "ScriptError"},
+  {"StopIteration",         "IndexError"},
+  {"FloatDomainError",      "RangeError"},
+  {"Math::DomainError",      "StandardError"},
+  {"FrozenError",           "RuntimeError"},
+  {"EncodingError",         "StandardError"},
+  {"Encoding::UndefinedConversionError", "EncodingError"},
+  {"Encoding::InvalidByteSequenceError", "EncodingError"},
+  {"Encoding::CompatibilityError",       "EncodingError"},
+  {"Encoding::ConverterNotFoundError",   "EncodingError"},
+  /* a LoadError is a ScriptError: `rescue StandardError` and `rescue => e`
+     let it through, as sp_exc_is_standard_error already said */
+  {"LoadError",             "ScriptError"},
+  {"RegexpError",           "StandardError"},
+  {"StringScanner::Error",  "StandardError"},
+  /* the json package raises these by name; NestingError is what a document
+     too deep to serialize raises, and `rescue JSON::ParserError` catches it
+     in CRuby because it is a ParserError */
+  {"JSON::NestingError",    "JSON::ParserError"},
+  /* the json package's errors descend from StandardError through JSONError, as
+     CRuby's do: an explicit `rescue StandardError` and `is_a?(StandardError)` say so (#7797) */
+  {"JSON::JSONError",       "StandardError"},
+  {"JSON::ParserError",     "JSON::JSONError"},
+  /* a Float JSON has no spelling for (Infinity, NaN) is refused with it */
+  {"JSON::GeneratorError",  "JSON::JSONError"},
+  /* IO::Buffer's errors (lib/sp_iobuffer.c raises them by name): all
+     RuntimeError subclasses in CRuby, except MaskError < ArgumentError */
+  {"IO::Buffer::AccessError",      "RuntimeError"},
+  {"IO::Buffer::LockedError",      "RuntimeError"},
+  {"IO::Buffer::AllocationError",  "RuntimeError"},
+  {"IO::Buffer::InvalidatedError", "RuntimeError"},
+  {"IO::Buffer::MaskError",        "ArgumentError"},
+  {"FiberError",            "StandardError"},
+  {"UncaughtThrowError",    "ArgumentError"},
+  {"SyntaxError",           "ScriptError"},
+  {"ScriptError",           "Exception"},
+  {"StandardError",         "Exception"},
+  {"SecurityError",         "Exception"},
+  {"SignalException",       "Exception"},
+  {"Interrupt",             "SignalException"},
+  {"ThreadError",           "StandardError"},
+  {"ClosedQueueError",      "StopIteration"},
+  {"NoMatchingPatternError", "StandardError"},
+  {"NoMatchingPatternKeyError", "NoMatchingPatternError"},
+  {"LocalJumpError",        "StandardError"},   /* (#3025) */
+  {"SystemExit",            "Exception"},
+  {"SystemStackError",      "Exception"},
+  {"NoMemoryError",         "Exception"},
+  {"SystemCallError",       "StandardError"},
+  /* The non-blocking readiness exceptions. Each is an Errno subclass that
+     also includes IO::WaitReadable / IO::WaitWritable (see
+     sp_exc_modules_of_name) -- the module is why a single-parent chain could
+     not express them: WaitWritable is included by classes under two
+     different Errno parents. */
+  {"IO::EAGAINWaitReadable",      "Errno::EAGAIN"},
+  {"IO::EAGAINWaitWritable",      "Errno::EAGAIN"},
+  {"IO::EINPROGRESSWaitReadable", "Errno::EINPROGRESS"},
+  {"IO::EINPROGRESSWaitWritable", "Errno::EINPROGRESS"},
+  {NULL, NULL}
+};
+
+/* The same hierarchy by class id. sp_exc_parent_id[SP_EXC_IX(id)] is the id of the
+   parent of the builtin exception class `id` (SP_BCLS_*), 0 for an id that is
+   no exception class or whose parent has no id, the class's own id for
+   Exception. Generated on first use from SP_EXC_HIER and the class list
+   (sp_builtin_classes.h): every pair whose two ends both have an id. A chain
+   through a class without an id stops at a 0 entry, which answers "not known"
+   and sends the question to the name walk, so an id answer is never a guess. */
+/* indexed by -id - SP_EXC_ID_LO: the class ids start at -100, so the tables
+   hold only the span the ids use (half the RAM of indexing by -id) */
+#define SP_EXC_ID_LO 100
+#define SP_EXC_ID_SPAN 96
+#define X(k, n, id, flags) _Static_assert((id) == 0 || ((id) <= -SP_EXC_ID_LO && (id) > -SP_EXC_ID_LO - SP_EXC_ID_SPAN), "move SP_EXC_ID_LO or raise SP_EXC_ID_SPAN");
+SP_BUILTIN_CLASSES(X)
+#undef X
+#define SP_EXC_IX(id) (-(id) - SP_EXC_ID_LO)
+#define SP_EXC_IX_OK(id) ((id) <= -SP_EXC_ID_LO && SP_EXC_IX(id) < SP_EXC_ID_SPAN)
+static short sp_exc_parent_id[SP_EXC_ID_SPAN];
+/* The kept name (sp_exc_class_name) of each builtin exception class, by the
+   same ids, filled on first use: a class name question about a builtin
+   exception then costs a load, not a locked table walk. */
+static const char *sp_exc_id_name[SP_EXC_ID_SPAN];
+static int sp_exc_hier_state;   /* 0 not built, 1 a thread is building it, 2 built */
+/* Built on the first question that reads it, so a program that never raises
+   pays nothing at start; one thread builds, the others wait for it. */
+static void sp_exc_id_hier_build(void) {
+  int none = 0;
+  if (!SP_ATOMIC_CAS(&sp_exc_hier_state, &none, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+    while (SP_ATOMIC_LOAD(&sp_exc_hier_state, __ATOMIC_ACQUIRE) != 2) {}
+    return;
+  }
+  sp_exc_parent_id[SP_EXC_IX(SP_BCLS_EXCEPTION)] = SP_BCLS_EXCEPTION;
+  for (int i = 0; SP_EXC_HIER[i][0]; i++) {
+    int c = sp_builtin_class_id_of(SP_EXC_HIER[i][0]), p = sp_builtin_class_id_of(SP_EXC_HIER[i][1]);
+    if (SP_EXC_IX_OK(c) && SP_EXC_IX_OK(p)) sp_exc_parent_id[SP_EXC_IX(c)] = (short)p;
+  }
+  SP_ATOMIC_STORE(&sp_exc_hier_state, 2, __ATOMIC_RELEASE);
+}
+static inline void sp_exc_id_hier(void) {
+  if (SP_ATOMIC_LOAD(&sp_exc_hier_state, __ATOMIC_ACQUIRE) != 2) sp_exc_id_hier_build();
+}
+int sp_exc_id_is_a(int cid, int tid) {
+  sp_exc_id_hier();
+  if (!SP_EXC_IX_OK(tid) || !sp_exc_parent_id[SP_EXC_IX(tid)]) return -1;
+  for (int depth = 0; depth < 30 && SP_EXC_IX_OK(cid); depth++) {
+    int p = sp_exc_parent_id[SP_EXC_IX(cid)];
+    if (!p) return -1;
+    if (cid == tid) return 1;
+    if (p == cid) return 0;
+    cid = p;
+  }
+  return -1;
+}
+/* e's cls_id for its cls_name: the builtin exception class's id, 0 for any
+   other name (a class of the program's, an Errno:: family member) */
+static void sp_exc_set_cls_id(sp_Exception *e) {
+  sp_exc_id_hier();
+  int id = e->cls_name ? sp_builtin_class_id_of(e->cls_name) : -1;
+  e->cls_id = SP_EXC_IX_OK(id) && sp_exc_parent_id[SP_EXC_IX(id)] ? id : 0;
+}
+
 /* Does `cls` itself, through any module it includes, answer to `target`? */
 static int sp_exc_level_matches(const char *cls, const char *target) {
   if (!strcmp(cls, target)) return 1;
@@ -46,9 +244,7 @@ static int sp_exc_level_matches(const char *cls, const char *target) {
 /* Class names are rodata by contract -- every caller passes a bare literal and
    sp_exc_gc_scan never marks them -- so they take no string root here or in
    the raise path. Rooting one had the collector read its marker byte, which
-   for a bare literal is the byte BEFORE the object: an out-of-bounds read on
-   every raise, and a WRITE of 0xfc over whatever precedes it whenever that
-   byte happened to read as an unmarked heap string. */
+   for a bare literal is the byte before the object, an out-of-bounds read. */
 int sp_exc_cls_matches(const char *raised, const char *target) {
   if (!raised || !target) return 0;
 #ifdef SP_CEXT
@@ -98,8 +294,8 @@ int sp_exc_nearest_cls(const char *raised, const char *const *targets, int n) {
 /* Class-gated introspection accessors (#2753-#2756, #2770): each answers only
    on its CRuby-defining class (walking the name-carried hierarchy) and raises
    NoMethodError elsewhere, matching per-class method definitions. */
-SP_COLD void sp_exc_acc_gate(sp_Exception *e, const char *cls, const char *acc) {SP_GC_ROOT(e);
-  if (e && sp_exc_cls_matches(e->cls_name, cls)) return;
+SP_COLD void sp_exc_acc_gate_slow(sp_Exception *e, int tid, const char *cls, const char *acc) {SP_GC_ROOT(e);
+  if (e && sp_exc_is_cls(e, tid, cls)) return;
   /* Preserve the failed call's receiver and empty argument list before
      formatting/raising allocates. The staged values are GC roots. */
   sp_exc_stage_recv(sp_box_nullable_obj(e, SP_BUILTIN_EXCEPTION));
@@ -138,11 +334,20 @@ int sp_exc_is_standard_error(const char *raised) {
 }
 /* the 0xff byte is the frozen-literal marker sp_exc_gc_scan reads at msg[-1];
    the string itself is the empty one that follows it */
-static const char sp_exc_no_msg_storage[] = "\xff" "\0" "\xff";
+static const char sp_exc_no_msg_storage[] = "\xff" "\0" "\xff" "\0" "\xff";
 const char *const sp_exc_no_msg = sp_exc_no_msg_storage + 1;
 /* the frozen empty sentinel: the second "" of the same storage, behind a
    marker byte of its own (sp_exc_no_msg's NUL, then 0xff) */
 const char *const sp_exc_no_msg_frozen = sp_exc_no_msg_storage + 3;
+/* the deferred message (sp_exc_msg_built_on_read): the third "", behind its own marker */
+const char *const sp_exc_msg_deferred = sp_exc_no_msg_storage + 5;
+const char *(*sp_exc_super_text_fn)(sp_RbVal recv, sp_RbVal name) = NULL;
+/* See sp_exc.h. */
+const char *sp_exc_msg_resolve(const char *m, const void *o) {
+  const sp_Exception *e = (const sp_Exception *)o;
+  if (!sp_exc_msg_built_on_read(m) || !e || !sp_exc_super_text_fn) return m;
+  return sp_exc_super_text_fn(e->xrecv, e->xname);
+}
 
 /* SystemCallError#errno reads what SystemCallError#initialize stored: the
    number of the Errno class the exception descends from. An exception built
@@ -194,14 +399,13 @@ sp_bool sp_exc_cls_unnamed(const char *shown) {
    which #message and #to_s answer themselves, as CRuby's do: the exception
    keeps the handle (msg_h), the payload's owner, beside the copy in msg that
    the text readers take. */
-#ifdef SP_ONE_STRING
 static inline sp_String *sp_exc_one_owner(const char *m) {
   if (m && ((const unsigned char *)m)[-1] == 0xfd)
     return (sp_String *)(void *)((sp_str_hdr *)((char *)m - sizeof(sp_str_hdr) - 1))->next;
   return NULL;
 }
-/* the owner, read before the message is copied to the heap, and rooted */
-#define SP_EXC_ONE_OWNER(m) sp_String *_one_h = sp_exc_one_owner(m); SP_GC_ROOT(_one_h);
+/* (a constructor reads the message's owner, `_one_h`, before the message is
+   copied to the heap, and roots it) */
 static inline void sp_exc_one_attach(sp_Exception *e, sp_String *h) {
   if (e && h) { sp_gc_wb((void *)e); e->msg_h = h; return; }
   /* a message no one else holds (a new String): the exception's own handle
@@ -213,10 +417,6 @@ static inline void sp_exc_one_attach(sp_Exception *e, sp_String *h) {
     sp_gc_wb((void *)e); e->msg_h = nh;
   }
 }
-#else
-#define SP_EXC_ONE_OWNER(m) void *_one_h = NULL; (void)_one_h;
-#define sp_exc_one_attach(e, h) ((void)0)
-#endif
 static const char *sp_exc_msg_copy(const char *m) {
   if (sp_cmsg_p(m)) {   /* the counted message decodes to its payload, a NUL kept */
     size_t cn = sp_cmsg_len(m);
@@ -272,20 +472,18 @@ sp_Exception *sp_exc_new_for_catch(const char *cls, const char *msg) {
   /* every caller hands a message with a marker byte (a raise's, from the
      handler stack, or sp_exc_msg_given's): a frozen one stays frozen */
   int fz = msg && msg != sp_exc_no_msg && !sp_cmsg_p(msg) &&
-           (((const unsigned char *)msg)[-1] == 0xfa || ((const unsigned char *)msg)[-1] == 0xf8);
+           (((const unsigned char *)msg)[-1] == 0xfa);
   /* the caller's message may be held by nothing else: rooted before the
      copy allocates (#8323) */
   const char *msg0 = msg; SP_GC_ROOT_STR(msg0);
-  SP_EXC_ONE_OWNER(msg)
+  sp_String *_one_h = sp_exc_one_owner(msg); SP_GC_ROOT(_one_h);
   if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
   sp_Exception *e = sp_exc_new(cls, msg);
   if (fz && e->msg) {
     ((unsigned char *)e->msg)[-1] = 0xfa;
-#ifdef SP_ONE_STRING
     /* sp_exc_new gave the copy, unmarked then, a handle of its own; a
        frozen message keeps none, and #message makes it frozen */
     if (!_one_h) e->msg_h = NULL;
-#endif
   }
   sp_exc_one_attach(e, (sp_String *)_one_h);
   if (sp_user_exc_parent_fn) {
@@ -318,9 +516,10 @@ void *sp_exc_ensure_obj(void **obj, const char **msg, const char *cls) {
    where a user subclass with ivars was raised without a carried object
    (#1415). The class the name says decides the size, the scan and the
    ivars' unset state (sp_exc_alloc_named). */
-void *sp_exc_new_sub_sized(size_t sz, const char *cls_name, const char *msg) {SP_EXC_ONE_OWNER(msg) if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
+void *sp_exc_new_sub_sized(size_t sz, const char *cls_name, const char *msg) {sp_String *_one_h = sp_exc_one_owner(msg); SP_GC_ROOT(_one_h); if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
   sp_Exception *e = sp_exc_alloc_named(sz, cls_name);
   e->cls_name = cls_name ? cls_name : "RuntimeError";
+  sp_exc_set_cls_id(e);
   e->result = sp_box_nil();   /* memset left tag 0 (int 0); StopIteration#result wants nil */
   e->xname = sp_box_nil();
   e->xkey = sp_box_nil();
@@ -390,21 +589,18 @@ sp_RbVal sp_Exception_set_backtrace(sp_Exception *e, sp_StrArray *bt) {
 }
 /* cls_name is rodata -- every caller passes a bare literal, and the scan below
    says so and never marks it. Rooting it as a STRING had the collector read
-   its marker byte, which for a bare literal is the byte BEFORE the object: a
-   global-buffer-overflow on every raise, and a WRITE of 0xfc over whatever
-   precedes it whenever that byte happens to read as an unmarked heap string.
-   ASAN reports it on the first collection inside any raise. */
-/* The message is copied onto the string heap first, then rooted. The caller's
+   its marker byte, which for a bare literal is outside the object. */
+/* The message is copied into a String object first, then rooted. The caller's
    pointer cannot be rooted as it stands: a bare C literal -- which every raise
    the runtime and the generated code issue passes -- has no marker byte, so
-   sp_mark_string reads the byte BEFORE the object, and WRITES 0xfc over it
-   whenever that byte reads as an unmarked heap string. The copy runs with no
+   sp_mark_string would read outside the object. The copy runs with no
    collection in between (sp_msg_heapify), so an unrooted heap message cannot
    be swept out from under it either. The no-message sentinel keeps its
    identity: it is what tells an empty message apart from none at all. */
-sp_Exception *sp_exc_new(const char *cls_name, const char *msg) {SP_EXC_ONE_OWNER(msg) if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
+sp_Exception *sp_exc_new(const char *cls_name, const char *msg) {sp_String *_one_h = sp_exc_one_owner(msg); SP_GC_ROOT(_one_h); if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
   sp_Exception *e = sp_exc_alloc_named(sizeof(sp_Exception), cls_name);
   e->cls_name = cls_name ? cls_name : "RuntimeError";
+  sp_exc_set_cls_id(e);
   e->parent_cls_name = NULL;
   e->msg = NULL;    /* set below; scan-safe if the copy triggers a GC */
   e->cause = NULL;  /* set all fields explicitly; sp_exc_gc_scan reads cause */
@@ -450,6 +646,10 @@ sp_bool sp_exc_eq(sp_Exception *a, sp_Exception *b) {
      the tag. We keep the rendered text in ->msg, so skip it for that class
      (#3098). Backtraces are empty here by design, see docs/limitations.md. */
   if (a->cls_name && strcmp(a->cls_name, "UncaughtThrowError") == 0) return 1;
+  /* a deferred message is CRuby's NameError::message, equal to another for the
+     same receiver and name, without building either text */
+  if (sp_exc_msg_built_on_read(a->msg) || sp_exc_msg_built_on_read(b->msg))
+    return a->msg == b->msg && a->xrecv.tag == b->xrecv.tag && a->xrecv.v.i == b->xrecv.v.i && a->xname.v.i == b->xname.v.i;
   { const char *am = sp_exc_msg_text(a), *bm = sp_exc_msg_text(b);
     /* a message never given is nil in CRuby, which equals only another nil:
        not an empty message, not the class name #message shows */
@@ -457,7 +657,7 @@ sp_bool sp_exc_eq(sp_Exception *a, sp_Exception *b) {
     size_t al = sp_str_byte_len(am), bl = sp_str_byte_len(bm);
     return al == bl && memcmp(am, bm, al) == 0; }
 }
-sp_Exception *sp_exc_new_sub(const char *cls_name, const char *parent_cls, const char *msg) {SP_EXC_ONE_OWNER(msg) if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
+sp_Exception *sp_exc_new_sub(const char *cls_name, const char *parent_cls, const char *msg) {sp_String *_one_h = sp_exc_one_owner(msg); SP_GC_ROOT(_one_h); if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
   sp_Exception *e = sp_exc_new(cls_name, msg);   /* empty msg already fell back to cls_name */
   sp_exc_one_attach(e, (sp_String *)_one_h);
   e->parent_cls_name = parent_cls;
@@ -487,7 +687,7 @@ sp_Exception *sp_exc_clone(sp_Exception *e) {
 }
 /* Write the staged introspection values (receiver/key/value) into the carried
    exception, creating one when the raise had none (see sp_raise_cls). */
-void *sp_exc_apply_staged(const char *cls, const char *msg, void *obj) {SP_EXC_ONE_OWNER(msg) if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
+void *sp_exc_apply_staged(const char *cls, const char *msg, void *obj) {sp_String *_one_h = sp_exc_one_owner(msg); SP_GC_ROOT(_one_h); if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
   sp_Exception *e = (sp_Exception *)obj;
   if (!e) { e = sp_exc_new(cls, msg); sp_exc_one_attach(e, (sp_String *)_one_h); }
   /* `obj` is a caller-supplied exception that may have been promoted long ago
@@ -497,6 +697,10 @@ void *sp_exc_apply_staged(const char *cls, const char *msg, void *obj) {SP_EXC_O
   if (sp_pending_exc_flags & 1) { e->xrecv = sp_pending_exc_recv; e->has_recv = 1; }
   if (sp_pending_exc_flags & 2) { e->xkey = sp_pending_exc_key; e->has_key = 1; }
   if (sp_pending_exc_flags & 4) e->result = sp_pending_exc_val;
+  if (sp_pending_exc_flags & 8) {   /* NameError#name, staged as its text */
+    SP_GC_ROOT(e);
+    e->xname = sp_box_sym(sp_json_sym_intern_fn(sp_pending_exc_name));   /* the program's interner */
+  }
   return e;
 }
 /* SystemExit#status carried in the result slot; 0 when unset. */
@@ -505,7 +709,20 @@ int sp_exc_exit_status(void *obj) {
   return (e && e->result.tag == SP_TAG_INT) ? (int)e->result.v.i : 0;
 }
 /* Exception#exception(msg): a copy of the receiver carrying the new message. */
-sp_Exception *sp_exc_exception(sp_Exception *e, const char *msg) {SP_GC_ROOT(e);SP_EXC_ONE_OWNER(msg) if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
+/* e's message, as sp_exc_new takes it, in place of the one before: a copy on
+   the heap, with the String it is a view of as the handle. NULL clears it. */
+void sp_exc_set_msg(sp_Exception *e, const char *msg) {SP_GC_ROOT(e);sp_String *_one_h = sp_exc_one_owner(msg); SP_GC_ROOT(_one_h); if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
+  e->msg = NULL;
+  e->msg_h = NULL;
+  if ((msg && msg[0]) || sp_exc_msg_empty_given(msg)) {
+    e->msg = sp_exc_msg_copy(msg && msg[0] ? msg : "");
+    sp_gc_wb((void *)e);
+    if (msg == sp_exc_no_msg_frozen) ((unsigned char *)e->msg)[-1] = 0xfa;
+    sp_exc_one_attach(e, (sp_String *)_one_h);
+  }
+  sp_gc_wb((void *)e);
+}
+sp_Exception *sp_exc_exception(sp_Exception *e, const char *msg) {SP_GC_ROOT(e);sp_String *_one_h = sp_exc_one_owner(msg); SP_GC_ROOT(_one_h); if (!sp_exc_msg_empty_given(msg)) msg = sp_msg_heapify(msg); SP_GC_ROOT_STR(msg);
   sp_Exception *n = sp_exc_dup(e);
   SP_GC_ROOT(n);
   /* an explicitly given empty message stays empty, frozen for a literal's,
@@ -538,7 +755,7 @@ const char *sp_exc_class_name(volatile sp_Exception *ve) {
      that byte -- hand back a marked copy instead. One copy is made for a name
      and kept, as a literal is. A Class value carries its name in a plain
      struct that no root and no scan knows (`k = e.class` held in a local, a
-     parameter or an instance variable), so a copy on the string heap was
+     parameter or an instance variable), so a managed copy was
      collected under it and `k.to_s` answered the String that took its place. */
   struct kept_name { const char *key, *copy; };
   static struct kept_name *kept = NULL;   /* guarded by the heap lock */
@@ -546,6 +763,12 @@ const char *sp_exc_class_name(volatile sp_Exception *ve) {
   const char *name, *r = NULL;
   if (!e) return SPL("NilClass");   /* a slot that holds nil (the callers that print it test the pointer first) */
   if (!e->cls_name) return SPL("RuntimeError");
+  /* a builtin class's kept name, found by its id once the table below has it */
+  int idx = SP_EXC_IX_OK(e->cls_id) ? SP_EXC_IX(e->cls_id) : -1;
+  if (idx >= 0) {
+    const char *k = SP_ATOMIC_LOAD(&sp_exc_id_name[idx], __ATOMIC_ACQUIRE);
+    if (k) return k;
+  }
   name = e->cls_name;
   /* A name with no header is a literal, or a copy kept here: its address
      names it, and the table is keyed by address. A heap name (a class
@@ -595,42 +818,33 @@ const char *sp_exc_class_name(volatile sp_Exception *ve) {
   }
   SP_HEAP_UNLOCK();
 #undef SP_KEPT_SLOT
+  /* the kept copy is the name's one copy, so every thread stores the same pointer */
+  if (r && idx >= 0) SP_ATOMIC_STORE(&sp_exc_id_name[idx], r, __ATOMIC_RELEASE);
   return r ? r : sp_str_dup_external(e->cls_name);   /* out of memory */
-}
-/* A copy of a message handle's String as it is now: #message answers a
-   String a caller keeps, and the handle's buffer moves as it grows. Sized
-   by the handle's length, so a NUL inside stays. */
-static const char *sp_exc_msg_handle_copy(sp_String *h) {
-  /* rooted: the exception holding h may be a temporary nothing else holds
-     (`E.new.message`), and the copy's allocation can collect */
-  SP_GC_ROOT(h);
-  int64_t n = sp_String_length(h);
-  char *r = sp_str_alloc((size_t)n);
-  memcpy(r, sp_String_cstr(h), (size_t)n);
-  return r;
 }
 const char *sp_exc_msg_text(volatile sp_Exception *ve) {
   sp_Exception *e = (sp_Exception *)ve;
   if (!e) return NULL;
-  return e->msg_h ? sp_String_cstr((sp_String *)e->msg_h) : e->msg;
+  return e->msg_h ? sp_String_cstr((sp_String *)e->msg_h) : sp_exc_msg_resolve(e->msg, e);
 }
 void *sp_exc_attach_msg(void *p, void *h) {
   sp_Exception *e = (sp_Exception *)p;
   if (e && h) { e->msg_h = h; sp_gc_wb((void *)e); }
   return p;
 }
+/* See sp_exc.h. */
+const char *sp_exc_raise_msg(volatile sp_Exception *ve) {
+  sp_Exception *e = (sp_Exception *)ve;
+  return e->msg && !e->msg_h ? e->msg : sp_exc_message(e);
+}
 const char *sp_exc_message(volatile sp_Exception *ve) {
   sp_Exception *e = (sp_Exception *)ve;
   /* a message never set (super(nil), Exception.new) defaults to the class
      name, as CRuby's Exception#message does */
   if (!e) return sp_str_empty;
-#ifdef SP_ONE_STRING
   /* (one representation: the message String itself, its bytes face) */
   if (e->msg_h) return sp_String_cstr((sp_String *)e->msg_h);
-#else
-  if (e->msg_h) return sp_exc_msg_handle_copy((sp_String *)e->msg_h);
-#endif
-  if (e->msg) return e->msg;
+  if (e->msg) return sp_exc_msg_resolve(e->msg, e);
   /* none given: the class name as it shows now, read when it is asked, so a
      class named after the exception was built answers its new name */
   return e->cls_name ? sp_str_dup_external(sp_exc_cls_display(e->cls_name)) : sp_str_empty;
@@ -1001,7 +1215,7 @@ const char *sp_syserr_text(int has_num, sp_int num, const char *func, const char
    ran; NoMethodError off the family, as CRuby defines the reader on
    SystemCallError alone. */
 sp_RbVal sp_exc_errno_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "SystemCallError", "errno");
+  sp_exc_acc_gate(e, SP_BCLS_SYSTEMCALLERROR, "SystemCallError", "errno");
   return e->xkey;
 }
 /* Socket::ResolutionError, raised for a name getaddrinfo could not resolve,
@@ -1015,91 +1229,69 @@ SP_NORETURN void sp_raise_resolution_error(int code, const char *msg) {
 /* Socket::ResolutionError#error_code: the EAI_* code, nil on one the
    program made itself, as CRuby's. */
 sp_RbVal sp_exc_error_code_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "Socket::ResolutionError", "error_code");
+  sp_exc_acc_gate(e, SP_BCLS_SOCKET_RESOLUTIONERROR, "Socket::ResolutionError", "error_code");
   return e->xkey;
 }
-/* The builtin exception hierarchy, as {class, direct superclass} pairs. Shared
-   by Exception#is_a? and the by-name #superclass lookup (#3031). */
+/* A parse error that knows where it is: JSON::ParserError, raised by the
+   json package's reader with the line and column its message names, which
+   #line and #column answer. They ride the xkey and result slots, which no
+   other accessor reads on that class. */
+SP_NORETURN void sp_raise_parse_error(const char *cls, const char *msg, sp_int line, sp_int column) {
+  sp_pending_exc_key = sp_box_int(line);
+  sp_pending_exc_val = sp_box_int(column);
+  sp_pending_exc_flags |= 2 | 4;
+  sp_raise_cls(cls, msg);
+}
+/* JSON::ParserError#line / #column (NestingError inherits them): what the
+   parser recorded, nil on one the program made itself or a NestingError, as
+   in json, whose reader sets @line and @column only on the errors it
+   positions. */
+sp_RbVal sp_exc_parse_line_acc(sp_Exception *e) {SP_GC_ROOT(e);
+  sp_exc_acc_gate(e, SP_BCLS_JSON_PARSERERROR, "JSON::ParserError", "line");
+  return e->has_key ? e->xkey : sp_box_nil();
+}
+sp_RbVal sp_exc_parse_column_acc(sp_Exception *e) {SP_GC_ROOT(e);
+  sp_exc_acc_gate(e, SP_BCLS_JSON_PARSERERROR, "JSON::ParserError", "column");
+  return e->has_key ? e->result : sp_box_nil();
+}
+/* Find `n` among `keys` (one every `stride` pointers) through an
+   open-addressed table of `mask + 1` slots, each 0 or a key's index plus one,
+   filled from sp_exc_name_hash. -1 when it is not there. The generated
+   sp_user_exc_parent asks it with slots the compiler filled. */
+int sp_exc_name_slot(const char *n, const char *const *keys, int stride,
+                     const unsigned short *slots, unsigned mask) {
+  for (unsigned h = sp_exc_name_hash(n) & mask; slots[h]; h = (h + 1) & mask)
+    if (!strcmp(n, keys[(slots[h] - 1) * stride])) return slots[h] - 1;
+  return -1;
+}
+/* SP_EXC_HIER by name: the walks of rescue and is_a? ask it at every level
+   of a chain, so a scan of the whole table each time was most of their cost. */
+#define SP_EXC_HIER_SLOTS 128   /* a power of two, over twice the rows */
+_Static_assert(SP_EXC_HIER_SLOTS >= 2 * (int)(sizeof SP_EXC_HIER / sizeof SP_EXC_HIER[0]), "raise SP_EXC_HIER_SLOTS");
+static unsigned short sp_exc_hier_slot[SP_EXC_HIER_SLOTS];
+static int sp_exc_hier_slot_state;   /* 0 not built, 1 a thread is building it, 2 built */
+static void sp_exc_hier_slot_build(void) {
+  int none = 0;
+  if (!SP_ATOMIC_CAS(&sp_exc_hier_slot_state, &none, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+    while (SP_ATOMIC_LOAD(&sp_exc_hier_slot_state, __ATOMIC_ACQUIRE) != 2) {}
+    return;
+  }
+  for (int i = 0; SP_EXC_HIER[i][0]; i++) {
+    /* the first row of a name wins, as the scan this replaced did */
+    if (sp_exc_name_slot(SP_EXC_HIER[i][0], &SP_EXC_HIER[0][0], 2, sp_exc_hier_slot,
+                         SP_EXC_HIER_SLOTS - 1) >= 0) continue;
+    unsigned h = sp_exc_name_hash(SP_EXC_HIER[i][0]) & (SP_EXC_HIER_SLOTS - 1);
+    while (sp_exc_hier_slot[h]) h = (h + 1) & (SP_EXC_HIER_SLOTS - 1);
+    sp_exc_hier_slot[h] = (unsigned short)(i + 1);
+  }
+  SP_ATOMIC_STORE(&sp_exc_hier_slot_state, 2, __ATOMIC_RELEASE);
+}
+/* A builtin class's direct superclass by name (SP_EXC_HIER, above). */
 const char *sp_exc_parent_of_name(const char *cls) {
   if (!cls) return NULL;
-  static const char *const HIER[][2] = {
-    {"RuntimeError",          "StandardError"},
-    {"ArgumentError",         "StandardError"},
-    {"TypeError",             "StandardError"},
-    {"NameError",             "StandardError"},
-    {"NoMethodError",         "NameError"},
-    {"IndexError",            "StandardError"},
-    {"KeyError",              "IndexError"},
-    {"RangeError",            "StandardError"},
-    {"IOError",               "StandardError"},
-    {"IO::TimeoutError",      "IOError"},
-    /* the socket library's: a lookup that fails is the subclass */
-    {"SocketError",           "StandardError"},
-    {"Socket::ResolutionError", "SocketError"},
-    {"EOFError",              "IOError"},
-    {"ZeroDivisionError",     "StandardError"},
-    {"NotImplementedError",   "ScriptError"},
-    {"StopIteration",         "IndexError"},
-    {"FloatDomainError",      "RangeError"},
-    {"Math::DomainError",      "StandardError"},
-    {"FrozenError",           "RuntimeError"},
-    {"EncodingError",         "StandardError"},
-    {"Encoding::UndefinedConversionError", "EncodingError"},
-    {"Encoding::InvalidByteSequenceError", "EncodingError"},
-    {"Encoding::CompatibilityError",       "EncodingError"},
-    {"Encoding::ConverterNotFoundError",   "EncodingError"},
-    /* a LoadError is a ScriptError: `rescue StandardError` and `rescue => e`
-       let it through, as sp_exc_is_standard_error already said */
-    {"LoadError",             "ScriptError"},
-    {"RegexpError",           "StandardError"},
-    {"StringScanner::Error",  "StandardError"},
-    /* the json package raises these by name; NestingError is what a document
-       too deep to serialize raises, and `rescue JSON::ParserError` catches it
-       in CRuby because it is a ParserError */
-    {"JSON::NestingError",    "JSON::ParserError"},
-    /* the json package's errors descend from StandardError through JSONError, as
-       CRuby's do: an explicit `rescue StandardError` and `is_a?(StandardError)` say so (#7797) */
-    {"JSON::JSONError",       "StandardError"},
-    {"JSON::ParserError",     "JSON::JSONError"},
-    /* a Float JSON has no spelling for (Infinity, NaN) is refused with it */
-    {"JSON::GeneratorError",  "JSON::JSONError"},
-    /* IO::Buffer's errors (lib/sp_iobuffer.c raises them by name): all
-       RuntimeError subclasses in CRuby, except MaskError < ArgumentError */
-    {"IO::Buffer::AccessError",      "RuntimeError"},
-    {"IO::Buffer::LockedError",      "RuntimeError"},
-    {"IO::Buffer::AllocationError",  "RuntimeError"},
-    {"IO::Buffer::InvalidatedError", "RuntimeError"},
-    {"IO::Buffer::MaskError",        "ArgumentError"},
-    {"FiberError",            "StandardError"},
-    {"UncaughtThrowError",    "ArgumentError"},
-    {"SyntaxError",           "ScriptError"},
-    {"ScriptError",           "Exception"},
-    {"StandardError",         "Exception"},
-    {"SecurityError",         "Exception"},
-    {"SignalException",       "Exception"},
-    {"Interrupt",             "SignalException"},
-    {"ThreadError",           "StandardError"},
-    {"ClosedQueueError",      "StopIteration"},
-    {"NoMatchingPatternError", "StandardError"},
-    {"NoMatchingPatternKeyError", "NoMatchingPatternError"},
-    {"LocalJumpError",        "StandardError"},   /* (#3025) */
-    {"SystemExit",            "Exception"},
-    {"SystemStackError",      "Exception"},
-    {"NoMemoryError",         "Exception"},
-    {"SystemCallError",       "StandardError"},
-    /* The non-blocking readiness exceptions. Each is an Errno subclass that
-       also includes IO::WaitReadable / IO::WaitWritable (see
-       sp_exc_modules_of_name) -- the module is why a single-parent chain could
-       not express them: WaitWritable is included by classes under two
-       different Errno parents. */
-    {"IO::EAGAINWaitReadable",      "Errno::EAGAIN"},
-    {"IO::EAGAINWaitWritable",      "Errno::EAGAIN"},
-    {"IO::EINPROGRESSWaitReadable", "Errno::EINPROGRESS"},
-    {"IO::EINPROGRESSWaitWritable", "Errno::EINPROGRESS"},
-    {NULL, NULL}
-  };
-  for (int i = 0; HIER[i][0]; i++)
-    if (!strcmp(cls, HIER[i][0])) return HIER[i][1];
+  if (SP_ATOMIC_LOAD(&sp_exc_hier_slot_state, __ATOMIC_ACQUIRE) != 2) sp_exc_hier_slot_build();
+  int i = sp_exc_name_slot(cls, &SP_EXC_HIER[0][0], 2, sp_exc_hier_slot, SP_EXC_HIER_SLOTS - 1);
+  if (i >= 0) return SP_EXC_HIER[i][1];
   /* Every Errno::* is a SystemCallError, as in CRuby. The names are open --
      sp_file_raise_errno picks one from errno at run time -- so this is a
      prefix rule rather than a table row, and `rescue SystemCallError` catches
@@ -1125,6 +1317,7 @@ sp_bool sp_exc_has_acc(sp_Exception *e, const char *acc) {
     {"signo", "SignalException"}, {"signm", "SignalException"},
     {"name", "NameError"}, {"errno", "SystemCallError"}, {"result", "StopIteration"},
     {"error_code", "Socket::ResolutionError"},
+    {"line", "JSON::ParserError"}, {"column", "JSON::ParserError"},
   };
   for (size_t i = 0; i < sizeof OWN / sizeof OWN[0]; i++)
     if (!strcmp(acc, OWN[i][0])) return sp_exc_cls_matches(c, OWN[i][1]);
@@ -1135,66 +1328,69 @@ sp_bool sp_exc_has_acc(sp_Exception *e, const char *acc) {
    type is class-erased at compile time, so the check is a runtime one. */
 sp_RbVal sp_exc_name_acc(sp_Exception *e) {SP_GC_ROOT(e);
   if (!e) return sp_box_nil();
-  if (sp_exc_cls_matches(e->cls_name, "NameError")) return e->xname;
-  sp_raise_cls("NoMethodError",
-               sp_sprintf("undefined method 'name' for an instance of %s", e->cls_name));
+  sp_exc_acc_gate(e, SP_BCLS_NAMEERROR, "NameError", "name");
+  return e->xname;
 }
 /* Exception accessors on a POLY receiver (an exception rescued into a
    union-typed local): unbox and delegate; a non-exception value is CRuby's
    NoMethodError (#3120, #3122). */
 sp_RbVal sp_exc_key_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "KeyError", "key");
+  sp_exc_acc_gate(e, SP_BCLS_KEYERROR, "KeyError", "key");
   /* KeyError.new("m") records no key, and CRuby raises rather than
      answering nil -- nil is a legal key (#3030) */
   if (e && !e->has_key) sp_raise_cls("ArgumentError", "no key is available");
   return e->xkey;
 }
 sp_RbVal sp_exc_receiver_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  if (!(e && (sp_exc_cls_matches(e->cls_name, "NameError") ||
-              sp_exc_cls_matches(e->cls_name, "KeyError") ||
-              sp_exc_cls_matches(e->cls_name, "FrozenError"))))
-    sp_exc_acc_gate(e, "NameError", "receiver");
+  if (!(e && (sp_exc_is_cls(e, SP_BCLS_NAMEERROR, "NameError") ||
+              sp_exc_is_cls(e, SP_BCLS_KEYERROR, "KeyError") ||
+              sp_exc_is_cls(e, SP_BCLS_FROZENERROR, "FrozenError"))))
+    sp_exc_acc_gate(e, SP_BCLS_NAMEERROR, "NameError", "receiver");
   /* an explicitly built NameError.new(msg, name) never recorded one, and
      CRuby raises rather than answering nil -- nil is a legal receiver (#3036) */
   if (e && !e->has_recv) sp_raise_cls("ArgumentError", "no receiver is available");
   return e->xrecv;
 }
-/* LoadError#path: no LoadError the program raises carries one (a require is
-   resolved at compile time), so nil -- what one raised by hand answers */
+/* LoadError#path: the feature a require that loaded nothing was given
+   (sp_raise_load_error); nil for one raised by hand, as in CRuby */
 sp_RbVal sp_exc_path_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "LoadError", "path");
-  return sp_box_nil();
+  sp_exc_acc_gate(e, SP_BCLS_LOADERROR, "LoadError", "path");
+  return e->has_key ? e->xkey : sp_box_nil();
+}
+sp_RbVal sp_exc_result_acc(sp_Exception *e) {SP_GC_ROOT(e);
+  sp_exc_acc_gate(e, SP_BCLS_STOPITERATION, "StopIteration", "result");
+  return e->result;
 }
 sp_RbVal sp_exc_args_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "NoMethodError", "args");
+  sp_exc_acc_gate(e, SP_BCLS_NOMETHODERROR, "NoMethodError", "args");
   return e->xkey;
 }
 sp_bool sp_exc_private_call_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "NoMethodError", "private_call?");
+  sp_exc_acc_gate(e, SP_BCLS_NOMETHODERROR, "NoMethodError", "private_call?");
   return e ? e->priv_call : 0;   /* set only by the explicit .new (#3042) */
 }
 sp_RbVal sp_exc_exit_value_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "LocalJumpError", "exit_value");
+  sp_exc_acc_gate(e, SP_BCLS_LOCALJUMPERROR, "LocalJumpError", "exit_value");
   return e->result;
 }
 sp_RbVal sp_exc_throw_value_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "UncaughtThrowError", "value");
+  sp_exc_acc_gate(e, SP_BCLS_UNCAUGHTTHROWERROR, "UncaughtThrowError", "value");
   return e->result;
 }
 sp_int sp_exc_status_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "SystemExit", "status");
+  sp_exc_acc_gate(e, SP_BCLS_SYSTEMEXIT, "SystemExit", "status");
   return (sp_int)sp_exc_exit_status(e);
 }
 sp_bool sp_exc_success_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "SystemExit", "success?");
+  sp_exc_acc_gate(e, SP_BCLS_SYSTEMEXIT, "SystemExit", "success?");
   return sp_exc_exit_status(e) == 0;
 }
 sp_int sp_exc_signo_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "SignalException", "signo");
+  sp_exc_acc_gate(e, SP_BCLS_SIGNALEXCEPTION, "SignalException", "signo");
   return (e->xkey.tag == SP_TAG_INT) ? e->xkey.v.i : 0;
 }
 const char *sp_exc_signm_acc(sp_Exception *e) {SP_GC_ROOT(e);
-  sp_exc_acc_gate(e, "SignalException", "signm");
+  sp_exc_acc_gate(e, SP_BCLS_SIGNALEXCEPTION, "SignalException", "signm");
   return sp_exc_message(e);
 }
 
@@ -1212,11 +1408,11 @@ const char *sp_exc_cat(int n, ...) {
   for (int i = 0; i < n && i < 8; i++) { memcpy(w, parts[i], lens[i]); w += lens[i]; }
   return r;
 }
-/* "<Class>: <msg>" and "<msg> (<Class>)": the class name is read from the exception
-   itself (no allocation), msg is the Spinel String the caller computed first, and the
-   copy runs with no collection, so no argument needs a root. */
+/* "<Class>: <msg>" and "<msg> (<Class>)": the class display can allocate.
+   Keep the message bytes the caller computed live until the copy. */
 const char *sp_exc_full_text(volatile sp_Exception *ve, const char *msg) {
   sp_Exception *e = (sp_Exception *)ve;
+  SP_GC_ROOT_STR(msg);
   const char *cn = sp_exc_cls_display(e && e->cls_name ? e->cls_name : "RuntimeError");
   size_t lc = strlen(cn), lm = sp_str_byte_len(msg);
   char *r = sp_str_alloc_nogc(lc + 2 + lm);
@@ -1225,6 +1421,7 @@ const char *sp_exc_full_text(volatile sp_Exception *ve, const char *msg) {
 }
 const char *sp_exc_detailed_text(volatile sp_Exception *ve, const char *msg) {
   sp_Exception *e = (sp_Exception *)ve;
+  SP_GC_ROOT_STR(msg);
   const char *cn = sp_exc_cls_display(e && e->cls_name ? e->cls_name : "RuntimeError");
   size_t lc = strlen(cn), lm = sp_str_byte_len(msg);
   /* An empty message names the class, except RuntimeError's default text.
@@ -1300,13 +1497,23 @@ const char *sp_exc_inspect(void *p) {
   SP_GC_ROOT(cn);
   cn = sp_exc_cls_display(cn);
   SP_GC_ROOT(cn);
-  return (!msg || !sp_str_byte_len(msg)) ? cn : sp_exc_cat(5, SPL("#<"), cn, SPL(": "), msg, SPL(">"));
+  return !sp_str_byte_len(msg) ? cn : sp_exc_cat(5, SPL("#<"), cn, SPL(": "), msg, SPL(">"));
 }
 
 const char *(*sp_user_exc_to_s_fn)(sp_Exception *) = NULL;
 const char *(*sp_user_exc_message_fn)(sp_Exception *) = NULL;
+void *(*sp_user_exc_reinit_fn)(const char *cls, const char *msg, void *obj) = NULL;
+SP_TLS int sp_exc_user_raise = 0;
+const char *sp_exc_to_s_fallback(sp_Exception *e) {
+  SP_GC_ROOT(e);
+  /* Ruby formats the receiver itself when its #to_s returned a non-String. */
+  const char *cn = sp_exc_cls_display(sp_exc_class_name(e));
+  return sp_sprintf("#<%s:0x%016llx>", cn, (unsigned long long)(uintptr_t)e);
+}
 const char *sp_exc_to_s_text(sp_Exception *e) {
-  return sp_user_exc_to_s_fn ? sp_user_exc_to_s_fn(e) : sp_exc_message(e);
+  SP_GC_ROOT(e);
+  const char *text = sp_user_exc_to_s_fn ? sp_user_exc_to_s_fn(e) : sp_exc_message(e);
+  return text ? text : sp_exc_to_s_fallback(e);
 }
 
 /* CRuby's arity ArgumentError (sp_exc.h): the message is built once here for
@@ -1348,6 +1555,11 @@ sp_int sp_exc_is_a(volatile sp_Exception *ve, const char *cn) {
      matcher rescue arms use. Without it #is_a?(SomeModule) said false where
      `rescue SomeModule` said yes (#3366 follow-up). */
   cn = sp_exc_canonical_name(cn);
+  /* a builtin exception asked about a builtin exception class: the ids answer */
+  if (e->cls_id) {
+    int r = sp_exc_id_is_a(e->cls_id, sp_builtin_class_id_of(cn));
+    if (r >= 0) return r;
+  }
   if (sp_exc_cls_matches(e->cls_name, cn)) return 1;
   /* find the exception's class chain and check if cn appears in it */
   const char *cls = e->cls_name;
@@ -1375,9 +1587,17 @@ sp_int sp_exc_is_a(volatile sp_Exception *ve, const char *cn) {
   return 0;
 }
 
-/* Each of the fixed-depth handler stacks in spinel_rt.h fails the same way when
-   a program nests deeper than its array holds; see the comment there. */
+/* Each of the fixed-depth handler stacks in spinel_rt.h comes here when a
+   program nests deeper than its array holds; see the comment there. The
+   check runs before the push, so the frame on top is armed and whole, and
+   the raise lands in it as a raise of a C stack that ran out does
+   (sp_raise_stack_overflow): the frames that filled the stack unwind, their
+   ensures run, and a rescue of SystemStackError among them takes it, as
+   CRuby's does. With no frame armed the message stands and the process
+   ends, as before. */
+void sp_raise_stack_overflow(void);   /* below */
 SP_NORETURN SP_COLD void sp_stack_too_deep(void) {
+  sp_raise_stack_overflow();   /* returns only with nothing armed */
   fputs("stack level too deep (SystemStackError)\n", stderr);
   exit(1);
 }
@@ -1405,9 +1625,21 @@ void sp_exc_ctx_free(void *p) {
   free(x->rrf); free(x->rrem); free(x->rrcm); free(x->rrbm);
   free(x->erm); free(x->ersm); free(x->crm); free(x);
 }
-void sp_exc_ctx_mark(void *p) {            /* GC: mark a suspended fiber's carried exc objects */
+/* A park's snapshot, once loaded: its arena is the thread's live one again,
+   so only the context goes. */
+void sp_exc_ctx_free_loaded(void *p) {
   sp_exc_ctx_t *x = (sp_exc_ctx_t *)p;
   if (!x) return;
+#ifdef SP_CEXT
+  memset(&x->cext_arena, 0, sizeof x->cext_arena);
+#endif
+  sp_exc_ctx_free(x);
+}
+void sp_exc_ctx_mark(void *p) {            /* GC: mark a suspended fiber's carried exc objects */
+  sp_exc_ctx_t *x = (sp_exc_ctx_t *)p;
+  /* a running fiber's context is a stale copy (see `live`): its live
+     handler state is the worker's, published when the worker parked */
+  if (!x || x->live) return;
   for (int i = 0; i < x->en; i++) if (x->eo[i]) sp_gc_mark(x->eo[i]);
   /* a suspended fiber's proc-return chain (nodes on its preserved C stack) may
      carry an in-flight return value; mark each so it survives a GC during yield. */
@@ -1427,3 +1659,761 @@ SP_NORETURN void sp_exc_abort_trap(void) {
   __builtin_trap();
 }
 #endif
+
+/* The handler stacks a generated program pushes and pops (begin/rescue/
+   ensure, catch/throw, break scopes, proc-return homes) and the unwind in
+   flight, declared and documented in spinel_rt.h. Defined here, once, so the
+   runtime functions that walk them can live in this archive rather than be
+   compiled into every program. Per worker (SP_TLS) in the threaded build. */
+#include "sp_alloc.h"   /* sp_str_empty */
+const int SP_EXC_DEPTHS_SYM(SP_EXC_STACK_MAX, SP_CATCH_STACK_MAX) = 1;
+SP_TLS jmp_buf sp_exc_stack[SP_EXC_STACK_MAX];
+SP_TLS const char *sp_exc_msg[SP_EXC_STACK_MAX];
+SP_TLS int sp_exc_rootmark[SP_EXC_STACK_MAX];
+#ifdef SP_CEXT
+SP_TLS sp_cext_arena_mark sp_exc_cextmark[SP_EXC_STACK_MAX];
+#endif
+SP_TLS volatile int sp_exc_top = 0;
+SP_TLS const char *sp_exc_cls[SP_EXC_STACK_MAX];
+SP_TLS volatile const char *sp_last_exc_cls = sp_str_empty;
+SP_TLS void *sp_exc_obj[SP_EXC_STACK_MAX];
+SP_TLS void *sp_pending_exc_obj = NULL;
+SP_TLS void *sp_pending_cause = NULL;
+SP_TLS void *sp_inflight_cause = NULL;
+SP_TLS int sp_reraise_current = 0;
+SP_TLS int sp_bt_keep = 0;
+SP_TLS void *sp_explicit_cause = NULL;
+SP_TLS int sp_explicit_cause_set = 0;
+SP_TLS int sp_reraise_continues = 0;
+SP_TLS void *sp_exc_handling[SP_EXC_STACK_MAX];
+/* Set while the bottom of the handler stack is the exception an at_exit hook
+   or END block started with, not one it handles. It belongs to the fiber
+   running the hook, so it travels with the handler stack: a thread or fiber
+   that runs during the hook starts without it. */
+SP_TLS int sp_at_exit_inherited = 0;
+SP_TLS int sp_rescue_sp = 0;
+SP_TLS int sp_rescue_mark[SP_EXC_STACK_MAX];
+SP_TLS int sp_poly_recur_mark[SP_EXC_STACK_MAX];
+SP_TLS int sp_unwind_kind = SP_UNWIND_NONE;
+SP_TLS int sp_unwind_target = -1;
+SP_TLS int sp_unwind_exc_top = 0;
+SP_TLS struct sp_proc_home *sp_unwind_home = NULL;
+SP_TLS jmp_buf sp_catch_stack[SP_CATCH_STACK_MAX];
+SP_TLS const char *sp_catch_tag[SP_CATCH_STACK_MAX];
+SP_TLS unsigned char sp_catch_tag_kind[SP_CATCH_STACK_MAX];
+SP_TLS sp_RbVal sp_catch_val[SP_CATCH_STACK_MAX];
+SP_TLS int sp_catch_exc_top[SP_CATCH_STACK_MAX];
+SP_TLS int sp_catch_rootmark[SP_CATCH_STACK_MAX];
+SP_TLS int sp_catch_recur_mark[SP_CATCH_STACK_MAX];
+SP_TLS volatile int sp_catch_top = 0;
+SP_TLS jmp_buf *sp_brk_stack;
+SP_TLS sp_RbVal *sp_brk_val;
+SP_TLS sp_int *sp_brk_serial;
+SP_TLS int *sp_brk_exc_top;
+SP_TLS int *sp_brk_recur_mark;
+SP_TLS volatile int sp_brk_top = 0;
+SP_TLS sp_proc_home *sp_proc_ret_head = NULL;
+
+/* The per-fiber handler context's save and load (spinel_rt.h describes the
+   context): the live prefix of every handler array into the outgoing fiber's
+   context and out of the incoming one's. */
+void sp_exc_ctx_save(void *p) {            /* current globals -> ctx */
+  sp_exc_ctx_t *x = (sp_exc_ctx_t *)p;
+  x->live = 0;
+  int n = sp_exc_top;
+  if (n > x->ecap) { x->ecap = n;
+    x->es = (jmp_buf *)realloc(x->es, sizeof(jmp_buf) * n);
+    x->em = (const char **)realloc(x->em, sizeof(char *) * n);
+    x->ec = (const char **)realloc(x->ec, sizeof(char *) * n);
+    x->eo = (void **)realloc(x->eo, sizeof(void *) * n);
+    x->rrem = (int *)realloc(x->rrem, sizeof(int) * n);
+    x->erm = (int *)realloc(x->erm, sizeof(int) * n);
+    x->ersm = (int *)realloc(x->ersm, sizeof(int) * n); }
+#ifdef SP_CEXT
+  x->cext_marks = (sp_cext_arena_mark *)realloc(x->cext_marks, sizeof(sp_cext_arena_mark) * n);
+  if (n && !x->cext_marks) sp_oom_die();
+  for (int i = 0; i < n; ++i) x->cext_marks[i] = sp_exc_cextmark[i];
+  sp_cext_arena_context_save(&x->cext_arena);
+#endif
+  for (int i = 0; i < n; i++) { memcpy(x->es[i], sp_exc_stack[i], sizeof(jmp_buf));
+    x->em[i] = sp_exc_msg[i]; x->ec[i] = sp_exc_cls[i]; x->eo[i] = sp_exc_obj[i];
+    x->erm[i] = sp_exc_rootmark[i]; x->ersm[i] = sp_rescue_mark[i];
+    /* the arm's walk-path depth travels with the arm: two green threads whose
+       handlers sit at the same index would otherwise share one slot, and a
+       raise in one would restore the other's depth -- a HIGHER one resurrects
+       frames that belong to the other context (see sp_poly_recur_mark) */
+    x->rrem[i] = sp_poly_recur_mark[i]; }
+  x->en = n;
+  int m = sp_catch_top;
+  if (m > x->ccap) { x->ccap = m;
+    x->cs = (jmp_buf *)realloc(x->cs, sizeof(jmp_buf) * m);
+    x->ct = (const char **)realloc(x->ct, sizeof(char *) * m);
+    x->ctk = (unsigned char *)realloc(x->ctk, sizeof(unsigned char) * m);
+    x->cv = (sp_RbVal *)realloc(x->cv, sizeof(sp_RbVal) * m);
+    x->cet = (int *)realloc(x->cet, sizeof(int) * m);
+    x->rrcm = (int *)realloc(x->rrcm, sizeof(int) * m);
+    x->crm = (int *)realloc(x->crm, sizeof(int) * m); }
+  for (int i = 0; i < m; i++) { memcpy(x->cs[i], sp_catch_stack[i], sizeof(jmp_buf));
+    x->ct[i] = sp_catch_tag[i]; x->ctk[i] = sp_catch_tag_kind[i];
+    x->cv[i] = sp_catch_val[i]; x->cet[i] = sp_catch_exc_top[i];
+    x->rrcm[i] = sp_catch_recur_mark[i]; x->crm[i] = sp_catch_rootmark[i]; }
+  x->cn = m;
+  int bn = sp_brk_top;
+  if (bn > x->bcap) { x->bcap = bn;
+    x->bs = (jmp_buf *)realloc(x->bs, sizeof(jmp_buf) * bn);
+    x->bv = (sp_RbVal *)realloc(x->bv, sizeof(sp_RbVal) * bn);
+    x->bser = (sp_int *)realloc(x->bser, sizeof(sp_int) * bn);
+    x->bet = (int *)realloc(x->bet, sizeof(int) * bn);
+    x->rrbm = (int *)realloc(x->rrbm, sizeof(int) * bn);
+    if (!x->bs || !x->bv || !x->bser || !x->bet || !x->rrbm) sp_oom_die(); }
+  for (int i = 0; i < bn; i++) { memcpy(x->bs[i], sp_brk_stack[i], sizeof(jmp_buf));
+    x->bv[i] = sp_brk_val[i]; x->bser[i] = sp_brk_serial[i]; x->bet[i] = sp_brk_exc_top[i];
+    x->rrbm[i] = sp_brk_recur_mark[i]; }
+  x->bn = bn;
+  x->prhead = sp_proc_ret_head;
+  x->uk = sp_unwind_kind; x->ut = sp_unwind_target; x->ue = sp_unwind_exc_top; x->uh = sp_unwind_home;
+  int rn = sp_rescue_sp;
+  if (rn > x->rcap) { x->rcap = rn;
+    x->shand = (void **)realloc(x->shand, sizeof(void *) * rn);
+    if (!x->shand) sp_oom_die(); }
+  for (int i = 0; i < rn; i++) x->shand[i] = sp_exc_handling[i];
+  x->rn = rn; x->hooked = sp_at_exit_inherited; x->pcause = sp_pending_cause; x->icause = sp_inflight_cause;
+  /* The container-walk path travels with the green thread, like the handler
+     stack above it: a fiber suspended in the middle of an #inspect resumes
+     still knowing what it was inside, and the fiber that runs meanwhile starts
+     from an empty path rather than reading this one's frames. Almost always
+     nothing to copy -- a yield lands between walks, not inside one. */
+  int rrn = sp_poly_recur_top;
+  if (rrn > x->rrcap) { x->rrcap = rrn;
+    x->rrf = (sp_poly_recur_frame *)realloc(x->rrf, sizeof(sp_poly_recur_frame) * rrn);
+    if (!x->rrf) sp_oom_die(); }
+  for (int i = 0; i < rrn; i++) x->rrf[i] = sp_poly_recur_stack[i];
+  x->rrn = rrn;
+}
+void sp_exc_ctx_load(void *p) {            /* ctx -> current globals */
+  sp_exc_ctx_t *x = (sp_exc_ctx_t *)p;
+  x->live = 1;
+#ifdef SP_CEXT
+  for (int i = 0; i < x->en; ++i) sp_exc_cextmark[i] = x->cext_marks[i];
+  sp_cext_arena_context_load(&x->cext_arena);
+#endif
+  for (int i = 0; i < x->en; i++) { memcpy(sp_exc_stack[i], x->es[i], sizeof(jmp_buf));
+    sp_exc_msg[i] = x->em[i]; sp_exc_cls[i] = x->ec[i]; sp_exc_obj[i] = x->eo[i];
+    sp_poly_recur_mark[i] = x->rrem[i];
+    sp_exc_rootmark[i] = x->erm[i]; sp_rescue_mark[i] = x->ersm[i]; }
+  sp_exc_top = x->en;
+  /* the marker covers one slot past top (handler consumption window); zero
+     it so a stale entry from another fiber's context is never chased */
+  if (x->en < SP_EXC_STACK_MAX) { sp_exc_msg[x->en] = 0; sp_exc_obj[x->en] = 0; }
+  for (int i = 0; i < x->cn; i++) { memcpy(sp_catch_stack[i], x->cs[i], sizeof(jmp_buf));
+    sp_catch_tag[i] = x->ct[i]; sp_catch_tag_kind[i] = x->ctk[i];
+    sp_catch_val[i] = x->cv[i]; sp_catch_exc_top[i] = x->cet[i];
+    sp_catch_recur_mark[i] = x->rrcm[i]; sp_catch_rootmark[i] = x->crm[i]; }
+  sp_catch_top = x->cn;
+  for (int i = 0; i < x->bn; i++) { memcpy(sp_brk_stack[i], x->bs[i], sizeof(jmp_buf));
+    sp_brk_val[i] = x->bv[i]; sp_brk_serial[i] = x->bser[i]; sp_brk_exc_top[i] = x->bet[i];
+    sp_brk_recur_mark[i] = x->rrbm[i]; }
+  sp_brk_top = x->bn;
+  sp_proc_ret_head = x->prhead;
+  sp_unwind_kind = x->uk; sp_unwind_target = x->ut; sp_unwind_exc_top = x->ue; sp_unwind_home = x->uh;
+  for (int i = 0; i < x->rn; i++) sp_exc_handling[i] = x->shand[i];
+  sp_rescue_sp = x->rn; sp_at_exit_inherited = x->hooked; sp_pending_cause = x->pcause; sp_inflight_cause = x->icause;
+  if (x->rrn > sp_poly_recur_cap) sp_poly_recur_grow(x->rrn);
+  for (int i = 0; i < x->rrn; i++) sp_poly_recur_stack[i] = x->rrf[i];
+  sp_poly_recur_top = x->rrn;
+  sp_poly_recur_ixtop = 0;   /* the index described the other context's frames */
+}
+
+/* ---- Raising: sp_raise_cls and what it calls ---------------------------
+   Moved from spinel_rt.h beside the handler stacks it walks, so that a
+   program does not compile them. The at_exit hooks stay in the TU, which
+   installs its drain here (sp_at_exit_run_fn); the symbol interner is the
+   TU's too (sp_json_sym_intern_fn, set by its sp_tu_init). */
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "sp_bt.h"      /* the --debug backtrace a raise snapshots */
+#include "sp_array.h"
+void sp_exc_resignal(const char *cls, const char *msg);   /* lib/sp_cold.c */
+int (*sp_at_exit_run_fn)(int) = NULL;
+/* the program's at_exit drain, which answers the status to exit with */
+static int sp_exc_at_exit(int status) { return sp_at_exit_run_fn ? sp_at_exit_run_fn(status) : status; }
+/* Set once a hook is registered: a raise nothing takes then ends the program
+   with an exception its hooks can read. A program without hooks reaches its
+   end allocating nothing for it. */
+int sp_at_exit_armed = 0;
+/* What the hooks read as `$!`: the exception ending the program, and after a
+   hook that raises or exits, that hook's. */
+void *sp_at_exit_errinfo = NULL;
+/* A raise nothing takes as a rescue arm would have it: the object it carries,
+   or one made for it, with the cause it was raised with. */
+void *sp_exc_ending_obj(const char *cls, const char *msg, void *obj, void *cause) {
+  sp_Exception *e = obj ? (sp_Exception *)obj : sp_exc_new_for_catch(cls, msg);
+  if (!e->cause) { sp_gc_wb((void *)e); e->cause = (sp_Exception *)cause; }
+  return e;
+}
+/* Drop the catch entries, break scopes and proc-return homes a jump unwinds
+   past before entering sp_exc_stack[sp_exc_top - 1]. Entries opened inside
+   that handler die with the C frames the longjmp skips over.
+
+   Each of the three records the exception depth at its own entry, so "opened
+   inside the landing frame" reads the same on all of them: the landing frame
+   was armed at sp_exc_top-1, so anything entered after it recorded sp_exc_top
+   or more, and anything entered before it recorded less.
+
+   A transfer may cross several handlers. Each jump drops only the scopes
+   crossed on that leg, so an ensure can still use targets outside its
+   landing frame. */
+static void sp_handler_stacks_unwind(void) {
+  /* a dead catch entry is worse than a leak: sp_catch_top has a fixed bound, so
+     a raise out of a catch in a loop walks it off the end -- and a later `throw`
+     that matches one longjmps into a finished frame */
+  while (sp_catch_top > 0 && sp_catch_exc_top[sp_catch_top - 1] >= sp_exc_top)
+    sp_catch_top--;
+  /* a home node whose method the raise unwinds past: a later proc-return to it
+     must miss and raise LocalJumpError, not longjmp into a freed C frame */
+  while (sp_proc_ret_head && sp_proc_ret_head->exc_top >= sp_exc_top)
+    sp_proc_ret_head = sp_proc_ret_head->prev;
+  /* and a break scope, addressed by serial, for the same reason */
+  while (sp_brk_top > 0 && sp_brk_exc_top[sp_brk_top - 1] >= sp_exc_top)
+    sp_brk_top--;
+}
+/* Build the carried NameError/NoMethodError with #name recovered from the
+   message's first quoted token (see sp_raise_cls, #2758). */
+static void *sp_exc_recover_named(const char *cls, const char *msg) {
+  char nb[128];
+  const char *q1 = strchr(msg, '\'');
+  const char *q2 = q1 ? strchr(q1 + 1, '\'') : NULL;
+  if (q2 && q2 > q1 + 1 && (size_t)(q2 - q1) <= 128) {
+    size_t n = (size_t)(q2 - q1 - 1);
+    memcpy(nb, q1 + 1, n); nb[n] = 0;
+  }
+  else if (strncmp(msg, "instance variable ", 18) == 0) {
+    /* "instance variable @v not defined": the name is the unquoted token
+       after the prefix, the ivar remove_instance_variable could not find */
+    const char *p = msg + 18;
+    size_t n = 0;
+    while (p[n] && p[n] != ' ' && n < 127) n++;
+    if (n == 0) return NULL;
+    memcpy(nb, p, n); nb[n] = 0;
+  }
+  else {
+    /* "uninitialized constant NAME": the name is the unquoted trailing token,
+       the constant the message reports as missing (#3034) */
+    /* ("private constant K::NAME referenced" names it the same way) */
+    const char *pfx = "uninitialized constant ";
+    const char *p;
+    if (strncmp(msg, pfx, 23) == 0) p = msg + 23;
+    else if (strncmp(msg, "private constant ", 17) == 0) p = msg + 17;
+    else return NULL;
+    size_t n = 0;
+    while (p[n] && (isalnum((unsigned char)p[n]) || p[n] == '_' || p[n] == ':')) n++;
+    /* (of `Q::NAME` the last segment: the message names the scope too) */
+    for (size_t i = n; i > 0; i--)
+      if (p[i - 1] == ':') { p += i; n -= i; break; }
+    if (n > 127) n = 127;
+    if (n == 0) return NULL;
+    memcpy(nb, p, n); nb[n] = 0;
+  }
+  sp_Exception *e = sp_exc_new(cls, msg);   /* launders msg into the GC heap */
+  SP_GC_ROOT(e);
+  e->xname = sp_box_sym(sp_json_sym_intern_fn(nb));   /* the program's interner, which its TU installs */
+  return e;
+}
+/* CRuby's tail format "<message> (<ClassName>)", prefixed by the raising frame
+   and followed by its callers when the backtrace substrate is live (a --debug
+   build). Without it there is no location to print, and an uncaught raise in a
+   multi-file program said only what went wrong, never where (#3974). Frames
+   are method-granularity, so there is no `:line:`. */
+/* The text of the report: the message (the class's name when it has none) and
+   the class in parentheses. The class is shown as it prints: an unnamed
+   Class.new class prints its #<Class:0x...> form, and CRuby adds no
+   "(Class)" suffix for it. */
+/* The class goes after the first line of the message, and the other lines
+   follow it, as CRuby reports and as sp_exc_detailed_text writes: a lone
+   final newline is replaced by the class, and the other lines keep their
+   bytes, and the report ends with a newline of its own. */
+static void sp_exc_print_uncaught_text(const char *cls, const char *msg, int class_only) {
+  const char *shown = sp_exc_cls_display(cls);
+  const char *text = (!class_only && msg && *msg) ? msg : shown;
+  if (class_only || sp_exc_cls_unnamed(shown)) { fprintf(stderr, "%s\n", text); return; }
+  const char *nl = strchr(text, '\n');
+  if (!nl) { fprintf(stderr, "%s (%s)\n", text, shown); return; }
+  fprintf(stderr, "%.*s (%s)\n", (int)(nl - text), text, shown);
+  if (nl[1]) fprintf(stderr, "%s\n", nl + 1);
+}
+static void sp_exc_write_uncaught(const char *cls, const char *msg, sp_StrArray *bt, int class_only) {
+#if SP_BT_AVAILABLE
+  if (sp_bt_enabled) {
+    if (!bt && sp_bt_n > 0) bt = sp_bt_format(sp_bt_buf, sp_bt_n);
+    if (bt && bt->len > 0) {
+      fprintf(stderr, "%s: ", sp_StrArray_get(bt, 0));
+      sp_exc_print_uncaught_text(cls, msg, class_only);
+      for (sp_int _i = 1; _i < bt->len; _i++)
+        fprintf(stderr, "\tfrom %s\n", sp_StrArray_get(bt, _i));
+      return;
+    }
+  }
+#endif
+  sp_exc_print_uncaught_text(cls, msg, class_only);
+}
+void sp_exc_print_uncaught(const char *cls, const char *msg, sp_StrArray *bt) {
+  sp_exc_write_uncaught(cls, msg, bt, 0);
+}
+/* The C stack ran out, or a handler stack did (sp_stack_too_deep). Either
+   one CAN be rescued: the frames that filled the stack are about to be
+   unwound, and the handler that catches it sits in one of them.
+   Called from the SIGSEGV handler, on the alternate signal stack, so nothing
+   here may allocate or take a lock -- sp_raise_cls does both. These are the
+   three plain stores sp_raise_cls ends with, and the same longjmp: the
+   landing pad reads the class and message from the slots, and restores the
+   root watermark itself. With no handler armed there is nothing to jump to,
+   so the caller's report stands and the process dies as before. */
+void sp_raise_stack_overflow(void) {
+  if (sp_exc_top <= 0) return;   /* nothing armed: let the handler report */
+  sp_exc_msg[sp_exc_top-1] = (&("\xff" "stack level too deep")[1]);
+  sp_exc_cls[sp_exc_top-1] = "SystemStackError";
+  sp_exc_obj[sp_exc_top-1] = NULL;
+  sp_pending_exc_obj = NULL;
+  sp_pending_cause = NULL;
+  sp_inflight_cause = NULL;
+  sp_explicit_cause = NULL;
+  sp_explicit_cause_set = 0;
+  sp_last_exc_cls = "SystemStackError";
+  sp_unwind_kind = SP_UNWIND_NONE;
+  sp_handler_stacks_unwind();
+  sp_poly_recur_unwind();
+  longjmp(sp_exc_stack[sp_exc_top-1], 1);
+}
+/* Whether `obj` is on the cause chain that starts at `c` (c itself
+   included). The walk stops at a cycle that does not pass through `obj`. */
+static int sp_exc_cause_chain_reaches(sp_Exception *c, void *obj) {
+  sp_Exception *slow = c;
+  while (c) {
+    if ((void *)c == obj) return 1;
+    c = c->cause;
+    if (!c) return 0;
+    if ((void *)c == obj) return 1;
+    c = c->cause;
+    slow = slow->cause;
+    if (c == slow) return 0;
+  }
+  return 0;
+}
+/* The cause a raise takes when none is named is `c`: the exception being
+   handled, else the one an ensure body has in flight. An object raised again
+   while one of its own effects is that exception (an exception whose cause
+   chain leads back to it) keeps the cause it had: the other would close a
+   ring, or make it its own cause. Every raise passes here, so the raised
+   object comes in as a local and `c` is tested first: a raise made with
+   nothing handled and nothing in flight goes on at that test. */
+/* A frozen exception takes no implicit cause, as in CRuby: one first raised
+   with `cause: nil` kept nil when raised again inside a rescue (#8276) */
+static SP_INLINE void *sp_exc_implicit_cause(void *c, void *obj) {
+  if (obj && sp_gc_is_frozen(obj)) return ((sp_Exception *)obj)->cause;
+  if (c && obj && sp_exc_cause_chain_reaches((sp_Exception *)c, obj)) return ((sp_Exception *)obj)->cause;
+  return c;
+}
+/* --exceptions=abort has no frame to jump to: every raise is reported as
+   uncaught and traps (sp_setjmp.h) */
+#ifdef SP_EXC_ABORT
+# define SP_EXC_UNWINDS 0
+static SP_TLS const char *sp_exc_reporting_class;
+#else
+# define SP_EXC_UNWINDS 1
+#endif
+/* The cause a raise leaves for what takes it. The implicit cause is the
+   exception being handled, unless that is the very object raised: re-raised
+   from its own rescue (a bare `raise`, `raise e`, or through an ensure), it
+   keeps the cause it had instead of becoming its own -- the pending cause is
+   that cause, so a rescue that stores the pending cause outright (a modifier
+   rescue) keeps it too. */
+static void *sp_exc_raise_cause(int cont, void *raised) {
+  if (cont && raised) return ((sp_Exception *)raised)->cause;
+  if (sp_explicit_cause_set) return sp_explicit_cause;
+  void *h = sp_cur_handled();
+  if (h) return h == raised ? (void *)((sp_Exception *)raised)->cause : sp_exc_implicit_cause(h, raised);
+  return sp_exc_implicit_cause(sp_inflight_cause, raised);
+}
+
+typedef struct {
+  sp_Exception *exception;
+  const char *text;
+} sp_ExcReport;
+
+int sp_exc_protect(void (*fn)(void *), void *ctx);
+
+static void sp_exc_report_message(void *data) {
+  sp_ExcReport *report = data;
+  report->text = sp_user_exc_message_fn(report->exception);
+}
+
+/* noinline for the MCU: flatten would otherwise put a copy of the raise at every call site in
+   Spms1_main, which is most of what Spms1_main holds in RAM. Raising is the cold path. */
+__attribute__((noinline)) SP_NORETURN SP_COLD void sp_raise_cls(const char *cls, const char *msg) {
+#ifdef SP_EXC_ABORT
+  if (sp_exc_reporting_class) {
+    sp_exc_print_uncaught_text(sp_exc_reporting_class, NULL, 1);
+    sp_exc_abort_trap();
+  }
+#endif
+  /* a raise leaves any region a signal may be raised in at once (#9222):
+     what follows allocates */
+  sp_sig_async_ok = 0;
+  /* Launder the message into a String object and root the copy before anything
+     below allocates. `msg` is the caller's own pointer and comes in one of two
+     shapes, neither of which survives a collection here. A raiser that formats
+     its text -- sp_sprintf, as sp_raise_poly_nomethod and its kin do -- hands
+     over a heap string nothing roots, so the sweep inside sp_exc_recover_named,
+     inside sp_exc_apply_staged, or inside the slot store below freed it under
+     the reads that follow. A bare C literal, the other shape and by far the commoner one, cannot simply
+     be rooted instead: it has no marker byte, so sp_mark_string would read -- and sometimes write -- the
+     byte in front of it. Copying first and rooting the copy is the idiom
+     lib/sp_exc.c documents above sp_exc_new; sp_msg_heapify allocates without
+     giving the collector a turn, so there is no window between the two. The
+     no-message sentinel keeps its identity: that identity is what tells an
+     empty message apart from no message at all (#3711); the deferred one
+     keeps it too, as what builds its text when it is read.
+     The root is never popped, because this function longjmps -- and that costs
+     nothing: every exception landing restores sp_gc_nroots to the watermark it
+     recorded before its own setjmp (sp_exc_rootmark, or a C local in the
+     Kernel#loop and enumerator landings), which discards this entry, and a
+     fiber's trampoline hands the whole root stack back to its resumer. */
+  /* a `raise` the program wrote (sp_raise_cls_u) is built by its own site's
+     initialize version, or by none: the reopened initialize is not run again */
+  int user_raise = sp_exc_user_raise;
+  sp_exc_user_raise = 0;
+  int cont = sp_reraise_continues;   /* an ensure resuming its exception (see there) */
+  sp_reraise_continues = 0;
+  if (!sp_exc_msg_sentinel(msg)) msg = sp_msg_heapify(msg);
+  /* a frozen message (a literal's) as frozen text (sp_exc_msg_plain) */
+  if (!sp_exc_msg_sentinel(msg)) msg = sp_exc_msg_plain(msg);
+  SP_GC_ROOT_STR(msg);
+#if SP_BT_AVAILABLE
+  /* A pass-through, a bare raise, or an ensure resuming its saved exception
+     keeps the frames of the raise that made it, as CRuby does. */
+  if (sp_bt_enabled && !sp_bt_keep && !sp_reraise_current && !cont) sp_bt_n = sp_bt_capture(sp_bt_buf, 256);
+#endif
+  sp_bt_keep = 0;
+  /* A real exception supersedes any non-local unwind in flight (e.g. raised from
+     inside an `ensure` running during a proc-return / throw): clear the unwind so
+     an outer handler treats this as an exception, not a continued unwind. */
+  sp_unwind_kind = SP_UNWIND_NONE;
+  /* a bare `raise` inside a rescue re-raises the handled exception itself, so
+     it keeps the cause it already has (#3745) */
+  if (sp_reraise_current) {
+    sp_reraise_current = 0;
+    if (!sp_pending_exc_obj && sp_cur_handled()) sp_pending_exc_obj = sp_cur_handled();
+  }
+  /* an object pending here belongs to a raise already made (a re-raise); one
+     the steps below make for this raise is this raise's */
+  int reinit_fresh = !sp_pending_exc_obj;
+  /* the steps below build the object a rescue, an at_exit hook or the report
+     reads; with none of them to read it the raise skips them. The report reads
+     it only through a #message or #to_s the program defines: one reading #key
+     on an uncaught `{}.fetch(:a)` gets :a, as in CRuby */
+  int carried = sp_exc_top > 0 || sp_at_exit_armed || sp_user_exc_message_fn != NULL;
+  /* NameError/NoMethodError#name: the runtime raisers' messages carry the
+     offending name as the first quoted token ("undefined method 'foo' for
+     ..."); materialize the carried object with #name set so a rescue binding
+     reads it (#2758). Keyed on the exact runtime message shapes. A raise the
+     program wrote (`raise NameError, :"undefined method 'x'"`, a message
+     whose to_s gives that text) records no name or receiver, as in CRuby. */
+  if (!user_raise && !sp_pending_exc_obj && msg && cls && carried &&
+      (strcmp(cls, "NoMethodError") == 0 || strcmp(cls, "NameError") == 0) &&
+      (strncmp(msg, "undefined method '", 18) == 0 ||
+       strncmp(msg, "undefined local variable or method '", 36) == 0 ||   /* 36 = prefix len; 37 compared the NUL too (#3121) */
+       strncmp(msg, "private method '", 16) == 0 ||      /* visibility refusals carry the name too */
+       strncmp(msg, "protected method '", 18) == 0 ||
+       strncmp(msg, "instance variable ", 18) == 0 ||   /* remove_instance_variable of an absent ivar */
+       strncmp(msg, "uninitialized constant ", 23) == 0 ||   /* const_get / bad const (#3034) */
+       strncmp(msg, "private constant ", 17) == 0))          /* a private constant read through its scope */
+    sp_pending_exc_obj = sp_exc_recover_named(cls, msg);
+  /* `raise KeyError, msg` (NameError, FrozenError) the program wrote records
+     no key or receiver, where the runtime's raisers do: #key and #receiver
+     raise ArgumentError on it, as in CRuby */
+  if (user_raise && !sp_pending_exc_obj && msg && cls && carried &&
+      (sp_exc_cls_matches(cls, "KeyError") || sp_exc_cls_matches(cls, "NameError") || sp_exc_cls_matches(cls, "FrozenError"))) {
+    sp_Exception *ue = sp_exc_new_for_catch(cls, msg);
+    ue->has_key = 0; ue->has_recv = 0;
+    sp_pending_exc_obj = ue;
+  }
+  /* the introspection staging (receiver/key/value) rides the carried object */
+  if (sp_pending_exc_flags && msg && cls && carried)
+    sp_pending_exc_obj = sp_exc_apply_staged(cls, msg, sp_pending_exc_obj);
+  sp_pending_exc_flags = 0;
+  /* An error the runtime raises is built in CRuby by the class's #initialize,
+     so a program's reopening of a builtin exception that defines one runs on
+     it here (the compiled `raise` and `.new` run it themselves and raise the
+     object, which is pending already). What it makes of the message is what
+     the rescue and the report read. FiberKillSignal is the runtime's own. */
+  /* (CRuby's NameError and KeyError raisers allocate the exception and fill its
+     name, receiver and key themselves, without running #initialize) */
+  if (sp_user_exc_reinit_fn && reinit_fresh && !user_raise && !cont && msg && cls && strcmp(cls, "FiberKillSignal") != 0 &&
+      !sp_exc_cls_matches(cls, "NameError") && !sp_exc_cls_matches(cls, "KeyError")) {
+#if SP_BT_AVAILABLE
+    /* the initialize may raise and rescue inside itself, which overwrites the
+       capture of this raise: it is put back when the hook returns (one that
+       raises out of it leaves the new raise's own) */
+    void *bt_keep[256];
+    int bt_keep_n = sp_bt_n > 0 ? sp_bt_n : 0;
+    if (bt_keep_n > 256) bt_keep_n = 256;
+    if (bt_keep_n > 0) memcpy(bt_keep, sp_bt_buf, sizeof(void *) * (size_t)bt_keep_n);
+#endif
+    void *made = sp_user_exc_reinit_fn(cls, msg, sp_pending_exc_obj);
+#if SP_BT_AVAILABLE
+    if (bt_keep_n > 0) { memcpy(sp_bt_buf, bt_keep, sizeof(void *) * (size_t)bt_keep_n); sp_bt_n = bt_keep_n; }
+#endif
+    if (made) {
+      sp_pending_exc_obj = made;
+      msg = sp_msg_heapify(sp_exc_message((sp_Exception *)made));
+      SP_GC_ROOT_STR(msg);
+    }
+  }
+  /* An explicit `cause:` replaces the cause the raised object already
+     carries, as CRuby's does: a rescue clause fills only an empty cause, so
+     it never saw the new one. A frozen exception is raised as a copy that
+     takes the cause, as in CRuby. A cause whose chain leads back to the
+     object would close a cycle: CRuby raises ArgumentError instead. The
+     object named as its own cause leaves its cause as it is. */
+  if (carried && sp_explicit_cause_set && sp_explicit_cause && sp_pending_exc_obj) {
+    if (sp_explicit_cause == sp_pending_exc_obj) {
+      sp_explicit_cause = ((sp_Exception *)sp_pending_exc_obj)->cause;
+    }
+    else if (sp_exc_cause_chain_reaches((sp_Exception *)sp_explicit_cause, sp_pending_exc_obj)) {
+      sp_explicit_cause = NULL; sp_explicit_cause_set = 0; sp_pending_exc_obj = NULL;
+      sp_raise_cls("ArgumentError", "circular causes");
+    }
+    else {
+      if (sp_gc_is_frozen(sp_pending_exc_obj)) sp_pending_exc_obj = sp_exc_dup((sp_Exception *)sp_pending_exc_obj);
+      sp_gc_wb(sp_pending_exc_obj);
+      ((sp_Exception *)sp_pending_exc_obj)->cause = (sp_Exception *)sp_explicit_cause;
+    }
+  }
+  /* The slot takes the laundered copy made at the top of this function (or the
+     bare-raise sentinel, or NULL) as it stands: it is already a managed
+     one with a marker byte, so sp_mark_in_flight_exceptions can mark it from
+     here to the landing, and copying it a second time would only reintroduce
+     an allocation between the last read of the caller's pointer and this
+     store. */
+  /* Uncaught: CRuby's tail format "<message> (<ClassName>)", prefixed by the
+     raising frame and followed by its callers when the backtrace substrate is
+     live (a --debug build). Without it there is no location to print, and an
+     uncaught raise in a multi-file program said only what went wrong, never
+     where (#3974). Frames are method-granularity, so there is no `:line:`. */
+  if (SP_EXC_UNWINDS && sp_exc_top > 0) { sp_exc_msg[sp_exc_top-1] = msg; sp_exc_cls[sp_exc_top-1] = cls; void *raised = sp_pending_exc_obj; sp_exc_obj[sp_exc_top-1] = raised; sp_pending_exc_obj = NULL; sp_pending_cause = sp_exc_raise_cause(cont, raised); sp_inflight_cause = NULL; sp_explicit_cause = NULL; sp_explicit_cause_set = 0; sp_last_exc_cls = cls; sp_handler_stacks_unwind(); sp_poly_recur_unwind(); longjmp(sp_exc_stack[sp_exc_top-1], 1); }
+  /* Nothing takes it, so it ends the program, and the at_exit hooks read it as `$!` */
+  if (sp_at_exit_armed && strcmp(cls, "FiberKillSignal") != 0) {
+    sp_pending_cause = sp_exc_raise_cause(cont, sp_pending_exc_obj);   /* the marker's, across the allocation */
+    sp_at_exit_errinfo = sp_exc_ending_obj(cls, msg, sp_pending_exc_obj, sp_pending_cause);
+  }
+  /* Uncaught SystemExit terminates silently with its status (Kernel#exit).
+     Read the status BEFORE the hooks run: it lives in the pending exception
+     object, which nothing roots once the hooks start allocating. */
+  if (sp_exc_cls_matches(cls, "SystemExit")) exit(sp_exc_at_exit(sp_exc_exit_status(sp_pending_exc_obj)));
+  /* A killed main fiber (Fiber#kill, lib/sp_fiber.c) ends the program with
+     status 1 after the at_exit hooks, as CRuby does. */
+  if (strcmp(cls, "FiberKillSignal") == 0) exit(sp_exc_at_exit(1));
+  /* An uncaught exception prints its text AFTER the hooks have run, which is
+     the order CRuby prints them in, and the status is theirs to change (a hook
+     that calls `exit 5` makes an uncaught raise exit 5, still printing the
+     error). `msg` survives the hooks because it was laundered onto the string
+     heap and rooted at the top of this function and that root is never popped;
+     `cls` is a codegen-emitted literal the collector never touches. The
+     backtrace substrate is not so lucky: a hook that raises overwrites it, so
+     a debug build keeps its own copy across the drain. */
+#if SP_BT_AVAILABLE
+  /* The object may have kept its original trace across a bare raise inside
+     ensure. Hooks clear the pending object, so root its trace before draining. */
+  sp_StrArray *_bt_obj = (sp_bt_enabled && sp_pending_exc_obj)
+    ? ((sp_Exception *)sp_pending_exc_obj)->backtrace : NULL;
+  if (_bt_obj) _sp_gc_root_push((void **)&_bt_obj);
+  void *_bt_keep[256];
+  int _bt_keep_n = (sp_bt_enabled && sp_bt_n > 0) ? sp_bt_n : 0;
+  if (_bt_keep_n > 0) memcpy(_bt_keep, sp_bt_buf, sizeof(void *) * (size_t)_bt_keep_n);
+#endif
+  /* A reporting callback can itself raise. Keep the original exception
+     and report its class when its message cannot be rendered. */
+  int report_failed = 0;
+  if (sp_user_exc_message_fn) {
+    sp_Exception *pending = sp_pending_exc_obj;
+    SP_GC_ROOT(pending);
+    sp_Exception *e = pending ? pending : sp_exc_new(cls, msg);
+    SP_GC_ROOT(e);
+    /* the cause it was raised with (an explicit `cause:`, the exception a
+       rescue was handling, or the one in flight through an ensure), as a
+       rescue arm that took it would see it */
+    if (!e->cause) {
+      void *c = sp_exc_raise_cause(cont, e);
+      if (c && c != (void *)e) { sp_gc_wb((void *)e); e->cause = (sp_Exception *)c; }
+    }
+    /* (an uncaught raise the program wrote records no key or receiver either, for a reopened #message) */
+    if (!pending && user_raise && cls &&
+        (sp_exc_cls_matches(cls, "KeyError") || sp_exc_cls_matches(cls, "NameError") || sp_exc_cls_matches(cls, "FrozenError"))) {
+      e->has_key = 0; e->has_recv = 0;
+    }
+    sp_ExcReport report = { e, NULL };
+    sp_pending_exc_obj = NULL;
+#ifdef SP_EXC_ABORT
+    sp_exc_reporting_class = cls;
+    sp_exc_report_message(&report);
+    sp_exc_reporting_class = NULL;
+#else
+    report_failed = sp_exc_protect(sp_exc_report_message, &report);
+#endif
+    sp_pending_exc_obj = pending;
+    if (report.text) msg = sp_msg_heapify(report.text);
+  }
+#if SP_BT_AVAILABLE
+  if (_bt_keep_n > 0) memcpy(sp_bt_buf, _bt_keep, sizeof(void *) * (size_t)_bt_keep_n);
+  sp_bt_n = _bt_keep_n;
+#endif
+  /* (a deferred message is built after the hooks, when the report reads it) */
+  void *ending = sp_pending_exc_obj; SP_GC_ROOT(ending);
+  { int status = sp_exc_at_exit(1);
+    msg = sp_exc_msg_resolve(msg, ending); SP_GC_ROOT_STR(msg);
+#if SP_BT_AVAILABLE
+    if (_bt_keep_n > 0) { memcpy(sp_bt_buf, _bt_keep, sizeof(void *) * (size_t)_bt_keep_n); sp_bt_n = _bt_keep_n; }
+    sp_exc_write_uncaught(cls, msg, _bt_obj, report_failed);
+#else
+    sp_exc_write_uncaught(cls, msg, NULL, report_failed);
+#endif
+    sp_exc_resignal(cls, msg);
+#ifdef SP_EXC_ABORT
+    (void)status;
+    sp_exc_abort_trap();   /* --exceptions=abort: the host's failure (sp_setjmp.h) */
+#else
+    exit(status);
+#endif
+  } }
+
+/* ---- Arming, protecting and resuming: the rest of the handler-stack
+   operations a program used to compile (the fiber trampoline's base frame,
+   rb_protect, a fiber's re-raise into its resumer, the unwind through
+   ensures, Signal.trap's call). require's loader stays in the program:
+   a --debug backtrace names its frame Kernel#require, and the archive's
+   -O2 build leaves no frame there. */
+#include "sp_proc.h"
+sp_unwind_state sp_unwind_pause(void) {
+  sp_unwind_state state = {
+    sp_unwind_kind, sp_unwind_target, sp_unwind_exc_top, sp_unwind_home,
+    { .tag = SP_TAG_NIL }
+  };
+  if (state.kind == SP_UNWIND_BREAK) state.value = sp_brk_val[state.target];
+  if (state.kind == SP_UNWIND_PROCRET) state.value = state.home->val;
+  sp_unwind_kind = SP_UNWIND_NONE;
+  return state;
+}
+
+void sp_unwind_restore(const sp_unwind_state *state) {
+  sp_unwind_kind = state->kind;
+  sp_unwind_target = state->target;
+  sp_unwind_exc_top = state->exc_top;
+  sp_unwind_home = state->home;
+  if (state->kind == SP_UNWIND_BREAK) sp_brk_val[state->target] = state->value;
+  if (state->kind == SP_UNWIND_PROCRET) state->home->val = state->value;
+  /* A throw delivers the most recent value written to its catch slot, even
+     if that later throw was canceled before reaching the catch. */
+}
+
+/* Continue a non-local unwind after a handler has run its ensure: if more ensure
+   handlers lie between here and the target, longjmp to the next; otherwise
+   deliver to the target (the proc-return home node, or the matched catch slot). */
+void sp_unwind_resume(void) {
+  if (sp_exc_top > sp_unwind_exc_top) {
+    sp_handler_stacks_unwind();
+    sp_poly_recur_unwind();
+    longjmp(sp_exc_stack[sp_exc_top - 1], 1);
+  }
+  int kind = sp_unwind_kind;
+  sp_unwind_kind = SP_UNWIND_NONE;
+  if (kind == SP_UNWIND_EXIT) exit(sp_exc_at_exit(0));
+  /* the ensures are done; deliver, giving the walk path back the depth the
+     target arm recorded (the intervening exception frames restored their own on
+     the way here) */
+  if (kind == SP_UNWIND_PROCRET) {
+    sp_poly_recur_pop(sp_unwind_home->recur_mark);
+    longjmp(sp_unwind_home->jb, 1);
+  }
+  if (kind == SP_UNWIND_BREAK) {
+    sp_brk_top = sp_unwind_target + 1;
+    sp_poly_recur_pop(sp_brk_recur_mark[sp_unwind_target]);
+    longjmp(sp_brk_stack[sp_unwind_target], 1);
+  }
+  sp_catch_top = sp_unwind_target + 1;
+  sp_poly_recur_pop(sp_catch_recur_mark[sp_unwind_target]);
+  longjmp(sp_catch_stack[sp_unwind_target], 1);
+}
+void sp_exc_arm(jmp_buf b)     { sp_exc_check_depth();
+#ifdef SP_CEXT
+  sp_exc_rootmark[sp_exc_top] = sp_gc_nroots; sp_rescue_mark[sp_exc_top] = sp_rescue_sp;
+#endif
+  memcpy(sp_exc_stack[sp_exc_top], b, sizeof(jmp_buf)); sp_exc_msg[sp_exc_top] = 0; sp_exc_obj[sp_exc_top] = 0; sp_exc_top++; }
+void sp_fiber_reraise(const char *cls, const char *msg, void *obj) {
+  if (obj) sp_pending_exc_obj = obj;
+  /* the message a raise left in the handler stack, or one the program
+     handed Fiber#raise / Thread#raise: a String with a marker byte. A
+     frozen one (a literal's, sp_exc_msg_plain) is handed on counted, so
+     the re-raise keeps its mark */
+  if (msg && !sp_exc_msg_empty_given(msg) && !sp_cmsg_p(msg) &&
+      (((const unsigned char *)msg)[-1] == 0xfa))
+    msg = sp_exc_msg_counted_frozen(msg, sp_str_byte_len(msg));
+  sp_raise_cls(cls, msg);
+}
+int sp_exc_protect(void (*fn)(void *), void *ctx) {
+  int catch_top = sp_catch_top, brk_top = sp_brk_top;
+  sp_proc_home *ret_head = sp_proc_ret_head;
+  sp_exc_check_depth();
+  sp_exc_rootmark[sp_exc_top] = sp_gc_nroots; sp_rescue_mark[sp_exc_top] = sp_rescue_sp;
+  sp_exc_msg[sp_exc_top] = 0; sp_exc_obj[sp_exc_top] = 0; sp_exc_top++;
+  if (setjmp(sp_exc_stack[sp_exc_top - 1]) == 0) { fn(ctx); sp_exc_top--; return 0; }
+  sp_exc_top--;
+  sp_gc_nroots = sp_exc_rootmark[sp_exc_top]; sp_rescue_sp = sp_rescue_mark[sp_exc_top];
+  sp_catch_top = catch_top; sp_brk_top = brk_top; sp_proc_ret_head = ret_head;
+  sp_unwind_kind = SP_UNWIND_NONE;
+  /* a `raise x, cause: expr` stages its cause before evaluating expr; an
+     unwind out of expr that lands here must not leave it staged for the next
+     raise */
+  sp_explicit_cause = NULL; sp_explicit_cause_set = 0;
+  return 1;
+}
+void sp_sched_trap_enter(void);   /* lib/sp_sched.c: Mutex#lock raises inside a trap proc */
+void sp_sched_trap_leave(void);
+void sp_sig_proc_left(int no);   /* lib/sp_cold.c: a delivery that waited for the proc runs next */
+/* The depth check of sp_trap_call, for sp_sig_run_pending to make before it
+   claims the signal (sp_exc_check_depth is this file's) */
+void sp_trap_check_depth(void) { sp_exc_check_depth(); }
+void sp_trap_call(sp_Proc *p, int no) {
+  sp_exc_check_depth();
+  sp_exc_rootmark[sp_exc_top] = sp_gc_nroots; sp_rescue_mark[sp_exc_top] = sp_rescue_sp;
+  sp_exc_msg[sp_exc_top] = 0; sp_exc_obj[sp_exc_top] = 0; sp_exc_top++;
+  sp_sched_trap_enter();
+  if (setjmp(sp_exc_stack[sp_exc_top - 1]) == 0) {
+    SP_GC_ROOT(p);   /* the proc may re-trap its signal, dropping sp_trap_proc's hold */
+    sp_int slot = (sp_int)no;
+    _sp_proc_poly_args[0] = sp_box_int((sp_int)no);
+    sp_proc_call(p, 1, &slot);
+    sp_sched_trap_leave();
+    sp_exc_top--;
+    return;
+  }
+  sp_sched_trap_leave();
+  sp_exc_top--;
+  sp_gc_nroots = sp_exc_rootmark[sp_exc_top]; sp_rescue_sp = sp_rescue_mark[sp_exc_top];
+  /* Take the exit before unblocking: a delivery that was pending runs its
+     proc right there, reusing this slot, and must not see (or clear) an
+     unwind still in flight. */
+  const char *ecls = sp_exc_cls[sp_exc_top], *emsg = sp_exc_msg[sp_exc_top];
+  void *eobj = sp_exc_obj[sp_exc_top];
+  SP_GC_ROOT_STR(emsg); SP_GC_ROOT(eobj);
+  sp_unwind_state state = sp_unwind_pause();
+  SP_GC_ROOT_RBVAL(state.value);
+  /* out of line on purpose: glibc marks sigprocmask __leaf__, and GCC would
+     keep the unwind state in registers across a direct call */
+  sp_sig_unblock(no, 0);
+  sp_sig_proc_left(no);
+  sp_unwind_restore(&state);
+  if (sp_unwind_kind != SP_UNWIND_NONE) sp_unwind_resume();
+  sp_pending_exc_obj = eobj; sp_raise_cls(ecls, emsg);
+}

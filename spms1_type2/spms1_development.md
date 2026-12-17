@@ -476,8 +476,9 @@ A new release is taken on GitHub Actions, so it needs no particular OS:
 2. Look at the summary of the run. "spinel_mcu/size_report.sh" compares the two builds: how much
    the synth core in RAM (`Spms1_main`), the RAM and the flash grew, with a warning above 2%. A
    larger core runs more instructions a sample, which neither the sound nor the simulators show.
-   Files the release adds to its `lib` are listed there too, copied in like the rest: one that
-   needs POSIX does not build, and is to be left out with `SPINEL_BARE_METAL` as the others are
+   Files the release adds to its `lib` (with the .inc files they include) are listed there too,
+   copied in like the rest: one that needs POSIX does not build, and is to be left out with
+   `SPINEL_BARE_METAL` as the others are
    (copy it to "NAME.orig", put its text between `#include "sp_types.h"` `#if !SPINEL_BARE_METAL`
    and `#endif`, and `sh spinel_mcu/update.sh save`)
 3. Apply "spinel-TAG.diff" from the artifact at the top of the repository (`git apply
@@ -487,6 +488,10 @@ A new release is taken on GitHub Actions, so it needs no particular OS:
    everything else. Make the change by hand after applying the diff, and write the patch again with
    `sh spinel_mcu/update.sh save`, which needs only diff (Git Bash has it on Windows). Then run
    step 1 again on the branch
+   - The simulators build the runtime as the device does (`SPINEL_BARE_METAL`), so
+     `sh sim_render/build.sh` with the release's Spinel on PATH shows locally what still needs
+     POSIX: a function the release added that does not build is left out with
+     `#if !SPINEL_BARE_METAL` and `#endif`, as the others around it are
 
 The workflow can be run only once it is on the default branch, as GitHub runs a manual workflow
 from there; it then runs on whichever branch is chosen.

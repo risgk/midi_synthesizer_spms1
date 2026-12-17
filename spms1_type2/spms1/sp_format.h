@@ -27,6 +27,9 @@ sp_Complex sp_complex_polar(sp_float m, sp_float a, int m_is_f);
 sp_Complex sp_complex_add(sp_Complex a, sp_Complex b);
 sp_Complex sp_complex_sub(sp_Complex a, sp_Complex b);
 sp_Complex sp_complex_mul(sp_Complex a, sp_Complex b);
+sp_Complex sp_complex_mul_r(sp_Complex a, sp_float v, int is_f);
+sp_Complex sp_complex_imul(int64_t n, sp_Complex a);
+sp_Complex sp_complex_fmul(sp_float v, sp_Complex a);
 sp_Complex sp_complex_div(sp_Complex a, sp_Complex b);
 sp_Complex sp_complex_div_real(sp_Complex a, sp_float b);
 sp_Complex sp_complex_div_int(sp_Complex a, sp_int b);
@@ -34,8 +37,11 @@ sp_Complex sp_complex_neg(sp_Complex a);
 sp_Complex sp_complex_conjugate(sp_Complex a);
 sp_Complex sp_complex_pow(sp_Complex a, sp_int e);
 sp_Complex sp_complex_pow_c(sp_Complex z, sp_Complex w);   /* z ** w (general) */
+sp_Complex sp_complex_pow_f(sp_Complex z, sp_float e);   /* z ** a real non-Integer e */
+sp_Complex sp_complex_fdiv(sp_Complex a, sp_Complex b);  /* Complex#fdiv by a Complex */
 sp_Complex sp_complex_pow_rational(sp_Complex z, sp_Rational w);  /* z ** Rational (#2962) */
 sp_float sp_complex_abs(sp_Complex a);
+sp_Complex sp_complex_math_sqrt(sp_Complex a);   /* Math.sqrt of a Complex */
 sp_float sp_complex_abs2(sp_Complex a);
 sp_bool sp_complex_eq(sp_Complex a, sp_Complex b);
 

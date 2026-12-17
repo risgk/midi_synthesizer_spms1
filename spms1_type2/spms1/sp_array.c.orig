@@ -241,7 +241,7 @@ static SP_NOINLINE SP_COLD void sp_StrArray_splice_gap(sp_StrArray*a,sp_int s,co
   SP_GC_ROOT(a);
   sp_strelem*sb=NULL;
   if(srcn>0){sb=(sp_strelem*)sp_pl_alloc(sizeof(sp_strelem)*(size_t)srcn);if(!sb)sp_oom_die();memcpy(sb,src,sizeof(sp_strelem)*(size_t)srcn);}
-  while(a->len<s)sp_StrArray_push(a,NULL);
+  while(a->len<s)sp_StrArray_push_e(a,NULL);
   for(sp_int i=0;i<srcn;i++)sp_StrArray_push_e(a,sb[i]);
   sp_pl_free(sb);
 }
@@ -406,12 +406,78 @@ void sp_IntArray_rotate_bang(sp_IntArray*a,sp_int n){SP_GC_ROOT(a);
   }
   if(t!=stackbuf)sp_pl_free(t);
 }
-static int _sp_int_cmp(const void*a,const void*b){sp_int va=*(const sp_int*)a,vb=*(const sp_int*)b;return(va>vb)-(va<vb);}
+/* Sorting an Integer or a Float Array by value: an introsort whose
+   comparison is the element type's `<` written in place, where qsort
+   called a comparison function per comparison. A run already in order
+   returns at once and a strictly descending one is reversed; partitions
+   pick the median of three (of three medians past 128 elements), a short
+   range ends in insertion sort, and a recursion past twice the log of the
+   length goes to heapsort. Equal Integers are the same value, so the
+   order among them is not observable; a Float Array takes this path only
+   when equal elements are the same value too (no NaN, not both 0.0 and
+   -0.0: sp_fsort_fits), qsort's order otherwise. */
+#define SP_SORT_SMALL 24
+static void sp_isort_ins(sp_int*v,sp_int n){for(sp_int i=1;i<n;i++){sp_int x=v[i],j=i;while(j>0&&x<v[j-1]){v[j]=v[j-1];j--;}v[j]=x;}}
+static void sp_isort_sift(sp_int*v,sp_int n,sp_int i){sp_int x=v[i];for(;;){sp_int c=2*i+1;if(c>=n)break;if(c+1<n&&v[c]<v[c+1])c++;if(!(x<v[c]))break;v[i]=v[c];i=c;}v[i]=x;}
+static void sp_isort_heap(sp_int*v,sp_int n){for(sp_int i=n/2-1;i>=0;i--)sp_isort_sift(v,n,i);for(sp_int e=n-1;e>0;e--){sp_int t=v[0];v[0]=v[e];v[e]=t;sp_isort_sift(v,e,0);}}
+static sp_int sp_isort_med3(sp_int*v,sp_int a,sp_int b,sp_int c){return v[a]<v[b]?(v[b]<v[c]?b:(v[a]<v[c]?c:a)):(v[a]<v[c]?a:(v[b]<v[c]?c:b));}
+static void sp_isort_rec(sp_int*v,sp_int n,int depth){
+  while(n>SP_SORT_SMALL){
+    if(depth--<=0){sp_isort_heap(v,n);return;}
+    sp_int m=n/2,pi;
+    if(n>128){sp_int e=n/8;pi=sp_isort_med3(v,sp_isort_med3(v,0,e,2*e),sp_isort_med3(v,m-e,m,m+e),sp_isort_med3(v,n-1-2*e,n-1-e,n-1));}
+    else pi=sp_isort_med3(v,0,m,n-1);
+    /* (the pivot first: the Hoare split then leaves both sides non-empty) */
+    {sp_int t=v[0];v[0]=v[pi];v[pi]=t;}
+    sp_int p=v[0],i=-1,j=n;
+    for(;;){do i++;while(v[i]<p);do j--;while(p<v[j]);if(i>=j)break;sp_int t=v[i];v[i]=v[j];v[j]=t;}
+    sp_int ln=j+1;
+    if(ln<n-ln){sp_isort_rec(v,ln,depth);v+=ln;n-=ln;}else{sp_isort_rec(v+ln,n-ln,depth);n=ln;}
+  }
+  sp_isort_ins(v,n);
+}
+static int sp_sort_depth(sp_int n){int d=0;while(n>1){n>>=1;d++;}return 2*d+2;}
+static void sp_isort(sp_int*v,sp_int n){
+  if(n<2)return;
+  sp_int k=1;while(k<n&&!(v[k]<v[k-1]))k++;
+  if(k==n)return;
+  if(k==1){k=1;while(k<n&&v[k]<v[k-1])k++;if(k==n){for(sp_int i=0,j=n-1;i<j;i++,j--){sp_int t=v[i];v[i]=v[j];v[j]=t;}return;}}
+  sp_isort_rec(v,n,sp_sort_depth(n));
+}
+static void sp_fsort_ins(sp_float*v,sp_int n){for(sp_int i=1;i<n;i++){sp_float x=v[i];sp_int j=i;while(j>0&&x<v[j-1]){v[j]=v[j-1];j--;}v[j]=x;}}
+static void sp_fsort_sift(sp_float*v,sp_int n,sp_int i){sp_float x=v[i];for(;;){sp_int c=2*i+1;if(c>=n)break;if(c+1<n&&v[c]<v[c+1])c++;if(!(x<v[c]))break;v[i]=v[c];i=c;}v[i]=x;}
+static void sp_fsort_heap(sp_float*v,sp_int n){for(sp_int i=n/2-1;i>=0;i--)sp_fsort_sift(v,n,i);for(sp_int e=n-1;e>0;e--){sp_float t=v[0];v[0]=v[e];v[e]=t;sp_fsort_sift(v,e,0);}}
+static sp_int sp_fsort_med3(sp_float*v,sp_int a,sp_int b,sp_int c){return v[a]<v[b]?(v[b]<v[c]?b:(v[a]<v[c]?c:a)):(v[a]<v[c]?a:(v[b]<v[c]?c:b));}
+static void sp_fsort_rec(sp_float*v,sp_int n,int depth){
+  while(n>SP_SORT_SMALL){
+    if(depth--<=0){sp_fsort_heap(v,n);return;}
+    sp_int m=n/2,pi;
+    if(n>128){sp_int e=n/8;pi=sp_fsort_med3(v,sp_fsort_med3(v,0,e,2*e),sp_fsort_med3(v,m-e,m,m+e),sp_fsort_med3(v,n-1-2*e,n-1-e,n-1));}
+    else pi=sp_fsort_med3(v,0,m,n-1);
+    {sp_float t=v[0];v[0]=v[pi];v[pi]=t;}
+    sp_float p=v[0];sp_int i=-1,j=n;
+    for(;;){do i++;while(v[i]<p);do j--;while(p<v[j]);if(i>=j)break;sp_float t=v[i];v[i]=v[j];v[j]=t;}
+    sp_int ln=j+1;
+    if(ln<n-ln){sp_fsort_rec(v,ln,depth);v+=ln;n-=ln;}else{sp_fsort_rec(v+ln,n-ln,depth);n=ln;}
+  }
+  sp_fsort_ins(v,n);
+}
+/* no NaN, and not both signs of zero: equal elements are the same value */
+static int sp_fsort_fits(const sp_float*v,sp_int n){int pz=0,nz=0;for(sp_int i=0;i<n;i++){sp_float x=v[i];if(x!=x)return 0;if(x==0){if(signbit(x))nz=1;else pz=1;}}return !(pz&&nz);}
+static int _sp_float_cmp(const void*a,const void*b);
+static void sp_fsort(sp_float*v,sp_int n){
+  if(n<2)return;
+  if(!sp_fsort_fits(v,n)){qsort(v,(size_t)n,sizeof(sp_float),_sp_float_cmp);return;}
+  sp_int k=1;while(k<n&&!(v[k]<v[k-1]))k++;
+  if(k==n)return;
+  if(k==1){k=1;while(k<n&&v[k]<v[k-1])k++;if(k==n){for(sp_int i=0,j=n-1;i<j;i++,j--){sp_float t=v[i];v[i]=v[j];v[j]=t;}return;}}
+  sp_fsort_rec(v,n,sp_sort_depth(n));
+}
 /* sort with a nil element: nil against a number is CRuby's ArgumentError
    (sp_IntArray_nil_cmp_ck), and an array of nils alone is already sorted */
 static int ia_sort_nils(sp_IntArray*a){if(!a->nilbits)return 0;sp_IntArray_nil_cmp_ck(a);return sp_IntArray_has_nil(a);}
-sp_IntArray*sp_IntArray_sort(sp_IntArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("sort");sp_IntArray*b=sp_IntArray_dup(a);if(ia_sort_nils(b))return b;qsort(b->data+b->start,b->len,sizeof(sp_int),_sp_int_cmp);return b;}
-void sp_IntArray_sort_bang(sp_IntArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("sort!");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_INT_ARRAY);return;}if(ia_sort_nils(a))return;qsort(a->data+a->start,a->len,sizeof(sp_int),_sp_int_cmp);}
+sp_IntArray*sp_IntArray_sort(sp_IntArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("sort");sp_IntArray*b=sp_IntArray_dup(a);if(ia_sort_nils(b))return b;sp_isort(b->data+b->start,b->len);return b;}
+void sp_IntArray_sort_bang(sp_IntArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("sort!");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_INT_ARRAY);return;}if(ia_sort_nils(a))return;sp_isort(a->data+a->start,a->len);}
 /* The Array set operations (uniq, uniq!, &, |, -, intersect?) asked
    include? of a growing or a foreign array once per element: quadratic, so
    `uniq` of 100,000 Integers made billions of compares where CRuby, which
@@ -485,9 +551,9 @@ sp_int sp_IntArray_sum(sp_IntArray*a,sp_int init){sp_int s=init;for(sp_int i=0;i
 sp_bool sp_IntArray_include(sp_IntArray*a,sp_int v){if (SP_UNLIKELY(!a)) sp_nil_recv("include?");for(sp_int i=0;i<a->len;i++)if(a->data[a->start+i]==v&&!sp_IntArray_elem_nil(a,i))return TRUE;return FALSE;}
 sp_int sp_IntArray_index(sp_IntArray*a,sp_int v){for(sp_int i=0;i<a->len;i++)if(a->data[a->start+i]==v&&!sp_IntArray_elem_nil(a,i))return i;return -1;}
 sp_int sp_IntArray_rindex(sp_IntArray*a,sp_int v){for(sp_int i=a->len-1;i>=0;i--)if(a->data[a->start+i]==v&&!sp_IntArray_elem_nil(a,i))return i;return -1;}
-sp_oint sp_IntArray_delete_at_o(sp_IntArray*a,sp_int i){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete_at");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_INT_ARRAY);return sp_oint_nil();}if(i<0)i+=a->len;if(i<0||i>=a->len)return sp_oint_nil();sp_oint v=sp_IntArray_oget(a,i);for(sp_int j=i;j<a->len-1;j++)a->data[a->start+j]=a->data[a->start+j+1];if(SP_UNLIKELY(a->nilbits)){sp_nilbit_clr(a->nilbits,a->start+i);SP_NILBITS_MOVE_A(a, a->cap, a->start+i+1, a->start+i, a->len-i-1);}a->len--;return v;}
-sp_oint sp_IntArray_delete_o(sp_IntArray*a,sp_int v){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_INT_ARRAY);return sp_oint_nil();}sp_int w=0;if(SP_UNLIKELY(a->nilbits)){sp_oint*p=ia_pack(a);for(sp_int i=0;i<a->len;i++)if(p[i].nil||p[i].v!=v)p[w++]=p[i];sp_int d=a->len-w;ia_unpack(a,p,w);return d>0?sp_oint_of(v):sp_oint_nil();}for(sp_int i=0;i<a->len;i++){if(a->data[a->start+i]!=v){a->data[a->start+w]=a->data[a->start+i];w++;}}sp_int d=a->len-w;a->len=w;return d>0?sp_oint_of(v):sp_oint_nil();}  /* CRuby: nil when absent */
-sp_bool sp_IntArray_delete_nil(sp_IntArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete"); if (!a->nilbits)return FALSE;if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_INT_ARRAY);return FALSE;}sp_oint*p=ia_pack(a);sp_int w=0;for(sp_int i=0;i<a->len;i++)if(!p[i].nil)p[w++]=p[i];sp_bool ch=w!=a->len;ia_unpack(a,p,w);sp_IntArray_drop_nilbits(a);return ch;}
+sp_oint sp_IntArray_delete_at_o(sp_IntArray*a,sp_int i){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete_at");if(i<0)i+=a->len;if(i<0||i>=a->len)return sp_oint_nil();if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_INT_ARRAY);return sp_oint_nil();}sp_oint v=sp_IntArray_oget(a,i);for(sp_int j=i;j<a->len-1;j++)a->data[a->start+j]=a->data[a->start+j+1];if(SP_UNLIKELY(a->nilbits)){sp_nilbit_clr(a->nilbits,a->start+i);SP_NILBITS_MOVE_A(a, a->cap, a->start+i+1, a->start+i, a->len-i-1);}a->len--;return v;}
+sp_oint sp_IntArray_delete_o(sp_IntArray*a,sp_int v){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete");if(a->frozen){if(sp_IntArray_index(a,v)>=0)sp_raise_frozen_array_at(a, SP_BUILTIN_INT_ARRAY);return sp_oint_nil();}sp_int w=0;if(SP_UNLIKELY(a->nilbits)){sp_oint*p=ia_pack(a);for(sp_int i=0;i<a->len;i++)if(p[i].nil||p[i].v!=v)p[w++]=p[i];sp_int d=a->len-w;ia_unpack(a,p,w);return d>0?sp_oint_of(v):sp_oint_nil();}for(sp_int i=0;i<a->len;i++){if(a->data[a->start+i]!=v){a->data[a->start+w]=a->data[a->start+i];w++;}}sp_int d=a->len-w;a->len=w;return d>0?sp_oint_of(v):sp_oint_nil();}  /* CRuby: nil when absent */
+sp_bool sp_IntArray_delete_nil(sp_IntArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete"); if (!a->nilbits)return FALSE;if(a->frozen){if(!sp_IntArray_index_nil(a,0).nil)sp_raise_frozen_array_at(a, SP_BUILTIN_INT_ARRAY);return FALSE;}sp_oint*p=ia_pack(a);sp_int w=0;for(sp_int i=0;i<a->len;i++)if(!p[i].nil)p[w++]=p[i];sp_bool ch=w!=a->len;ia_unpack(a,p,w);sp_IntArray_drop_nilbits(a);return ch;}
 /* Issue #788: clamp i so a very-negative index doesn't underflow past
    a->start and write into the array's GC header. */
 void sp_IntArray_insert(sp_IntArray*a,sp_int i,sp_int v){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("insert");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_INT_ARRAY);return;}sp_int orig=i;if(i<0)i+=a->len+1;if(i<0)sp_raise_cls("IndexError",sp_sprintf("index %lld too small for array; minimum: %lld",(long long)orig,(long long)(-(a->len+1))));while(i>a->len)sp_IntArray_push_nil(a);/* CRuby pads with nils past the end */sp_IntArray_push(a,0);for(sp_int j=a->len-1;j>i;j--)a->data[a->start+j]=a->data[a->start+j-1];if(SP_UNLIKELY(a->nilbits))SP_NILBITS_MOVE_A(a, a->cap, a->start+i, a->start+i+1, a->len-1-i);a->data[a->start+i]=v;}
@@ -648,7 +714,7 @@ void sp_FloatArray_rotate_bang(sp_FloatArray*a,sp_int n){SP_GC_ROOT(a);
 }
 static int _sp_float_cmp(const void*a,const void*b){sp_float va=*(const sp_float*)a,vb=*(const sp_float*)b;return(va>vb)-(va<vb);}
 static int fa_sort_nils(sp_FloatArray*a){if(!a->nilbits)return 0;sp_FloatArray_nil_cmp_ck(a);return sp_FloatArray_has_nil(a);}
-void sp_FloatArray_sort_bang(sp_FloatArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("sort!");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_FLT_ARRAY);return;}if(fa_sort_nils(a))return;qsort(a->data,a->len,sizeof(sp_float),_sp_float_cmp);}
+void sp_FloatArray_sort_bang(sp_FloatArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("sort!");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_FLT_ARRAY);return;}if(fa_sort_nils(a))return;sp_fsort(a->data,a->len);}
 void sp_FloatArray_shuffle_bang(sp_FloatArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("shuffle!");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_FLT_ARRAY);return;}if(SP_UNLIKELY(a->nilbits)){sp_ofloat*p=fa_pack(a);for(sp_int i=a->len-1;i>0;i--){sp_int j=sp_krand_below(i+1);sp_ofloat t=p[i];p[i]=p[j];p[j]=t;}fa_unpack(a,p,a->len);return;}for(sp_int i=a->len-1;i>0;i--){sp_int j=sp_krand_below(i+1);sp_float t=a->data[i];a->data[i]=a->data[j];a->data[j]=t;}}
 sp_FloatArray*sp_FloatArray_dup(sp_FloatArray*a){if(!a)return NULL;SP_GC_ROOT(a);sp_FloatArray*b=sp_FloatArray_new();sp_FloatArray_replace(b,a);return b;}
 sp_FloatArray*sp_FloatArray_sort(sp_FloatArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("sort");sp_FloatArray*b=sp_FloatArray_dup(a);sp_FloatArray_sort_bang(b);return b;}
@@ -665,8 +731,8 @@ sp_bool sp_FloatArray_include(sp_FloatArray*a,sp_float v){if (SP_UNLIKELY(!a)) s
    shows the difference -- and nil (an e never reassigned) when absent. */
 sp_int sp_FloatArray_index(sp_FloatArray*a,sp_float v){if (SP_UNLIKELY(!a)) sp_nil_recv("index");for(sp_int i=0;i<a->len;i++){if(fa_feq(a->data[i],v)&&!sp_FloatArray_elem_nil(a,i))return i;}return -1;}
 sp_int sp_FloatArray_rindex(sp_FloatArray*a,sp_float v){if (SP_UNLIKELY(!a)) sp_nil_recv("rindex");for(sp_int i=a->len-1;i>=0;i--){if(fa_feq(a->data[i],v)&&!sp_FloatArray_elem_nil(a,i))return i;}return -1;}
-sp_ofloat sp_FloatArray_delete_o(sp_FloatArray*a,sp_float v){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_FLT_ARRAY);return sp_ofloat_nil();}sp_int w=0;sp_ofloat e=sp_ofloat_nil();if(SP_UNLIKELY(a->nilbits)){sp_ofloat*p=fa_pack(a);for(sp_int i=0;i<a->len;i++){if(!p[i].nil&&fa_feq(p[i].v,v))e=p[i];else p[w++]=p[i];}fa_unpack(a,p,w);return e;}for(sp_int i=0;i<a->len;i++){sp_float x=a->data[i];if(fa_feq(x,v))e=sp_ofloat_of(x);else{a->data[w]=x;w++;}}a->len=w;return e;}
-sp_bool sp_FloatArray_delete_nil(sp_FloatArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete"); if (!a->nilbits)return FALSE;if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_FLT_ARRAY);return FALSE;}sp_ofloat*p=fa_pack(a);sp_int w=0;for(sp_int i=0;i<a->len;i++)if(!p[i].nil)p[w++]=p[i];sp_bool ch=w!=a->len;fa_unpack(a,p,w);sp_FloatArray_drop_nilbits(a);return ch;}
+sp_ofloat sp_FloatArray_delete_o(sp_FloatArray*a,sp_float v){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete");if(a->frozen){if(sp_FloatArray_index(a,v)>=0)sp_raise_frozen_array_at(a, SP_BUILTIN_FLT_ARRAY);return sp_ofloat_nil();}sp_int w=0;sp_ofloat e=sp_ofloat_nil();if(SP_UNLIKELY(a->nilbits)){sp_ofloat*p=fa_pack(a);for(sp_int i=0;i<a->len;i++){if(!p[i].nil&&fa_feq(p[i].v,v))e=p[i];else p[w++]=p[i];}fa_unpack(a,p,w);return e;}for(sp_int i=0;i<a->len;i++){sp_float x=a->data[i];if(fa_feq(x,v))e=sp_ofloat_of(x);else{a->data[w]=x;w++;}}a->len=w;return e;}
+sp_bool sp_FloatArray_delete_nil(sp_FloatArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete"); if (!a->nilbits)return FALSE;if(a->frozen){if(!sp_FloatArray_index_nil(a,0).nil)sp_raise_frozen_array_at(a, SP_BUILTIN_FLT_ARRAY);return FALSE;}sp_ofloat*p=fa_pack(a);sp_int w=0;for(sp_int i=0;i<a->len;i++)if(!p[i].nil)p[w++]=p[i];sp_bool ch=w!=a->len;fa_unpack(a,p,w);sp_FloatArray_drop_nilbits(a);return ch;}
 sp_FloatArray*sp_FloatArray_intersect(sp_FloatArray*a,sp_FloatArray*b){SP_GC_ROOT(a);SP_GC_ROOT(b);sp_FloatArray*r=sp_FloatArray_new();SP_GC_ROOT(r);if(!a||!b)return r;for(sp_int i=0;i<a->len;i++){sp_ofloat v=sp_FloatArray_oget(a,i);if(fa_include_o(b,v)&&!fa_include_o(r,v))sp_FloatArray_push_o(r,v);}return r;}
 sp_bool sp_FloatArray_intersect_p(sp_FloatArray*a,sp_FloatArray*b){SP_GC_ROOT(a);SP_GC_ROOT(b);if (SP_UNLIKELY(!a)) sp_nil_recv("intersect?"); if (!b)return 0;for(sp_int i=0;i<a->len;i++)if(fa_include_o(b,sp_FloatArray_oget(a,i)))return 1;return 0;}
 sp_FloatArray*sp_FloatArray_union(sp_FloatArray*a,sp_FloatArray*b){SP_GC_ROOT(a);SP_GC_ROOT(b);sp_FloatArray*r=sp_FloatArray_new();SP_GC_ROOT(r);if(a)for(sp_int i=0;i<a->len;i++){sp_ofloat v=sp_FloatArray_oget(a,i);if(!fa_include_o(r,v))sp_FloatArray_push_o(r,v);}if(b){for(sp_int i=0;i<b->len;i++){sp_ofloat v=sp_FloatArray_oget(b,i);if(!fa_include_o(r,v))sp_FloatArray_push_o(r,v);}}return r;}
@@ -721,7 +787,7 @@ sp_FloatArray*sp_FloatArray_uniq(sp_FloatArray*a){SP_GC_ROOT(a);sp_FloatArray*b=
 /* ============================= sp_PtrArray ============================ */
 /* `Array#delete_at(i)` -- remove and return the element at index i.
    Negative indices count from the end; NULL when out of range. */
-void*sp_PtrArray_delete_at(sp_PtrArray*a,sp_int i){ sp_gc_wb((void*)a);if(i<0)i+=a->len;if(i<0||i>=a->len)return NULL;void*v=a->data[i];for(sp_int j=i;j<a->len-1;j++)a->data[j]=a->data[j+1];a->len--;return v;}
+void*sp_PtrArray_delete_at(sp_PtrArray*a,sp_int i){ sp_gc_wb((void*)a);if(i<0)i+=a->len;if(i<0||i>=a->len)return NULL;if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_PTR_ARRAY);return NULL;}void*v=a->data[i];for(sp_int j=i;j<a->len-1;j++)a->data[j]=a->data[j+1];a->len--;return v;}
 void sp_PtrArray_reverse_bang(sp_PtrArray*a){ sp_gc_wb((void*)a);for(sp_int i=0,j=a->len-1;i<j;i++,j--){void*t=a->data[i];a->data[i]=a->data[j];a->data[j]=t;}}
 void sp_PtrArray_rotate_bang(sp_PtrArray*a,sp_int n){
   if (SP_UNLIKELY(!a)) sp_nil_recv("rotate!");
@@ -753,10 +819,10 @@ sp_PtrArray*sp_PtrArray_shuffle(sp_PtrArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)
 void *sp_PtrArray_sample(sp_PtrArray*a){SP_GC_ROOT(a);if(a->len<=0)return NULL;return a->data[sp_krand_below(a->len)];}
 
 /* ============================= sp_StrArray ============================ */
-void sp_StrArray_replace(sp_StrArray*dst,sp_StrArray*src){if(dst==src)return;if(dst->frozen){sp_raise_frozen_array_at(dst,SP_BUILTIN_STR_ARRAY);return;} sp_gc_wb((void*)dst);dst->len=0;if(src->len>dst->cap){sp_gc_hdr*h=(sp_gc_hdr*)((char*)dst-sizeof(sp_gc_hdr));void*nd;if(dst->data==dst->inline_data){nd=sp_pl_alloc(sizeof(sp_strelem)*src->len);if(!nd){perror("malloc");exit(1);}}
+void sp_StrArray_replace(sp_StrArray*dst,sp_StrArray*src){if(dst==src)return;if(dst->frozen){sp_raise_frozen_array_at(dst,SP_BUILTIN_STR_ARRAY);return;} sp_gc_wb((void*)dst);dst->len=0;SP_ARR_REBASE(dst);if(src->len>dst->cap){sp_gc_hdr*h=(sp_gc_hdr*)((char*)dst-sizeof(sp_gc_hdr));void*nd;if(dst->data==dst->inline_data){nd=sp_pl_alloc(sizeof(sp_strelem)*src->len);if(!nd){perror("malloc");exit(1);}}
 else{sp_gc_bytes_sub(sizeof(sp_strelem)*dst->cap);h->size-=sizeof(sp_strelem)*dst->cap;nd=sp_pl_realloc(dst->data,sizeof(sp_strelem)*src->len);if(!nd){perror("realloc");exit(1);}}dst->data=(sp_strelem*)nd;dst->cap=src->len;h->size+=sizeof(sp_strelem)*dst->cap;sp_gc_bytes_add(sizeof(sp_strelem)*dst->cap);}memcpy(dst->data,src->data,sizeof(sp_strelem)*src->len);dst->len=src->len;}
 sp_strelem sp_StrArray_pop_e(sp_StrArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("pop"); if (a->len<=0)return NULL;if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return NULL;}return a->data[--a->len];}
-sp_strelem sp_StrArray_shift_e(sp_StrArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("shift"); if (a->len<=0)return NULL;if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return NULL;}sp_strelem v=a->data[0];memmove(a->data,a->data+1,(size_t)(--a->len)*sizeof(sp_strelem));return v;}
+sp_strelem sp_StrArray_shift_e(sp_StrArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("shift"); if (a->len<=0)return NULL;if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return NULL;}sp_strelem v=a->data[0];if(SP_LIKELY(a->head<INT32_MAX)){a->data++;a->cap--;a->head++;a->len--;}else memmove(a->data,a->data+1,(size_t)(--a->len)*sizeof(sp_strelem));return v;}
 /* a[start, len] / a[start..end] for StrArray. Same negative-start and
    length-clamping semantics as sp_IntArray_slice. */
 sp_StrArray*sp_StrArray_slice(sp_StrArray*a,sp_int start,sp_int len){SP_GC_ROOT(a);if(start<0)start+=a->len;if(start<0)start=0;sp_StrArray*b=sp_StrArray_new();if(start>=a->len||len<=0)return b;if(len>a->len-start)len=a->len-start;for(sp_int i=0;i<len;i++)sp_StrArray_push_e(b,a->data[start+i]);return b;}
@@ -855,11 +921,12 @@ sp_StrArray*sp_StrArray_uniq(sp_StrArray*a){SP_GC_ROOT(a);sp_StrArray*b=sp_StrAr
    Array is rooted: the joined String's allocation can collect, and the
    encoding pass reads the elements again after it. */
 const char*sp_StrArray_join(sp_StrArray*a,const char*sep){SP_GC_ROOT(a);SP_GC_ROOT_STR(sep);if(!sep)sep="";if(!a)return sp_str_empty;size_t sl=sp_str_byte_len(sep),cap=256;char*buf=(char*)sp_pl_alloc(cap);size_t len=0;for(sp_int i=0;i<a->len;i++){if(i>0){if(len+sl>=cap){cap*=2;buf=(char*)sp_pl_realloc(buf,cap);}memcpy(buf+len,sep,sl);len+=sl;}const char*_e=SP_SEB(a->data[i])?SP_SEB(a->data[i]):"";size_t el=sp_str_byte_len(_e);if(len+el>=cap){cap=((len+el)*2)+1;buf=(char*)sp_pl_realloc(buf,cap);}memcpy(buf+len,_e,el);len+=el;}buf[len]=0;char*r=sp_str_alloc(len);memcpy(r,buf,len);sp_str_set_len(r,len);sp_pl_free(buf);/* the joined encoding, part by part as CRuby picks it (sp_str_enc_step) */{int st=-1;size_t off=0;int sb=sp_str_is_binary(sep);for(sp_int i=0;i<a->len;i++){if(i>0){st=sp_str_enc_step(st,r,off,sep,sl,sb);off+=sl;}const char*_e=SP_SEB(a->data[i])?SP_SEB(a->data[i]):"";size_t el=sp_str_byte_len(_e);st=sp_str_enc_step(st,r,off,_e,el,a->data[i]&&sp_str_is_binary(_e));off+=el;}if(st==1)sp_str_mark_binary(r);}return r;}
-sp_bool sp_StrArray_include_e(sp_StrArray*a,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT_STR(v);if (SP_UNLIKELY(!a)) sp_nil_recv("include?");for(sp_int i=0;i<a->len;i++)if(sp_str_eq(SP_SEB(a->data[i]),SP_SEB(v)))return TRUE;return FALSE;}
-#ifdef SP_ONE_STRING
-/* the same asked with bytes, which under the mode is not an element */
-sp_bool sp_StrArray_include_s(sp_StrArray*a,const char*v){SP_GC_ROOT(a);SP_GC_ROOT_STR(v);if (SP_UNLIKELY(!a)) sp_nil_recv("include?");for(sp_int i=0;i<a->len;i++)if(sp_str_eq(SP_SEB(a->data[i]),v))return TRUE;return FALSE;}
-#endif
+/* An element is rooted as one (SP_GC_ROOT): it is the handle,
+   which SP_GC_ROOT_STR read as bytes and kept nothing of, so the handle
+   insert made for a new String was freed while the Array grew. */
+sp_bool sp_StrArray_include_e(sp_StrArray*a,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT(v);if (SP_UNLIKELY(!a)) sp_nil_recv("include?");for(sp_int i=0;i<a->len;i++)if(sp_str_eq(SP_SEB(a->data[i]),SP_SEB(v)))return TRUE;return FALSE;}
+/* the same asked with bytes, which is not an element */
+sp_bool sp_StrArray_include(sp_StrArray*a,const char*v){SP_GC_ROOT(a);SP_GC_ROOT_STR(v);if (SP_UNLIKELY(!a)) sp_nil_recv("include?");for(sp_int i=0;i<a->len;i++)if(sp_str_eq(SP_SEB(a->data[i]),v))return TRUE;return FALSE;}
 sp_StrArray*sp_StrArray_intersect(sp_StrArray*a,sp_StrArray*b){SP_GC_ROOT(a);SP_GC_ROOT(b);sp_StrArray*r=sp_StrArray_new();if(!a||!b)return r;
   if (sp_setop_hashes(b->len, a->len)) {
     sp_sset in_b, seen; sp_sset_init(&in_b, b->len, 1); sp_sset_init(&seen, a->len, 1);
@@ -900,8 +967,8 @@ sp_StrArray*sp_StrArray_difference(sp_StrArray*a,sp_StrArray*b){SP_GC_ROOT(a);SP
    nil (NULL) elements are skipped so a holey/sparse array can't crash strcmp. */
 sp_strelem sp_StrArray_min_e(sp_StrArray*a){if (SP_UNLIKELY(!a)) sp_nil_recv("min"); if (a->len<=0)return NULL;sp_strelem m=NULL;for(sp_int i=0;i<a->len;i++){sp_strelem x=a->data[i];if(x&&(!m||sp_str_cmp_bytes(SP_SEB(x),SP_SEB(m))<0))m=x;}return m;}
 sp_strelem sp_StrArray_max_e(sp_StrArray*a){if (SP_UNLIKELY(!a)) sp_nil_recv("max"); if (a->len<=0)return NULL;sp_strelem m=NULL;for(sp_int i=0;i<a->len;i++){sp_strelem x=a->data[i];if(x&&(!m||sp_str_cmp_bytes(SP_SEB(x),SP_SEB(m))>0))m=x;}return m;}
-sp_int sp_StrArray_index_e(sp_StrArray*a,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT_STR(v);for(sp_int i=0;i<a->len;i++)if(sp_str_eq(SP_SEB(a->data[i]),SP_SEB(v)))return i;return -1;}
-sp_int sp_StrArray_rindex_e(sp_StrArray*a,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT_STR(v);for(sp_int i=a->len-1;i>=0;i--)if(sp_str_eq(SP_SEB(a->data[i]),SP_SEB(v)))return i;return -1;}
+sp_int sp_StrArray_index_e(sp_StrArray*a,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT(v);for(sp_int i=0;i<a->len;i++)if(sp_str_eq(SP_SEB(a->data[i]),SP_SEB(v)))return i;return -1;}
+sp_int sp_StrArray_rindex_e(sp_StrArray*a,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT(v);for(sp_int i=a->len-1;i>=0;i--)if(sp_str_eq(SP_SEB(a->data[i]),SP_SEB(v)))return i;return -1;}
 sp_StrArray*sp_StrArray_compact(sp_StrArray*a){SP_GC_ROOT(a);sp_StrArray*r=sp_StrArray_new();if (SP_UNLIKELY(!a)) sp_nil_recv("compact");for(sp_int i=0;i<a->len;i++)if(a->data[i]!=NULL)sp_StrArray_push_e(r,a->data[i]);return r;}
 /* A scalar array cannot nest, but it can hold nil, so compact has to filter. */
 sp_IntArray*sp_IntArray_compact(sp_IntArray*a){SP_GC_ROOT(a);sp_IntArray*r=sp_IntArray_new();if (SP_UNLIKELY(!a)) sp_nil_recv("compact");for(sp_int i=0;i<a->len;i++)if(!sp_IntArray_elem_nil(a,i))sp_IntArray_push(r,a->data[a->start+i]);return r;}
@@ -909,6 +976,9 @@ sp_FloatArray*sp_FloatArray_compact(sp_FloatArray*a){SP_GC_ROOT(a);sp_FloatArray
 /* compact! on one of those: the nils go in place, and the answer is whether
    any did (CRuby's self, or nil for a no-op). */
 sp_bool sp_IntArray_compact_bang(sp_IntArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("compact!");if(a->frozen){sp_raise_frozen_array_at(a,SP_BUILTIN_INT_ARRAY);return FALSE;}return sp_IntArray_delete_nil(a);}
+/* compact! on an Array of Strings, whose nil is a NULL element: drops them in
+   place, TRUE when one was there (CRuby's self; FALSE its nil) */
+sp_bool sp_StrArray_compact_bang(sp_StrArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("compact!");if(a->frozen){sp_raise_frozen_array_at(a,SP_BUILTIN_STR_ARRAY);return FALSE;}sp_gc_wb((void*)a);sp_int w=0;for(sp_int i=0;i<a->len;i++)if(a->data[i]!=NULL)a->data[w++]=a->data[i];sp_bool ch=w!=a->len;a->len=w;return ch;}
 sp_bool sp_FloatArray_compact_bang(sp_FloatArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("compact!");if(a->frozen){sp_raise_frozen_array_at(a,SP_BUILTIN_FLT_ARRAY);return FALSE;}return sp_FloatArray_delete_nil(a);}
 /* min, max, minmax and sort compare the elements pairwise, and nil compares
    with nothing but nil, so CRuby raises once one meets a number; an array of
@@ -925,10 +995,10 @@ sp_FloatArray*sp_FloatArray_nil_cmp_ck(sp_FloatArray*a){if(!a||!a->nilbits)retur
    Float once a Float seed has made it one. */
 sp_IntArray*sp_IntArray_nil_sum_ck(sp_IntArray*a,int float_seed){if(!a||!a->nilbits)return a;for(sp_int i=0;i<a->len;i++)if(sp_IntArray_elem_nil(a,i))sp_raise_cls("TypeError",float_seed?"nil can't be coerced into Float":"nil can't be coerced into Integer");return a;}
 sp_FloatArray*sp_FloatArray_nil_sum_ck(sp_FloatArray*a,int float_seed){if(!a||!a->nilbits)return a;for(sp_int i=0;i<a->len;i++)if(sp_FloatArray_elem_nil(a,i))sp_raise_cls("TypeError",(i>0||float_seed)?"nil can't be coerced into Float":"nil can't be coerced into Integer");return a;}
-sp_strelem sp_StrArray_delete_at_e(sp_StrArray*a,sp_int i){SP_GC_ROOT(a); sp_gc_wb((void*)a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete_at");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return NULL;}if(i<0)i+=a->len;if(i<0||i>=a->len)return NULL;sp_strelem v=a->data[i];for(sp_int j=i;j<a->len-1;j++)a->data[j]=a->data[j+1];a->len--;return v;}
-sp_strelem sp_StrArray_delete_e(sp_StrArray*a,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT_STR(v); sp_gc_wb((void*)a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return NULL;}sp_int w=0;sp_strelem found=NULL;for(sp_int i=0;i<a->len;i++){if(!sp_str_eq(SP_SEB(a->data[i]),SP_SEB(v))){a->data[w]=a->data[i];w++;}
+sp_strelem sp_StrArray_delete_at_e(sp_StrArray*a,sp_int i){SP_GC_ROOT(a); sp_gc_wb((void*)a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete_at");if(i<0)i+=a->len;if(i<0||i>=a->len)return NULL;if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return NULL;}sp_strelem v=a->data[i];for(sp_int j=i;j<a->len-1;j++)a->data[j]=a->data[j+1];a->len--;return v;}
+sp_strelem sp_StrArray_delete_e(sp_StrArray*a,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT(v); sp_gc_wb((void*)a);if (SP_UNLIKELY(!a)) sp_nil_recv("delete");if(a->frozen){if(sp_StrArray_index_e(a,v)>=0)sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return NULL;}sp_int w=0;sp_strelem found=NULL;for(sp_int i=0;i<a->len;i++){if(!sp_str_eq(SP_SEB(a->data[i]),SP_SEB(v))){a->data[w]=a->data[i];w++;}
 else{found=a->data[i];}}a->len=w;return found;}
-void sp_StrArray_insert_e(sp_StrArray*a,sp_int i,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT_STR(v); sp_gc_wb((void*)a);if (SP_UNLIKELY(!a)) sp_nil_recv("insert");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return;}sp_int orig=i;if(i<0)i+=a->len+1;if(i<0)sp_raise_cls("IndexError",sp_sprintf("index %lld too small for array; minimum: %lld",(long long)orig,(long long)(-(a->len+1))));while(i>a->len)sp_StrArray_push(a,NULL);/* CRuby pads with nils past the end */sp_StrArray_push_e(a,SP_SEF(sp_str_empty));for(sp_int j=a->len-1;j>i;j--)a->data[j]=a->data[j-1];a->data[i]=v;}
+void sp_StrArray_insert_e(sp_StrArray*a,sp_int i,sp_strelem v){SP_GC_ROOT(a);SP_GC_ROOT(v); sp_gc_wb((void*)a);if (SP_UNLIKELY(!a)) sp_nil_recv("insert");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return;}sp_int orig=i;if(i<0)i+=a->len+1;if(i<0)sp_raise_cls("IndexError",sp_sprintf("index %lld too small for array; minimum: %lld",(long long)orig,(long long)(-(a->len+1))));while(i>a->len)sp_StrArray_push_e(a,NULL);/* CRuby pads with nils past the end */sp_StrArray_push_e(a,sp_String_new_shared(sp_str_empty));for(sp_int j=a->len-1;j>i;j--)a->data[j]=a->data[j-1];a->data[i]=v;}
 void sp_StrArray_shuffle_bang(sp_StrArray*a){SP_GC_ROOT(a); sp_gc_wb((void*)a);if (SP_UNLIKELY(!a)) sp_nil_recv("shuffle!");if(a->frozen){sp_raise_frozen_array_at(a, SP_BUILTIN_STR_ARRAY);return;}for(sp_int i=a->len-1;i>0;i--){sp_int j=sp_krand_below(i+1);sp_strelem t=a->data[i];a->data[i]=a->data[j];a->data[j]=t;}}
 sp_StrArray*sp_StrArray_dup(sp_StrArray*a){if(!a)return NULL;SP_GC_ROOT(a);sp_StrArray*r=sp_StrArray_new();sp_StrArray_replace(r,a);return r;}
 sp_StrArray*sp_StrArray_sort(sp_StrArray*a){SP_GC_ROOT(a);if (SP_UNLIKELY(!a)) sp_nil_recv("sort");sp_StrArray*b=sp_StrArray_dup(a);sp_StrArray_sort_bang(b);return b;}
@@ -995,7 +1065,7 @@ void sp_str_upto_each(const char *s, const char *e, sp_int excl, int (*fn)(const
   }
 }
 static int sp_str_upto_push(const char *m, void *arg) {
-  sp_StrArray_push_e((sp_StrArray *)arg, SP_SEF(m));
+  sp_StrArray_push_e((sp_StrArray *)arg, sp_String_new_shared(m));
   return 0;
 }
 sp_StrArray *sp_StrArray_from_string_range(const char *s, const char *e, sp_int excl) {SP_GC_ROOT_STR(s);SP_GC_ROOT_STR(e);
@@ -1034,8 +1104,8 @@ sp_PtrArray *sp_IntArray_product(sp_IntArray *a, sp_IntArray *b) {
 const char*sp_PtrArray_str_join(sp_PtrArray*a,const char*sep){SP_GC_ROOT(a);SP_GC_ROOT_STR(sep);sp_int al=a->len;if(al==0)return sp_str_empty;size_t sl=strlen(sep),total=0;for(sp_int i=0;i<al;i++){if(i>0)total+=sl;sp_String*s=(sp_String*)a->data[i];if(s)total+=(size_t)s->len;}char*r=sp_str_alloc(total);size_t cur=0;for(sp_int i=0;i<al;i++){if(i>0){memcpy(r+cur,sep,sl);cur+=sl;}sp_String*s=(sp_String*)a->data[i];if(s&&s->len){memcpy(r+cur,s->data,(size_t)s->len);cur+=(size_t)s->len;}}return r;}
 sp_RbVal sp_IntArray_index_poly(sp_IntArray *a, sp_int v)         {SP_GC_ROOT(a); sp_int n = sp_IntArray_index(a, v);   return n < 0 ? sp_box_nil() : sp_box_int(n); }
 sp_RbVal sp_IntArray_rindex_poly(sp_IntArray *a, sp_int v)        {SP_GC_ROOT(a); sp_int n = sp_IntArray_rindex(a, v);  return n < 0 ? sp_box_nil() : sp_box_int(n); }
-sp_RbVal sp_StrArray_index_poly_e(sp_StrArray *a, sp_strelem v)     {SP_GC_ROOT(a);SP_GC_ROOT_STR(v); sp_int n = sp_StrArray_index_e(a, v);   return n < 0 ? sp_box_nil() : sp_box_int(n); }
-sp_RbVal sp_StrArray_rindex_poly_e(sp_StrArray *a, sp_strelem v)    {SP_GC_ROOT(a);SP_GC_ROOT_STR(v); sp_int n = sp_StrArray_rindex_e(a, v);  return n < 0 ? sp_box_nil() : sp_box_int(n); }
+sp_RbVal sp_StrArray_index_poly_e(sp_StrArray *a, sp_strelem v)     {SP_GC_ROOT(a);SP_GC_ROOT(v); sp_int n = sp_StrArray_index_e(a, v);   return n < 0 ? sp_box_nil() : sp_box_int(n); }
+sp_RbVal sp_StrArray_rindex_poly_e(sp_StrArray *a, sp_strelem v)    {SP_GC_ROOT(a);SP_GC_ROOT(v); sp_int n = sp_StrArray_rindex_e(a, v);  return n < 0 ? sp_box_nil() : sp_box_int(n); }
 sp_oint sp_IntArray_index_opt(sp_IntArray *a, sp_int v)          {SP_GC_ROOT(a); sp_int n = sp_IntArray_index(a, v);   return n < 0 ? sp_oint_nil() : sp_oint_of(n); }
 sp_oint sp_IntArray_rindex_opt(sp_IntArray *a, sp_int v)         {SP_GC_ROOT(a); sp_int n = sp_IntArray_rindex(a, v);  return n < 0 ? sp_oint_nil() : sp_oint_of(n); }
 /* index(nil) / rindex(nil): the first (last) nil element */
@@ -1067,7 +1137,7 @@ const int64_t *sp_IntArray_ffi_data(sp_IntArray *a) {
 }
 const double  *sp_FloatArray_ffi_data(sp_FloatArray *a) { return a ? (const double *)a->data : (const double *)0; }
 sp_IntArray *sp_IntArray_concat(sp_IntArray *a, sp_IntArray *b) { SP_GC_ROOT(a); SP_GC_ROOT(b); sp_IntArray *r = sp_IntArray_new(); SP_GC_ROOT(r); if (SP_UNLIKELY(!a)) sp_nil_recv("+"); for (sp_int i = 0; i < a->len; i++) sp_IntArray_push_o(r, sp_IntArray_oget(a, i)); if (b) for (sp_int i = 0; i < b->len; i++) sp_IntArray_push_o(r, sp_IntArray_oget(b, i)); return r; }
-sp_StrArray *sp_StrArray_concat(sp_StrArray *a, sp_StrArray *b) {SP_GC_ROOT(a);SP_GC_ROOT(b); sp_StrArray *r = sp_StrArray_new(); SP_GC_ROOT(r); if (SP_UNLIKELY(!a)) sp_nil_recv("+"); for (sp_int i = 0; i < a->len; i++) sp_StrArray_push(r, sp_StrArray_get(a, i)); if (b) for (sp_int i = 0; i < b->len; i++) sp_StrArray_push(r, sp_StrArray_get(b, i)); return r; }
+sp_StrArray *sp_StrArray_concat(sp_StrArray *a, sp_StrArray *b) {SP_GC_ROOT(a);SP_GC_ROOT(b); sp_StrArray *r = sp_StrArray_new(); SP_GC_ROOT(r); if (SP_UNLIKELY(!a)) sp_nil_recv("+"); for (sp_int i = 0; i < a->len; i++) sp_StrArray_push_e(r, sp_StrArray_get_e(a, i)); if (b) for (sp_int i = 0; i < b->len; i++) sp_StrArray_push_e(r, sp_StrArray_get_e(b, i)); return r; }
 sp_FloatArray *sp_FloatArray_concat(sp_FloatArray *a, sp_FloatArray *b) {SP_GC_ROOT(a);SP_GC_ROOT(b); sp_FloatArray *r = sp_FloatArray_new(); SP_GC_ROOT(r); if (SP_UNLIKELY(!a)) sp_nil_recv("+"); for (sp_int i = 0; i < a->len; i++) sp_FloatArray_push_o(r, sp_FloatArray_oget(a, i)); if (b) for (sp_int i = 0; i < b->len; i++) sp_FloatArray_push_o(r, sp_FloatArray_oget(b, i)); return r; }
 /* A typed array widened whole into a poly one boxes its nil elements as nil,
    as sp_PolyArray_from_int_array does: once boxed as a number, nothing
@@ -1163,78 +1233,5 @@ sp_PtrArray *sp_PtrArray_slice_bang(sp_PtrArray *a, sp_int from, sp_int n) {SP_G
   for (sp_int i = 0; i < n; i++) sp_PtrArray_push(r, a->data[from + i]);
   for (sp_int i = from; i + n < a->len; i++) a->data[i] = a->data[i + n];
   a->len -= n;
-  return r;
-}
-
-/* ---- String Arrays of handles (--share-strings, TY_STRH_ARRAY) ---- */
-void *sp_StrhArray_str_elem(const char *s) { return sp_String_new_shared(s); }
-sp_PtrArray *sp_StrhArray_new(void) {
-  sp_PtrArray *a = sp_PtrArray_new();
-  a->elem_kind = SP_PTR_ELEM_STRBUF;
-  return a;
-}
-/* a new Array of the same Strings (dup): stamped as its source is, which
-   sp_PtrArray_dup leaves to the boxing */
-sp_PtrArray *sp_StrhArray_dup(sp_PtrArray *a) {
-  SP_GC_ROOT(a);
-  sp_PtrArray *b = sp_StrhArray_new();
-  SP_GC_ROOT(b);
-  for (sp_int i = 0; a && i < a->len; i++) sp_PtrArray_push(b, a->data[i]);
-  return b;
-}
-/* an Array of String bytes no other name holds (a split, a literal of
-   frozen Strings), each element taken as a handle: a frozen literal's own
-   handle, else a new one, so no name sees a copy */
-sp_PtrArray *sp_StrhArray_from_strs(sp_StrArray *a) {
-  SP_GC_ROOT(a);
-  sp_PtrArray *b = sp_StrhArray_new();
-  SP_GC_ROOT(b);
-  for (sp_int i = 0; a && i < a->len; i++) sp_PtrArray_push(b, SP_SEH(a->data[i]));
-  return b;
-}
-/* the bytes of element e, nil's NULL kept */
-static const char *sp_str_h_bytes(void *e) { return e ? ((sp_String *)e)->data : NULL; }
-sp_bool sp_StrhArray_include(sp_PtrArray *a, const char *v) {
-  SP_GC_ROOT(a); SP_GC_ROOT_STR(v);
-  for (sp_int i = 0; a && i < a->len; i++) {
-    const char *e = sp_str_h_bytes(a->data[i]);
-    if (e ? v && sp_str_eq(e, v) : !v) return TRUE;
-  }
-  return FALSE;
-}
-sp_bool sp_StrhArray_eq(sp_PtrArray *a, sp_PtrArray *b) {
-  if (a == b) return TRUE;
-  if (!a || !b || a->len != b->len) return FALSE;
-  for (sp_int i = 0; i < a->len; i++) {
-    const char *x = sp_str_h_bytes(a->data[i]), *y = sp_str_h_bytes(b->data[i]);
-    if (x ? !y || !sp_str_eq(x, y) : y != NULL) return FALSE;
-  }
-  return TRUE;
-}
-/* join with sp_StrArray_join's rules: nil joins as "", and the result's
-   encoding is picked part by part as CRuby picks it (sp_str_enc_step) */
-const char *sp_StrhArray_join(sp_PtrArray *a, const char *sep) {
-  if (!sep) sep = "";
-  if (!a) return sp_str_empty;
-  SP_GC_ROOT(a); SP_GC_ROOT_STR(sep);
-  size_t sl = sp_str_byte_len(sep), len = 0;
-  for (sp_int i = 0; i < a->len; i++) {
-    const char *e = sp_str_h_bytes(a->data[i]);
-    len += (i > 0 ? sl : 0) + (e ? sp_str_byte_len(e) : 0);
-  }
-  char *r = sp_str_alloc(len);
-  size_t off = 0;
-  int st = -1, sb = sp_str_is_binary(sep);
-  for (sp_int i = 0; i < a->len; i++) {
-    if (i > 0) { memcpy(r + off, sep, sl); st = sp_str_enc_step(st, r, off, sep, sl, sb); off += sl; }
-    const char *e = sp_str_h_bytes(a->data[i]);
-    size_t el = e ? sp_str_byte_len(e) : 0;
-    if (el) memcpy(r + off, e, el);
-    st = sp_str_enc_step(st, r, off, e ? e : "", el, e && sp_str_is_binary(e));
-    off += el;
-  }
-  r[len] = 0;
-  sp_str_set_len(r, len);
-  if (st == 1) sp_str_mark_binary(r);
   return r;
 }

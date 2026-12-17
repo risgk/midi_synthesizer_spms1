@@ -15,24 +15,12 @@ int sp_str_ascii_only(const char *s);
 
 /* `binary` is the ASCII-8BIT tag, kept on the HANDLE: sp_fd_setup zeroes the
    payload header on every grow, so the tag has to be re-stamped after each
-   mutation rather than living only in the bytes. `chilled` is nonzero for a
-   handle made from a chilled String (sp_str_is_chilled: what Symbol#to_s
-   answers): that symbol's id + 1, so sp_String_uplus can tell whether the
-   bytes are still its name -- +@ copies it then, as it copies a frozen one,
-   and a mutated one is an ordinary String, as CRuby's is. A GC allocation is
+   mutation rather than living only in the bytes. A GC allocation is
    zeroed, so every other handle starts at 0 with no store. */
 typedef struct sp_String_s sp_String;   /* the struct is in sp_types.h, beside sp_strelem */
-/* sp_fd_publish reads `binary` and `chilled` as one word */
-_Static_assert(offsetof(sp_String, chilled) == offsetof(sp_String, binary) + 4 && sizeof(unsigned) == 4,
-               "sp_String.binary and .chilled are adjacent 32-bit fields");
 
-/* A generated frozen literal owns its handle slot. The tagged header link
-   distinguishes that slot from the aligned links in the string heap. */
-typedef struct sp_StringLiteral {
-  sp_String *value;
-  struct sp_StringLiteral *next;
-} sp_StringLiteral;
-static inline sp_StringLiteral *sp_String_literal_slot(const char *s) {
+/* The handle of a frozen literal's bytes s, or NULL for any other bytes */
+static inline sp_String *sp_String_of_literal(const char *s) {
   if (!s || ((const unsigned char *)s)[-1] != 0xf1) return NULL;
   const sp_str_hdr *h = ((const sp_str_hdr *)(s - 1)) - 1;
   /* a slab string's link is never written (its chunk's bitmaps hold what
@@ -40,28 +28,18 @@ static inline sp_StringLiteral *sp_String_literal_slot(const char *s) {
      word there, which may be odd */
   if (sp_slab_owns(h)) return NULL;
   uintptr_t p = (uintptr_t)h->next;
-  return p & 1 ? (sp_StringLiteral *)(p - 1) : NULL;
-}
-sp_String *sp_String_literal_handle(sp_StringLiteral *slot, const char *s);
-/* The handle of a literal the generated code names with its slot (_fzl_N):
-   the slot read directly, where sp_String_new_shared asks the marks, the
-   header and the slab first, about 20 instructions a store (`@tag = "n"`
-   in each bm_gcbench Node) */
-static inline sp_String *sp_String_literal_of(sp_StringLiteral *slot, const char *s) {
-  sp_String *h = SP_ATOMIC_LOAD(&slot->value, __ATOMIC_ACQUIRE);
-  return h ? h : sp_String_literal_handle(slot, s);
-}
-void sp_String_mark_literals(void);
-static inline const void *sp_String_identity(sp_String *h) {
-  return h && sp_String_literal_slot(h->data) ? (const void *)h->data : (const void *)h;
+  return p & 1 ? (sp_String *)(p - 1) : NULL;
 }
 
 /* Per-mutable-string freeze flag rides in the GC header alongside `marked`. */
 static inline sp_bool sp_String_is_frozen(sp_String*s){if(!s)return TRUE;sp_gc_hdr*h=(sp_gc_hdr*)((char*)s-sizeof(sp_gc_hdr));return h->frozen;}
-static inline sp_String*sp_String_freeze(sp_String*s){if(s){sp_gc_hdr*h=(sp_gc_hdr*)((char*)s-sizeof(sp_gc_hdr));h->frozen=1;}return s;}
+static inline sp_bool sp_String_is_immutable(sp_String *s) {
+  return sp_String_is_frozen(s) || (s && s->temporarily_locked);
+}
+static inline sp_String*sp_String_freeze(sp_String*s){if(s){if(s->temporarily_locked)sp_raise_locked_str();sp_gc_hdr*h=(sp_gc_hdr*)((char*)s-sizeof(sp_gc_hdr));h->frozen=1;}return s;}
 
 /* A mutable String's payload carries the same length-bearing sp_str_hdr that
-   0xfe/0xfc heap strings use, so an escaped const char* is binary-safe (the
+   inline String views use, so an escaped const char* is binary-safe (the
    reader uses sp_str_byte_len, not strlen). Block layout:
    [sp_str_hdr][0xfd marker][data ...][NUL]. s->data points at `data`. The ctor
    and in-place mutators are also reached with bare C string literals (no marker
@@ -69,10 +47,8 @@ static inline sp_String*sp_String_freeze(sp_String*s){if(s){sp_gc_hdr*h=(sp_gc_h
 #define SP_FD_HDR (sizeof(sp_str_hdr)+1)   /* header + marker byte */
 #define SP_FD_OVH (sizeof(sp_str_hdr)+2)   /* header + marker + NUL terminator */
 static inline char *sp_fd_base(const char *data){return (char*)data-SP_FD_HDR;}
-/* The payload's `next` field carries the owning sp_String rather than a heap
-   link: these blocks are malloc'd and never join the string heap, so nothing
-   walks that list, and a container holding the escaped `const char *` has no
-   other way back to the handle. Without it the mark reaches the bytes and
+/* The payload's `next` field points to the owning sp_String. A container
+   holding the escaped `const char *` uses this link to mark the handle. Without it the mark reaches the bytes and
    stops, the handle goes unreferenced, and sp_String_fin frees the bytes the
    container still points at. sp_fd_own publishes it; every path that lays out
    a payload has to call it. */
@@ -90,15 +66,7 @@ static inline void sp_fd_publish(sp_String *s){
   sp_str_hdr *h = (sp_str_hdr *)sp_fd_base(s->data);
   h->len = (uint32_t)s->len; h->hash = 0;
   h->size &= ~SP_STR_SIZE_ASCII7;   /* the bytes just changed */
-  /* Both flags are rare and read as one word, so a plain handle pays the one
-     load and branch the binary tag alone did. A mutation makes a chilled
-     handle plain for good, as CRuby's str_modify does, even one that leaves
-     the bytes the symbol's name again (`m << "!"; m.chop!`). */
-  uint64_t fl; memcpy(&fl, &s->binary, sizeof fl);
-  if (SP_EXPECT(fl != 0, 0)) {
-    if (s->binary) h->size |= SP_STR_SIZE_BINARY;
-    s->chilled = 0;
-  }
+  if (SP_EXPECT(s->binary != 0, 0)) h->size |= SP_STR_SIZE_BINARY;
   sp_str_lcache_drop(s->data);
 }
 /* A handle whose payload sits inside its own GC object, right after the
@@ -155,7 +123,7 @@ static inline void sp_String_init_embedded(sp_String*r){
   int64_t cap=16;
   char*raw=(char*)malloc(SP_FD_OVH+cap);
   if(!raw)sp_oom_die();
-  r->data=sp_fd_setup(raw);r->data[0]=0;r->len=0;r->cap=cap;r->binary=0;r->chilled=0;sp_fd_own(r);
+  r->data=sp_fd_setup(raw);r->data[0]=0;r->len=0;r->cap=cap;r->binary=0;sp_fd_own(r);
   {sp_gc_hdr*h=(sp_gc_hdr*)((char*)r-sizeof(sp_gc_hdr));h->size+=r->cap+SP_FD_OVH;sp_gc_bytes_add(r->cap+SP_FD_OVH);}
   sp_fd_publish(r);
 }
@@ -178,9 +146,20 @@ static inline sp_String*sp_String_new_inline_len(const char*s,int64_t len){
   sp_fd_publish(r);
   return r;
 }
+/* Foreign code can lend static bytes or a pointer into a managed String.
+   The inline constructor copies the bytes before allocating in either case. */
+static inline sp_String *sp_String_from_cstr(const char *s) {
+  return s ? sp_String_new_inline_len(s, (int64_t)strlen(s)) : NULL;
+}
+static inline sp_String *sp_String_from_cbinstr(const char *s, int len) {
+  sp_String *value = sp_String_new_inline_len(s ? s : "", s && len > 0 ? len : 0);
+  value->binary = 1;
+  sp_fd_publish(value);
+  return value;
+}
+
 /* Shared append core: `tl` is the operand byte length (strlen for the
    bare-literal-safe entry, sp_str_byte_len for the binary one). */
-#ifdef SP_ONE_STRING
 /* the operand may be a view of this very payload (`s << s`, `s.replace(s)`):
    its offset survives the move a growth makes, its pointer does not */
 static inline void sp_fd_append_len(sp_String*s,const char*t,int64_t tl){
@@ -189,15 +168,12 @@ static inline void sp_fd_append_len(sp_String*s,const char*t,int64_t tl){
   if(off>=0)t=s->data+off;
   memmove(s->data+s->len,t,(size_t)tl);s->len+=tl;s->data[s->len]=0;sp_fd_publish(s);
 }
-#else
-static inline void sp_fd_append_len(sp_String*s,const char*t,int64_t tl){if(!sp_fd_grow(s,s->len+tl))return;memcpy(s->data+s->len,t,tl);s->len+=tl;s->data[s->len]=0;sp_fd_publish(s);}
-#endif
-static inline void sp_String_append(sp_String*s,const char*t){if (SP_UNLIKELY(!s)) sp_nil_recv("<<"); if (!t)return;if(sp_String_is_frozen(s)){sp_raise_frozen_str(s->data);return;}sp_fd_append_len(s,t,(int64_t)strlen(t));}
+static inline void sp_String_append(sp_String*s,const char*t){if (SP_UNLIKELY(!s)) sp_nil_recv("<<"); if (!t)return;if(sp_String_is_immutable(s)){sp_raise_frozen_str(s->data);return;}sp_fd_append_len(s,t,(int64_t)strlen(t));}
 /* Binary-safe append: sizes the operand with the header length so an embedded
    NUL is preserved (Ruby String#<< / concat on a marked spinel string). */
 /* Replace the buffer contents in place (the handle stays stable, so every
    alias and container holding it observes the new value; #3227). */
-static inline void sp_String_set_bin(sp_String*s,const char*t){if(!s||!t)return;if(sp_String_is_frozen(s)){sp_raise_frozen_str(s->data);return;}s->len=0;sp_fd_append_len(s,t,(int64_t)sp_str_byte_len(t));}
+static inline void sp_String_set_bin(sp_String*s,const char*t){if(!s||!t)return;if(sp_String_is_immutable(s)){sp_raise_frozen_str(s->data);return;}s->len=0;sp_fd_append_len(s,t,(int64_t)sp_str_byte_len(t));}
 /* The bytes a read put into its (len, outbuf) buffer: binary-safe, and the
    buffer becomes ASCII-8BIT, as CRuby's readpartial/sysread/read_nonblock
    leave it. */
@@ -210,19 +186,74 @@ static inline void sp_String_set_bin_enc(sp_String*s,const char*t){
   if(sp_str_is_binary(t)){s->binary=1;sp_fd_publish(s);}
   else if(s->binary){s->binary=0;sp_str_as_text(s->data);sp_fd_publish(s);}
 }
+/* The encoding `s << t` leaves s in, read before t's tl bytes go in, as
+   CRuby's compatibility rule picks it (sp_str_cat_binary): an ASCII-only
+   operand keeps the receiver's, an ASCII-only receiver takes the operand's
+   -- `+"hdr" << png.b` is ASCII-8BIT -- and two runs with high bytes in
+   different encodings cannot be joined: Encoding::CompatibilityError, raised
+   before s changes. The bytes are scanned only when the two encodings
+   differ. */
+void sp_str_enc_incompatible(int recv_bin);
+static inline void sp_String_append_enc(sp_String*s,const char*t,size_t tl){
+  int tb=sp_str_is_binary(t);
+  if(SP_EXPECT((int)s->binary==tb,1))return;
+  for(size_t i=0;i<tl;i++)
+    if((unsigned char)t[i]>=0x80){
+      if(!sp_str_ascii_only(s->data))sp_str_enc_incompatible((int)s->binary);
+      if(tb)s->binary=1;
+      else{s->binary=0;sp_str_as_text(s->data);}
+      return;
+    }
+}
 /* the first tl bytes of t: the append form of an interpolation (emit_interp_append) */
-static inline void sp_String_append_n(sp_String*s,const char*t,size_t tl){if (SP_UNLIKELY(!s)) sp_nil_recv("<<"); if (!t)return;if(sp_String_is_frozen(s)){sp_raise_frozen_str(s->data);return;}sp_fd_append_len(s,t,(int64_t)tl);}
-/* append_as_bytes preserves the handle's encoding as well as embedded NULs. */
-static inline void sp_String_append_bytes(sp_String*s,const char*t){if (SP_UNLIKELY(!s)) sp_nil_recv("<<"); if (!t)return;if(sp_String_is_frozen(s)){sp_raise_frozen_str(s->data);return;}sp_fd_append_len(s,t,(int64_t)sp_str_byte_len(t));}
+static inline void sp_String_append_n(sp_String*s,const char*t,size_t tl){if (SP_UNLIKELY(!s)) sp_nil_recv("<<"); if (!t)return;if(sp_String_is_immutable(s)){sp_raise_frozen_str(s->data);return;}sp_String_append_enc(s,t,tl);sp_fd_append_len(s,t,(int64_t)tl);}
 static inline void sp_String_append_bin(sp_String*s,const char*t){
   if (SP_UNLIKELY(!s)) sp_nil_recv("<<"); if (!t)return;
-  if(sp_String_is_frozen(s)){sp_raise_frozen_str(s->data);return;}
-  if (s->binary && !sp_str_is_binary(t) &&
-      !sp_str_ascii_only(t) && sp_str_ascii_only(s->data)) {
-    s->binary=0;
-    sp_str_as_text(s->data);
+  if(sp_String_is_immutable(s)){sp_raise_frozen_str(s->data);return;}
+  size_t tl=sp_str_byte_len(t);
+  sp_String_append_enc(s,t,tl);
+  sp_fd_append_len(s,t,(int64_t)tl);
+}
+/* concat(a, b, ...) with the arguments already taken (CRuby's
+   rb_str_concat_multi: every argument is a value before the first change, so
+   `s.concat(s, s)` appends the String as it was, and an argument an earlier
+   one's evaluation changed is read as it is now). The arguments are the
+   handles of the Strings, read here and not before; the receiver's own bytes
+   are kept aside once, only when the receiver is among them. The appends
+   cannot collect, so the handles need no root here. The encodings are
+   checked over every argument first, as CRuby does: one that cannot join
+   raises Encoding::CompatibilityError with the receiver unchanged (and
+   before the receiver's bytes are kept aside). Only an argument with high
+   bytes in the other encoding reads the receiver's bytes, so building an
+   ASCII or same-encoding String with concat stays linear. */
+static inline void sp_String_concat_multi(sp_String *s, int n, sp_String *const *a) {
+  if (SP_UNLIKELY(!s)) sp_nil_recv("concat");
+  if (sp_String_is_immutable(s)) { sp_raise_frozen_str(s->data); return; }
+  {
+    int bin = (int)s->binary, high = 0;   /* high: an argument before brought high bytes */
+    for (int i = 0; i < n; i++) {
+      if (!a[i]) continue;
+      int tb = sp_str_is_binary(a[i]->data);
+      if (tb == bin) { if (!high && a[i] != s) high = !sp_str_ascii_only(a[i]->data); continue; }
+      if (sp_str_ascii_only(a[i]->data)) continue;
+      if (high || !sp_str_ascii_only(s->data)) sp_str_enc_incompatible(bin);
+      bin = tb; high = 1;
+    }
   }
-  sp_fd_append_len(s,t,(int64_t)sp_str_byte_len(t));
+  char *kept = NULL;
+  int64_t kept_len = s->len;
+  for (int i = 0; i < n && !kept; i++)
+    if (a[i] == s) {
+      kept = (char *)malloc((size_t)kept_len + 1);
+      if (!kept) sp_oom_die();
+      memcpy(kept, s->data, (size_t)kept_len);
+    }
+  for (int i = 0; i < n; i++) {
+    if (!a[i]) continue;
+    if (a[i] == s) sp_fd_append_len(s, kept, kept_len);
+    else sp_String_append_n(s, a[i]->data, (size_t)a[i]->len);
+  }
+  free(kept);
 }
 /* Handle wrap for CODEGEN-emitted sources only: every spinel-emitted string
    carries a marker byte at s[-1], so the frozen state (0xf1: an explicit
@@ -230,20 +261,13 @@ static inline void sp_String_append_bin(sp_String*s,const char*t){
    callers pass bare C literals with NO marker -- they must use the plain
    sp_String_new above (reading s[-1] there is OOB and, under clang's rodata
    layout, misreads as frozen; cf. the #282 marker-probe lesson). */
-/* Chilled Strings (sp_str_is_chilled), compiled once in lib/sp_string.c and
-   kept off the inlined constructors and +@: sp_String_chill names the symbol
-   a new handle came from (a 0xfb static is rare, a chilled one rarer),
-   sp_String_chilled_now asks whether a handle is still that symbol's name,
-   and sp_sym_to_s_chilled is Symbol#to_s. */
-SP_COLD void sp_String_chill(sp_String*r,const char*s);
-int sp_String_chilled_now(sp_String*h);
-const char*sp_sym_to_s_chilled(sp_sym id);
-/* With literal slots, the handle a literal or a live payload already has is
-   found inline, and only a String that needs a new handle calls the
-   constructor below: its frame (six saved registers and the stack guard)
-   cost a literal's store about 45 instructions (`@e = "c"` in a by-value
-   object's initialize, bm_object_new_init). */
-#ifdef SP_ONE_STRING
+/* The frozen spelling for Symbol#name and internal byte readers. */
+const char*sp_sym_to_s_frozen(sp_sym id);
+/* The handle a literal or a live payload already has is found inline,
+   and only a String that needs a new handle calls the constructor below:
+   its frame (six saved registers and the stack guard) cost a literal's
+   store about 45 instructions (`@e = "c"` in a by-value object's
+   initialize, bm_object_new_init). */
 /* U2 (string-u2-design.md): the handle a heap String was born inside
    (sp_str_alloc_born), or NULL for one that was not: the header's link names
    the handle right in front of it */
@@ -266,7 +290,7 @@ static inline sp_String*sp_String_adopt(const char*s,sp_String*o){
   return o;
 }
 /* A static of one byte or none (0xff: the character table s[i] answers
-   from, and the empty String) has no header, mark or literal slot to ask:
+   from, and the empty String) has no header, mark or literal object to ask:
    its handle is laid out directly, as sp_String_new_inline_len would lay it
    out. Taking a character into a local made one through the general
    constructor, about 200 instructions of the 300 bm_json_parse spent per
@@ -274,48 +298,39 @@ static inline sp_String*sp_String_adopt(const char*s,sp_String*o){
 static SP_NOINLINE sp_String*sp_String_new_static1(unsigned char c){
   enum{CAP=1*2+16};
   sp_String*r=(sp_String*)sp_gc_alloc_sized(sizeof(sp_String)+SP_FD_OVH+CAP,NULL);
-  /* the object comes zeroed: the header's hash, the binary and chilled
-     words and the NUL need no store */
+  /* the object comes zeroed: the header's hash, the binary word and
+     the NUL need no store */
   sp_str_hdr*h=(sp_str_hdr*)(void*)(r+1);
   char*data=(char*)(h+1)+1;
   h->next=(sp_str_hdr*)(void*)r;h->len=c!=0;
   data[-1]=(char)0xfd;data[0]=(char)c;
   r->data=data;r->len=c!=0;r->cap=CAP;
-  sp_str_lcache_drop(data);
-  /* (one byte below 0x80, or none, is 7-bit: indexing it is byte indexing) */
-  if(c<0x80)h->size=SP_STR_SIZE_ASCII7;
+  /* Fixed-width reads use the header. Writes that invalidate that fact
+     also drop the cache entry, and collection clears the workers' length
+     caches before releasing slab slots. */
+  if (c < 0x80) h->size = SP_STR_SIZE_ASCII7;
+  else sp_str_lcache_drop(data);
   return r;
 }
-#endif
-#if defined(SP_SHARE_STRING_LITERALS) || defined(SP_ONE_STRING)
 static SP_NOINLINE sp_String*sp_String_new_shared_make(const char*s);
 static inline sp_String*sp_String_new_shared(const char*s){
   if(!s)return NULL;
   unsigned char mk=((const unsigned char*)s)[-1];
-#ifdef SP_ONE_STRING
   if(mk==0xfd){sp_String*o=(sp_String*)(void*)((sp_str_hdr*)sp_fd_base(s))->next;if(o)return o;}
   if(mk==0xfe||mk==0xfa){sp_String*o=sp_str_born_owner(s);if(o)return sp_String_adopt(s,o);}
   if(mk==0xff&&(!s[0]||!s[1]))return sp_String_new_static1((unsigned char)s[0]);
-#endif
-  if(mk==0xf1){sp_StringLiteral*l=sp_String_literal_slot(s);if(l){sp_String*lh=SP_ATOMIC_LOAD(&l->value,__ATOMIC_ACQUIRE);if(lh)return lh;}
-#ifdef SP_ONE_STRING
+  if(mk==0xf1){sp_String*lh=sp_String_of_literal(s);if(lh)return lh;
     /* (a heap String .freeze made 0xf1 is no literal: its handle, when it
        was born in one) */
-    else{sp_String*o=sp_str_born_owner(s);if(o)return sp_String_adopt(s,o);}
-#endif
+    sp_String*o=sp_str_born_owner(s);if(o)return sp_String_adopt(s,o);
   }
   return sp_String_new_shared_make(s);
 }
 static SP_NOINLINE sp_String*sp_String_new_shared_make(const char*s){
-#else
-static inline sp_String*sp_String_new_shared(const char*s){
-#endif
   if(!s)return NULL;   /* nil into a shared-string slot stays nil (a nullable String, #4567) */
-#ifdef SP_ONE_STRING
   /* one representation: the bytes of a live payload are the handle its
      owner link names (sp_fd_own), which keeps the String's identity */
   if(((const unsigned char*)s)[-1]==0xfd){sp_String*o=(sp_String*)(void*)((sp_str_hdr*)sp_fd_base(s))->next;if(o)return o;}
-#endif
   /* Read every property of `s` HERE, before the allocation below: the handle's
      constructor can collect, and `s` is typically an unrooted temporary (the
      codegen hands this `sp_IntArray_pack(...)` directly), so touching it
@@ -339,28 +354,16 @@ static inline sp_String*sp_String_new_shared(const char*s){
   int bin=sp_str_is_binary(s);
   int frozen=sp_str_is_frozen_val(s);
   int mk=((const unsigned char*)s)[-1];
-#if defined(SP_SHARE_STRING_LITERALS) || defined(SP_ONE_STRING)
-  /* (one representation: the runtime takes a literal's bytes into an
-     element itself, sp_strelem_of, so its own copy asks the slot too) */
-  sp_StringLiteral *literal = sp_String_literal_slot(s);
-  if (literal) { sp_String *lh = SP_ATOMIC_LOAD(&literal->value, __ATOMIC_ACQUIRE); return lh ? lh : sp_String_literal_handle(literal, s); }
-#endif
   int64_t len=(int64_t)sp_str_byte_len(s);
-#ifdef SP_ONE_STRING
   /* one representation: every String a slot takes becomes a handle, so the
      payload is laid out inside the object when it fits (no malloc, no
      finalizer); its first growth moves it out (sp_fd_grow_inline) */
   sp_String*r=sp_String_new_inline_len(s,len);
-#else
-  sp_String*r=sp_String_new_len(s,len);
-#endif
   if(bin){r->binary=1;sp_fd_publish(r);}
   if(frozen){sp_gc_hdr*h=(sp_gc_hdr*)((char*)r-sizeof(sp_gc_hdr));h->frozen=1;}
-  if(SP_UNLIKELY(mk==0xfb))sp_String_chill(r,s);   /* a static: still there after the allocation */
   return r;
 }
-#ifdef SP_ONE_STRING
-/* The handle a Hash key stands for (SP_SEK): a frozen handle's payload, which
+/* The handle a Hash key stands for (sp_String_key_handle): a frozen handle's payload, which
    sp_hash_key_str keeps as the key, answers that handle through the owner
    link; any other key (a frozen copy, a static) a new frozen handle over it. */
 static inline sp_String*sp_String_key_handle(const char*k){
@@ -368,7 +371,6 @@ static inline sp_String*sp_String_key_handle(const char*k){
   if(((const unsigned char*)k)[-1]==0xfd){sp_String*o=(sp_String*)(void*)((sp_str_hdr*)sp_fd_base(k))->next;if(o)return o;}
   return sp_String_new_shared(k);
 }
-#endif
 /* An expression of either String face as the shared handle: a handle is
    itself, a plain String is wrapped in a fresh one. The emitter writes it where
    a typed handle parameter is filled from an expression whose own emitter
@@ -380,26 +382,20 @@ static inline sp_String*sp_string_handle_id(sp_String*h){return h;}
    the same length and marks, over a payload inside the object. */
 static inline sp_String*sp_String_new_fresh(const char*s){
   if(!s)return NULL;
-#ifdef SP_ONE_STRING
   if(((const unsigned char*)s)[-1]==0xfd){sp_String*o=(sp_String*)(void*)((sp_str_hdr*)sp_fd_base(s))->next;if(o)return o;}
   /* one representation: a heap byte string a builtin answered is a temporary
      no other name holds; the handle adopts its bytes (sp_String_new_shared) */
   if(((const unsigned char*)s)[-1]==0xfe)return sp_String_new_shared(s);
-#endif
   int bin=sp_str_is_binary(s);
   int frozen=sp_str_is_frozen_val(s);
   int mk=((const unsigned char*)s)[-1];
-#if defined(SP_SHARE_STRING_LITERALS) || defined(SP_ONE_STRING)
-  /* (one representation: the runtime takes a literal's bytes into an
-     element itself, sp_strelem_of, so its own copy asks the slot too) */
-  sp_StringLiteral *literal = sp_String_literal_slot(s);
-  if (literal) { sp_String *lh = SP_ATOMIC_LOAD(&literal->value, __ATOMIC_ACQUIRE); return lh ? lh : sp_String_literal_handle(literal, s); }
-#endif
+  /* (one representation: a literal's bytes are the literal's own handle) */
+  sp_String *lh = sp_String_of_literal(s);
+  if (lh) return lh;
   int64_t len=(int64_t)sp_str_byte_len(s);
   sp_String*r=sp_String_new_inline_len(s,len);
   if(bin){r->binary=1;sp_fd_publish(r);}
   if(frozen){sp_gc_hdr*h=(sp_gc_hdr*)((char*)r-sizeof(sp_gc_hdr));h->frozen=1;}
-  if(SP_UNLIKELY(mk==0xfb))sp_String_chill(r,s);   /* a static: still there after the allocation */
   return r;
 }
 /* ...and for `+"lit"`: a mutable copy of a literal, which is frozen itself */
@@ -415,7 +411,7 @@ static inline sp_String*sp_String_new_unfrozen(const char*s){
    into the bytes now; mode 1 sets it, 0 clears it, -1 (another encoding)
    leaves it. A frozen String refuses either way, as CRuby does (#3334). */
 static inline sp_String*sp_String_force_encoding(sp_String*s,int mode){
-  if(sp_String_is_frozen(s)){sp_raise_frozen_str(s->data);return s;}
+  if(sp_String_is_immutable(s)){sp_raise_frozen_str(s->data);return s;}
   if(mode<0)return s;
   s->binary=(unsigned)mode;
   sp_str_hdr*h=(sp_str_hdr*)sp_fd_base(s->data);
@@ -429,35 +425,28 @@ static inline const char*sp_String_cstr(sp_String*s){return s->data;}
 static inline const char*sp_String_cstr_nil(sp_String*s){return s?s->data:NULL;}
 static inline int64_t sp_String_length(sp_String*s){return s->len;}
 
-/* A String no other name holds, boxed for something that keeps the box:
-   --share-strings (SP_SHARE_BOX_HANDLES, which a program built with it
-   defines) boxes a mutable heap String as a new handle over its bytes,
-   which sp_String_new_fresh copies before it allocates, so every copy of
-   the box names the one String. A frozen or static String is boxed as
-   itself, as nothing can change it and its identity is its bytes'; so is
-   any String otherwise (sp_box_str). */
-static inline sp_RbVal sp_box_str_new(const char *v) {
-#ifdef SP_SHARE_BOX_HANDLES
-  if (v) {
-    unsigned char m = ((const unsigned char *)v)[-1];
-    if (m == 0xfe || m == 0xfc) return sp_box_obj(sp_String_new_fresh(v), SP_BUILTIN_STRBUF);
-    /* the runtime's empty answer is static, but stands for the new empty
-       String the call made (`"" * 2`): nil.to_s's frozen one is not this */
-    if (v == sp_str_empty) return sp_box_obj(sp_String_new_fresh(v), SP_BUILTIN_STRBUF);
-  }
-#endif
-  return sp_box_str(v);
+/* Borrow the handle in a checked String result when the caller reads bytes. */
+static inline sp_String *sp_obj_to_str_handle(int cls_id, void *object) {
+  int found;
+  sp_RbVal value = sp_obj_to_str_fn(cls_id, object, &found);
+  return value.tag == SP_TAG_NIL ? NULL : (sp_String *)value.v.p;
 }
+
+/* Box a managed String, using the owner of its live payload or the
+   static handle of a frozen literal when it already has one. */
+static inline sp_RbVal sp_box_str_new(const char *v) {
+  return sp_box_nullable_obj(sp_String_new_shared(v), SP_BUILTIN_STRBUF);
+}
+
+/* sp_box_str_new for a String that may be nil (NULL): the nil box, else the new String's handle box */
+static inline sp_RbVal sp_box_nullable_str_new(const char *v) { return v ? sp_box_str_new(v) : sp_box_nil(); }
 
 /* A new String a call answers in bytes it may share with others (Integer#chr
    answers a one-character table's), boxed for something that keeps the box:
-   with SP_SHARE_BOX_HANDLES a new handle over a copy of them, which an
-   append through any copy of the box changes; else the bytes (sp_box_str). */
+   a new handle over a copy of them, which an append through any copy of the
+   box changes. */
 static inline sp_RbVal sp_box_str_fresh(const char *v) {
-#ifdef SP_SHARE_BOX_HANDLES
-  if (v) return sp_box_obj(sp_String_new_fresh(v), SP_BUILTIN_STRBUF);
-#endif
-  return sp_box_str(v);
+  return v ? sp_box_obj(sp_String_new_fresh(v), SP_BUILTIN_STRBUF) : sp_box_nil();
 }
 
 /* encode! on a handle, given the String encode answered for it (lib/sp_cold.c) */
@@ -465,6 +454,9 @@ void sp_String_encode_into(sp_String *h, const char *t);
 /* Cold in-place mutators (compiled once in lib/sp_string.c). */
 void sp_String_prepend(sp_String*s,const char*t);
 void sp_String_insert(sp_String*s,int64_t idx,const char*t);
+void sp_String_splice_chars(sp_String *s, sp_int from, sp_int n, const char *val, int single_byte, int keep_enc);
+void sp_String_splice_bytes(sp_String *s, sp_int start, sp_int len, const char *val, sp_int vstart, sp_int vlen, int keep_enc);
+void sp_String_splice_match(sp_String *s, sp_int start, sp_int len, const char *val);
 void sp_String_replace(sp_String*s,const char*t);
 sp_String*sp_String_dup(sp_String*s);
 #endif /* SP_STRING_H */

@@ -38,9 +38,10 @@ int sp_net_install_term_handlers(void);
 int sp_net_shutdown_requested(void);
 
 /* ---- TCP socket lifecycle ----
- * listen: bind+listen on `port` (INADDR_ANY); reuseport!=0 sets
- *   SO_REUSEPORT for kernel accept load-balancing across prefork
- *   workers. Disables Nagle + ignores SIGPIPE. Returns the listen fd.
+ * listen: bind+listen on `port` (INADDR_ANY), backlog SOMAXCONN;
+ *   reuseport!=0 sets SO_REUSEPORT for kernel accept load-balancing
+ *   across prefork workers. Disables Nagle + ignores SIGPIPE. Returns
+ *   the listen fd.
  * accept: blocking accept; returns -1 if a term signal arrived
  *   (checked before blocking and on EINTR), else the connection fd.
  * accept_nb: non-blocking accept; -1 with errno EAGAIN/EWOULDBLOCK if
@@ -61,7 +62,11 @@ int sp_net_sock_name(int fd, int peer, void *out, int cap);
 int sp_net_accept(int sfd);
 int sp_net_accept_unless(int sfd, const unsigned char *cancel);
 int sp_net_accept_nb(int sfd);
+/* The peer IP of a connected fd as text, "" when it has none. */
+const char *sp_net_peer_ip(int fd);
 int sp_net_connect(const char *host, int port);
+/* the packed address of connect's last failed attempt; returns its length */
+int sp_net_connect_failed_addr(void *out, int cap);
 /* connect an existing fd to a packed sockaddr, waiting as connect does */
 int sp_net_connect_sa(int fd, const void *sa, int len);
 
@@ -72,19 +77,22 @@ int sp_net_connect_sa(int fd, const void *sa, int len);
  * (sp_sched_wait_io_timeout), and the returned fd is non-blocking as
  * connect's is there. take_connect_timeout tells a timeout apart from a
  * refusal or a failed lookup: 1 when the calling worker's last
- * connect_timeout gave up on the deadline, else 0. Reading it clears it. */
+ * connect_timeout gave up on the deadline, else 0. Reading it clears it.
+ * connect_timeout_ip then names the address that connect was waiting on,
+ * as sock_ip names a socket's: its IP as text into ipbuf, and the port
+ * returned (-1 when there is none). */
 int sp_net_connect_timeout(const char *host, int port, double timeout_s);
 int sp_net_take_connect_timeout(void);
+int sp_net_connect_timeout_ip(char *ipbuf, int cap);
 
 /* ---- UDP ----
- * udp_open: an unbound SOCK_DGRAM fd. bind/connect attach it to a local /
- * remote address. send_to with a NULL host uses the connected peer.
+ * udp_open: an unbound SOCK_DGRAM fd. udp_addr resolves the address a
+ * bind, a connect or a send names, apart from the call itself, which the
+ * caller makes on the fd.
  * recv_from reads one datagram and reports the sender. */
 int sp_net_udp_open(int family);
 int sp_net_fd_family(int fd);
-int sp_net_udp_bind(int fd, const char *host, int port);
-int sp_net_udp_connect(int fd, const char *host, int port);
-int sp_net_udp_send_to(int fd, const char *data, int len, int flags, const char *host, int port);
+int sp_net_udp_addr(int family, const char *host, int port, int passive, void *to, int cap);
 int sp_net_udp_recv_from(int fd, char *buf, int cap, char *ipbuf, int ipcap, int *port_out);
 
 /* ---- UNIX-domain stream sockets ---- */

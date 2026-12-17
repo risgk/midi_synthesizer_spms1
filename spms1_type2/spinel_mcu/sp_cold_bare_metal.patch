@@ -21,10 +21,13 @@
  /* Cold, out-of-line helpers extracted from spinel_rt.h.
   *
   * Functions that are large and not on any hot path were `static` in
-@@ -21,31 +38,53 @@
+@@ -22,32 +39,56 @@
  #include <stdlib.h>
  #include <stdarg.h>   /* sp_sprintf */
  #include <unistd.h>
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
+ #include <pwd.h>     /* getpwnam for File.expand_path("~user") */
++#endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  #include "sp_alloc.h"   /* sp_str_alloc / sp_str_set_len / sp_raise_cls */
 +#endif
@@ -75,7 +78,7 @@
  
  /* lib/sp_gc.c. Declared here rather than in sp_gc.h: that header is included
     by every generated TU, so adding to it recompiles the whole suite. */
-@@ -56,7 +95,9 @@
+@@ -58,7 +99,9 @@
     implementations ship it. Detect availability by the toolchain macros so we
     can guard the header inclusion. Where it is missing we still provide
     no-op struct/macro shims below so the backtrace code compiles unchanged. */
@@ -86,23 +89,39 @@
  #  if __has_include(<execinfo.h>)
  #    define HAVE_EXECINFO_H 1
  #  endif
-@@ -381,6 +422,7 @@
+@@ -266,6 +309,7 @@
+    as CRuby expands it, with *rest at the path after the name; ArgumentError
+    for a user it has not. NULL when p is not of that form ("~", "~/x", a
+    name with no tilde). Windows has no passwd database: NULL there. */
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ static const char *sp_file_tilde_home(const char *p, const char **rest) {
+ #if defined(_WIN32)
+   (void)p; (void)rest;
+@@ -283,6 +327,7 @@
+   return pw->pw_dir;
+ #endif
+ }
++#endif
+ 
+ /* File.expand_path(path[, base]): absolute, `.`/`..`/`//`-normalized path.
+    Depends only on sp_alloc.h + libc; no program-generated symbols. */
+@@ -414,6 +459,7 @@
  }
  
  /* File.readlink(path): the symlink target as a fresh spinel string (#3005) */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- const char *sp_file_readlink(const char *path) {SP_GC_ROOT_STR(path);
+ const char *sp_file_readlink(const char *path) {SP_GC_ROOT_STR(path); sp_file_path_nil(path);
    char buf[4096];
    ssize_t n = readlink(path ? path : "", buf, sizeof(buf) - 1);
-@@ -396,6 +438,7 @@
-   sp_str_set_len(out, (size_t)n);
+@@ -430,6 +476,7 @@
+   if (sp_enc_default_ext_bin) sp_str_mark_binary(out);
    return out;
  }
 +#endif
  
  /* ---- String#to_c parse + Dir.glob (cold; moved from spinel_rt.h) ---- */
  
-@@ -699,10 +742,12 @@
+@@ -792,10 +839,12 @@
    return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
  }
  
@@ -115,23 +134,30 @@
  
  /* Walk the components from index `ci`. `fsdir` is the directory to read (""
     means the process's own), `outprefix` is what the answers are spelled with.
-@@ -728,6 +773,7 @@
- #define SP_GLOB_ROOT "/"
- #endif
- 
+@@ -824,6 +873,7 @@
+ /* `descended`: a ** has gone down at least one directory on the way here.
+    CRuby lists "." under FNM_DOTMATCH only above that: a recursive
+    star-star pattern answers "." but neither "sub/." nor "sub/x/.". */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
- static void sp_glob_walk(const char *fsdir, const char *outprefix,
-                          char **comps, int ncomp, int ci, sp_StrArray *a) {
+ static void sp_glob_walk_at(const char *fsdir, const char *outprefix,
+                             char **comps, int ncomp, int ci, sp_StrArray *a, int descended) {
    if (ci >= ncomp) return;
-@@ -807,6 +853,7 @@
+@@ -918,11 +968,14 @@
    }
    closedir(d);
  }
 +#endif
  
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ static void sp_glob_walk(const char *fsdir, const char *outprefix,
+                          char **comps, int ncomp, int ci, sp_StrArray *a) {
+   sp_glob_walk_at(fsdir, outprefix, comps, ncomp, ci, a, 0);
+ }
++#endif
+ 
  static void sp_glob_start(void) { sp_glob_defer = 1; sp_glob_bad = 0; }
  /* The walk is over and has closed what it opened: raise the matcher's
-@@ -821,6 +868,7 @@
+@@ -938,6 +991,7 @@
  
  /* The old entry point, kept for its callers: everything under `fsdir` whose
     basename matches `tail`. */
@@ -139,7 +165,7 @@
  void sp_dir_glob_rec(const char *fsdir, const char *outprefix,
                       const char *tail, sp_StrArray *a) {
    char *comps[2];
-@@ -832,6 +880,7 @@
+@@ -949,6 +1003,7 @@
    sp_glob_walk(fsdir && fsdir[0] && strcmp(fsdir, ".") ? fsdir : "", outprefix, comps, 2, 0, a);
    sp_glob_finish();
  }
@@ -147,15 +173,15 @@
  
  sp_StrArray *sp_dir_glob(const char *pattern);
  /* Dir.glob(pat, File::FNM_DOTMATCH) (#2828) */
-@@ -845,6 +894,7 @@
+@@ -962,6 +1017,7 @@
  /* One pattern, already brace-free, into `a`. A relative pattern is walked
     from `base` (NULL or "" is the current directory), and its answers are
     spelled relative to it, as Dir.glob(pattern, base:) answers. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  static void sp_dir_glob_one(const char *pattern, const char *base, sp_StrArray *a) {
    char buf[2048];
-   snprintf(buf, sizeof buf, "%s", pattern);
-@@ -910,6 +960,7 @@
+   /* a pattern that does not fit in buf matches nothing; snprintf would
+@@ -1031,6 +1087,7 @@
        sp_glob_push(a, withslash);
      } }
  }
@@ -163,7 +189,7 @@
  
  /* CRuby expands `{a,b}` before matching, and the system matcher does not do it
     at all, so it is expanded here: one alternative at a time, recursively, so
-@@ -961,17 +1012,22 @@
+@@ -1082,17 +1139,22 @@
  }
  
  typedef struct { const char *base; sp_StrArray *a; } sp_glob_ctx;
@@ -186,22 +212,31 @@
  sp_StrArray *sp_dir_glob_base(const char *pattern, const char *base) {
    /* the pattern is often a fresh interpolation temp, unrooted at the call
       site; the per-match sp_str_allocs below can collect it mid-walk */
-@@ -1000,10 +1056,12 @@
+@@ -1121,6 +1183,7 @@
      a->len = w; }
    return a;
  }
 +#endif
  
  const char *sp_poly_inspect(sp_RbVal v);   /* lib/sp_poly_cold.c */
- /* Dir.glob's keyword options reuse the walk; sort: false keeps the walk's
-    order, which the filesystem gives. */
+ /* Dir.glob's flags and keyword options reuse the walk: FNM_DOTMATCH and
+@@ -1128,6 +1191,7 @@
+    others change nothing in a glob, as CRuby ignores them there (the case
+    rule is the directory's volume's, sp_glob_dir_folds); sort: false keeps
+    the walk's order, which the filesystem gives. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
- sp_StrArray *sp_dir_glob_options(const char *pattern, const char *base, sp_bool dotmatch, sp_RbVal sort) {
+ sp_StrArray *sp_dir_glob_flags(const char *pattern, const char *base, sp_int flags, sp_RbVal sort) {
    SP_GC_ROOT_STR(pattern); SP_GC_ROOT_STR(base); SP_GC_ROOT_RBVAL(sort);
    if (sort.tag != SP_TAG_BOOL)
-@@ -1036,8 +1094,11 @@
-   sp_glob_dotmatch = old_dotmatch;
+@@ -1162,12 +1226,17 @@
+   sp_glob_flags = old_flags;
    return a;
+ }
++#endif
+ 
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ sp_StrArray *sp_dir_glob_options(const char *pattern, const char *base, sp_bool dotmatch, sp_RbVal sort) {
+   return sp_dir_glob_flags(pattern, base, dotmatch ? SP_FNM_DOTMATCH : 0, sort);
  }
 +#endif
  
@@ -211,25 +246,25 @@
  
  /* ---- File.read/size/mtime/join/readlines + Math.lgamma (cold) ---- */
  
-@@ -1070,6 +1131,7 @@
+@@ -1200,6 +1269,7 @@
    return r;
  }
  
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
- sp_StrArray *sp_file_readlines(const char *path) {SP_GC_ROOT_STR(path);
+ sp_StrArray *sp_file_readlines(const char *path) {SP_GC_ROOT_STR(path); sp_file_path_nil(path);
    sp_StrArray *a = sp_StrArray_new();
    SP_GC_ROOT(a);
-@@ -1091,7 +1153,9 @@
+@@ -1222,7 +1292,9 @@
    fclose(_fp);
    return a;
  }
 +#endif
  
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
- sp_StrArray *sp_file_readlines_chomp(const char *path) {SP_GC_ROOT_STR(path);
+ sp_StrArray *sp_file_readlines_chomp(const char *path) {SP_GC_ROOT_STR(path); sp_file_path_nil(path);
    sp_StrArray *a = sp_StrArray_new();
    SP_GC_ROOT(a);
-@@ -1114,6 +1178,7 @@
+@@ -1246,6 +1318,7 @@
    fclose(_fp);
    return a;
  }
@@ -237,7 +272,7 @@
  
  double sp_lgamma_pos(double x) {  /* x > 0 */
    if (x == 1.0 || x == 2.0) return 0.0;
-@@ -1249,6 +1314,7 @@
+@@ -1409,6 +1482,7 @@
    return r;
  }
  
@@ -245,7 +280,7 @@
  sp_Time sp_filev_atime(const char *path) {SP_GC_ROOT_STR(path);
    if (!path) { sp_raise_cls("TypeError", "no implicit conversion of nil into String"); return (sp_Time){0, 0, 0}; }
    struct stat st;
-@@ -1262,6 +1328,8 @@
+@@ -1422,6 +1496,8 @@
    return (sp_Time){(int64_t)st.st_atim.tv_sec, (int32_t)st.st_atim.tv_nsec, 0};
  #endif
  }
@@ -254,7 +289,7 @@
  sp_Time sp_filev_ctime(const char *path) {SP_GC_ROOT_STR(path);
    if (!path) { sp_raise_cls("TypeError", "no implicit conversion of nil into String"); return (sp_Time){0, 0, 0}; }
    struct stat st;
-@@ -1275,6 +1343,8 @@
+@@ -1435,6 +1511,8 @@
    return (sp_Time){(int64_t)st.st_ctim.tv_sec, (int32_t)st.st_ctim.tv_nsec, 0};
  #endif
  }
@@ -263,7 +298,7 @@
  sp_Time sp_filev_mtime(const char *path) {SP_GC_ROOT_STR(path);
    if (!path) {
      sp_raise_cls("TypeError", "no implicit conversion of nil into String");
-@@ -1294,6 +1364,8 @@
+@@ -1454,6 +1532,8 @@
    return (sp_Time){(int64_t)st.st_mtim.tv_sec, (int32_t)st.st_mtim.tv_nsec, 0};
  #endif
  }
@@ -272,7 +307,7 @@
  sp_Time sp_filev_birthtime(const char *path) {SP_GC_ROOT_STR(path);  /* (#2985) */
    if (!path) { sp_raise_cls("TypeError", "no implicit conversion of nil into String"); return (sp_Time){0, 0, 0}; }
    /* OpenBSD's struct stat keeps the birth time only as the private
-@@ -1323,6 +1395,8 @@
+@@ -1483,6 +1563,8 @@
    return (sp_Time){0, 0, 0};
  #endif
  }
@@ -281,7 +316,7 @@
  sp_int sp_process_getpriority(sp_int which, sp_int who) {  /* (#3046) */
    errno = 0;
    int r = getpriority((int)which, (id_t)who);
-@@ -1331,6 +1405,8 @@
+@@ -1491,6 +1573,8 @@
                   strerror(errno));
    return (sp_int)r;
  }
@@ -290,53 +325,122 @@
  sp_IntArray *sp_process_groups(void) {  /* (#3046) */
    sp_IntArray *a = sp_IntArray_new();
    int n = getgroups(0, NULL);
-@@ -1342,6 +1418,7 @@
+@@ -1502,6 +1586,7 @@
    free(buf);
    return a;
+ }
++#endif
+ 
+ /* Process.getrlimit / Process.setrlimit. `name` is the Symbol's or
+    String's text, NULL for another value (spinel_rt.h reads it). */
+@@ -1613,6 +1698,7 @@
+ }
+ 
+ /* rlimit_resource_value in CRuby's process.c */
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ static rlim_t sp_rlimit_value(sp_RbVal v, const char *name) {
+   if (name) {
+     sp_rlimit_name_nul(v, name);
+@@ -1676,13 +1762,17 @@
+   }
+   return (rlim_t)(uint64_t)(int64_t)sp_poly_arg_int(v);
+ }
++#endif
+ 
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ static sp_RbVal sp_rlimit_box(rlim_t v) {
+   if ((uint64_t)v > (uint64_t)INTPTR_MAX) return sp_box_bigint(sp_bigint_new_u64((uint64_t)v));
+   return sp_box_int((sp_int)v);
+ }
++#endif
+ 
+ /* Process::RLIM_INFINITY (0), RLIM_SAVED_MAX (1), RLIM_SAVED_CUR (2) */
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ sp_RbVal sp_process_rlim_const(int k) {
+ #ifdef RLIM_SAVED_MAX
+   if (k == 1) return sp_rlimit_box(RLIM_SAVED_MAX);
+@@ -1694,6 +1784,7 @@
+ #endif
+   return sp_rlimit_box(RLIM_INFINITY);
+ }
++#endif
+ int sp_process_rlim_defined(int k) {
+ #ifdef RLIM_SAVED_MAX
+   (void)k;
+@@ -1770,6 +1861,7 @@
+ }
+ const char *sp_process_argv0(void) { return sp_title_argv0; }
+ 
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ sp_PolyArray *sp_process_getrlimit_at(sp_RbVal res, const char *name) {
+   SP_GC_ROOT_RBVAL(res);
+   struct rlimit rl;
+@@ -1783,6 +1875,7 @@
+   sp_PolyArray_push(a, sp_rlimit_box(rl.rlim_max));
+   return a;
+ }
++#endif
+ 
+ /* proc_setrlimit in CRuby's process.c: spinel_rt.h converts the soft
+    limit, then the hard limit, then the resource */
+@@ -1794,6 +1887,7 @@
+   SP_GC_ROOT_RBVAL(v);
+   return sp_rlimit_resource(v, name);
+ }
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ void sp_process_setrlimit_ids(int res, unsigned long long cur, unsigned long long max) {
+   struct rlimit rl;
+   rl.rlim_cur = (rlim_t)cur;
+@@ -1803,6 +1897,7 @@
+     sp_raise_cls(sp_errno_class_name(e), sp_sprintf("%s - setrlimit", strerror(e)));
+   }
  }
 +#endif
  
  sp_int sp_file_size(const char *path) {SP_GC_ROOT_STR(path);
    if (!path) {
-@@ -1737,6 +1814,7 @@
-    here with its stdout on a pipe; the read parks on that pipe like any read
-    from a pipe does, and the wait is the scheduler's polling one, as
-    Kernel#system's is. */
+@@ -2182,6 +2277,7 @@
+    its Errno, as `missing` does under CRuby, where the shell only printed
+    "not found" and the answer was "". */
+ extern const char *sp_errno_class_name(int e);   /* lib/sp_exc.c: the Errno:: class for a C errno */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
  const char *sp_backtick(const char *cmd) {SP_GC_ROOT_STR(cmd);
-   int fds[2];
-   if (sp_io_make_pipe(fds) != 0) { sp_last_status = -1; return sp_str_empty; }
-@@ -1794,6 +1872,7 @@
-   free(buf);
+   int via_shell = sp_cmdline_shell_p(cmd);
+   char **words = NULL;
+@@ -2242,6 +2338,7 @@
+   sp_sig_after_wait();
    return r;
  }
 +#endif
  
- const char *sp_file_basename(const char *path) {SP_GC_ROOT_STR(path);
+ const char *sp_file_basename(const char *path) {SP_GC_ROOT_STR(path); sp_file_path_nil(path);
    /* CRuby: trailing separators are ignored ("/a/b/" -> "b"); an all-separator
-@@ -1849,6 +1928,7 @@
-   return buf;
+@@ -2298,6 +2395,7 @@
  }
  
+ /* `bin`: the names are ASCII-8BIT */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
- sp_StrArray *sp_dir_entries_impl(const char *path, int children) {
+ static sp_StrArray *sp_dir_entries_bin(const char *path, int children, int bin) {
    SP_GC_ROOT_STR(path);
    if (!path) sp_raise_cls("TypeError", "no implicit conversion of nil into String");
-@@ -1869,6 +1949,7 @@
+@@ -2319,10 +2417,13 @@
    sp_StrArray_sort_bang(a);
    return a;
+ }
++#endif
+ /* a file's name has the default external encoding, as its text has */
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ sp_StrArray *sp_dir_entries_impl(const char *path, int children) {
+   return sp_dir_entries_bin(path, children, sp_enc_default_ext_bin);
  }
 +#endif
  
  /* The rows of a transpose are Arrays; a row that is not is CRuby's TypeError,
     named by the class of what was there. This unit sees the tags alone, so the
-@@ -2278,9 +2359,15 @@
+@@ -2797,8 +2898,12 @@
  
  #include <fcntl.h>
  #include <sys/file.h>
-+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- #include <pwd.h>
-+#endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  #include "sp_sched.h"   /* sp_native_enter / sp_native_leave for a waiting flock */
 +#endif
@@ -346,7 +450,7 @@
  
  /* ---- File / Dir surface ops moved from spinel_rt.h ----
     Path-level libc wrappers (stat family, Dir handle ops, FileTest
-@@ -2403,6 +2490,7 @@
+@@ -2923,6 +3028,7 @@
    return need > back + 1;
  }
  
@@ -354,7 +458,7 @@
  const char *sp_File_gets_sep(sp_File *f, const char *sep, sp_int limit, sp_bool chomp) {SP_GC_ROOT(f);SP_GC_ROOT_STR(sep);
    SP_IO_OPEN(f);
    sp_io_check_readable(f);
-@@ -2480,6 +2568,7 @@
+@@ -3003,6 +3109,7 @@
    f->lineno++;
    return r;
  }
@@ -362,7 +466,7 @@
  sp_StrArray *sp_File_readlines_sep(sp_File *f, const char *sep, sp_bool chomp) {SP_GC_ROOT(f);SP_GC_ROOT_STR(sep);
    sp_StrArray *a = sp_StrArray_new();
    SP_GC_ROOT(a);
-@@ -2553,6 +2642,7 @@
+@@ -3077,6 +3184,7 @@
     and that thread may need a GC before it can unlock. So we leave the
     world while we wait, like a `blocking: true` FFI call, and the GC
     doesn't wait for us. EINTR retries instead of failing. */
@@ -370,7 +474,7 @@
  sp_RbVal sp_File_flock(sp_File *f, sp_int op) {
    SP_IO_OPEN(f);
    int fd = fileno(f->fp);
-@@ -2572,12 +2662,15 @@
+@@ -3096,12 +3204,15 @@
    if ((op & LOCK_NB) && (errno == EWOULDBLOCK || errno == EAGAIN)) return sp_box_bool(0);
    sp_file_raise_errno("rb_file_flock", f->path);
  }
@@ -384,17 +488,17 @@
  }
 +#endif
  sp_RbVal sp_File_putc(sp_File *f, sp_RbVal v) {
-   /* putc answers its argument itself: a shared String's handle is read
-      as its bytes for the write only */
-@@ -2593,6 +2686,7 @@
+   SP_IO_OPEN(f);
+   if (v.tag == SP_TAG_INT) sp_File_put_byte(f, (int)(v.v.i & 0xff));
+@@ -3117,6 +3228,7 @@
      sp_raise_cls("TypeError", v.v.b ? "no implicit conversion of true into Integer" : "no implicit conversion of false into Integer");
    return v;
  }
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
- const char *sp_file_ftype(const char *path) {SP_GC_ROOT_STR(path);
+ const char *sp_file_ftype(const char *path) {SP_GC_ROOT_STR(path); sp_file_path_nil(path);
    struct stat st;
    if (lstat(path ? path : "", &st) != 0)
-@@ -2609,16 +2703,25 @@
+@@ -3133,16 +3245,25 @@
  #endif
    return (&("\xff" "unknown")[1]);
  }
@@ -409,26 +513,26 @@
  }
 +#endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- sp_bool sp_file_readable(const char *path)   {SP_GC_ROOT_STR(path); return sp_file_access_eff(path, R_OK); }
+ sp_bool sp_file_readable(const char *path)   {SP_GC_ROOT_STR(path); sp_file_path_nil(path); return sp_file_access_eff(path, R_OK); }
 +#endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- sp_bool sp_file_writable(const char *path)   {SP_GC_ROOT_STR(path); return sp_file_access_eff(path, W_OK); }
+ sp_bool sp_file_writable(const char *path)   {SP_GC_ROOT_STR(path); sp_file_path_nil(path); return sp_file_access_eff(path, W_OK); }
 +#endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- sp_bool sp_file_executable(const char *path) {SP_GC_ROOT_STR(path); return sp_file_access_eff(path, X_OK); }
+ sp_bool sp_file_executable(const char *path) {SP_GC_ROOT_STR(path); sp_file_path_nil(path); return sp_file_access_eff(path, X_OK); }
 +#endif
- sp_bool sp_file_readable_real(const char *path)   { return access(path ? path : "", R_OK) == 0; }
- sp_bool sp_file_writable_real(const char *path)   { return access(path ? path : "", W_OK) == 0; }
- sp_bool sp_file_executable_real(const char *path) { return access(path ? path : "", X_OK) == 0; }
-@@ -2646,6 +2749,7 @@
+ sp_bool sp_file_readable_real(const char *path)   { sp_file_path_nil(path); return access(path ? path : "", R_OK) == 0; }
+ sp_bool sp_file_writable_real(const char *path)   { sp_file_path_nil(path); return access(path ? path : "", W_OK) == 0; }
+ sp_bool sp_file_executable_real(const char *path) { sp_file_path_nil(path); return access(path ? path : "", X_OK) == 0; }
+@@ -3170,6 +3291,7 @@
    if (stat(a ? a : "", &sa) != 0 || stat(b ? b : "", &sb) != 0) return 0;
    return sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino;
  }
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- const char *sp_file_realpath(const char *path) {SP_GC_ROOT_STR(path);
+ const char *sp_file_realpath(const char *path) {SP_GC_ROOT_STR(path); sp_file_path_nil(path);
    char buf[4096];
    if (!realpath(path ? path : "", buf))
-@@ -2653,8 +2757,10 @@
+@@ -3177,8 +3299,10 @@
                   sp_sprintf("No such file or directory @ realpath_rec - %s", path ? path : ""));
    return sp_sprintf("%s", buf);
  }
@@ -436,21 +540,21 @@
  /* realdirpath resolves every component but the last, so it answers for a name
     that does not exist yet -- where realpath raises Errno::ENOENT. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- const char *sp_file_realdirpath(const char *path) {
+ const char *sp_file_realdirpath(const char *path) { sp_file_path_nil(path);
    const char *p = path ? path : "";
    char buf[4096];
-@@ -2672,16 +2778,19 @@
+@@ -3196,16 +3320,19 @@
    if (strcmp(buf, "/") == 0) return sp_sprintf("/%s", base);
    return sp_sprintf("%s/%s", buf, base);
  }
 +#endif
  #if defined(_WIN32)
- sp_bool sp_file_absolute_path_p(const char *path) { return sp_file_path_root_len(path) > 0; }  /* "/", "C:/" */
+ sp_bool sp_file_absolute_path_p(const char *path) { sp_file_path_nil(path); return sp_file_path_root_len(path) > 0; }  /* "/", "C:/" */
  #else
- sp_bool sp_file_absolute_path_p(const char *path) { return path && path[0] == '/'; }  /* (#2988) */
+ sp_bool sp_file_absolute_path_p(const char *path) { sp_file_path_nil(path); return path && path[0] == '/'; }  /* (#2988) */
  #endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- sp_int sp_file_chown(const char *path, sp_int uid, sp_int gid) {SP_GC_ROOT_STR(path);  /* -1 leaves that id unchanged; returns the path count (#2987) */
+ sp_int sp_file_chown(const char *path, sp_int uid, sp_int gid) {SP_GC_ROOT_STR(path); sp_file_path_nil(path);  /* -1 leaves that id unchanged; returns the path count (#2987) */
    if (chown(path ? path : "", (uid_t)uid, (gid_t)gid) != 0)
      sp_raise_cls("Errno::ENOENT", sp_sprintf("No such file or directory - %s", path ? path : ""));
    return 1;
@@ -459,72 +563,88 @@
  static void sp_file_read_refuse_dir(FILE *fp, const char *path) {
    if (!sp_file_directory(path)) return;
    fclose(fp);
-@@ -2749,6 +2858,7 @@
+@@ -3291,6 +3418,7 @@
    if (truncate(path, (off_t)n) != 0) sp_file_raise_errno("rb_file_s_truncate", path);
    return 0;
  }
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- sp_int sp_file_write_at(const char *path, const char *data, sp_int off) {SP_GC_ROOT_STR(path);SP_GC_ROOT_STR(data);
+ sp_int sp_file_write_at(const char *path, const char *data, sp_int off) {SP_GC_ROOT_STR(path);SP_GC_ROOT_STR(data); sp_file_path_nil(path);
    int fd = open(path ? path : "", O_WRONLY | O_CREAT, 0666);
    if (fd < 0)
-@@ -2759,6 +2869,7 @@
+@@ -3301,6 +3429,7 @@
    close(fd);
    return w < 0 ? 0 : (sp_int)w;
  }
 +#endif
- sp_int sp_file_write_mode(const char *path, const char *data, const char *mode) {SP_GC_ROOT_STR(path);SP_GC_ROOT_STR(data);
+ sp_int sp_file_write_mode(const char *path, const char *data, const char *mode) {SP_GC_ROOT_STR(path);SP_GC_ROOT_STR(data); sp_file_path_nil(path);
    FILE *fp = fopen(path ? path : "", mode && mode[0] ? mode : "w");
    if (!fp)
-@@ -2815,6 +2926,7 @@
+@@ -3356,6 +3485,7 @@
+    section so a collection does not wait for it; nothing else runs here
+    anyway. With one alive the thread sleeps until the descriptor turns
+    readable (below). */
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ static int sp_fifo_open_read(const char *path, int fl, int perm) {
+   if (!sp_sched_other_threads_live()) {
+     int fd;
+@@ -3392,6 +3522,7 @@
+     sp_io_wait_fd_readable(fd);
+   }
+ }
++#endif
+ 
+ /* open(2) on a FIFO waits for the other end, and it waits in the kernel with
+    no descriptor to wait on. A green thread is pinned to its OS worker, so
+@@ -3409,6 +3540,7 @@
     stat(2) does not block on a FIFO, so asking first is safe. Anything else,
     including a path that does not exist yet, opens exactly as before and pays
     one stat: no other shape inherits O_NONBLOCK's different answers. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- static int sp_open_fifo_aware(const char *path, int fl, mode_t perm) {
+ int sp_open_fifo_aware(const char *path, int fl, int perm) {
    struct stat st;
    if (stat(path, &st) != 0 || !S_ISFIFO(st.st_mode))
-@@ -2837,6 +2949,8 @@
-     { struct timespec ts; ts.tv_sec = 0; ts.tv_nsec = 1000000; SP_SIG_BLOCKING(nanosleep(&ts, NULL)); }
+@@ -3434,6 +3566,8 @@
+     sp_sleep(0.001);
    }
  }
 +#endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- sp_File *sp_File_open_flags_perm(const char *path, sp_int fl, sp_oint perm) {SP_GC_ROOT_STR(path);
+ sp_File *sp_File_open_flags_perm(const char *path, sp_int fl, sp_oint perm) {SP_GC_ROOT_STR(path); sp_file_path_nil(path);
    path = sp_str_keep(path);   /* (the File keeps its path: a copy of a live payload, sp_str_keep) */
-   int fd = sp_open_fifo_aware(path ? path : "", (int)fl | O_CLOEXEC, (mode_t)(perm.nil ? 0666 : perm.v));
-@@ -2850,6 +2964,7 @@
+   int fd = sp_open_fifo_aware(path ? path : "", (int)fl | O_CLOEXEC, (int)(perm.nil ? 0666 : perm.v));
+@@ -3447,6 +3581,7 @@
    f->is_file = 1;
    return f;
  }
 +#endif
- sp_File *sp_File_open_flags(const char *path, sp_int fl) {
+ sp_File *sp_File_open_flags(const char *path, sp_int fl) { sp_file_path_nil(path);
    return sp_File_open_flags_perm(path, fl, sp_oint_of(0666));
  }
-@@ -2859,6 +2974,7 @@
-    form. The mode is checked before the file is opened, so a bad one raises
+@@ -3457,6 +3592,7 @@
     CRuby's ArgumentError and leaves no descriptor behind. A nil perm is
     CRuby's default, 0666. */
+ static int sp_io_mode_enc(const char *name);
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
- sp_File *sp_File_open_perm(const char *path, const char *mode, sp_oint perm) {SP_GC_ROOT_STR(path);SP_GC_ROOT_STR(mode);
+ sp_File *sp_File_open_perm(const char *path, const char *mode, sp_oint perm) {SP_GC_ROOT_STR(path);SP_GC_ROOT_STR(mode); sp_file_path_nil(path);
    path = sp_str_keep(path);   /* (the File keeps its path: a copy of a live payload, sp_str_keep) */
    const char *m = mode && mode[0] ? mode : "r";
-@@ -2890,6 +3006,7 @@
-   f->is_file = 1;
+@@ -3481,6 +3617,7 @@
+   }
    return f;
  }
 +#endif
+ sp_File *sp_File_with_enc(sp_File *f, int e) { f->ext_enc = (unsigned char)e; return f; }
  void sp_file_stat_scan(void *p) {
    sp_File *f = (sp_File *)p;
-   if (f->path) sp_mark_string(f->path);
-@@ -2911,6 +3028,7 @@
+@@ -3503,6 +3640,7 @@
  /* File.lstat / File#lstat: like stat, but describing the link itself when the
     final component is a symlink. The handle records mode "lstat" so the
     accessors below read it with lstat(2). (#2986) */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
- sp_File *sp_file_lstat_handle(const char *path) {SP_GC_ROOT_STR(path);
+ sp_File *sp_file_lstat_handle(const char *path) {SP_GC_ROOT_STR(path); sp_file_path_nil(path);
    struct stat st;
    if (lstat(path ? path : "", &st) != 0) sp_file_raise_errno("rb_file_s_lstat", path ? path : "");
-@@ -2923,6 +3041,7 @@
+@@ -3515,6 +3653,7 @@
    f->lineno = 0;
    return f;
  }
@@ -532,22 +652,20 @@
  /* File::Stat#== is Comparable's, over <=>, which File::Stat defines on the
     modification time: two stats of one unchanged file are equal, and a stat
     handle is never equal to an open stream. Any other pair of handles compares
-@@ -2931,11 +3050,14 @@
- static int sp_stat_handle_p(sp_File *f) {
+@@ -3524,9 +3663,12 @@
    return f && f->mode && (strcmp(f->mode, "stat") == 0 || strcmp(f->mode, "lstat") == 0);
  }
+ static int sp_stat_read(sp_File *f, struct stat *st);
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  static int sp_stat_handle_mtime(sp_File *f, struct stat *st) {
-   if (f->path && f->path[0])
-     return (strcmp(f->mode, "lstat") == 0 ? lstat(f->path, st) : stat(f->path, st)) == 0;
-   return f->fp && fstat(fileno(f->fp), st) == 0;
+   return sp_stat_read(f, st) == 0;
  }
 +#endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  sp_bool sp_io_eq(sp_File *a, sp_File *b) {
    if (a == b) return TRUE;
    if (!sp_stat_handle_p(a) || !sp_stat_handle_p(b)) return FALSE;
-@@ -2947,11 +3069,13 @@
+@@ -3538,11 +3680,13 @@
    return sa.st_mtim.tv_sec == sb.st_mtim.tv_sec && sa.st_mtim.tv_nsec == sb.st_mtim.tv_nsec;
  #endif
  }
@@ -561,7 +679,7 @@
  sp_RbVal sp_io_cmp(sp_File *a, sp_RbVal other) {
    if (other.tag == SP_TAG_NIL) return a ? sp_box_nil() : sp_box_int(0);
    if (other.tag != SP_TAG_OBJ || other.cls_id != SP_BUILTIN_IO) return sp_box_nil();
-@@ -2968,6 +3092,7 @@
+@@ -3559,6 +3703,7 @@
    if (ma.tv_sec != mb.tv_sec) return sp_box_int(ma.tv_sec < mb.tv_sec ? -1 : 1);
    return sp_box_int(ma.tv_nsec < mb.tv_nsec ? -1 : ma.tv_nsec > mb.tv_nsec ? 1 : 0);
  }
@@ -569,15 +687,34 @@
  /* Object#to_s on a handle: #<Class:0xADDR> under the class the handle presents
     as -- a stat handle is a File::Stat, and sp_io_kind_name tells File, IO and
     the socket classes apart. #inspect keeps the handle's own render. A NULL
-@@ -3011,6 +3136,7 @@
+@@ -3650,6 +3795,7 @@
+ /* File#birthtime and File::Stat#birthtime. An open File asks its
+    descriptor, as CRuby does, and IO#stat's handle answers the birth time it
+    kept; a stat handle of a path asks that path. */
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ sp_Time sp_io_birthtimev(sp_File *f) {SP_GC_ROOT(f);
+   sp_Time bt = {0, 0, 0};
+   int r;
+@@ -3671,7 +3817,10 @@
+   }
+   return bt;
+ }
++#endif
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ sp_Time *sp_io_birthtime(sp_File *f) { return sp_time_ref(sp_io_birthtimev(f)); }
++#endif
+ /* File#chmod and File#chown: fchmod(2) / fchown(2) of the descriptor, as
+    CRuby changes the open file and not whatever its path names now. */
+ sp_int sp_File_chmod(sp_File *f, sp_int mode) {SP_GC_ROOT(f);
+@@ -3698,6 +3847,7 @@
     platform has no major/minor. */
  static sp_int sp_stat_field_n(sp_File *f, sp_int which, int *ok);
  sp_oint sp_stat_field(sp_File *f, sp_int which) {SP_GC_ROOT(f); int ok = 1; sp_int n = sp_stat_field_n(f, which, &ok); return ok ? sp_oint_of(n) : sp_oint_nil(); }
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  static sp_int sp_stat_field_n(sp_File *f, sp_int which, int *ok) {SP_GC_ROOT(f);
    struct stat st;
-   int r;
-@@ -3049,6 +3175,7 @@
+   int r = sp_stat_read(f, &st);
+@@ -3731,6 +3881,7 @@
      default: return (sp_int)st.st_rdev;
    }
  }
@@ -585,15 +722,15 @@
  /* The TIME accessors of File::Stat, reading the struct the handle's own mode
     selects. Like the type predicates below, these went through the path
     helpers -- sp_filev_mtime(path) always stat(2)s -- so an lstat handle
-@@ -3056,6 +3183,7 @@
+@@ -3738,6 +3889,7 @@
     (#4616). birthtime keeps the path helper: it needs statx/st_birthtimespec,
     which the plain struct here does not carry portably. Kinds: 0=mtime
     1=atime 2=ctime. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  sp_Time sp_statv_handle_time(sp_File *f, sp_int kind) {SP_GC_ROOT(f);
    struct stat st;
-   int r;
-@@ -3075,6 +3203,7 @@
+   int r = sp_stat_read(f, &st);
+@@ -3752,6 +3904,7 @@
  #endif
    return (sp_Time){(int64_t)ts.tv_sec, (int32_t)ts.tv_nsec, 0};
  }
@@ -601,15 +738,15 @@
  /* The TYPE predicates of File::Stat. These used to be answered from the
     handle's PATH -- sp_file_symlink(path), sp_file_file(path) -- which throws
     away which of stat(2) and lstat(2) made the handle: `File.stat(link)`
-@@ -3083,6 +3212,7 @@
+@@ -3760,6 +3913,7 @@
     struct once, the way every other accessor here picks it. Kinds: 0=file?
     1=directory? 2=symlink? 3=owned? 4=grpowned? 5=setuid? 6=setgid?
     7=sticky? 8=socket?. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  sp_int sp_stat_type_pred(sp_File *f, sp_int kind) {SP_GC_ROOT(f);
    struct stat st;
-   int r;
-@@ -3104,7 +3234,9 @@
+   int r = sp_stat_read(f, &st);
+@@ -3776,7 +3930,9 @@
      default: return S_ISSOCK(st.st_mode) ? 1 : 0;
    }
  }
@@ -619,7 +756,7 @@
  static sp_bool sp_stat_group_member(gid_t gid) {
    if (gid == getgid() || gid == getegid()) return 1;
    int n = getgroups(0, NULL);
-@@ -3117,10 +3249,12 @@
+@@ -3789,10 +3945,12 @@
    free(groups);
    return found;
  }
@@ -632,7 +769,7 @@
  static sp_bool sp_stat_real_access(const struct stat *st, mode_t usr, mode_t grp, mode_t oth) {
    uid_t uid = getuid();
    /* root: any read or write; an execute only where some x bit allows it */
-@@ -3129,10 +3263,12 @@
+@@ -3801,10 +3959,12 @@
    if (sp_stat_group_member(st->st_gid)) return (st->st_mode & grp) != 0;
    return (st->st_mode & oth) != 0;
  }
@@ -644,8 +781,8 @@
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  sp_int sp_stat_pred(sp_File *f, sp_int kind) {SP_GC_ROOT(f);
    struct stat st;
-   int r;
-@@ -3156,6 +3292,7 @@
+   int r = sp_stat_read(f, &st);
+@@ -3823,6 +3983,7 @@
      default: return 0;
    }
  }
@@ -653,25 +790,23 @@
  /* File::Stat#size?: the size when the stat succeeds and it is not 0, else nil (was kind 7) */
  sp_oint sp_stat_size(sp_File *f);
  sp_oint sp_stat_size_q(sp_File *f) {SP_GC_ROOT(f);
-@@ -3187,6 +3324,7 @@
+@@ -3858,6 +4019,7 @@
      sp_raise_cls("Errno::EINVAL", "Invalid argument @ rb_file_truncate");
    return 0;
  }
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  sp_oint sp_stat_size(sp_File *f) {SP_GC_ROOT(f);
    struct stat st;
-   if (sp_stat_pathless(f))
-@@ -3195,6 +3333,8 @@
-   int r = sp_stat_nofollow(f) ? lstat(p, &st) : stat(p, &st);
+   /* File#size counts the bytes written and still buffered */
+@@ -3865,11 +4027,15 @@
+   int r = sp_stat_read(f, &st);
    return r == 0 ? sp_oint_of((sp_int)st.st_size) : sp_oint_nil();
  }
 +#endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  sp_int sp_stat_mode(sp_File *f) {SP_GC_ROOT(f);
    struct stat st;
-   if (sp_stat_pathless(f))
-@@ -3203,6 +3343,8 @@
-   int r = sp_stat_nofollow(f) ? lstat(p, &st) : stat(p, &st);
+   int r = sp_stat_read(f, &st);
    return r == 0 ? (sp_int)st.st_mode : 0;
  }
 +#endif
@@ -679,7 +814,7 @@
  const char *sp_stat_ftype(sp_File *f) {SP_GC_ROOT(f);
    if (sp_stat_pathless(f)) {
      struct stat st;
-@@ -3220,6 +3362,7 @@
+@@ -3887,6 +4053,7 @@
    if (sp_stat_nofollow(f)) return sp_file_ftype(p);
    { const char *rp = sp_file_realpath(p); return sp_file_ftype(rp ? rp : p); }
  }
@@ -687,7 +822,7 @@
  sp_int sp_file_stat_mode(const char *path) {
    struct stat st;
    if (stat(path ? path : "", &st) != 0) return 0;
-@@ -3289,11 +3432,13 @@
+@@ -3978,11 +4145,13 @@
  }
  /* Dir.mkdir(path, mode): the requested permissions, filtered by the
     process umask as the platform mkdir does. */
@@ -701,9 +836,9 @@
  sp_int sp_dir_rmdir(const char *path) {SP_GC_ROOT_STR(path);
    sp_file_path_check(path);
    if (rmdir(path) != 0) sp_file_raise_errno("dir_s_rmdir", path);
-@@ -3315,7 +3460,9 @@
-   if (!h) return sp_str_empty;
-   return sp_str_dup_external(h);
+@@ -4006,7 +4175,9 @@
+   if (sp_enc_default_ext_bin) sp_str_mark_binary((char *)r);
+   return r;
  }
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  void sp_Dir_fin(void *p) { sp_Dir *d = (sp_Dir *)p; if (d->dp) { closedir(d->dp); d->dp = NULL; } }
@@ -711,7 +846,7 @@
  void sp_Dir_scan(void *p) { sp_Dir *d = (sp_Dir *)p; if (d->path) sp_mark_string(d->path); }
  /* Object#dup allocates an uninitialized Dir; it does not copy the stream. */
  sp_Dir *sp_dir_dup_handle(sp_Dir *source) {
-@@ -3325,6 +3472,7 @@
+@@ -4016,6 +4187,7 @@
    copy->path = NULL;
    return copy;
  }
@@ -719,7 +854,7 @@
  sp_Dir *sp_Dir_new(const char *path) {SP_GC_ROOT_STR(path);
    DIR *dp = opendir(path ? path : "");
    if (!dp)
-@@ -3338,8 +3486,10 @@
+@@ -4029,8 +4201,10 @@
    sp_gc_wb((void *)d);   /* the sprintf can promote the rooted handle */
    return d;
  }
@@ -730,7 +865,7 @@
  sp_Dir *sp_Dir_for_fd(sp_int fd) {
    DIR *dp = fd >= 0 ? fdopendir((int)fd) : NULL;
    if (!dp) sp_raise_cls("Errno::EBADF", "Bad file descriptor - fdopendir");
-@@ -3349,9 +3499,11 @@
+@@ -4040,9 +4214,11 @@
    d->path = NULL;
    return d;
  }
@@ -742,7 +877,7 @@
  sp_StrArray *sp_Dir_entries_h(sp_Dir *d, sp_int children) {SP_GC_ROOT(d);
    SP_DIR_OPEN(d);
    rewinddir(d->dp);
-@@ -3365,19 +3517,24 @@
+@@ -4058,14 +4234,18 @@
    rewinddir(d->dp);
    return a;
  }
@@ -761,13 +896,15 @@
  const char *sp_Dir_read(sp_Dir *d) {
    SP_DIR_OPEN(d);
    struct dirent *e = readdir(d->dp);
-   return e ? sp_sprintf("%s", e->d_name) : NULL;
+@@ -4074,6 +4254,7 @@
+   if (sp_enc_default_ext_bin) sp_str_mark_binary((char *)r);
+   return r;
  }
 +#endif
  /* NULL is Ruby nil in the string convention: a Dir from Dir.for_fd has no path,
     and CRuby answers nil for it rather than an empty string (#3365). */
  const char *sp_Dir_path(sp_Dir *d) { return d ? d->path : NULL; }
-@@ -3400,12 +3557,25 @@
+@@ -4096,12 +4277,25 @@
      return sp_box_int(0);
    return sp_box_nil();
  }
@@ -793,7 +930,7 @@
  sp_bool sp_dir_empty(const char *path) {SP_GC_ROOT_STR(path);
    struct stat st;
    if (!path || stat(path, &st) != 0)
-@@ -3422,6 +3592,8 @@
+@@ -4118,6 +4312,8 @@
    closedir(d);
    return empty;
  }
@@ -802,7 +939,7 @@
  const char *sp_dir_home_user(const char *user) {SP_GC_ROOT_STR(user);
    if (!user || !*user) return sp_dir_home();
    struct passwd *pw = getpwnam(user);
-@@ -3429,12 +3601,16 @@
+@@ -4125,12 +4321,16 @@
      sp_raise_cls("ArgumentError", sp_sprintf("user %s doesn't exist", user));
    return sp_str_dup_external(pw->pw_dir);
  }
@@ -817,41 +954,41 @@
     names binary and any other encoding leaves them as they are. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  sp_StrArray *sp_dir_entries_enc(const char *path, int children, sp_RbVal enc) {SP_GC_ROOT_STR(path);
-   int binary = 0;
-   if (enc.tag != SP_TAG_NIL) {
-@@ -3450,6 +3626,7 @@
- #endif
-   return a;
+   /* an encoding: is the names', whatever Encoding.default_external is */
+   int binary = sp_enc_default_ext_bin;
+@@ -4140,6 +4340,7 @@
+   }
+   return sp_dir_entries_bin(path, children, binary);
  }
 +#endif
  
  /* ---- Signal trap machinery + Enumerator cursor/generator ops moved from
     spinel_rt.h ----
-@@ -4139,6 +4316,7 @@
+@@ -4978,6 +5179,7 @@
     proc runs, as it was in the handler, so a second delivery waits for the
     proc instead of nesting on it; sp_trap_call unblocks it when the proc
     leaves by a raise or a throw. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
  void sp_sig_run_pending(void) {
-   SP_ATOMIC_STORE(&sp_sig_pending_flag, 0, __ATOMIC_RELAXED);
-   /* a recorded default SIGINT / SIGTERM first: its raise leaves */
-@@ -4162,6 +4340,7 @@
-     sp_sig_unblock(no, 0);
+   if (!sp_sig_take_begin()) { sp_gc_poll_run(); return; }
+   int here = sp_sig_procs_here();
+@@ -5022,6 +5224,7 @@
+     sp_sig_proc_left(no);
    }
  }
 +#endif
- #ifdef SP_THREADS
- /* The threaded runtime's trap thread: parks on the wake pipe the handler
-    writes, and runs the procs (sp_sig_thread_dispatch hands a raise out of
-@@ -4190,6 +4369,7 @@
-   sp_trap_proc[0] = NULL;   /* run once */
-   if (p) { sp_int slot = 0; _sp_proc_poly_args[0] = sp_box_int(0); sp_proc_call(p, 1, &slot); }
- }
+ /* SP_SIG_BLOCKING, with sp_sig_async_ok raised: a default signal recorded
+    before the call is raised here, so a SIGTERM held by a Process.spawn is
+    raised when the Process.wait after the spawn begins. While a spawn holds
+@@ -5154,6 +5357,7 @@
+ void (*sp_sig_default_handler_fn)(int);
+ /* the handler of a signal was given as a Method, which reads back as itself */
+ static unsigned char sp_trap_method_given[SP_SIG_MAX];
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  sp_RbVal sp_signal_trap(sp_RbVal sig, sp_RbVal handler) {SP_GC_ROOT_RBVAL(sig);SP_GC_ROOT_RBVAL(handler);
-   handler = sp_rbval_str(handler);
    int no = sp_signal_resolve(sig);
-@@ -4232,6 +4412,8 @@
+   if (no == SIGKILL || no == SIGSTOP)
+@@ -5229,6 +5433,8 @@
    }
    return prev;
  }
@@ -860,7 +997,7 @@
  sp_int sp_process_kill1(sp_RbVal sig, sp_int pid) {SP_GC_ROOT_RBVAL(sig);
    int no = sp_signal_resolve(sig);
    if (kill((pid_t)pid, no) != 0) {
-@@ -4244,6 +4426,7 @@
+@@ -5241,6 +5447,7 @@
    if (SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_ACQUIRE)) sp_sig_run_pending();
    return 1;
  }
@@ -868,7 +1005,7 @@
  sp_RbVal sp_Enumerator_size(sp_Enumerator *e) {SP_GC_ROOT(e);
    if (!e) return sp_box_nil();
    /* the chunk family (chunk, chunk_while, slice_when, slice_before,
-@@ -4792,6 +4975,7 @@
+@@ -5831,6 +6038,7 @@
    sp_argf_obj.cur = f;
    return 1;
  }
@@ -876,7 +1013,7 @@
  const char *sp_argf_gets(void) {
    /* getline answers the line whole, however long, with its byte count: a
       NUL inside the line neither ends it nor drops what follows (#4927) */
-@@ -4810,6 +4994,7 @@
+@@ -5850,6 +6058,7 @@
      sp_argf_obj.cur = NULL;  /* EOF on this stream; advance on next ensure */
    }
  }
@@ -884,10 +1021,10 @@
  const char *sp_argf_read(void) {
    sp_String *s = sp_String_new(""); SP_GC_ROOT(s);
    const char *line;
-@@ -5367,11 +5552,21 @@
-   return sp_box_obj(p, SP_BUILTIN_TIME);
+@@ -6686,11 +6895,21 @@
+   sp_raise_cls("NoMethodError", sp_sprintf("undefined method '%s' for an instance of Range", n));
+   return sp_box_nil();
  }
- sp_RbVal sp_box_time(sp_Time *p) { return sp_box_obj(p, SP_BUILTIN_TIME); }
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU or MinGW lacks */
  sp_Time *sp_file_mtime(const char *path) { return sp_time_ref(sp_filev_mtime(path)); }
 +#endif
@@ -906,7 +1043,7 @@
  /* Boxing for the unboxed sp_Tms value (a rescue expression merges it into a
     nullable slot, #3132): heap-copy like sp_box_frange. */
  sp_RbVal sp_box_tms(sp_Tms v) {
-@@ -5561,8 +5756,12 @@
+@@ -6894,8 +7113,12 @@
  /* Float#round(half:) tie-breaking: :even is banker's rounding (rint under
     the default FE_TONEAREST), :down rounds ties toward zero. (:up is the
     plain round().) */
@@ -919,7 +1056,7 @@
  /* Frozen flag of a builtin array, matching what sp_*Array_splice check (the
     struct field, which the promote path would otherwise bypass by building a new
     array, and which lets us check frozen up front before any GC root is live). */
-@@ -5594,6 +5793,7 @@
+@@ -6922,6 +7145,7 @@
  /* IO.for_fd(fd, mode): wrap a descriptor the program already owns. autoclose
     false leaves the fd open when the handle is collected, which is the point of
     the call -- the fd usually belongs to something else. */
@@ -927,15 +1064,15 @@
  sp_File *sp_io_for_fd(sp_int fd, const char *mode, sp_bool autoclose) {SP_GC_ROOT_STR(mode);
    if (fd < 0 || fcntl((int)fd, F_GETFD) < 0)
      sp_raise_cls("Errno::EBADF", "Bad file descriptor");
-@@ -5620,6 +5820,7 @@
-   sp_File *f = sp_io_fdopen_ex((int)fd, mode && *mode ? mode : SPL("r"), 0);
+@@ -6949,6 +7173,7 @@
+   if (f) sp_io_take_own_buf(f);
    return f;
  }
 +#endif
  
  /* The readiness family and IO.select both run on select(2), which is what
     CRuby's IO.select is: its exceptfds set is the only portable spelling of
-@@ -5628,12 +5829,14 @@
+@@ -6957,12 +7182,14 @@
     `kind` is 0 read / 1 write / 2 priority / 3 read|write, kept numeric so the
     generated TU does not have to pull in the flag headers. A negative timeout
     blocks. Each answers the handle itself when ready and nil on timeout. */
@@ -947,42 +1084,76 @@
    *tvp = tv;
  }
 +#endif
- #ifdef SP_THREADS
- /* Under the threaded runtime a timed single-fd wait parks the green thread
-    (sp_sched_wait_io_timeout) instead of sitting in select(2): select blocks
-@@ -5650,6 +5853,7 @@
-   return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
- }
- #endif
+ static double sp_io_now(void) {
+   struct timespec ts;
+   clock_gettime(CLOCK_MONOTONIC, &ts);
+@@ -6986,6 +7213,7 @@
+    the deadline, on the monotonic clock, in *until. The caller then waits
+    again for sp_io_trap_left, as sp_sleep_plain does; a trap proc can raise,
+    or close the IO. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
- sp_File *sp_io_wait_events(sp_File *f, double timeout, sp_int kind) {SP_GC_ROOT(f);
+ static int sp_io_poll_timed(struct pollfd *pfs, nfds_t n, double timeout, double *until_out) {
+   double until = sp_io_now() + timeout;
+   for (;;) {
+@@ -6997,6 +7225,7 @@
+     return r;
+   }
+ }
++#endif
+ static int sp_io_select_timed(int nfds, fd_set *rs, fd_set *ws, fd_set *es, double timeout, double *until_out) {
+   double until = sp_io_now() + timeout;
+   fd_set r0 = *rs, w0 = *ws, e0 = *es;
+@@ -7023,6 +7252,7 @@
+ #endif
+ /* One wait of sp_io_wait_events. After EINTR it sets *intr and leaves the
+    deadline in *until, and sp_io_wait_events runs the traps and waits again. */
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ static sp_File *sp_io_wait_events_pass(sp_File *f, double timeout, sp_int kind, int *intr, double *until) {
    SP_IO_OPEN(f);
    int fd = sp_io_readiness_fd(f, NULL);
-@@ -5692,6 +5896,7 @@
+@@ -7062,6 +7292,8 @@
    if (n < 0) sp_raise_cls("IOError", "select failed");
    return n > 0 ? f : NULL;
+ }
++#endif
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ sp_File *sp_io_wait_events(sp_File *f, double timeout, sp_int kind) {SP_GC_ROOT(f);
+   for (;;) {
+     int intr = 0;
+@@ -7071,6 +7303,7 @@
+     timeout = sp_io_trap_left(timeout, until);
+   }
  }
 +#endif
  
  /* IO.select(read, write, error, timeout) -> [ready_read, ready_write,
     ready_error], or nil when the timeout expires first. A nil array stands for
-@@ -5721,6 +5926,7 @@
-   sp_File *f = sp_select_io_of(v);
-   return f && f->fp && !f->closed && sp_io_stdio_buffered(f->fp) > 0;
+@@ -7100,6 +7333,7 @@
+   return f && f->fp && !f->closed && sp_io_pending(f) > 0;
  }
+ /* One wait of sp_io_select, as sp_io_wait_events_pass. */
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
- sp_RbVal sp_io_select(sp_PolyArray *rd, sp_PolyArray *wr, sp_PolyArray *er, double timeout) {
+ static sp_RbVal sp_io_select_pass(sp_PolyArray *rd, sp_PolyArray *wr, sp_PolyArray *er, double timeout, int *intr, double *until_out) {
    sp_PolyArray *src[3] = { rd, wr, er };
    sp_int pending = 0;
-@@ -5882,6 +6088,7 @@
+@@ -7267,6 +7501,8 @@
    }
    return sp_box_poly_array(out);
+ }
++#endif
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ sp_RbVal sp_io_select(sp_PolyArray *rd, sp_PolyArray *wr, sp_PolyArray *er, double timeout) {SP_GC_ROOT(rd);SP_GC_ROOT(wr);SP_GC_ROOT(er);
+   for (;;) {
+     int intr = 0;
+@@ -7276,6 +7512,7 @@
+     timeout = sp_io_trap_left(timeout, until);
+   }
  }
 +#endif
  
  sp_int sp_io_sysopen(const char *path, sp_int flags, sp_int perm) {SP_GC_ROOT_STR(path);
    /* flags are CRuby's File::Constants (O_* on this platform); 0 is O_RDONLY.
-@@ -5902,13 +6109,16 @@
+@@ -7296,13 +7533,16 @@
  /* ---- Kernel#sleep -- relocated from spinel_rt.h. 0 optcarrot uses;
     sp_sched_sleep already lib-visible (sp_sched.h, included transitively
     via sp_io.h/sp_time.h -> check explicitly below). ---- */
@@ -999,8 +1170,8 @@
  void sp_sleep(sp_float s) {
    if (!(s > 0.0)) return;
  #ifdef SP_THREADS
-@@ -5926,9 +6136,11 @@
-     if (SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_ACQUIRE)) sp_sig_run_pending();
+@@ -7315,9 +7555,11 @@
+   sp_sleep_plain((double)s, 1, sp_sig_after_wait);
  #endif
  }
 +#endif
@@ -1011,7 +1182,7 @@
  void sp_sleep_forever(void) {
  #ifdef SP_THREADS
    sp_sched_sleep_forever();
-@@ -5936,6 +6148,7 @@
+@@ -7325,6 +7567,7 @@
    for (;;) SP_SIG_BLOCKING(pause());
  #endif
  }
@@ -1019,7 +1190,7 @@
  
  /* ---- BigRational box/scan/format ops -- relocated from spinel_rt.h.
     0 optcarrot uses. ---- */
-@@ -6045,6 +6258,7 @@
+@@ -7434,6 +7677,7 @@
  }
  /* Addrinfo.tcp / .udp / .ip / .unix, and the endpoint behind #local_address /
     #remote_address. `stype` is SOCK_STREAM / SOCK_DGRAM, 0 for a bare address. */
@@ -1027,7 +1198,7 @@
  sp_Addrinfo *sp_addrinfo_new(const char *ip, sp_int port, sp_int stype, sp_int is_unix) {SP_GC_ROOT_STR(ip);
    sp_Addrinfo *a = (sp_Addrinfo *)sp_gc_alloc(sizeof(sp_Addrinfo), NULL, sp_addrinfo_scan);
    a->ip = NULL; a->afname = NULL;
-@@ -6063,6 +6277,8 @@
+@@ -7452,6 +7696,8 @@
    a->protocol = 0;
    return a;
  }
@@ -1036,7 +1207,7 @@
  const char *sp_addrinfo_inspect(sp_Addrinfo *a) {SP_GC_ROOT(a);
    if (!a) return sp_sprintf("nil");
    if (strcmp(a->afname, "AF_UNIX") == 0) return sp_sprintf("#<Addrinfo: %s SOCK_STREAM>", a->ip);
-@@ -6072,6 +6288,7 @@
+@@ -7461,6 +7707,7 @@
      return sp_sprintf("#<Addrinfo: [%s]:%lld%s>", a->ip, (long long)a->port, st);
    return sp_sprintf("#<Addrinfo: %s:%lld%s>", a->ip, (long long)a->port, st);
  }
@@ -1044,55 +1215,40 @@
  const char *sp_brat_to_s(sp_BigRational *r) {SP_GC_ROOT(r);
    /* Each text is a fresh string-heap string that nothing but its local refers
       to across an allocation: the numerator's while the denominator's is
-@@ -6280,15 +6497,25 @@
-   if (v.tag == SP_TAG_NIL) return (const int64_t *)0;
+@@ -7674,6 +7921,7 @@
    sp_raise_cls("TypeError", "no implicit conversion into an FFI :int_array");
    return (const int64_t *)0;  /* unreached */
-+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  }
- const double *sp_ffi_float_array_data(sp_RbVal v) {SP_GC_ROOT_RBVAL(v);
-+#endif
 +#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
+ const double *sp_ffi_float_array_data(sp_RbVal v) {SP_GC_ROOT_RBVAL(v);
    if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_FLT_ARRAY)
      return sp_FloatArray_ffi_data((sp_FloatArray *)v.v.p);
-+#endif
-+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
-   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_POLY_ARRAY)
-     return sp_PolyArray_ffi_float_data((sp_PolyArray *)v.v.p);
-+#endif
-+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
-   if (v.tag == SP_TAG_NIL) return (const double *)0;
-+#endif
+@@ -7683,6 +7931,7 @@
    sp_raise_cls("TypeError", "no implicit conversion into an FFI :float_array");
-+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
    return (const double *)0;  /* unreached */
-+#endif
  }
++#endif
  /* FFI array hand-off. Concrete arrays expose their element storage zero-copy
     (sp_int/sp_float are int64/double on 64-bit targets). A poly_array can't
-@@ -6300,12 +6527,20 @@
-   int64_t *buf = (int64_t *)sp_gc_alloc_nogc((size_t)a->len * sizeof(int64_t), NULL, NULL);
+    be punned -- its ->data is sp_RbVal[] (boxed) -- so unbox element-wise into
+@@ -7694,12 +7943,14 @@
    for (sp_int i = 0; i < a->len; i++) buf[i] = (int64_t)a->data[i].v.i;
    return buf;
-+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  }
++#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
  const double *sp_PolyArray_ffi_float_data(sp_PolyArray *a) {SP_GC_ROOT(a);
-+#endif
-+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
    if (!a || a->len <= 0) return (const double *)0;
-+#endif
-+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
    double *buf = (double *)sp_gc_alloc_nogc((size_t)a->len * sizeof(double), NULL, NULL);
-+#endif
    for (sp_int i = 0; i < a->len; i++) buf[i] = (double)a->data[i].v.f;
-+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
    return buf;
-+#endif
  }
++#endif
  /* Element count of an array-kind value, or -1 if `el` is not an array (a
     non-object, a user object, a hash, etc.). Lets assoc/rassoc skip non-array
-@@ -6701,3 +6936,4 @@
-   sp_exc_stage_recv(v);
-   sp_raise_cls("FrozenError", msg);
+    and too-short pairs without indexing them, so a `nil` search key cannot
+@@ -8155,3 +8406,5 @@
+   if (_sp_proc_poly_wide) sp_gc_mark(_sp_proc_poly_wide);
+ #undef SP_RT_PHASE
  }
++
 +#endif /* SPINEL_BARE_METAL */

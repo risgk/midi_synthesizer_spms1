@@ -20,9 +20,13 @@
 /* The engine's internal flag bits. re_internal.h is the port island's own
    header and is not included here, so the three this side reads are named
    again; sp_re_raw_flags() answers a pattern's set. */
-#define SP_RE_F_IGNORECASE 1
-#define SP_RE_F_DOTALL     4   /* Ruby's /m: dot matches newline */
-#define SP_RE_F_EXTENDED   8
+#define SP_RE_F_IGNORECASE    1
+#define SP_RE_F_DOTALL        4   /* Ruby's /m: dot matches newline */
+#define SP_RE_F_EXTENDED      8
+#define SP_RE_F_FIXEDENCODING 16
+#define SP_RE_F_NOENCODING    32
+#define SP_RE_F_ENC_EUCJP     64
+#define SP_RE_F_ENC_SJIS      128
 
 /* ---- regexp engine ABI (implemented in build/regexp/*.o) ---- */
 typedef struct mrb_regexp_pattern mrb_regexp_pattern;
@@ -74,6 +78,11 @@ void sp_re_push_match_roots(void);
 
 /* ---- wrappers (lib/sp_re.c) ---- */
 const char *sp_re_last_paren_match(void);
+/* The group a match index `n` names after the last match: a negative n
+   counts back from the last group (`s[re, -1]`), and one past the first
+   group (-ncap or less) names none, so it answers -1 (nil), as CRuby's
+   rb_reg_nth_match. A non-negative n is itself. */
+sp_int sp_re_group_nth(sp_int n);
 void sp_re_set_captures(const char *str, int *caps, int ncaps);
 extern int sp_re_track_last;   /* gsub / sub / scan record `$~` (sp_re.c) */
 void sp_re_clear_last_match(void);
@@ -92,11 +101,6 @@ sp_bool sp_re_match_p_at(mrb_regexp_pattern *pat, const char *str, sp_int pos);
 sp_bool sp_re_case_eq(mrb_regexp_pattern *pat, sp_RbVal v);
 /* poly-operand match forms: either side may carry the pattern (#3961) */
 mrb_regexp_pattern *sp_poly_as_pattern(sp_RbVal v);
-/* The literals the program compiled at startup, noted there when an
-   identity Set's value is checked where it arrives (sp_idset_check): a
-   literal is one object per text here, one per literal in CRuby */
-void sp_re_note_literal(const mrb_regexp_pattern *pat);
-int sp_re_noted_literal_p(const void *pat);
 sp_bool sp_poly_match_p(sp_RbVal a, sp_RbVal b);
 sp_bool sp_poly_match_p_at(sp_RbVal a, sp_RbVal b, sp_int pos);
 sp_MatchData *sp_poly_match_data(sp_RbVal a, sp_RbVal b);
@@ -107,7 +111,6 @@ void sp_re_expand_rep(const mrb_regexp_pattern *pat, char **out_io, size_t *olen
 const char *sp_re_gsub(mrb_regexp_pattern *pat, const char *str, const char *rep);
 const char *sp_re_sub(mrb_regexp_pattern *pat, const char *str, const char *rep);
 sp_StrArray *sp_re_scan(mrb_regexp_pattern *pat, const char *str);
-#ifdef SP_ONE_STRING
 /* String#scan with a block, one match a turn over the String as it is then
    (rb_str_scan): sp_re_scan_next answers the next match, a String of its
    own, or NULL past the last; a turn that changed the String's length
@@ -121,7 +124,6 @@ static inline void sp_re_scan_begin(sp_re_scan_it *it, struct sp_String_s *h) {
 }
 const char *sp_re_scan_next(mrb_regexp_pattern *pat, sp_re_scan_it *it);
 sp_PolyArray *sp_re_scan_next_row(mrb_regexp_pattern *pat, sp_re_scan_it *it);
-#endif
 sp_StrArray *sp_re_split(mrb_regexp_pattern *pat, const char *str);
 sp_StrArray *sp_re_split_limit(mrb_regexp_pattern *pat, const char *str, sp_int limit);
 sp_oint sp_re_rindex_opt(mrb_regexp_pattern *pat, const char *str);
@@ -129,6 +131,7 @@ sp_RbVal sp_re_rindex_poly(mrb_regexp_pattern *pat, const char *str);
 sp_RbVal sp_re_index_poly(mrb_regexp_pattern *pat, const char *str);
 const char *sp_str_splice_re(mrb_regexp_pattern *pat, const char *s, const char *val);
 const char *sp_str_slice_re(mrb_regexp_pattern *pat, const char *s, const char **rest_out);
+void sp_re_nth_span(mrb_regexp_pattern *pat, const char *s, sp_int nth, sp_int *b, sp_int *e);   /* s[/re/, nth] = val's span */
 const char *sp_re_alt_join(const char *a, const char *b);  /* `a|b`, NUL-safe */
 const char *sp_re_source(void *pat);
 uint32_t sp_re_source_len(void *pat);   /* its byte length (may hold a NUL) */
@@ -137,6 +140,8 @@ sp_bool sp_re_src_linear_time(const char *src);   /* Regexp.linear_time? on a so
 const char *sp_re_inspect_str(void *pat);
 const char *sp_re_to_s_str(void *pat);
 sp_int sp_re_options(void *pat);
+sp_bool sp_re_fixed_encoding_p(void *pat);
+int sp_re_encoding_kind(void *pat);
 sp_int sp_re_hash(void *pat);
 sp_bool sp_re_eq(void *a, void *b);
 sp_bool sp_re_casefold_p(void *pat);
@@ -175,8 +180,22 @@ typedef struct {
 } sp_re_frame;
 void sp_re_frame_push(sp_re_frame *f);
 void sp_re_frame_pop(sp_re_frame *f);
+/* The match registers of one green thread across a switch: `$~` is
+   thread-local in Ruby, and the registers are per worker, so the thread that
+   leaves a worker saves its own and puts them back when it runs again
+   (lib/sp_sched.c). held is 0 for a thread with no match, which saves
+   nothing. */
+typedef struct {
+  sp_re_frame f;
+  int held;
+  int sub_matched;
+} sp_re_switch;
+void sp_re_switch_out(sp_re_switch *s);
+void sp_re_switch_in(sp_re_switch *s);
+void sp_re_thread_begin(void);   /* a new thread starts with no match */
 sp_MatchData *sp_re_matchdata_at(mrb_regexp_pattern *pat, const char *str, sp_int cpos);
 const char *sp_MatchData_aref(sp_MatchData *m, sp_int i);
+sp_RbVal sp_MatchData_aref_box(sp_MatchData *m, sp_int i);
 const char *sp_MatchData_aref_name(sp_MatchData *m, const char *name);
 sp_StrArray *sp_MatchData_names(sp_MatchData *m);
 const char *sp_MatchData_string(sp_MatchData *m);
@@ -198,6 +217,7 @@ sp_IntArray *sp_MatchData_offset(sp_MatchData *m, sp_int i);
 sp_oint sp_MatchData_bytebegin(sp_MatchData *m, sp_int i);
 sp_oint sp_MatchData_byteend(sp_MatchData *m, sp_int i);
 sp_IntArray *sp_MatchData_byteoffset(sp_MatchData *m, sp_int i);
+const char *sp_MatchData_match(sp_MatchData *m, sp_int i);
 sp_oint sp_MatchData_begin_name(sp_MatchData *m, const char *name);
 sp_oint sp_MatchData_end_name(sp_MatchData *m, const char *name);
 sp_IntArray *sp_MatchData_offset_name(sp_MatchData *m, const char *name);

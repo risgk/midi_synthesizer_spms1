@@ -25,6 +25,32 @@
 #include "sp_string.h"  /* sp_String builder for sp_IntIntHash_inspect */
 #include "sp_re.h"      /* mrb_regexp_pattern for sp_re_gsub_str_str_hash/sub_str_str_hash */
 
+/* The slots a Hash's tables take to hold n entries without growing (a
+   table grows when an insert finds it half full), four the least: what a
+   literal of n pairs starts with (_new_cap), where an empty `{}` (_new)
+   takes sixteen whatever it then holds. */
+static inline sp_int sp_hash_cap_for(sp_int n){sp_int c=4;while(c<2*n-1)c*=2;return c;}
+
+/* A Hash's insertion order without the entry a delete takes out. The order
+   holds what the table holds for the entry -- the key pointer a String-keyed
+   Hash stored, the key of an Integer- or Symbol-keyed one, a PolyPolyHash's
+   slot -- so the entry is found by that value, not by comparing key bytes,
+   and the entries after it move down: a few in a loop, more in one memmove,
+   whose call costs more than a short loop. len is the order's length
+   before the delete. */
+static inline void sp_order_drop_str(const char **order, sp_int len, const char *k) {
+  sp_int i = 0;
+  while (i < len && order[i] != k) i++;
+  if (len - 1 - i > 16) memmove(order + i, order + i + 1, sizeof *order * (size_t)(len - 1 - i));
+  else for (; i + 1 < len; i++) order[i] = order[i + 1];
+}
+static inline void sp_order_drop_int(sp_int *order, sp_int len, sp_int k) {
+  sp_int i = 0;
+  while (i < len && order[i] != k) i++;
+  if (len - 1 - i > 16) memmove(order + i, order + i + 1, sizeof *order * (size_t)(len - 1 - i));
+  else for (; i + 1 < len; i++) order[i] = order[i + 1];
+}
+
 SP_NORETURN SP_COLD void sp_raise_hash_nil_value(void);
 void sp_StrIntHash_fin(void*p);
 void sp_StrIntHash_scan(void*p);
@@ -33,6 +59,7 @@ void sp_StrIntHash_scan(void*p);
    up; the enclosing object is zeroed by its allocation, as _new's is. */
 void sp_StrIntHash_init_embedded(sp_StrIntHash*h);
 sp_StrIntHash*sp_StrIntHash_new(void);
+sp_StrIntHash*sp_StrIntHash_new_cap(sp_int n);
 sp_StrIntHash*sp_StrIntHash_new_with_default(sp_int d);
 void sp_StrIntHash_grow(sp_StrIntHash*h);
 sp_int sp_StrIntHash_get(sp_StrIntHash*h,const char*k);
@@ -41,6 +68,13 @@ sp_oint sp_StrIntHash_oget(sp_StrIntHash*h,const char*k);
 /* h.fetch(k, d): the value, or d (nil included) when k is absent */
 sp_oint sp_StrIntHash_fetch_or(sp_StrIntHash*h,const char*k,sp_oint d);
 void sp_StrIntHash_set(sp_StrIntHash*h,const char*k,sp_int v);
+/* `h[k] op= v` in one probe: the slot the read finds (-1 on a miss), the
+   value there as `h[k]` reads it (the default on a miss), and the store into
+   that slot (a set on a miss). Nothing between the read and the store may
+   change the hash; an Integer value is no reference, so no barrier. */
+sp_int sp_StrIntHash_opw_slot(sp_StrIntHash*h,const char*k);
+static inline sp_oint sp_StrIntHash_opw_get(sp_StrIntHash*h,sp_int i){if(i<0)return h->default_nil?sp_oint_nil():sp_oint_of(h->default_v);return(SP_UNLIKELY(h->vnil!=NULL)&&sp_nilbit_get(h->vnil,i))?sp_oint_nil():sp_oint_of(h->vals[i]);}
+static inline void sp_StrIntHash_opw_put(sp_StrIntHash*h,sp_int i,const char*k,sp_int v){if(i<0){sp_StrIntHash_set(h,k,v);return;}h->vals[i]=v;if(SP_UNLIKELY(h->vnil!=NULL))sp_nilbit_clr(h->vnil,i);}
 sp_bool sp_StrIntHash_has_key(sp_StrIntHash*h,const char*k);
 sp_bool sp_StrIntHash_has_value(sp_StrIntHash*h,sp_int v);
 sp_int sp_StrIntHash_length(sp_StrIntHash*h);
@@ -67,20 +101,18 @@ void sp_StrStrHash_fin(void*p);
 void sp_StrStrHash_scan(void*p);
 void sp_StrStrHash_init_embedded(sp_StrStrHash*h);
 sp_StrStrHash*sp_StrStrHash_new(void);
+sp_StrStrHash*sp_StrStrHash_new_cap(sp_int n);
 sp_StrStrHash*sp_StrStrHash_new_with_default_e(sp_strelem d);
-static inline sp_StrStrHash*sp_StrStrHash_new_with_default(const char*d){return sp_StrStrHash_new_with_default_e(SP_SEFX(d));}
 void sp_StrStrHash_grow(sp_StrStrHash*h);
 sp_strelem sp_StrStrHash_get_e(sp_StrStrHash*h,const char*k);
-/* the element's bytes (SP_SEB): what a reader of the String takes; the element as the container keeps it is the _e form, the handle under SP_ONE_STRING */
+/* the element's bytes (SP_SEB): what a reader of the String takes; the element as the container keeps it is the _e form, the handle */
 static inline const char *sp_StrStrHash_get(sp_StrStrHash*h,const char*k){sp_strelem e=sp_StrStrHash_get_e(h,k);return SP_SEB(e);}
 void sp_StrStrHash_set_e(sp_StrStrHash*h,const char*k,sp_strelem v);
-#ifdef SP_ONE_STRING
 void sp_StrStrHash_mark_env(sp_StrStrHash*h);
-#endif
-static inline void sp_StrStrHash_set(sp_StrStrHash*h,const char*k,const char*v){sp_StrStrHash_set_e(h,k,SP_SEFX(v));}
 sp_bool sp_StrStrHash_has_key(sp_StrStrHash*h,const char*k);
+/* h.fetch(k, d) in one probe: the value's bytes, or d when k is absent */
+const char *sp_StrStrHash_fetch_or(sp_StrStrHash*h,const char*k,const char*d);
 sp_bool sp_StrStrHash_has_value_e(sp_StrStrHash*h,sp_strelem v);
-static inline sp_bool sp_StrStrHash_has_value(sp_StrStrHash*h,const char*v){return sp_StrStrHash_has_value_e(h,SP_SEFX(v));}
 sp_int sp_StrStrHash_length(sp_StrStrHash*h);
 void sp_StrStrHash_delete(sp_StrStrHash*h,const char*k);
 sp_StrArray*sp_StrStrHash_keys(sp_StrStrHash*h);
@@ -96,18 +128,17 @@ void sp_IntStrHash_fin(void*p);
 void sp_IntStrHash_scan(void*p);
 void sp_IntStrHash_init_embedded(sp_IntStrHash*h);
 sp_IntStrHash*sp_IntStrHash_new(void);
+sp_IntStrHash*sp_IntStrHash_new_cap(sp_int n);
 sp_IntStrHash*sp_IntStrHash_new_with_default_e(sp_strelem d);
-static inline sp_IntStrHash*sp_IntStrHash_new_with_default(const char*d){return sp_IntStrHash_new_with_default_e(SP_SEFX(d));}
 void sp_IntStrHash_grow(sp_IntStrHash*h);
 void sp_IntStrHash_set_e(sp_IntStrHash*h,sp_int k,sp_strelem v);
-static inline void sp_IntStrHash_set(sp_IntStrHash*h,sp_int k,const char*v){sp_IntStrHash_set_e(h,k,SP_SEFX(v));}
 sp_strelem sp_IntStrHash_get_e(sp_IntStrHash*h,sp_int k);
 static inline const char *sp_IntStrHash_get(sp_IntStrHash*h,sp_int k){sp_strelem e=sp_IntStrHash_get_e(h,k);return SP_SEB(e);}
 sp_IntStrHash*sp_IntStrHash_merge(sp_IntStrHash*a,sp_IntStrHash*b);
 void sp_IntStrHash_update(sp_IntStrHash*a,sp_IntStrHash*b);
 sp_bool sp_IntStrHash_has_key(sp_IntStrHash*h,sp_int k);
+const char *sp_IntStrHash_fetch_or(sp_IntStrHash*h,sp_int k,const char*d);
 sp_bool sp_IntStrHash_has_value_e(sp_IntStrHash*h,sp_strelem v);
-static inline sp_bool sp_IntStrHash_has_value(sp_IntStrHash*h,const char*v){return sp_IntStrHash_has_value_e(h,SP_SEFX(v));}
 sp_int sp_IntStrHash_length(sp_IntStrHash*h);
 sp_IntArray*sp_IntStrHash_keys(sp_IntStrHash*h);
 sp_StrArray*sp_IntStrHash_values(sp_IntStrHash*h);
@@ -117,9 +148,13 @@ sp_bool sp_IntStrHash_eq(sp_IntStrHash*a,sp_IntStrHash*b);
 void sp_IntIntHash_fin(void*p);
 void sp_IntIntHash_init_embedded(sp_IntIntHash*h);
 sp_IntIntHash*sp_IntIntHash_new(void);
+sp_IntIntHash*sp_IntIntHash_new_cap(sp_int n);
 sp_IntIntHash*sp_IntIntHash_new_with_default(sp_int d);
 void sp_IntIntHash_grow(sp_IntIntHash*h);
 void sp_IntIntHash_set(sp_IntIntHash*h,sp_int k,sp_int v);
+sp_int sp_IntIntHash_opw_slot(sp_IntIntHash*h,sp_int k);
+static inline sp_oint sp_IntIntHash_opw_get(sp_IntIntHash*h,sp_int i){if(i<0)return h->default_nil?sp_oint_nil():sp_oint_of(h->default_v);return(SP_UNLIKELY(h->vnil!=NULL)&&sp_nilbit_get(h->vnil,i))?sp_oint_nil():sp_oint_of(h->vals[i]);}
+static inline void sp_IntIntHash_opw_put(sp_IntIntHash*h,sp_int i,sp_int k,sp_int v){if(i<0){sp_IntIntHash_set(h,k,v);return;}h->vals[i]=v;if(SP_UNLIKELY(h->vnil!=NULL))sp_nilbit_clr(h->vnil,i);}
 sp_int sp_IntIntHash_get(sp_IntIntHash*h,sp_int k);
 /* D3b-ii: as the sp_StrIntHash ones above */
 void sp_IntIntHash_set_nil(sp_IntIntHash*h,sp_int k);
@@ -146,6 +181,7 @@ static inline void sp_IntIntHash_delete_okey(sp_IntIntHash*h,sp_oint k){if(!k.ni
 static inline sp_strelem sp_IntStrHash_get_okey_e(sp_IntStrHash*h,sp_oint k){if (SP_UNLIKELY(!h)) sp_nil_recv("[]");if(SP_UNLIKELY(k.nil))return h->default_v;return sp_IntStrHash_get_e(h,k.v);}
 static inline const char *sp_IntStrHash_get_okey(sp_IntStrHash*h,sp_oint k){sp_strelem e=sp_IntStrHash_get_okey_e(h,k);return SP_SEB(e);}
 static inline sp_bool sp_IntStrHash_has_key_okey(sp_IntStrHash*h,sp_oint k){return !k.nil&&sp_IntStrHash_has_key(h,k.v);}
+static inline const char *sp_IntStrHash_fetch_or_okey(sp_IntStrHash*h,sp_oint k,const char*d){if(SP_UNLIKELY(k.nil))return d;return sp_IntStrHash_fetch_or(h,k.v,d);}
 static inline void sp_IntStrHash_delete_okey(sp_IntStrHash*h,sp_oint k){if(!k.nil)sp_IntStrHash_delete(h,k.v);}
 sp_int sp_IntIntHash_length(sp_IntIntHash*h);
 sp_IntArray*sp_IntIntHash_keys(sp_IntIntHash*h);

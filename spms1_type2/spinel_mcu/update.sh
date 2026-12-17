@@ -1,9 +1,10 @@
 #!/bin/sh
 # Keeps the Spinel runtime in the sketch folder in step with a Spinel release.
 #
-# The runtime files (sp_*.[ch], re_*.[ch], unicase.[ch], spinel_rt.h, mruby_shim.h) are all of Spinel's lib
-# (lib/*.[ch] and lib/regexp/*.[ch]) as released. Each one changed for the MCU sits next to its
-# released copy, "NAME.orig", and the changes are kept as one patch, "spinel_mcu/spinel_mcu.patch".
+# The runtime files (sp_*.[ch], re_*.[ch], the .inc files they include, unicase.[ch], spinel_rt.h,
+# mruby_shim.h) are all of Spinel's lib (lib/*.[ch], lib/*.inc and the same in lib/regexp) as
+# released. Each one changed for the MCU sits next to its released copy, "NAME.orig", and the
+# changes are kept as one patch, "spinel_mcu/spinel_mcu.patch".
 # The MCU's own additions live in "spinel_rt_mcu_*.h", which spinel_rt.h includes, so the patch
 # stays small. The files that need POSIX are left out whole with SPINEL_BARE_METAL (sp_types.h).
 #
@@ -56,7 +57,7 @@ readme_release() {
 
 # The runtime files of the sketch, without the .orig copies and the derived files
 vendored() {
-  for f in sp_*.c sp_*.h re_*.c re_*.h unicase.c unicase.h spinel_rt.h mruby_shim.h; do
+  for f in sp_*.c sp_*.h sp_*.inc re_*.c re_*.h re_*.inc unicase.c unicase.h spinel_rt.h mruby_shim.h; do
     [ -f "$f" ] || continue
     case " $DERIVED " in *" $f="*) continue ;; esac
     echo "$f"
@@ -76,7 +77,7 @@ derive() {
 
 # The runtime files of Spinel's lib, one path a line
 upstream_files() {
-  for p in "$LIB"/*.[ch] "$LIB"/regexp/*.[ch]; do
+  for p in "$LIB"/*.[ch] "$LIB"/*.inc "$LIB"/regexp/*.[ch] "$LIB"/regexp/*.inc; do
     [ -f "$p" ] && echo "$p"
   done
 }

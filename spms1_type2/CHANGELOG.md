@@ -5,6 +5,13 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
+    - Built with **Spinel 2026.11.29** (2026.10.25 before): the runtime taken in with the MCU's patch carried over;
+      the renders the same, sample for sample
+        - On the MCU: what the release adds that needs POSIX (more of Dir.glob, rlimits, IO polling, FIFOs, a
+          spawn's redirects, the native backtrace) left out with `SPINEL_BARE_METAL`, as the rest
+        - `spinel_mcu/update.sh` takes the `.inc` files of Spinel's lib too (the release has its first)
+        - sim_render: the strings in the heap of the objects now (no string heap of their own), so it watches the
+          heap's bytes and the collections while the synth plays
     - LFO 1: **S&H In and Out S&H added**, a sample and hold: S&H In held at the start of each cycle and at a reset, put out
       times Level (e.g. Noise 1 White on it for random steps at the rate); nothing on S&H In in the default patch
         - Not compatible: a patch saved in the flash (NRPN Save) is not loaded, the numbers of the patch being more (the default

@@ -67,6 +67,13 @@ static inline sp_Range sp_range_ix(sp_Range r){
   sp_Range x=sp_range_new(r.first,(sp_int)t,r.fe==2);
   return x;
 }
+/* ...and a Float Range as one: each written end through to_int, an absent
+   one left open -- a[1.5..2] is a[1..2], an infinite end a RangeError */
+static inline sp_Range sp_frange_ix(sp_FloatRange f){
+  sp_oint b=(f.omitted&SP_FRANGE_NO_BEGIN)?sp_oint_nil():sp_oint_of(sp_float_arg_i(f.first));
+  sp_oint e=(f.omitted&SP_FRANGE_NO_END)?sp_oint_nil():sp_oint_of(sp_float_arg_i(f.last));
+  return sp_range_new_o(b,e,f.excl);
+}
 /* The end as a number for comparisons, and whether it was excluded as written. */
 static inline sp_float sp_range_end_num(sp_Range r){return r.fe?r.fend:(sp_float)r.last;}
 static inline sp_bool sp_range_excl_end(sp_Range r){return r.fe?r.fe==2:r.excl!=0;}
@@ -102,14 +109,18 @@ static inline sp_int sp_range_bit_width(sp_Range r, sp_int lo){
   uintptr_t d=(uintptr_t)r.last-(uintptr_t)lo;
   return d>=64?64:(sp_int)d+(r.excl?0:1);
 }
+/* An open Integer Range cannot become an Array: CRuby's to_a raises
+   (endless first) where a walk from the sentinel would hang or answer []. */
+static inline void sp_range_to_a_check(sp_Range r){
+  if(r.noend)sp_raise_cls("RangeError","cannot convert endless range to an array");
+  if(r.nobeg)sp_raise_cls("TypeError","can't iterate from NilClass");
+}
 /* Materialize the range into an int array (ascending or descending per step).
    The +1 stride (every literal `a..b` range) keeps the tight from_range loop; a
    real step only appears for downto / explicit step, so it pays the general
    path only then. */
 static inline sp_IntArray *sp_range_to_ia(sp_Range r){
-  /* an endless range cannot materialize (CRuby raises instead of hanging) */
-  if(r.noend)sp_raise_cls("RangeError","cannot convert endless range to an array");
-  if(r.nobeg)sp_raise_cls("TypeError","can't iterate from NilClass");
+  sp_range_to_a_check(r);
   sp_int s=sp_range_step(r);
   if(s==1){
     /* `a...-2**63` holds nothing: its last element would be below sp_int */
@@ -204,11 +215,22 @@ sp_bool sp_frange_eq(sp_FloatRange a, sp_FloatRange b);
 const char *sp_frange_inspect(sp_FloatRange r);
 sp_RbVal sp_box_frange(sp_FloatRange v);
 sp_float sp_frange_max(sp_FloatRange r);
-sp_StrRange sp_srange_new(const char *f, const char *l, sp_int e);
-/* a Range read with the handles it keeps as they are now (#8321) */
-sp_StrRange sp_srange_live(sp_StrRange r);
-/* a boxed String Range read so */
-#define SP_SRANGE_OF(p) sp_srange_live(*(sp_StrRange *)(p))
+static inline sp_StrRange sp_srange_new(struct sp_String_s *first, struct sp_String_s *last, sp_int exclusive) {
+  return (sp_StrRange){ .first = first, .last = last, .excl = exclusive != 0 };
+}
+static inline struct sp_String_s *sp_srange_bound(sp_RbVal value) {
+  if (value.tag == SP_TAG_NIL) return NULL;
+  if (!sp_rbval_is_string(value)) sp_raise_cls("ArgumentError", "bad value for range");
+  return value.v.p;
+}
+static inline sp_StrRange sp_srange_new_box(sp_RbVal first, sp_RbVal last, sp_int exclusive) {
+  struct sp_String_s *begin = sp_srange_bound(first);
+  struct sp_String_s *end = sp_srange_bound(last);
+  return sp_srange_new(begin, end, exclusive);
+}
+static inline sp_StrRange sp_srange_value(const void *box) { return *(const sp_StrRange *)box; }
+static inline const char *sp_srange_first(sp_StrRange r) { return r.first ? r.first->data : NULL; }
+static inline const char *sp_srange_last(sp_StrRange r) { return r.last ? r.last->data : NULL; }
 sp_StrArray *sp_srange_to_a(sp_StrRange r);
 sp_StrArray *sp_srange_first_n(sp_RbVal box, sp_int n, int take);
 sp_bool sp_srange_eq(sp_StrRange a, sp_StrRange b);

@@ -91,9 +91,10 @@ sp_Time sp_timev_at_div(int64_t num, int64_t den) {
    nearest -1.3 is -1.3000000000000000444...). Reproduce that with integer
    math: decompose the double into mantissa * 2^exp via frexp, widen the
    mantissa-nanoseconds product to 128 bits, and arithmetic-shift (which
-   floors negatives) instead of multiplying in double precision. */
-static void sp_time_shift_ns(double secs, int64_t base_sec, int32_t base_ns,
-                             int64_t *out_sec, int32_t *out_ns) {
+   floors negatives) instead of multiplying in double precision. Returns 0
+   when the second count falls outside int64 (about +-2.9e11 years). */
+static int sp_time_shift_ns(double secs, int64_t base_sec, int32_t base_ns,
+                            int64_t *out_sec, int32_t *out_ns) {
   /* CRuby routes the Float through to_r, so a non-finite value raises
      FloatDomainError (Time.at(Float::INFINITY), t + Float::NAN, ...) rather
      than reaching frexp -- where (int64_t)(NaN/Inf * 2^53) would be UB. */
@@ -104,28 +105,35 @@ static void sp_time_shift_ns(double secs, int64_t base_sec, int32_t base_ns,
   int64_t mi = (int64_t)(m * 9007199254740992.0); /* m * 2^53, exact */
   e -= 53;
 #if SP_HAVE_INT128
+  if (e > 34) return 0;
   sp_int128 ns = (sp_int128)mi * 1000000000;
-  if (e > 0) ns = (e > 34) ? (ns < 0 ? INT64_MIN : INT64_MAX) : ns << e;
+  if (e > 0) ns <<= e;
   /* Floor toward -inf (arithmetic shift), matching CRuby's #nsec/#usec, which
      truncate the exact rational. spinel stores nanosecond resolution, so the
      sub-nanosecond bits CRuby keeps for #to_f round-tripping are lost by
      design (see docs/limitations.md). */
   else if (e < 0) ns = (-e > 126) ? (ns < 0 ? -1 : 0) : ns >> -e;
   sp_int128 total = ((sp_int128)base_sec * 1000000000 + base_ns) + ns;
-  int64_t sec = (int64_t)(total / 1000000000);
+  sp_int128 sec128 = total / 1000000000;
   int64_t rem = (int64_t)(total % 1000000000);
+  if (rem < 0) { sec128 -= 1; rem += 1000000000; }
+  if (sec128 > INT64_MAX || sec128 < INT64_MIN) return 0;
+  int64_t sec = (int64_t)sec128;
 #else
   /* no 128-bit integer (a 32-bit build): the same in long double, whose
      64-bit mantissa on x86 holds the nanosecond count of any date a
      32-bit sp_int can express; the floor is explicit */
   long double nsd = ldexpl((long double)mi * 1000000000.0L, e);
   long double totd = ((long double)base_sec * 1000000000.0L + (long double)base_ns) + floorl(nsd);
-  int64_t sec = (int64_t)floorl(totd / 1000000000.0L);
+  long double secd = floorl(totd / 1000000000.0L);
+  if (!(secd < 9223372036854775808.0L && secd >= -9223372036854775808.0L)) return 0;
+  int64_t sec = (int64_t)secd;
   int64_t rem = (int64_t)(totd - (long double)sec * 1000000000.0L);
-#endif
   if (rem < 0) { sec -= 1; rem += 1000000000; }
+#endif
   *out_sec = sec;
   *out_ns = (int32_t)rem;
+  return 1;
 }
 
 /* POSIX convention: keep tv_nsec in [0, 1e9). For negative epoch with
@@ -133,7 +141,8 @@ static void sp_time_shift_ns(double secs, int64_t base_sec, int32_t base_ns,
    into the positive nsec range -- so Time.at(-0.5).to_i returns -1, not 0. */
 sp_Time sp_timev_at_float(double epoch) {
   sp_Time r = { 0, 0, 0 };
-  sp_time_shift_ns(epoch, 0, 0, &r.tv_sec, &r.tv_nsec);
+  if (!sp_time_shift_ns(epoch, 0, 0, &r.tv_sec, &r.tv_nsec))
+    sp_raise_cls("RangeError", sp_sprintf("float %.10g out of range of Time", epoch));
   return r;
 }
 
@@ -340,8 +349,17 @@ sp_Time sp_timev_with_usec_f(sp_Time t, double usec) {
 /* Time.new(String): the fixed CRuby form "YYYY-MM-DD HH:MM:SS[.frac]" with
    an optional " +HH:MM" / " -HH:MM" / " UTC" zone suffix. A date without a
    time and any other shape raise CRuby's ArgumentError messages; anything
-   the grammar does not cover must be loud, never a guessed instant. */
-sp_Time sp_timev_parse(const char *s) {SP_GC_ROOT_STR(s);
+   the grammar does not cover must be loud, never a guessed instant. A string
+   without a zone reads its fields in the default zone `dz`: 0 host-local,
+   1 UTC, 2 the fixed offset `doff` (Time.new(str, in: zone)). */
+static sp_Time sp_timev_civil_dz(int64_t y, int64_t mo, int64_t d, int64_t h, int64_t mi, int64_t sec,
+                                 int dz, int64_t doff) {
+  if (dz == 1) return sp_timev_new_utc(y, mo, d, h, mi, sec);
+  if (dz == 2) return sp_timev_new_off(y, mo, d, h, mi, sec, doff);
+  return sp_timev_new(y, mo, d, h, mi, sec);
+}
+
+static sp_Time sp_timev_parse_dz(const char *s, int dz, int64_t doff) {SP_GC_ROOT_STR(s);
   const char *sp_sprintf(const char *fmt, ...);  /* generated TU */
   int y, mo, d, h, mi, sec, n = 0;
   /* a year alone ("2021", "-44", "+12345") is Time.new(year), as CRuby
@@ -354,7 +372,7 @@ sp_Time sp_timev_parse(const char *s) {SP_GC_ROOT_STR(s);
       int64_t yy = 0;
       for (size_t i = 0; i < nd && i < 18; i++) yy = yy * 10 + (q[i] - '0');
       if (*s == '-') yy = -yy;
-      return sp_timev_new(yy, 1, 1, 0, 0, 0);
+      return sp_timev_civil_dz(yy, 1, 1, 0, 0, 0, dz, doff);
     }
   }
   if (sscanf(s, "%4d-%2d-%2d%n", &y, &mo, &d, &n) != 3 || n == 0)
@@ -380,8 +398,8 @@ sp_Time sp_timev_parse(const char *s) {SP_GC_ROOT_STR(s);
   }
   while (*p == ' ') p++;
   if (*p == 0) {
-    /* no zone: host-local, like the civil Time.new */
-    sp_Time t = sp_timev_new(y, mo, d, h, mi, sec);
+    /* no zone: the default one, host-local unless `in:` names another */
+    sp_Time t = sp_timev_civil_dz(y, mo, d, h, mi, sec, dz, doff);
     t.tv_nsec = nsec;
     return t;
   }
@@ -402,6 +420,22 @@ sp_Time sp_timev_parse(const char *s) {SP_GC_ROOT_STR(s);
   }
   sp_raise_cls("ArgumentError", sp_sprintf("can't parse: \"%s\"", s));
 }
+
+sp_Time sp_timev_parse(const char *s) { return sp_timev_parse_dz(s, 0, 0); }
+/* Does the string form write its own zone? Then Time.new's `in:` is never
+   converted. A string the grammar refuses answers 0: the parse raises. */
+int sp_time_str_has_zone(const char *s) {
+  int y, mo, d, h, mi, sec, n = 0;
+  if (!s || sscanf(s, "%4d-%2d-%2d%n", &y, &mo, &d, &n) != 3 || n == 0) return 0;
+  const char *p = s + n;
+  n = 0;
+  if (sscanf(p, " %2d:%2d:%2d%n", &h, &mi, &sec, &n) != 3 || n == 0) return 0;
+  p += n;
+  if (*p == '.') { p++; while (*p >= '0' && *p <= '9') p++; }
+  while (*p == ' ') p++;
+  return *p != 0;
+}
+sp_Time sp_timev_parse_in(const char *s, int dz, int64_t doff) { return sp_timev_parse_dz(s, dz, doff); }
 
 sp_Time sp_timev_utc(sp_Time t) {
   t.is_utc = 1;
@@ -465,7 +499,8 @@ int64_t sp_timev_utc_offset(sp_Time t){int32_t o;struct tm b;sp_timev_vtm(t,&b,&
    and offset are inherited from the receiver. */
 sp_Time sp_timev_add(sp_Time t, double secs) {
   sp_Time r = t;
-  sp_time_shift_ns(secs, t.tv_sec, t.tv_nsec, &r.tv_sec, &r.tv_nsec);
+  if (!sp_time_shift_ns(secs, t.tv_sec, t.tv_nsec, &r.tv_sec, &r.tv_nsec))
+    sp_raise_cls("RangeError", "time out of range");
   return r;
 }
 
@@ -513,7 +548,22 @@ static size_t sp_time_year_then(char *buf, size_t cap, const struct tm *b, const
    mktime), %P (lowercase am/pm), the %:z/%::z colon offsets, and width/flag
    modifiers (%3S, %6N, %10Y). Walk the format, compute those directly, and
    pad; delegate a bare standard directive to strftime. (#2635, #2636) */
-const char *sp_timev_strftime(sp_Time t, const char *fmt) {SP_GC_ROOT_STR(fmt);
+static const char *sp_timev_strftime_n(sp_Time t, const char *fmt, size_t flen);
+const char *sp_timev_strftime(sp_Time t, const char *fmt) { return sp_timev_strftime_n(t, fmt, strlen(fmt)); }
+/* a program's format String, a NUL among its bytes: CRuby copies one like
+   any other byte, where reading it as a C string ended the format there */
+const char *sp_time_strftime_s(const sp_Time *t, const char *fmt) {
+  const char *r = sp_timev_strftime_n(*t, fmt, sp_str_byte_len(fmt));
+  /* a BINARY format answers a BINARY String, as CRuby's */
+  if (sp_str_is_binary(fmt)) {
+    size_t n = sp_str_byte_len(r);
+    char *b = sp_str_alloc(n); memcpy(b, r, n); sp_str_mark_binary(b);
+    return b;
+  }
+  return r;
+}
+static const char *sp_timev_strftime_n(sp_Time t, const char *fmt, size_t flen) {SP_GC_ROOT_STR(fmt);
+  const char *fend = fmt + flen;
   /* is_utc is a 3-state kind, not a flag: kind 2 is a fixed offset whose
      civil fields are the UTC ones shifted by utc_off. Reading it as a
      boolean sent kind 2 down the gmtime branch, so every field directive
@@ -521,9 +571,11 @@ const char *sp_timev_strftime(sp_Time t, const char *fmt) {SP_GC_ROOT_STR(fmt);
      resolves all three kinds. */
   struct tm tmv;
   sp_timev_vtm(t, &tmv, NULL, NULL);
-  static char out[8192];
+  /* one buffer per thread: threads run in parallel, and a shared one
+     handed a thread another thread's result (#11352) */
+  static SP_TLS char out[8192];
   size_t oi = 0;
-  for (const char *p = fmt; *p && oi < sizeof(out) - 128; p++) {
+  for (const char *p = fmt; p < fend && oi < sizeof(out) - 128; p++) {
     if (*p != '%') { out[oi++] = *p; continue; }
     const char *tok = p++;
     int upcase = 0, downcase = 0, pad0 = 0, padsp = 0, nopad = 0, colon = 0;
@@ -636,6 +688,34 @@ const char *sp_timev_strftime(sp_Time t, const char *fmt) {SP_GC_ROOT_STR(fmt);
       long gc = gy >= 0 ? gy / 100 : -((-gy + 99) / 100);
       snprintf(val, sizeof val, "%02ld", gy - gc * 100);
     }
+    /* the numeric fields, as the C locale's strftime writes them (two
+       digits zero-padded, %e %k %l space-padded, %j three digits, %u %w
+       one), written from the fields where each was a call of strftime */
+    else if (strchr("dHMSmjeklIuw", d)) {
+      int v = 0, w = 2, sp = 0;
+      switch (d) {
+        case 'd': v = tmv.tm_mday; break;
+        case 'e': v = tmv.tm_mday; sp = 1; break;
+        case 'H': v = tmv.tm_hour; break;
+        case 'k': v = tmv.tm_hour; sp = 1; break;
+        case 'I': v = tmv.tm_hour % 12 ? tmv.tm_hour % 12 : 12; break;
+        case 'l': v = tmv.tm_hour % 12 ? tmv.tm_hour % 12 : 12; sp = 1; break;
+        case 'M': v = tmv.tm_min; break;
+        case 'S': v = tmv.tm_sec; break;
+        case 'm': v = tmv.tm_mon + 1; break;
+        case 'j': v = tmv.tm_yday + 1; w = 3; break;
+        case 'u': v = tmv.tm_wday ? tmv.tm_wday : 7; w = 1; break;
+        case 'w': v = tmv.tm_wday; w = 1; break;
+      }
+      if (v < 0 || v > 999) snprintf(val, sizeof val, sp ? "%*d" : "%0*d", w, v);
+      else {
+        char dg[3] = { (char)('0' + v / 100), (char)('0' + v / 10 % 10), (char)('0' + v % 10) };
+        int nd = v >= 100 ? 3 : v >= 10 ? 2 : 1, k = 0;
+        for (int i = nd; i < w; i++) val[k++] = sp ? ' ' : '0';
+        for (int i = 3 - nd; i < 3; i++) val[k++] = dg[i];
+        val[k] = 0;
+      }
+    }
     else if (strchr("aAbBcCdDeFgGhHIjklmMnprRSTtuUvVwWxXyYzZ", d)) {
       /* a standard Ruby directive: format the bare `%X` (we redo width/case
          ourselves for portability) */
@@ -696,6 +776,7 @@ const char *sp_timev_strftime(sp_Time t, const char *fmt) {SP_GC_ROOT_STR(fmt);
     for (size_t k = v0; k < vl && oi < sizeof(out) - 2; k++) out[oi++] = val[k];
   }
   out[oi] = 0;
+  if (memchr(out, 0, oi)) { char *r = sp_str_alloc(oi); memcpy(r, out, oi); return r; }
   return sp_str_dup_external(out);
 }
 
@@ -846,13 +927,17 @@ int64_t sp_timev_hash(sp_Time t) {
   return (int64_t)(h & 0x3fffffffffffffffULL);
 }
 sp_Time sp_timev_add_i(sp_Time t, int64_t secs) {
+  if (secs > 0 ? t.tv_sec > INT64_MAX - secs : t.tv_sec < INT64_MIN - secs)
+    sp_raise_cls("RangeError", "time out of range");
   sp_Time r = t;
-  r.tv_sec = t.tv_sec + (time_t)secs;
+  r.tv_sec = t.tv_sec + secs;
   return r;
 }
 sp_Time sp_timev_sub_i(sp_Time t, int64_t secs) {
+  if (secs > 0 ? t.tv_sec < INT64_MIN + secs : t.tv_sec > INT64_MAX + secs)
+    sp_raise_cls("RangeError", "time out of range");
   sp_Time r = t;
-  r.tv_sec = t.tv_sec - (time_t)secs;
+  r.tv_sec = t.tv_sec - secs;
   return r;
 }
 double sp_timev_sub_t(sp_Time a, sp_Time b) {
@@ -1256,6 +1341,7 @@ sp_Time *sp_time_in_zone_s(const sp_Time *t, const char *z) { return sp_time_ref
 sp_Time *sp_time_at_float(double epoch) { return sp_time_ref(sp_timev_at_float(epoch)); }
 sp_Time *sp_time_at_div(int64_t num, int64_t den) { return sp_time_ref(sp_timev_at_div(num, den)); }
 sp_Time *sp_time_parse(const char *s) { return sp_time_ref(sp_timev_parse(s)); }
+sp_Time *sp_time_parse_in(const char *s, int dz, int64_t doff) { return sp_time_ref(sp_timev_parse_in(s, dz, doff)); }
 sp_Time *sp_time_s_httpdate(const char *s) { return sp_time_ref(sp_timev_s_httpdate(s)); }
 sp_Time *sp_time_s_rfc2822(const char *s) { return sp_time_ref(sp_timev_s_rfc2822(s)); }
 sp_Time *sp_time_s_xmlschema(const char *s) { return sp_time_ref(sp_timev_s_xmlschema(s)); }
