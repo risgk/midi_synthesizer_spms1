@@ -94,6 +94,7 @@ decides:
 | `double` in casts and temporaries (`(double)(n)`, `double _t40 = x;` for `Float#floor`) | `sp_float` | `double` |
 | float literals (`0.5`) | `SP_FLT(0.5)` | `((sp_float)(0.5))` |
 | `DBL_EPSILON`, `DBL_MAX` and the other Float constants | `SP_FLOAT_EPSILON`, `SP_FLOAT_MAX`, ... | `DBL_EPSILON`, `DBL_MAX`, ... |
+| `M_PI`, `M_E` (`Math::PI`, `Math::E`) | `SP_FLOAT_PI`, `SP_FLOAT_E` | `M_PI`, `M_E` |
 
 The math functions need nothing: the generated C calls `sin()`, `floor()` and the rest of
 `<math.h>` with `sp_float` arguments already, and a runtime for float that includes `<tgmath.h>`
@@ -137,6 +138,17 @@ and defined with double in `sp_dtoa.c`, so `Float#to_s` printed garbage and `Str
 past a variable, unnoticed until an LTO type check (`-flto -Wlto-type-mismatch`). And `<tgmath.h>`
 cannot be used under that `#define` (its macros spell `long double`), so each math function has to
 be sent to its float version by hand, and one left out falls back to double silently.
+
+**Tried on Spinel master** (9a72329, 2026-12): the change is done in a fork (risgk/spinel, branch
+`sp-float-codegen`): about 70 places in `src` that spell `double` for a Float, about 80 Float literals
+of its templates and tables (`0.0`, `1.0`, wrapped in `SP_FLT`), the literals of the program (one place,
+where the parser's text is emitted), the Float and Math constants, and the defaults in `lib/sp_types.h`.
+The C types of `ffi_func`, `IO::Buffer` and Fiddle stay `double`, as do Time's nanoseconds. With
+double, my program's C compiles to the same machine code as before; with float (defined in
+`sp_types.h`), the synth core is the same machine code as with `#define double float` and
+`single-precision-constant`, which are no longer needed, and clang now gives the same result as GCC.
+The 444 Float-related tests of `test/` give the same results as Spinel master. Found on the way:
+`Math::PI` is emitted as `M_PI`, a double constant, which the table above did not have.
 
 The generated-C part can come first: with double it changes nothing. The CRuby comparison does not
 apply to the float runtime, so that would need its own tests: a small set with a tolerance, and
