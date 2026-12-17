@@ -1046,11 +1046,12 @@ sp_int sp_str_oct(const char*s){SP_GC_ROOT_STR(s);
 /* CRuby's round_half_up / round_half_down / round_half_even (numeric.c):
    x * s rounded to an integral double, with the tie read off x itself rather
    than off the product, which may have rounded across it. */
-double sp_round_half_scaled(double x, double s, int op) {
-  double f, xs = x * s;
+/* for the MCU: in sp_float, as the value is */
+sp_float sp_round_half_scaled(sp_float x, sp_float s, int op) {
+  sp_float f, xs = x * s;
   if (op == SP_PREC_HALF_EVEN) {
-    double u, v, us, vs, uf, d;
-    v = modf(x, &u);
+    sp_float u, v, us, vs, uf, d;
+    { double ud; v = modf(x, &ud); u = ud; }   /* for the MCU: modf takes a double * */
     us = u * s; vs = v * s;
     if (x > 0.0) {
       f = floor(vs); uf = us + f; d = vs - f;
@@ -1137,7 +1138,7 @@ static double sp_prec_decimal_op(double x, intptr_t nd, int op) {
   return strtod(out, NULL);
 }
 static int sp_prec_overflow(intptr_t nd, int binexp) {
-  return nd >= (DBL_DIG + 2) - (binexp > 0 ? binexp / 4 : binexp / 3 - 1);
+  return nd >= (SP_FLT_DIG + 2) - (binexp > 0 ? binexp / 4 : binexp / 3 - 1);
 }
 static int sp_prec_underflow(intptr_t nd, int binexp) {
   return nd < -(binexp > 0 ? binexp / 3 + 1 : binexp / 4);
@@ -1161,15 +1162,15 @@ sp_float sp_float_prec_op(sp_float x, intptr_t nd, int op) {
     else if (op == SP_PREC_CEIL && x > 0.0) { /* likewise */ }
     else return 0.0;
   }
-  if (nd >= DBL_DIG) {
+  if (nd >= SP_FLT_DIG) {
     /* CRuby's Rational of a NaN or an infinity is its FloatDomainError */
     if (!isfinite(x)) sp_raise_cls("FloatDomainError", isnan(x) ? "NaN" : x > 0 ? "Infinity" : "-Infinity");
     return sp_prec_decimal_op(x, nd, op);
   }
-  double s = pow(10, (double)nd);
+  sp_float s = (sp_float)pow(10, (double)nd);   /* for the MCU: as the value is */
   if (op == SP_PREC_FLOOR) {
-    double f = floor(x * s);
-    double res = (f + 1) / s;
+    sp_float f = floor(x * s);
+    sp_float res = (f + 1) / s;
     return res > x ? f / s : res;
   }
   if (op == SP_PREC_CEIL) return ceil(x * s) / s;

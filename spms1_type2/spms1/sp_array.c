@@ -1143,8 +1143,8 @@ sp_bool sp_FloatArray_delete_nil(sp_FloatArray*a){
 typedef struct { uint64_t *k; unsigned char *used; size_t mask; int has_nil; } sp_fset;
 static inline uint64_t sp_fset_key(sp_float v) {
   if (v == 0.0) return 0ULL;
-  uint64_t u;
-  memcpy(&u, &v, sizeof(u));
+  uint64_t u = 0;   /* for the MCU: an sp_float of 4 bytes fills half of it */
+  memcpy(&u, &v, sizeof(v));
   return u;
 }
 static void sp_fset_init(sp_fset *t, sp_int n) {

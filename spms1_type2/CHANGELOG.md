@@ -5,6 +5,11 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
+    - The runtime fixed where it took a Float for a double, found by running Spinel's Float tests with Float as
+      float on a PC (none of it is reached by the synth): a Float's bits read as 8 bytes of a 4-byte float (the
+      hash of a Float key, of a Float Range and of a Complex, the Float set of `Array#uniq`, `&` and `-`,
+      `Random.new(Float)`), `pack` D/E/G of a Float Array copied as doubles, and `Float#round`, `floor` and
+      `ceil` with digits scaled in double (`0.1.ceil(1)` was 0.2)
     - (branch spinel-sp-float) Built with **Spinel master and a change of its code generation** (risgk/spinel,
       branch sp-float-codegen, 37eff17, on 9a72329): the generated code spells a Float `sp_float`, its literals
       `SP_FLT(0.5)` and the constants of Float and Math `SP_FLT_EPSILON`, `SP_FLT_PI` and the like, which the
