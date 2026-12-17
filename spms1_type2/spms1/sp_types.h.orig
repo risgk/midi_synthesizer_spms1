@@ -91,18 +91,18 @@ typedef double sp_float;
    after <float.h> and <math.h>.) */
 #ifndef SP_FLT
 #define SP_FLT(x) x
-#define SP_FLOAT_MAX DBL_MAX
-#define SP_FLOAT_MIN DBL_MIN
-#define SP_FLOAT_EPSILON DBL_EPSILON
-#define SP_FLOAT_INFINITY (1.0/0.0)
-#define SP_FLOAT_DIG DBL_DIG
-#define SP_FLOAT_MANT_DIG DBL_MANT_DIG
-#define SP_FLOAT_MAX_EXP DBL_MAX_EXP
-#define SP_FLOAT_MIN_EXP DBL_MIN_EXP
-#define SP_FLOAT_MAX_10_EXP DBL_MAX_10_EXP
-#define SP_FLOAT_MIN_10_EXP DBL_MIN_10_EXP
-#define SP_FLOAT_PI M_PI
-#define SP_FLOAT_E M_E
+#define SP_FLT_MAX DBL_MAX
+#define SP_FLT_MIN DBL_MIN
+#define SP_FLT_EPSILON DBL_EPSILON
+#define SP_FLT_INFINITY (1.0/0.0)
+#define SP_FLT_DIG DBL_DIG
+#define SP_FLT_MANT_DIG DBL_MANT_DIG
+#define SP_FLT_MAX_EXP DBL_MAX_EXP
+#define SP_FLT_MIN_EXP DBL_MIN_EXP
+#define SP_FLT_MAX_10_EXP DBL_MAX_10_EXP
+#define SP_FLT_MIN_10_EXP DBL_MIN_10_EXP
+#define SP_FLT_PI M_PI
+#define SP_FLT_E M_E
 #endif
 typedef bool sp_bool;
 

@@ -6,8 +6,8 @@ revised.
 
 - v0.14.1 (2026-??-??):
     - (branch spinel-sp-float) Built with **Spinel master and a change of its code generation** (risgk/spinel,
-      branch sp-float-codegen, 6e81fd5, on 9a72329): the generated code spells a Float `sp_float`, its literals
-      `SP_FLT(0.5)` and the constants of Float and Math `SP_FLOAT_EPSILON`, `SP_FLOAT_PI` and the like, which the
+      branch sp-float-codegen, 37eff17, on 9a72329): the generated code spells a Float `sp_float`, its literals
+      `SP_FLT(0.5)` and the constants of Float and Math `SP_FLT_EPSILON`, `SP_FLT_PI` and the like, which the
       runtime defines (with double, the C compiles to the same machine code as before); `sp_types.h` defines them
       as float for the MCU, so `#define double float` and `single-precision-constant` are gone; the synth core
       the same machine code as with Spinel master, the renders the same, sample for sample, the flash 88 bytes

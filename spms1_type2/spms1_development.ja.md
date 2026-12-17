@@ -416,7 +416,7 @@ MCU 向けの変更は 2 か所にまとめてあります:
 RP2350 の FPU は単精度だけなので、Float は float です。ランタイム全体を "sp_types.h" の
 `SPINEL_FLOAT32` が決めます: ここでは 1 で、0 にすると Spinel のとおり double になり、結果は CRuby と
 同じです。生成コードもこれに従います: このブランチが使う Spinel (フォークの risgk/spinel) は Float を
-`sp_float`、リテラルを `SP_FLT(0.5)`、Float と Math の定数を `SP_FLOAT_EPSILON` や `SP_FLOAT_PI` などと
+`sp_float`、リテラルを `SP_FLT(0.5)`、Float と Math の定数を `SP_FLT_EPSILON` や `SP_FLT_PI` などと
 書き、"sp_types.h" がここではそれらを float (`0.5f`、`FLT_EPSILON`) と定義するので、`#define double float`
 も `single-precision-constant` も要りません。`Float#to_s` は、同じ float に読み戻せる最短の桁を出します
 (`0.1`、`0.33333334`)。
@@ -472,8 +472,8 @@ Spinel を使います)、`sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (`
 Arduino-Pico コアのツールが必要です。動作を確認しているのは Linux だけです。Windows では Git Bash に
 すべてあり、macOS では `brew install gpatch` で GNU patch が入ります。
 
-パッチの大半は、Spinel 自体にいくつかのビルドオプションがあれば不要になります。それを提案する Issue の
-**下書き** が "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります (**未投稿**)。
+Spinel の生成コードが Float の型を実行時ライブラリに任せれば、パッチの一部は不要になります。それと小さな
+点をいくつか提案する Issue の **下書き** が "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります (**未投稿**)。
 
 
 ## 生成コードの確認

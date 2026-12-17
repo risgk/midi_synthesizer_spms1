@@ -5428,7 +5428,7 @@ static inline SP_ALWAYS_INLINE sp_float sp_Noise_low_pass_coef(sp_Noise *self, s
 #line 108 "spms1_noise.rb"
   lv_cutoff_hz = (SP_FLT(440.0) * (sp_float_pow(SP_FLT(2.0), (((lv_note - SP_FLT(69.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))));
 #line 109 "spms1_noise.rb"
-  return (SP_FLT(1.0) - exp((sp_float)((((SP_FLT(-2.0) * SP_FLOAT_PI) * lv_cutoff_hz) / (sp_float)(self->iv_sample_rate)))));
+  return (SP_FLT(1.0) - exp((sp_float)((((SP_FLT(-2.0) * SP_FLT_PI) * lv_cutoff_hz) / (sp_float)(self->iv_sample_rate)))));
 #line 109 "spms1_noise.rb"
   return SP_FLT(0.0);
 #line 109 "spms1_noise.rb"
@@ -5486,7 +5486,7 @@ static void sp_Filter_initialize(sp_Filter *self, sp_int lv_sample_rate) {
 #line 248 "spms1_filter.rb"
     lv_freq = (SP_FLT(440.0) * (sp_float_pow(SP_FLT(2.0), (((((sp_float)(lv_i)) - SP_FLT(57.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))));
 #line 249 "spms1_filter.rb"
-    { sp_FloatArray *_t11 = self->iv_g_table; _gcf.v[0] = SP_GC_SLOT_PTR(_t11); sp_int _t10 = lv_i; sp_FloatArray_set(_t11, _t10, tan((sp_float)(((SP_FLOAT_PI * lv_freq) * ((SP_FLT(1.0) / (sp_float)(lv_sample_rate))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+    { sp_FloatArray *_t11 = self->iv_g_table; _gcf.v[0] = SP_GC_SLOT_PTR(_t11); sp_int _t10 = lv_i; sp_FloatArray_set(_t11, _t10, tan((sp_float)(((SP_FLT_PI * lv_freq) * ((SP_FLT(1.0) / (sp_float)(lv_sample_rate))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 250 "spms1_filter.rb"
     lv_i = (sp_int_add(lv_i, 1LL));
 #line 250 "spms1_filter.rb"
@@ -6296,7 +6296,7 @@ static void sp_Amp_initialize(sp_Amp *self, sp_int lv_sample_rate) {
 #line 118 "spms1_amp.rb"
   self->iv_distortion_last_antiderivative = SP_FLT(0.0);
 #line 121 "spms1_amp.rb"
-  self->iv_distortion_tone_max_rest = exp((sp_float)((((SP_FLT(-2.0) * SP_FLOAT_PI) * SP_FLT(5000.0)) / (sp_float)(self->iv_sample_rate))));
+  self->iv_distortion_tone_max_rest = exp((sp_float)((((SP_FLT(-2.0) * SP_FLT_PI) * SP_FLT(5000.0)) / (sp_float)(self->iv_sample_rate))));
 #line 122 "spms1_amp.rb"
   self->iv_distortion_tone = SP_FLT(1.0);
 #line 123 "spms1_amp.rb"
@@ -6304,7 +6304,7 @@ static void sp_Amp_initialize(sp_Amp *self, sp_int lv_sample_rate) {
 #line 124 "spms1_amp.rb"
   self->iv_distortion_tone_out = SP_FLT(0.0);
 #line 127 "spms1_amp.rb"
-  self->iv_distortion_dc_rate = (SP_FLT(1.0) - exp((sp_float)((((SP_FLT(-2.0) * SP_FLOAT_PI) * SP_FLT(3.73)) / (sp_float)(self->iv_sample_rate)))));
+  self->iv_distortion_dc_rate = (SP_FLT(1.0) - exp((sp_float)((((SP_FLT(-2.0) * SP_FLT_PI) * SP_FLT(3.73)) / (sp_float)(self->iv_sample_rate)))));
 #line 128 "spms1_amp.rb"
   self->iv_distortion_dc = SP_FLT(0.0);
 #line 128 "spms1_amp.rb"
@@ -12535,7 +12535,7 @@ static void sp_file_1_top(void) {
 #line 127 "spms1_framework.rb"
       lv_i = _t7;
 #line 128 "spms1_framework.rb"
-      { sp_FloatArray *_t9 = cst_QUARTER_SINE_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t9); sp_int _t8 = lv_i; sp_FloatArray_set(_t9, _t8, sin((sp_float)((({ sp_oint _t11 = sp_oint_of(lv_i); _t11.nil ? SP_FLT(0.0) : (sp_float)_t11.v; }) * ((SP_FLOAT_PI / SP_FLT(240.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t9 = cst_QUARTER_SINE_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t9); sp_int _t8 = lv_i; sp_FloatArray_set(_t9, _t8, sin((sp_float)((({ sp_oint _t11 = sp_oint_of(lv_i); _t11.nil ? SP_FLT(0.0) : (sp_float)_t11.v; }) * ((SP_FLT_PI / SP_FLT(240.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 128 "spms1_framework.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
 #line 128 "spms1_framework.rb"

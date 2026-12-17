@@ -452,7 +452,7 @@ Float is float, the RP2350 having a single-precision FPU only. `SPINEL_FLOAT32` 
 decides it for the whole runtime: 1 here, and 0 gives double, as Spinel has it, with the same
 results as CRuby. The generated code follows it: the Spinel this branch takes (a fork,
 risgk/spinel) spells a Float `sp_float`, its literals `SP_FLT(0.5)` and the constants of Float and
-Math `SP_FLOAT_EPSILON`, `SP_FLOAT_PI` and the like, which "sp_types.h" defines as float here
+Math `SP_FLT_EPSILON`, `SP_FLT_PI` and the like, which "sp_types.h" defines as float here
 (`0.5f`, `FLT_EPSILON`), so no `#define double float` and no `single-precision-constant` are
 needed. `Float#to_s`
 prints the shortest digits that read back as the same float (`0.1`, `0.33333334`).
@@ -511,8 +511,9 @@ cloning it), and `sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (the .elf t
 size_report.sh the tools of the Arduino-Pico core. They are tested on Linux only; on Windows,
 Git Bash has all of them, and on macOS, `brew install gpatch` adds GNU patch.
 
-Most of the patch would go away with a few build options in Spinel itself.
-"spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" is a **draft** of an issue proposing them, **not filed**.
+Part of the patch would go away if Spinel's generated code left the choice of Float to the runtime.
+"spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" is a **draft** of an issue proposing it, with a few smaller
+points, **not filed**.
 
 
 ## Checking the Generated Code

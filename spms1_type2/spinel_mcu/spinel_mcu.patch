@@ -1450,18 +1450,18 @@
 +#if SPINEL_FLOAT32
 +typedef float sp_float;
 +#define SP_FLT(x) x##f
-+#define SP_FLOAT_MAX FLT_MAX
-+#define SP_FLOAT_MIN FLT_MIN
-+#define SP_FLOAT_EPSILON FLT_EPSILON
-+#define SP_FLOAT_INFINITY INFINITY
-+#define SP_FLOAT_DIG FLT_DIG
-+#define SP_FLOAT_MANT_DIG FLT_MANT_DIG
-+#define SP_FLOAT_MAX_EXP FLT_MAX_EXP
-+#define SP_FLOAT_MIN_EXP FLT_MIN_EXP
-+#define SP_FLOAT_MAX_10_EXP FLT_MAX_10_EXP
-+#define SP_FLOAT_MIN_10_EXP FLT_MIN_10_EXP
-+#define SP_FLOAT_PI ((float)M_PI)
-+#define SP_FLOAT_E ((float)M_E)
++#define SP_FLT_MAX FLT_MAX
++#define SP_FLT_MIN FLT_MIN
++#define SP_FLT_EPSILON FLT_EPSILON
++#define SP_FLT_INFINITY INFINITY
++#define SP_FLT_DIG FLT_DIG
++#define SP_FLT_MANT_DIG FLT_MANT_DIG
++#define SP_FLT_MAX_EXP FLT_MAX_EXP
++#define SP_FLT_MIN_EXP FLT_MIN_EXP
++#define SP_FLT_MAX_10_EXP FLT_MAX_10_EXP
++#define SP_FLT_MIN_10_EXP FLT_MIN_10_EXP
++#define SP_FLT_PI ((float)M_PI)
++#define SP_FLT_E ((float)M_E)
 +#else
  typedef double sp_float;
 +#endif
@@ -1469,8 +1469,8 @@
     so that the runtime, not the generated code, decides what a Float is. With sp_float as double
     they are the literal itself and the C constants of double, and the C is as it was. A runtime
 @@ -104,6 +127,27 @@
- #define SP_FLOAT_PI M_PI
- #define SP_FLOAT_E M_E
+ #define SP_FLT_PI M_PI
+ #define SP_FLT_E M_E
  #endif
 +/* For the MCU: no OS under the program, so the parts of the runtime that need POSIX are left out
 +   where SPINEL_BARE_METAL is 1, which is the default here (Spinel's would be 0). The simulators
