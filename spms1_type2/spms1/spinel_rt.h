@@ -9466,9 +9466,9 @@ static sp_int sp_hash_slot(sp_int hk) {
 /* A Float part of a value hash: -0.0 and 0.0 are eql?, so they hash alike,
    as the Float key below does. */
 static uint64_t sp_float_hash_bits(sp_float f) {
-  uint64_t b;
+  uint64_t b = 0;   /* for the MCU: an sp_float of 4 bytes fills half of it */
   if (f == 0.0) f = 0.0;
-  memcpy(&b, &f, sizeof b);
+  memcpy(&b, &f, sizeof f);
   return b;
 }
 /* A member's hash: a fixed value when its walk met a container it was

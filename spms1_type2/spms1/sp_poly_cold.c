@@ -4683,7 +4683,7 @@ sp_int sp_rbval_hash_key(sp_RbVal v) {
     /* -0.0 and 0.0 are eql?, so they must hash alike: normalize the sign of
        zero away before hashing the bits (#3651). */
     case SP_TAG_FLT: { double f = v.v.f == 0.0 ? 0.0 : v.v.f;
-                       uint64_t b; memcpy(&b, &f, sizeof(b)); return (sp_int)b; }
+                       uint64_t b = 0; memcpy(&b, &f, sizeof(f)); return (sp_int)b; }
     case SP_TAG_OBJ:
       v = sp_arr_res(v);
       if (sp_aseq_boxed_p(v)) return sp_aseq_hash((sp_Enumerator *)v.v.p);
@@ -4794,7 +4794,7 @@ sp_int sp_rbval_hash_key(sp_RbVal v) {
         if (rg && rg->fe && rg->nobeg) {
           uint64_t bf, bl;
           double f = -HUGE_VAL, l = rg->fend == 0.0 ? 0.0 : rg->fend;
-          memcpy(&bf, &f, sizeof bf); memcpy(&bl, &l, sizeof bl);
+          bf = 0; memcpy(&bf, &f, sizeof f); bl = 0; memcpy(&bl, &l, sizeof l);
           return (sp_int)(((bf * 31u) ^ bl) * 2u + (uint64_t)(rg->fe == 2 ? 1 : 0));
         }
         if (rg && rg->fe) {
@@ -4819,7 +4819,7 @@ sp_int sp_rbval_hash_key(sp_RbVal v) {
         if (!fr) return 0;
         uint64_t bf, bl;
         double f = fr->first == 0.0 ? 0.0 : fr->first, l = fr->last == 0.0 ? 0.0 : fr->last;
-        memcpy(&bf, &f, sizeof bf); memcpy(&bl, &l, sizeof bl);
+        bf = 0; memcpy(&bf, &f, sizeof f); bl = 0; memcpy(&bl, &l, sizeof l);
         return (sp_int)(((bf * 31u) ^ bl) * 2u + (uint64_t)(fr->excl ? 1 : 0));
       }
       if (v.cls_id == SP_BUILTIN_COMPLEX) {
@@ -4829,8 +4829,8 @@ sp_int sp_rbval_hash_key(sp_RbVal v) {
         if (!cx) return 0;
         uint64_t br, bi;
         sp_float re = sp_complex_re_f(*cx), im = sp_complex_im_f(*cx);
-        memcpy(&br, &re, sizeof br);
-        memcpy(&bi, &im, sizeof bi);
+        br = 0; memcpy(&br, &re, sizeof re);
+        bi = 0; memcpy(&bi, &im, sizeof im);
         /* a -0.0 part hashes as 0.0: Complex(-0.0, 1) is eql? to Complex(0.0, 1) */
         if (re == 0.0) br = 0;
         if (im == 0.0) bi = 0;
@@ -13623,7 +13623,7 @@ sp_int sp_rbval_ident_hash(sp_RbVal v) {
     case SP_TAG_INT: case SP_TAG_SYM: x = (uint64_t)v.v.i; break;
     case SP_TAG_BOOL: x = (uint64_t)v.v.b; break;
     case SP_TAG_NIL: x = 0; break;
-    case SP_TAG_FLT: memcpy(&x, &v.v.f, sizeof x); break;
+    case SP_TAG_FLT: x = 0; memcpy(&x, &v.v.f, sizeof v.v.f); break;
     case SP_TAG_CLASS: return sp_rbval_hash_key(v);
     default: x = (uint64_t)(uintptr_t)sp_poly_identity_ptr(v); break;
   }

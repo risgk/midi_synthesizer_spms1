@@ -252,6 +252,17 @@
  
 --- a/sp_array.c
 +++ b/sp_array.c
+@@ -1143,8 +1143,8 @@
+ typedef struct { uint64_t *k; unsigned char *used; size_t mask; int has_nil; } sp_fset;
+ static inline uint64_t sp_fset_key(sp_float v) {
+   if (v == 0.0) return 0ULL;
+-  uint64_t u;
+-  memcpy(&u, &v, sizeof(u));
++  uint64_t u = 0;   /* for the MCU: an sp_float of 4 bytes fills half of it */
++  memcpy(&u, &v, sizeof(v));
+   return u;
+ }
+ static void sp_fset_init(sp_fset *t, sp_int n) {
 @@ -1891,7 +1891,7 @@
    for (sp_int i = 0; i < a->len; i++) buf[i] = (int64_t)a->data[a->start + i];
    return buf;
@@ -357,7 +368,30 @@
    if (fmt && fmt[0] == '%' && isfinite(v)) {
      const char *f = fmt + 1;
      int left = 0, plus = 0, space = 0, alt = 0, zero = 0, width = 0, prec = 6;
-@@ -1138,7 +1142,7 @@
+@@ -1042,11 +1046,12 @@
+ /* CRuby's round_half_up / round_half_down / round_half_even (numeric.c):
+    x * s rounded to an integral double, with the tie read off x itself rather
+    than off the product, which may have rounded across it. */
+-double sp_round_half_scaled(double x, double s, int op) {
+-  double f, xs = x * s;
++/* for the MCU: in sp_float, as the value is */
++sp_float sp_round_half_scaled(sp_float x, sp_float s, int op) {
++  sp_float f, xs = x * s;
+   if (op == SP_PREC_HALF_EVEN) {
+-    double u, v, us, vs, uf, d;
+-    v = modf(x, &u);
++    sp_float u, v, us, vs, uf, d;
++    { double ud; v = modf(x, &ud); u = ud; }   /* for the MCU: modf takes a double * */
+     us = u * s; vs = v * s;
+     if (x > 0.0) {
+       f = floor(vs); uf = us + f; d = vs - f;
+@@ -1133,12 +1138,12 @@
+   return strtod(out, NULL);
+ }
+ static int sp_prec_overflow(intptr_t nd, int binexp) {
+-  return nd >= (DBL_DIG + 2) - (binexp > 0 ? binexp / 4 : binexp / 3 - 1);
++  return nd >= ((SPINEL_FLOAT32 ? FLT_DIG : DBL_DIG) + 2) - (binexp > 0 ? binexp / 4 : binexp / 3 - 1);
+ }
  static int sp_prec_underflow(intptr_t nd, int binexp) {
    return nd < -(binexp > 0 ? binexp / 3 + 1 : binexp / 4);
  }
@@ -366,6 +400,26 @@
    /* the digit count is a C int in CRuby, converted before anything else */
    sp_int_round_check_ndigits(nd);
    if (x == 0.0 || nd <= 0) return x;
+@@ -1157,15 +1162,15 @@
+     else if (op == SP_PREC_CEIL && x > 0.0) { /* likewise */ }
+     else return 0.0;
+   }
+-  if (nd >= DBL_DIG) {
++  if (nd >= (SPINEL_FLOAT32 ? FLT_DIG : DBL_DIG)) {
+     /* CRuby's Rational of a NaN or an infinity is its FloatDomainError */
+     if (!isfinite(x)) sp_raise_cls("FloatDomainError", isnan(x) ? "NaN" : x > 0 ? "Infinity" : "-Infinity");
+     return sp_prec_decimal_op(x, nd, op);
+   }
+-  double s = pow(10, (double)nd);
++  sp_float s = (sp_float)pow(10, (double)nd);   /* for the MCU: as the value is */
+   if (op == SP_PREC_FLOOR) {
+-    double f = floor(x * s);
+-    double res = (f + 1) / s;
++    sp_float f = floor(x * s);
++    sp_float res = (f + 1) / s;
+     return res > x ? f / s : res;
+   }
+   if (op == SP_PREC_CEIL) return ceil(x * s) / s;
 --- a/sp_core.h
 +++ b/sp_core.h
 @@ -16,7 +16,7 @@
@@ -400,7 +454,7 @@
  intptr_t sp_int_sqrt(intptr_t n);
  intptr_t sp_ipow10(intptr_t p);
  void sp_int_round_check_ndigits(intptr_t nd);
-@@ -53,7 +53,7 @@
+@@ -53,9 +53,9 @@
  #define SP_PREC_TRUNC      3
  #define SP_PREC_HALF_EVEN  4
  #define SP_PREC_HALF_DOWN  5
@@ -408,7 +462,10 @@
 +sp_float sp_float_prec_op(sp_float x, intptr_t nd, int op);
  /* CRuby's round_half_up / _down / _even: x * s rounded to an integral
     double by SP_PREC_ROUND, SP_PREC_HALF_DOWN or SP_PREC_HALF_EVEN */
- double sp_round_half_scaled(double x, double s, int op);
+-double sp_round_half_scaled(double x, double s, int op);
++sp_float sp_round_half_scaled(sp_float x, sp_float s, int op);
+ 
+ #endif
 --- a/sp_dtoa.c
 +++ b/sp_dtoa.c
 @@ -3,7 +3,7 @@
@@ -871,6 +928,20 @@
      return -1;
  }
 +#endif /* !SPINEL_BARE_METAL */
+--- a/sp_pack.c
++++ b/sp_pack.c
+@@ -1317,7 +1317,10 @@
+       if (kind == PK_SRC_FLT && SP_LIKELY(!((sp_FloatArray *)arr)->nilbits)) {
+         const sp_float *src = ((sp_FloatArray *)arr)->data + idx;
+         char *dst = buf + len;
+-        if (avail > 0) {
++        if (avail > 0 && esize == 8 && sizeof(sp_float) != 8) {
++          /* for the MCU: an sp_float narrower than the directive, each converted, not copied */
++          for (int64_t k = 0; k < avail; k++, dst += 8) pk_put_fixed_flt(spec, (double)src[k], dst);
++        } else if (avail > 0) {
+           switch (spec) {
+             case 'D': case 'd':
+               memcpy(dst, src, (size_t)avail * 8);
 --- a/sp_poly_cold.c
 +++ b/sp_poly_cold.c
 @@ -944,12 +944,16 @@
@@ -958,6 +1029,44 @@
  
  /* What a user #to_int answered, reached through the generated bridge
     (sp_obj_to_int_sw) when its answer is not statically an Integer. CRuby's
+@@ -4669,7 +4683,7 @@
+     /* -0.0 and 0.0 are eql?, so they must hash alike: normalize the sign of
+        zero away before hashing the bits (#3651). */
+     case SP_TAG_FLT: { double f = v.v.f == 0.0 ? 0.0 : v.v.f;
+-                       uint64_t b; memcpy(&b, &f, sizeof(b)); return (sp_int)b; }
++                       uint64_t b = 0; memcpy(&b, &f, sizeof(f)); return (sp_int)b; }
+     case SP_TAG_OBJ:
+       v = sp_arr_res(v);
+       if (sp_aseq_boxed_p(v)) return sp_aseq_hash((sp_Enumerator *)v.v.p);
+@@ -4780,7 +4794,7 @@
+         if (rg && rg->fe && rg->nobeg) {
+           uint64_t bf, bl;
+           double f = -HUGE_VAL, l = rg->fend == 0.0 ? 0.0 : rg->fend;
+-          memcpy(&bf, &f, sizeof bf); memcpy(&bl, &l, sizeof bl);
++          bf = 0; memcpy(&bf, &f, sizeof f); bl = 0; memcpy(&bl, &l, sizeof l);
+           return (sp_int)(((bf * 31u) ^ bl) * 2u + (uint64_t)(rg->fe == 2 ? 1 : 0));
+         }
+         if (rg && rg->fe) {
+@@ -4805,7 +4819,7 @@
+         if (!fr) return 0;
+         uint64_t bf, bl;
+         double f = fr->first == 0.0 ? 0.0 : fr->first, l = fr->last == 0.0 ? 0.0 : fr->last;
+-        memcpy(&bf, &f, sizeof bf); memcpy(&bl, &l, sizeof bl);
++        bf = 0; memcpy(&bf, &f, sizeof f); bl = 0; memcpy(&bl, &l, sizeof l);
+         return (sp_int)(((bf * 31u) ^ bl) * 2u + (uint64_t)(fr->excl ? 1 : 0));
+       }
+       if (v.cls_id == SP_BUILTIN_COMPLEX) {
+@@ -4815,8 +4829,8 @@
+         if (!cx) return 0;
+         uint64_t br, bi;
+         sp_float re = sp_complex_re_f(*cx), im = sp_complex_im_f(*cx);
+-        memcpy(&br, &re, sizeof br);
+-        memcpy(&bi, &im, sizeof bi);
++        br = 0; memcpy(&br, &re, sizeof re);
++        bi = 0; memcpy(&bi, &im, sizeof im);
+         /* a -0.0 part hashes as 0.0: Complex(-0.0, 1) is eql? to Complex(0.0, 1) */
+         if (re == 0.0) br = 0;
+         if (im == 0.0) bi = 0;
 @@ -9784,10 +9798,14 @@
  sp_int sp_process_clock_arg(sp_RbVal v, int res) {
    if (v.tag == SP_TAG_SYM) {
@@ -999,6 +1108,15 @@
  
  const char *sp_File_read(sp_File *f) {
    SP_GC_ROOT(f);   /* `IO.for_fd(fd).read` holds the handle nowhere else */
+@@ -13601,7 +13623,7 @@
+     case SP_TAG_INT: case SP_TAG_SYM: x = (uint64_t)v.v.i; break;
+     case SP_TAG_BOOL: x = (uint64_t)v.v.b; break;
+     case SP_TAG_NIL: x = 0; break;
+-    case SP_TAG_FLT: memcpy(&x, &v.v.f, sizeof x); break;
++    case SP_TAG_FLT: x = 0; memcpy(&x, &v.v.f, sizeof v.v.f); break;
+     case SP_TAG_CLASS: return sp_rbval_hash_key(v);
+     default: x = (uint64_t)(uintptr_t)sp_poly_identity_ptr(v); break;
+   }
 @@ -16642,6 +16664,7 @@
    return -1;
  }
@@ -1041,6 +1159,17 @@
    return sp_str_dup_external(sp_process_status_to_s(p->pid, p->status, is_inspect));
  }
 +#endif /* !SPINEL_BARE_METAL */
+--- a/sp_random.c
++++ b/sp_random.c
+@@ -185,7 +185,7 @@
+     s = (uint64_t)(int64_t)f;
+   }
+   else {
+-    uint64_t bits; memcpy(&bits, &f, sizeof bits);
++    uint64_t bits = 0; memcpy(&bits, &f, sizeof f);
+     s = bits;
+   }
+   sp_Random *r = (sp_Random *)sp_gc_alloc(sizeof(sp_Random), NULL, NULL);
 --- a/sp_sched.c
 +++ b/sp_sched.c
 @@ -1,3 +1,5 @@
@@ -1392,6 +1521,18 @@
      /* A user object with a `<<` method (a Set held as a Hash value, #3174):
         dispatch through the user-binop hook, which mutates it in place and
         returns the receiver -- not the Integer#<< bit-shift fallback below. */
+@@ -9455,9 +9466,9 @@
+ /* A Float part of a value hash: -0.0 and 0.0 are eql?, so they hash alike,
+    as the Float key below does. */
+ static uint64_t sp_float_hash_bits(sp_float f) {
+-  uint64_t b;
++  uint64_t b = 0;   /* for the MCU: an sp_float of 4 bytes fills half of it */
+   if (f == 0.0) f = 0.0;
+-  memcpy(&b, &f, sizeof b);
++  memcpy(&b, &f, sizeof f);
+   return b;
+ }
+ /* A member's hash: a fixed value when its walk met a container it was
 @@ -11089,7 +11100,9 @@
  static sp_int sp_poly_length(sp_RbVal v){ v = sp_arr_res(v);if(v.tag==SP_TAG_OBJ&&v.cls_id==SP_BUILTIN_QUEUE&&v.v.p)return sp_Queue_size((sp_queue*)v.v.p);if(v.tag==SP_TAG_SYM)return sp_sym_name_fn?(sp_int)strlen(sp_sym_name_fn((sp_sym)v.v.i)):0;if(v.tag!=SP_TAG_OBJ)return 0;switch(v.cls_id){case SP_BUILTIN_INT_ARRAY:return sp_IntArray_length((sp_IntArray*)v.v.p);case SP_BUILTIN_FLT_ARRAY:return sp_FloatArray_length((sp_FloatArray*)v.v.p);case SP_BUILTIN_STR_ARRAY:return sp_StrArray_length((sp_StrArray*)v.v.p);case SP_BUILTIN_SYM_ARRAY:return sp_IntArray_length((sp_IntArray*)v.v.p);case SP_BUILTIN_POLY_ARRAY:return sp_PolyArray_length((sp_PolyArray*)v.v.p);case SP_BUILTIN_PTR_ARRAY:return v.v.p?((sp_PtrArray*)v.v.p)->len:0;case SP_BUILTIN_STR_INT_HASH:return sp_StrIntHash_length((sp_StrIntHash*)v.v.p);case SP_BUILTIN_STR_STR_HASH:return sp_StrStrHash_length((sp_StrStrHash*)v.v.p);case SP_BUILTIN_INT_STR_HASH:return sp_IntStrHash_length((sp_IntStrHash*)v.v.p);case SP_BUILTIN_INT_INT_HASH:return sp_IntIntHash_length((sp_IntIntHash*)v.v.p);case SP_BUILTIN_STR_POLY_HASH:return sp_StrPolyHash_length((sp_StrPolyHash*)v.v.p);case SP_BUILTIN_SYM_POLY_HASH:return sp_SymPolyHash_length((sp_SymPolyHash*)v.v.p);case SP_BUILTIN_POLY_POLY_HASH:return sp_PolyPolyHash_length((sp_PolyPolyHash*)v.v.p);
  /* File#size / File::Stat#size on a boxed handle: the file's byte size via its

@@ -56,6 +56,6 @@ intptr_t sp_str_oct(const char *s);
 sp_float sp_float_prec_op(sp_float x, intptr_t nd, int op);
 /* CRuby's round_half_up / _down / _even: x * s rounded to an integral
    double by SP_PREC_ROUND, SP_PREC_HALF_DOWN or SP_PREC_HALF_EVEN */
-double sp_round_half_scaled(double x, double s, int op);
+sp_float sp_round_half_scaled(sp_float x, sp_float s, int op);
 
 #endif

@@ -185,7 +185,7 @@ sp_Random *sp_Random_new_float(sp_float f) {
     s = (uint64_t)(int64_t)f;
   }
   else {
-    uint64_t bits; memcpy(&bits, &f, sizeof bits);
+    uint64_t bits = 0; memcpy(&bits, &f, sizeof f);
     s = bits;
   }
   sp_Random *r = (sp_Random *)sp_gc_alloc(sizeof(sp_Random), NULL, NULL);

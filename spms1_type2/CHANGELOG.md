@@ -5,6 +5,11 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
+    - The runtime fixed where it took a Float for a double, found by running Spinel's Float tests with Float as
+      float on a PC (none of it is reached by the synth): a Float's bits read as 8 bytes of a 4-byte float (the
+      hash of a Float key, of a Float Range and of a Complex, the Float set of `Array#uniq`, `&` and `-`,
+      `Random.new(Float)`), `pack` D/E/G of a Float Array copied as doubles, and `Float#round`, `floor` and
+      `ceil` with digits scaled in double (`0.1.ceil(1)` was 0.2)
     - (branch spinel-master) Built with **Spinel master** (9a72329, after 2026.11.29): the runtime taken in with
       the MCU's patch carried over; the renders the same, sample for sample; about 3% more of the load (min 1232 us, max 1238 us with I2S on the
       device, about 93%, 1197 / 1200 us with 2026.11.29; `underruns` 0; estimated over the budget: 1375 / 1377 us of
