@@ -803,7 +803,7 @@ static sp_float sp_prec_decimal_round(sp_float x, intptr_t nd, int op) {
   return strtod(buf, NULL);
 }
 static int sp_prec_overflow(intptr_t nd, int binexp) {
-  return nd >= (DBL_DIG + 2) - (binexp > 0 ? binexp / 4 : binexp / 3 - 1);
+  return nd >= ((SPINEL_FLOAT32 ? FLT_DIG : DBL_DIG) + 2) - (binexp > 0 ? binexp / 4 : binexp / 3 - 1);
 }
 static int sp_prec_underflow(intptr_t nd, int binexp) {
   return nd < -(binexp > 0 ? binexp / 3 + 1 : binexp / 4);
@@ -825,7 +825,7 @@ sp_float sp_float_prec_op(sp_float x, intptr_t nd, int op) {
      reads its own error as part of the value; CRuby rounds those by rational.
      The decimal conversion is the same exact answer. floor and ceil keep the
      scaled form -- that is what CRuby answers for them. */
-  if (nd >= DBL_DIG && op != SP_PREC_FLOOR && op != SP_PREC_CEIL) return sp_prec_decimal_round(x, nd, op);
+  if (nd >= (SPINEL_FLOAT32 ? FLT_DIG : DBL_DIG) && op != SP_PREC_FLOOR && op != SP_PREC_CEIL) return sp_prec_decimal_round(x, nd, op);
   sp_float s = pow(10, (sp_float)nd);
   sp_float xs = x * s;
   if (!isfinite(s) || !isfinite(xs)) return x;

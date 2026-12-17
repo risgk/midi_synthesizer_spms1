@@ -12403,9 +12403,9 @@ static sp_int sp_hash_slot(sp_int hk) {
 /* A Float part of a value hash: -0.0 and 0.0 are eql?, so they hash alike,
    as the Float key below does. */
 static uint64_t sp_float_hash_bits(sp_float f) {
-  uint64_t b;
+  uint64_t b = 0;   /* for the MCU: an sp_float of 4 bytes fills half of it */
   if (f == 0.0) f = 0.0;
-  memcpy(&b, &f, sizeof b);
+  memcpy(&b, &f, sizeof f);
   return b;
 }
 /* A member's hash: a fixed value when its walk met a container it was
@@ -12443,7 +12443,7 @@ static sp_int sp_rbval_hash_key(sp_RbVal v) {
     /* -0.0 and 0.0 are eql?, so they must hash alike: normalize the sign of
        zero away before hashing the bits (#3651). */
     case SP_TAG_FLT: { sp_float f = v.v.f == 0.0 ? 0.0 : v.v.f;
-                       uint64_t b; memcpy(&b, &f, sizeof(b)); return (sp_int)b; }
+                       uint64_t b = 0; memcpy(&b, &f, sizeof(f)); return (sp_int)b; }
     case SP_TAG_OBJ:
       /* a Range of Times is eql? to another with the same ends */
       if (v.cls_id == SP_BUILTIN_TIME_RANGE && v.v.p) return sp_trange_hash((sp_TimeRange *)v.v.p);
@@ -12564,7 +12564,7 @@ static sp_int sp_rbval_hash_key(sp_RbVal v) {
         if (!fr) return 0;
         uint64_t bf, bl;
         sp_float f = fr->first == 0.0 ? 0.0 : fr->first, l = fr->last == 0.0 ? 0.0 : fr->last;
-        memcpy(&bf, &f, sizeof bf); memcpy(&bl, &l, sizeof bl);
+        bf = 0; memcpy(&bf, &f, sizeof f); bl = 0; memcpy(&bl, &l, sizeof l);
         return (sp_int)(((bf * 31u) ^ bl) * 2u + (uint64_t)(fr->excl ? 1 : 0));
       }
       if (v.cls_id == SP_BUILTIN_COMPLEX) {
@@ -12783,7 +12783,7 @@ static inline sp_int sp_rbval_ident_hash(sp_RbVal v) {
     case SP_TAG_INT: case SP_TAG_SYM: x = (uint64_t)v.v.i; break;
     case SP_TAG_BOOL: x = (uint64_t)v.v.b; break;
     case SP_TAG_NIL: x = 0; break;
-    case SP_TAG_FLT: memcpy(&x, &v.v.f, sizeof x); break;
+    case SP_TAG_FLT: x = 0; memcpy(&x, &v.v.f, sizeof v.v.f); break;
     case SP_TAG_CLASS: return sp_rbval_hash_key(v);
     default: x = (uint64_t)(uintptr_t)sp_poly_identity_ptr(v); break;
   }

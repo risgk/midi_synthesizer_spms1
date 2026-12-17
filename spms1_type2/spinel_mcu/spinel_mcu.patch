@@ -379,7 +379,7 @@
    int away;
    if (cutd > '5') away = 1;
    else if (cutd < '5') away = 0;
-@@ -794,7 +798,7 @@
+@@ -794,17 +798,17 @@
    }
    else away = 1;                      /* the default: ties leave zero behind */
    if (!away) return r;
@@ -388,7 +388,10 @@
    snprintf(buf, sizeof buf, "%.*f", (int)nd, x < 0.0 ? r - step : r + step);
    return strtod(buf, NULL);
  }
-@@ -804,7 +808,7 @@
+ static int sp_prec_overflow(intptr_t nd, int binexp) {
+-  return nd >= (DBL_DIG + 2) - (binexp > 0 ? binexp / 4 : binexp / 3 - 1);
++  return nd >= ((SPINEL_FLOAT32 ? FLT_DIG : DBL_DIG) + 2) - (binexp > 0 ? binexp / 4 : binexp / 3 - 1);
+ }
  static int sp_prec_underflow(intptr_t nd, int binexp) {
    return nd < -(binexp > 0 ? binexp / 3 + 1 : binexp / 4);
  }
@@ -397,12 +400,14 @@
    if (x == 0.0 || !isfinite(x) || nd <= 0) return x;
    if (op == SP_PREC_TRUNC) return sp_float_prec_op(x, nd, signbit(x) ? SP_PREC_CEIL : SP_PREC_FLOOR);
    int binexp = 0;
-@@ -822,14 +826,14 @@
+@@ -821,15 +825,15 @@
+      reads its own error as part of the value; CRuby rounds those by rational.
       The decimal conversion is the same exact answer. floor and ceil keep the
       scaled form -- that is what CRuby answers for them. */
-   if (nd >= DBL_DIG && op != SP_PREC_FLOOR && op != SP_PREC_CEIL) return sp_prec_decimal_round(x, nd, op);
+-  if (nd >= DBL_DIG && op != SP_PREC_FLOOR && op != SP_PREC_CEIL) return sp_prec_decimal_round(x, nd, op);
 -  double s = pow(10, (double)nd);
 -  double xs = x * s;
++  if (nd >= (SPINEL_FLOAT32 ? FLT_DIG : DBL_DIG) && op != SP_PREC_FLOOR && op != SP_PREC_CEIL) return sp_prec_decimal_round(x, nd, op);
 +  sp_float s = pow(10, (sp_float)nd);
 +  sp_float xs = x * s;
    if (!isfinite(s) || !isfinite(xs)) return x;
@@ -1042,6 +1047,17 @@
    return sp_str_dup_external(sp_process_status_to_s(p->pid, p->status, is_inspect));
  }
 +#endif /* !SPINEL_BARE_METAL */
+--- a/sp_random.c
++++ b/sp_random.c
+@@ -144,7 +144,7 @@
+     s = (uint64_t)(int64_t)f;
+   }
+   else {
+-    uint64_t bits; memcpy(&bits, &f, sizeof bits);
++    uint64_t bits = 0; memcpy(&bits, &f, sizeof f);
+     s = bits;
+   }
+   sp_Random *r = (sp_Random *)sp_gc_alloc(sizeof(sp_Random), NULL, NULL);
 --- a/sp_sched.c
 +++ b/sp_sched.c
 @@ -1,3 +1,5 @@
@@ -1410,24 +1426,49 @@
    switch (a.cls_id) {
      case SP_BUILTIN_STR_ARRAY: return sp_StrArray_join((sp_StrArray *)a.v.p, sep);
      case SP_BUILTIN_POLY_ARRAY: return sp_PolyArray_join((sp_PolyArray *)a.v.p, sep);
-@@ -12421,7 +12442,7 @@
+@@ -12382,9 +12403,9 @@
+ /* A Float part of a value hash: -0.0 and 0.0 are eql?, so they hash alike,
+    as the Float key below does. */
+ static uint64_t sp_float_hash_bits(sp_float f) {
+-  uint64_t b;
++  uint64_t b = 0;   /* for the MCU: an sp_float of 4 bytes fills half of it */
+   if (f == 0.0) f = 0.0;
+-  memcpy(&b, &f, sizeof b);
++  memcpy(&b, &f, sizeof f);
+   return b;
+ }
+ /* A member's hash: a fixed value when its walk met a container it was
+@@ -12421,8 +12442,8 @@
      }
      /* -0.0 and 0.0 are eql?, so they must hash alike: normalize the sign of
         zero away before hashing the bits (#3651). */
 -    case SP_TAG_FLT: { double f = v.v.f == 0.0 ? 0.0 : v.v.f;
+-                       uint64_t b; memcpy(&b, &f, sizeof(b)); return (sp_int)b; }
 +    case SP_TAG_FLT: { sp_float f = v.v.f == 0.0 ? 0.0 : v.v.f;
-                        uint64_t b; memcpy(&b, &f, sizeof(b)); return (sp_int)b; }
++                       uint64_t b = 0; memcpy(&b, &f, sizeof(f)); return (sp_int)b; }
      case SP_TAG_OBJ:
        /* a Range of Times is eql? to another with the same ends */
-@@ -12542,7 +12563,7 @@
+       if (v.cls_id == SP_BUILTIN_TIME_RANGE && v.v.p) return sp_trange_hash((sp_TimeRange *)v.v.p);
+@@ -12542,8 +12563,8 @@
          sp_FloatRange *fr = (sp_FloatRange *)v.v.p;
          if (!fr) return 0;
          uint64_t bf, bl;
 -        double f = fr->first == 0.0 ? 0.0 : fr->first, l = fr->last == 0.0 ? 0.0 : fr->last;
+-        memcpy(&bf, &f, sizeof bf); memcpy(&bl, &l, sizeof bl);
 +        sp_float f = fr->first == 0.0 ? 0.0 : fr->first, l = fr->last == 0.0 ? 0.0 : fr->last;
-         memcpy(&bf, &f, sizeof bf); memcpy(&bl, &l, sizeof bl);
++        bf = 0; memcpy(&bf, &f, sizeof f); bl = 0; memcpy(&bl, &l, sizeof l);
          return (sp_int)(((bf * 31u) ^ bl) * 2u + (uint64_t)(fr->excl ? 1 : 0));
        }
+       if (v.cls_id == SP_BUILTIN_COMPLEX) {
+@@ -12762,7 +12783,7 @@
+     case SP_TAG_INT: case SP_TAG_SYM: x = (uint64_t)v.v.i; break;
+     case SP_TAG_BOOL: x = (uint64_t)v.v.b; break;
+     case SP_TAG_NIL: x = 0; break;
+-    case SP_TAG_FLT: memcpy(&x, &v.v.f, sizeof x); break;
++    case SP_TAG_FLT: x = 0; memcpy(&x, &v.v.f, sizeof v.v.f); break;
+     case SP_TAG_CLASS: return sp_rbval_hash_key(v);
+     default: x = (uint64_t)(uintptr_t)sp_poly_identity_ptr(v); break;
+   }
 @@ -13165,6 +13186,7 @@
  
  /* IO#pread keeps the supplied String and its encoding. A zero-length read
