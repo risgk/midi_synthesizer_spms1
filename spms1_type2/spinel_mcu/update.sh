@@ -14,7 +14,7 @@
 # make and check it as they do the runtime files, and save writes its patch too.
 #
 #   sh spinel_mcu/update.sh update TAG [--spinel DIR]
-#       Takes release TAG: copies its runtime files in, applies the patch to them, and names the
+#       Takes release TAG (or a commit of Spinel, by its full hash): copies its runtime files in, applies the patch to them, and names the
 #       release in the READMEs. A hunk that no longer applies is left in NAME.rej, to be carried
 #       over by hand; then "save". Files the release adds to its lib are copied in too, and
 #       listed: one that needs POSIX is to be left out with SPINEL_BARE_METAL, as sp_net.c is
@@ -36,10 +36,8 @@ set -eu
 cd "$(dirname "$0")/../spms1"
 HERE=$(pwd)
 PATCH=../spinel_mcu/spinel_mcu.patch
-# Derived files, DERIVED=RELEASED a pair, each with the patch ../spinel_mcu/DERIVED-without-extension.patch.
-# sp_unicase_map_inc.h is sp_unicase_map.inc under a name the Arduino build copies (it leaves .inc
-# files behind), which sp_str.c includes on the MCU
-DERIVED="sp_cold_bare_metal.c=sp_cold.c sp_unicase_map_inc.h=sp_unicase_map.inc"
+# Derived files, DERIVED=RELEASED a pair, each with the patch ../spinel_mcu/DERIVED-without-extension.patch
+DERIVED="sp_cold_bare_metal.c=sp_cold.c"
 
 die() { echo "update.sh: $*" >&2; exit 1; }
 
@@ -52,18 +50,36 @@ gnu_patch() {
   die "needs GNU patch (on macOS: brew install gpatch)"
 }
 
-# The release the README names
+# The release the README names: a tag of matz/spinel, or a commit of it (its full hash), as for a
+# branch that follows Spinel's master
 readme_release() {
-  grep -m1 -oE 'Release: [0-9]{4}\.[0-9]{2}\.[0-9]{2}' ../README.md | cut -d' ' -f2
+  grep -m1 -oE 'Release: ([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9a-f]{40})' ../README.md | cut -d' ' -f2
 }
 
-# The runtime files of the sketch, without the .orig copies and the derived files
+# The runtime files of the sketch, without the .orig copies, the derived files and the .inc headers
 vendored() {
-  for f in sp_*.c sp_*.h sp_*.inc re_*.c re_*.h re_*.inc unicase.c unicase.h spinel_rt.h mruby_shim.h; do
+  for f in sp_*.c sp_*.h re_*.c re_*.h *.inc unicase.c unicase.h spinel_rt.h spinel_rt_*.h mruby_shim.h; do
     [ -f "$f" ] || continue
+    case $f in spinel_rt_mcu_*) continue ;; esac   # the MCU's own
     case " $DERIVED " in *" $f="*) continue ;; esac
+    case $f in *_inc.h) continue ;; esac
     echo "$f"
   done
+}
+
+# The .inc header of NAME.inc: NAME_inc.h, the same text under a name the Arduino build copies with
+# the sketch (it leaves .inc files behind). spinel_mcu.patch makes the runtime include these.
+inc_header_text() {
+  echo "/* ${1%.inc}_inc.h -- for the MCU: Spinel's $1 under a name the Arduino build copies with the"
+  echo "   sketch (it leaves .inc files behind), made by spinel_mcu/update.sh. Do not edit. */"
+  cat "$1"
+}
+make_inc_headers() {
+  rm -f ./*_inc.h
+  for f in *.inc; do
+    [ -f "$f" ] && inc_header_text "$f" > "${f%.inc}_inc.h"
+  done
+  return 0
 }
 
 # The patch of a derived file
@@ -96,14 +112,22 @@ fetch() {
   if [ -n "$SPINEL_DIR" ]; then
     LIB="$SPINEL_DIR/lib"
     [ -d "$LIB" ] || die "no lib folder in $SPINEL_DIR"
-    if have=$(git -C "$SPINEL_DIR" describe --tags --exact-match 2>/dev/null) && [ "$have" != "$1" ]; then
-      die "$SPINEL_DIR is at $have, not $1"
-    fi
+    case $1 in
+      *.*) if have=$(git -C "$SPINEL_DIR" describe --tags --exact-match 2>/dev/null) && [ "$have" != "$1" ]; then
+             die "$SPINEL_DIR is at $have, not $1"
+           fi ;;
+      *) if have=$(git -C "$SPINEL_DIR" rev-parse HEAD 2>/dev/null) && [ "$have" != "$1" ]; then
+           die "$SPINEL_DIR is at $have, not $1"
+         fi ;;
+    esac
   else
     TMP=$(mktemp -d)
     trap 'rm -rf "$TMP"' EXIT
     echo "Cloning Spinel $1"
-    git clone -q --depth 1 -b "$1" https://github.com/matz/spinel.git "$TMP/spinel" 2>/dev/null ||
+    # (fetched by name, so that a commit's hash does as well as a tag)
+    { git init -q "$TMP/spinel" &&
+      git -C "$TMP/spinel" fetch -q --depth 1 https://github.com/matz/spinel.git "$1" &&
+      git -C "$TMP/spinel" checkout -q FETCH_HEAD; } 2>/dev/null ||
       die "cannot clone Spinel $1"
     LIB="$TMP/spinel/lib"
   fi
@@ -111,6 +135,7 @@ fetch() {
 
 # Writes the patch from NAME.orig and NAME, labeled a/NAME and b/NAME for patch -p1
 save() {
+  make_inc_headers
   : > "$PATCH.tmp"
   for o in *.orig; do
     f=${o%.orig}
@@ -151,6 +176,7 @@ update() {
     [ -f "$f.orig" ] && cp "$p" "$f.orig"
   done
   for f in $added; do cp "$(upstream_path "$f")" "$f"; done
+  make_inc_headers
   find . -maxdepth 1 -name '*.rej' -exec rm {} +
 
   status=0
@@ -230,6 +256,16 @@ check() {
   done
   for o in *.orig; do
     [ -f "${o%.orig}" ] || { echo "$o has no ${o%.orig}"; bad=1; }
+  done
+
+  # Each .inc file has its header, the same text, and no header is left over
+  for f in *.inc; do
+    [ -f "$f" ] || continue
+    inc_header_text "$f" | cmp -s - "${f%.inc}_inc.h" || { echo "${f%.inc}_inc.h is not $f (sh spinel_mcu/update.sh save)"; bad=1; }
+  done
+  for h in *_inc.h; do
+    [ -f "$h" ] || continue
+    [ -f "${h%_inc.h}.inc" ] || { echo "$h has no ${h%_inc.h}.inc"; bad=1; }
   done
 
   added=$(new_upstream)

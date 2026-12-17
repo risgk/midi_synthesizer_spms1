@@ -33,7 +33,12 @@
 #include <arpa/inet.h>
 #include <signal.h>
 #include <sys/un.h>   /* UNIXSocket / UNIXServer */
+#if !defined(_WIN32) && !defined(__wasi__)
+#include <net/if.h>   /* if_indextoname: an IPv6 address's scope by name */
+#endif
 #include <stddef.h>   /* offsetof (sockaddr_un packed length) */
+#include <stdint.h>   /* SIZE_MAX */
+#include <limits.h>   /* INT_MAX */
 #include <time.h>     /* clock_gettime: recv_some_timeout's deadline */
 #include "sp_sched.h"  /* sp_native_enter / sp_native_leave */
 
@@ -61,6 +66,15 @@ static int sp_net_accept_cloexec(int sfd, struct sockaddr *addr, socklen_t *len)
     return SP_SIG_BLOCKING(accept4(sfd, addr, len, SOCK_CLOEXEC));
 #else
     return sp_net_set_cloexec(SP_SIG_BLOCKING(accept(sfd, addr, len)));
+#endif
+}
+/* ...on a non-blocking listen descriptor, which does not wait: no signal
+   raises inside it, so a caller holding a lock (sp_io_nb_begin) gets it back */
+static int sp_net_accept_cloexec_now(int sfd, struct sockaddr *addr, socklen_t *len) {
+#if defined(__linux__)
+    return accept4(sfd, addr, len, SOCK_CLOEXEC);
+#else
+    return sp_net_set_cloexec(accept(sfd, addr, len));
 #endif
 }
 
@@ -97,8 +111,89 @@ static void sp_net_resolve_run(void *p) {
     struct sp_net_resolve_job *j = p;
     j->rc = getaddrinfo(j->host, j->port, j->hints, j->res);
 }
+static int sp_net_is_numeric_host(const char *host, int family) {
+    if (!host || !*host || strchr(host, '%')) return 0;
+    struct in_addr a4;
+    struct in6_addr a6;
+    if (family == AF_INET)  return inet_pton(AF_INET, host, &a4) == 1;
+    if (family == AF_INET6) return inet_pton(AF_INET6, host, &a6) == 1;
+    return inet_pton(AF_INET, host, &a4) == 1 || inet_pton(AF_INET6, host, &a6) == 1;
+}
+
+static int sp_net_is_numeric_port(const char *port) {
+    if (!port) return 1;
+    if (!*port) return 0;
+    unsigned int val = 0;
+    int digits = 0;
+    for (const char *p = port; *p; p++) {
+        if (*p < '0' || *p > '9') return 0;
+        if (++digits > 5) return 0;
+        val = val * 10u + (unsigned int)(*p - '0');
+    }
+    return val <= 65535u;
+}
+
+/* Numeric-IP fast path: fill sockaddr_in / sockaddr_in6 directly via inet_pton
+   without getaddrinfo, sp_offload_call, or heap allocation. Falls through (-1)
+   on scope IDs ('%'), hostnames, out-of-range ports, NULL/empty host, family
+   mismatch, or insufficient output buffer capacity. */
+static int sp_net_parse_numeric_sockaddr(int family, const char *host, int port,
+                                         void *out, int cap) {
+    if (!host || !*host || port < 0 || port > 65535 || !out || cap <= 0) return -1;
+    if (strchr(host, '%')) return -1;
+    if (family == AF_UNSPEC || family == AF_INET) {
+        struct in_addr a4;
+        if (inet_pton(AF_INET, host, &a4) == 1) {
+            if (cap < (int)sizeof(struct sockaddr_in)) return -1;
+            struct sockaddr_in sa4;
+            memset(&sa4, 0, sizeof sa4);
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+            sa4.sin_len = (unsigned char)sizeof sa4;
+#endif
+            sa4.sin_family = AF_INET;
+            sa4.sin_port   = htons((unsigned short)port);
+            sa4.sin_addr   = a4;
+            memcpy(out, &sa4, sizeof sa4);
+            sp_net_gai_error = 0;
+            return (int)sizeof sa4;
+        }
+    }
+    if (family == AF_UNSPEC || family == AF_INET6) {
+        struct in6_addr a6;
+        if (inet_pton(AF_INET6, host, &a6) == 1) {
+            if (cap < (int)sizeof(struct sockaddr_in6)) return -1;
+            struct sockaddr_in6 sa6;
+            memset(&sa6, 0, sizeof sa6);
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+            sa6.sin6_len = (unsigned char)sizeof sa6;
+#endif
+            sa6.sin6_family = AF_INET6;
+            sa6.sin6_port   = htons((unsigned short)port);
+            sa6.sin6_addr   = a6;
+            memcpy(out, &sa6, sizeof sa6);
+            sp_net_gai_error = 0;
+            return (int)sizeof sa6;
+        }
+    }
+    return -1;
+}
+
 static int sp_net_resolve(const char *host, const char *port,
                           const struct addrinfo *hints, struct addrinfo **res) {
+#if defined(AI_NUMERICHOST) && defined(AI_NUMERICSERV)
+    int want_fam = hints ? hints->ai_family : AF_UNSPEC;
+    if ((!hints || !(hints->ai_flags & AI_CANONNAME)) &&
+        sp_net_is_numeric_host(host, want_fam) && sp_net_is_numeric_port(port)) {
+        struct addrinfo nhints;
+        if (hints) nhints = *hints;
+        else memset(&nhints, 0, sizeof nhints);
+        nhints.ai_flags |= AI_NUMERICHOST;
+        if (port) nhints.ai_flags |= AI_NUMERICSERV;
+        int rc = getaddrinfo(host, port, &nhints, res);
+        sp_net_gai_error = rc;
+        return rc;
+    }
+#endif
     char buf[NI_MAXHOST];
     if (host) {
         if (strlen(host) >= sizeof buf) return sp_net_gai_error = EAI_NONAME;   /* longer than any DNS name */
@@ -276,6 +371,38 @@ int sp_net_local_port(int fd) {
     return -1;
 }
 
+/* Format an IPv4/IPv6 sockaddr into ipbuf and optional *port_out.
+   Returns AF_INET / AF_INET6 on success, -1 otherwise. */
+static int sp_net_sa_ip(const struct sockaddr *sa, char *ipbuf, int cap, int *port_out) {
+    if (!sa || !ipbuf || cap <= 0) return -1;
+    if (sa->sa_family == AF_INET) {
+        const struct sockaddr_in *a = (const struct sockaddr_in *)sa;
+        if (!inet_ntop(AF_INET, &a->sin_addr, ipbuf, (socklen_t)cap)) { ipbuf[0] = '\0'; return -1; }
+        if (port_out) *port_out = (int)ntohs(a->sin_port);
+        return AF_INET;
+    }
+    if (sa->sa_family == AF_INET6) {
+        const struct sockaddr_in6 *a = (const struct sockaddr_in6 *)sa;
+        if (!inet_ntop(AF_INET6, &a->sin6_addr, ipbuf, (socklen_t)cap)) { ipbuf[0] = '\0'; return -1; }
+        /* a scoped address (link-local) keeps its scope, "fe80::1%lo", as
+           getnameinfo(3) writes it for CRuby: the interface's name where
+           the system has one for the index, else the index */
+        if (a->sin6_scope_id) {
+            size_t n = strlen(ipbuf);
+#if !defined(_WIN32) && !defined(__wasi__)
+            char ifn[IF_NAMESIZE];
+            if (if_indextoname((unsigned)a->sin6_scope_id, ifn))
+                snprintf(ipbuf + n, (size_t)cap - n, "%%%s", ifn);
+            else
+#endif
+                snprintf(ipbuf + n, (size_t)cap - n, "%%%u", (unsigned)a->sin6_scope_id);
+        }
+        if (port_out) *port_out = (int)ntohs(a->sin6_port);
+        return AF_INET6;
+    }
+    return -1;
+}
+
 /* The local/peer IP of a socket fd as text into ipbuf; returns the port, or
    -1. peer != 0 reads the remote end (getpeername). */
 int sp_net_sock_ip(int fd, int peer, char *ipbuf, int cap) {
@@ -284,17 +411,9 @@ int sp_net_sock_ip(int fd, int peer, char *ipbuf, int cap) {
     int r = peer ? getpeername(fd, (struct sockaddr *)&ss, &len)
                  : getsockname(fd, (struct sockaddr *)&ss, &len);
     if (r != 0) return -1;
-    if (ss.ss_family == AF_INET) {
-        struct sockaddr_in *a = (struct sockaddr_in *)&ss;
-        if (!inet_ntop(AF_INET, &a->sin_addr, ipbuf, (socklen_t)cap)) return -1;
-        return (int)ntohs(a->sin_port);
-    }
-    if (ss.ss_family == AF_INET6) {
-        struct sockaddr_in6 *a = (struct sockaddr_in6 *)&ss;
-        if (!inet_ntop(AF_INET6, &a->sin6_addr, ipbuf, (socklen_t)cap)) return -1;
-        return (int)ntohs(a->sin6_port);
-    }
-    return -1;
+    int port = -1;
+    if (sp_net_sa_ip((const struct sockaddr *)&ss, ipbuf, cap, &port) < 0) return -1;
+    return port;
 }
 
 /* The peer's IP of a connected socket fd as text ("" when it has none: a
@@ -459,7 +578,7 @@ int sp_net_accept_nb(int sfd) {
     socklen_t clen = sizeof(caddr);
     int fd;
     do {
-        fd = sp_net_accept_cloexec(sfd, (struct sockaddr *)&caddr, &clen);
+        fd = sp_net_accept_cloexec_now(sfd, (struct sockaddr *)&caddr, &clen);
     } while (fd < 0 && errno == EINTR);
     if (fd >= 0) sp_net_set_nodelay(fd);
     return fd;
@@ -487,6 +606,8 @@ int sp_net_fd_family(int fd) {
    parks: the caller takes its use of the handle for the call alone, as a
    use spans no park (sp_io.c). */
 int sp_net_udp_addr(int family, const char *host, int port, int passive, void *to, int cap) {SP_GC_ROOT_STR(host);
+    int fast = sp_net_parse_numeric_sockaddr(family, host, port, to, cap);
+    if (fast >= 0) return fast;
     struct addrinfo hints;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family   = family;
@@ -510,26 +631,60 @@ int sp_net_udp_addr(int family, const char *host, int port, int passive, void *t
    Returns the byte count, or -1. A cap of 0 still takes the datagram (and
    discards it), as recvfrom(2) does. */
 int sp_net_udp_recv_from(int fd, char *buf, int cap, char *ipbuf, int ipcap, int *port_out) {
+    return sp_net_udp_recv_from_flags(fd, buf, cap, 0, ipbuf, ipcap, port_out);
+}
+/* The same, with recvfrom(2)'s flags (MSG_PEEK and the rest) */
+int sp_net_udp_recv_from_flags(int fd, char *buf, int cap, int flags, char *ipbuf, int ipcap, int *port_out) {
     if (fd < 0 || cap < 0) return -1;
     struct sockaddr_storage ss;
     socklen_t sl = sizeof ss;
     ssize_t n;
-    do { n = SP_SIG_BLOCKING(recvfrom(fd, buf, (size_t)cap, 0, (struct sockaddr *)&ss, &sl)); }
+    do { n = SP_SIG_BLOCKING(recvfrom(fd, buf, (size_t)cap, flags, (struct sockaddr *)&ss, &sl)); }
     while (n < 0 && errno == EINTR);
     if (n < 0) return -1;
     if (ipbuf && ipcap > 0) {
         ipbuf[0] = '\0';
-        if (ss.ss_family == AF_INET) {
-            struct sockaddr_in *a = (struct sockaddr_in *)&ss;
-            inet_ntop(AF_INET, &a->sin_addr, ipbuf, (socklen_t)ipcap);
-            if (port_out) *port_out = ntohs(a->sin_port);
-        }
-        else if (ss.ss_family == AF_INET6) {
-            struct sockaddr_in6 *a = (struct sockaddr_in6 *)&ss;
-            inet_ntop(AF_INET6, &a->sin6_addr, ipbuf, (socklen_t)ipcap);
-            if (port_out) *port_out = ntohs(a->sin6_port);
-        }
-        else if (port_out) *port_out = 0;
+        if (sp_net_sa_ip((const struct sockaddr *)&ss, ipbuf, ipcap, port_out) < 0 && port_out)
+            *port_out = 0;
+    }
+    return (int)n;
+}
+/* recvfrom(2) that tells the sender's family in *fam_out: AF_INET or
+   AF_INET6 with the numeric address in addrbuf and the port in *port_out,
+   AF_UNIX with the path in addrbuf and its length in *port_out (an
+   abstract name keeps its leading NUL, an unbound sender's is empty), or
+   AF_UNSPEC when the call reports no sender, as a connected stream does
+   (Linux answers a zero length; macOS leaves the length as it was).
+   Returns the byte count, or -1. */
+int sp_net_recv_from_addr(int fd, char *buf, int cap, int flags, char *addrbuf, int addrcap,
+                          int *port_out, int *fam_out) {
+    *fam_out = AF_UNSPEC;
+    *port_out = 0;
+    if (addrcap > 0) addrbuf[0] = '\0';
+    if (fd < 0 || cap < 0) return -1;
+    struct sockaddr_storage ss;
+    memset(&ss, 0, sizeof ss);
+    socklen_t sl = sizeof ss;
+    ssize_t n;
+    do { n = SP_SIG_BLOCKING(recvfrom(fd, buf, (size_t)cap, flags, (struct sockaddr *)&ss, &sl)); }
+    while (n < 0 && errno == EINTR);
+    if (n < 0) return -1;
+    if (sl == 0 || sl == sizeof ss || addrcap <= 0) return (int)n;
+    int fam = sp_net_sa_ip((const struct sockaddr *)&ss, addrbuf, addrcap, port_out);
+    if (fam >= 0) {
+        *fam_out = fam;
+    }
+    else if (ss.ss_family == AF_UNIX) {
+        int off = (int)offsetof(struct sockaddr_un, sun_path);
+        int len = (int)sl > off ? (int)sl - off : 0;
+        const char *p = ((struct sockaddr_un *)&ss)->sun_path;
+        /* a pathname ends at its NUL; an abstract name runs the length */
+        if (len > 0 && p[0] != '\0') len = (int)strnlen(p, (size_t)len);
+        if (len >= addrcap) len = addrcap - 1;
+        memcpy(addrbuf, p, (size_t)len);
+        addrbuf[len] = '\0';
+        *port_out = len;
+        *fam_out = AF_UNIX;
     }
     return (int)n;
 }
@@ -537,30 +692,39 @@ int sp_net_udp_recv_from(int fd, char *buf, int cap, char *ipbuf, int ipcap, int
 /* UNIX-domain stream sockets. `path` is a filesystem path; a server unlinks a
    stale socket file first, as CRuby's UNIXServer does not (it raises) -- so we
    do not either, and bind fails on a leftover file. */
+/* The longest path a sockaddr_un takes: one that fills sun_path, with no
+   NUL after it, as CRuby's UNIXSocket passes the path's own length. */
+int sp_net_unix_path_max(void) {
+    struct sockaddr_un sa;
+    return (int)sizeof sa.sun_path;
+}
+/* The address's length, or -1 for an empty path or one past the limit. */
 static int sp_net_unix_addr(const char *path, struct sockaddr_un *sa) {
     if (!path || !*path) return -1;
     size_t n = strlen(path);
-    if (n >= sizeof sa->sun_path) return -1;
+    if (n > sizeof sa->sun_path) return -1;
     memset(sa, 0, sizeof *sa);
     sa->sun_family = AF_UNIX;
-    memcpy(sa->sun_path, path, n + 1);
-    return 0;
+    memcpy(sa->sun_path, path, n);
+    return (int)(offsetof(struct sockaddr_un, sun_path) + n);
 }
 int sp_net_unix_listen(const char *path, int backlog) {SP_GC_ROOT_STR(path);
     struct sockaddr_un sa;
-    if (sp_net_unix_addr(path, &sa) != 0) return -1;
+    int sl = sp_net_unix_addr(path, &sa);
+    if (sl < 0) return -1;
     int fd = sp_net_socket_cloexec(AF_UNIX, SOCK_STREAM, 0);
     if (fd < 0) return -1;
-    if (bind(fd, (struct sockaddr *)&sa, sizeof sa) != 0) { close(fd); return -1; }
+    if (bind(fd, (struct sockaddr *)&sa, (socklen_t)sl) != 0) { close(fd); return -1; }
     if (listen(fd, sp_net_backlog(backlog)) != 0) { close(fd); return -1; }
     return fd;
 }
 int sp_net_unix_connect(const char *path) {SP_GC_ROOT_STR(path);
     struct sockaddr_un sa;
-    if (sp_net_unix_addr(path, &sa) != 0) return -1;
+    int sl = sp_net_unix_addr(path, &sa);
+    if (sl < 0) return -1;
     int fd = sp_net_socket_cloexec(AF_UNIX, SOCK_STREAM, 0);
     if (fd < 0) return -1;
-    if (SP_SIG_BLOCKING(connect(fd, (struct sockaddr *)&sa, sizeof sa)) != 0) { close(fd); return -1; }
+    if (SP_SIG_BLOCKING(connect(fd, (struct sockaddr *)&sa, (socklen_t)sl)) != 0) { close(fd); return -1; }
 #ifdef SP_THREADS
     sp_net_set_nonblock(fd);
 #endif
@@ -574,7 +738,14 @@ int sp_net_unix_path(int fd, int peer, char *buf, int cap) {
     int rc = peer ? getpeername(fd, (struct sockaddr *)&sa, &sl)
                   : getsockname(fd, (struct sockaddr *)&sa, &sl);
     if (rc != 0 || cap <= 0) { if (cap > 0) buf[0] = '\0'; return -1; }
-    snprintf(buf, (size_t)cap, "%s", sa.sun_path);
+    /* sun_path need not end in a NUL when the path fills it */
+    long n = (long)sl - (long)offsetof(struct sockaddr_un, sun_path);
+    if (n < 0) n = 0;
+    if (n > (long)sizeof sa.sun_path) n = (long)sizeof sa.sun_path;
+    n = (long)strnlen(sa.sun_path, (size_t)n);
+    if (n >= cap) n = cap - 1;
+    memcpy(buf, sa.sun_path, (size_t)n);
+    buf[n] = '\0';
     return 0;
 }
 
@@ -611,56 +782,102 @@ int sp_net_getaddress(const char *host, char *ipbuf, int ipcap, const char **err
     hints.ai_family = AF_UNSPEC;
     int rc = sp_net_resolve((host && *host) ? host : NULL, NULL, &hints, &res);
     if (rc != 0) { if (err) *err = gai_strerror(rc); return -1; }
-    int ok = -1;
-    ipbuf[0] = '\0';
-    if (res && res->ai_family == AF_INET) {
-        inet_ntop(AF_INET, &((struct sockaddr_in *)res->ai_addr)->sin_addr, ipbuf, (socklen_t)ipcap);
-        ok = 0;
-    }
-    else if (res && res->ai_family == AF_INET6) {
-        inet_ntop(AF_INET6, &((struct sockaddr_in6 *)res->ai_addr)->sin6_addr, ipbuf, (socklen_t)ipcap);
-        ok = 0;
-    }
-    freeaddrinfo(res);
+    if (ipbuf && ipcap > 0) ipbuf[0] = '\0';
+    int ok = (res && sp_net_sa_ip(res->ai_addr, ipbuf, ipcap, NULL) >= 0) ? 0 : -1;
+    if (res) freeaddrinfo(res);
     if (ok != 0 && err) *err = "no address";
     return ok;
 }
 
-int sp_net_getaddrinfo_at(const char *host, int port, int want_family, int socktype, int idx,
-                          int *family, int *stype, int *proto,
-                          char *ipbuf, int ipcap, int *port_out) {
-    struct addrinfo hints, *res = NULL, *ai;
+/* getaddrinfo, one lookup returning up to `cap` entries in `rows`.
+   Returns the entry count (>= 0) on success, or -1 on failure (with
+   sp_net_gai_error set by sp_net_resolve). */
+int sp_net_getaddrinfo_all(const char *host, int port, int want_family, int socktype,
+                           sp_net_addr_row *rows, int cap) {
+    if (!rows || cap <= 0) { sp_net_gai_error = 0; return -1; }
+    struct addrinfo hints, *res = NULL;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family   = want_family > 0 ? want_family : AF_UNSPEC;
     hints.ai_socktype = socktype > 0 ? socktype : 0;
     char portbuf[16];
     snprintf(portbuf, sizeof(portbuf), "%d", port);
     if (sp_net_resolve((host && *host) ? host : NULL, portbuf, &hints, &res) != 0) return -1;
-    int i = 0, rc = -1;
-    for (ai = res; ai; ai = ai->ai_next, i++) {
-        if (i != idx) continue;
-        if (family) *family = ai->ai_family;
-        if (stype)  *stype  = ai->ai_socktype;
-        if (proto)  *proto  = ai->ai_protocol;
-        if (ipbuf && ipcap > 0) {
-            ipbuf[0] = '\0';
-            if (ai->ai_family == AF_INET) {
-                struct sockaddr_in *a = (struct sockaddr_in *)ai->ai_addr;
-                inet_ntop(AF_INET, &a->sin_addr, ipbuf, (socklen_t)ipcap);
-                if (port_out) *port_out = ntohs(a->sin_port);
-            }
-            else if (ai->ai_family == AF_INET6) {
-                struct sockaddr_in6 *a = (struct sockaddr_in6 *)ai->ai_addr;
-                inet_ntop(AF_INET6, &a->sin6_addr, ipbuf, (socklen_t)ipcap);
-                if (port_out) *port_out = ntohs(a->sin6_port);
-            }
-            else if (port_out) *port_out = 0;
-        }
-        rc = 0;
-        break;
+    int n = 0;
+    for (struct addrinfo *ai = res; ai && n < cap; ai = ai->ai_next) {
+        rows[n].family   = ai->ai_family;
+        rows[n].socktype = ai->ai_socktype;
+        rows[n].protocol = ai->ai_protocol;
+        rows[n].port     = 0;
+        rows[n].ip[0]    = '\0';
+        if (sp_net_sa_ip(ai->ai_addr, rows[n].ip, (int)sizeof rows[n].ip, &rows[n].port) < 0)
+            rows[n].port = 0;
+        n++;
     }
     freeaddrinfo(res);
-    return rc;
+    return n;
+}
+
+/* getaddrinfo(3) with every hint CRuby passes: family, socket type,
+   protocol and the AI_ flags (AI_PASSIVE for a wildcard, AI_NUMERICHOST
+   for an address that must not be looked up). The rows as
+   sp_net_getaddrinfo_all's; -1 with the error kept when it fails. */
+int sp_net_getaddrinfo_hints(const char *host, int port, int family, int socktype, int protocol,
+                             int flags, sp_net_addr_row *rows, int cap) {
+    if (!rows || cap <= 0) { sp_net_gai_error = 0; return -1; }
+    struct addrinfo hints, *res = NULL;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family   = family > 0 ? family : AF_UNSPEC;
+    hints.ai_socktype = socktype > 0 ? socktype : 0;
+    hints.ai_protocol = protocol > 0 ? protocol : 0;
+    hints.ai_flags    = flags;
+    char portbuf[16];
+    snprintf(portbuf, sizeof(portbuf), "%d", port);
+    const char *h = (host && *host) ? host : NULL;
+    /* a socket type with no ports (a protocol such as ICMP, which answers
+       SOCK_RAW) refuses any service: looked up without one, the port is
+       the one given, as CRuby answers it */
+    int noserv = 0;
+    if (sp_net_resolve(h, portbuf, &hints, &res) != 0) {
+        if (sp_net_gai_error != EAI_SERVICE || sp_net_resolve(h, NULL, &hints, &res) != 0) return -1;
+        noserv = 1;
+    }
+    int n = 0;
+    for (struct addrinfo *ai = res; ai && n < cap; ai = ai->ai_next) {
+        rows[n].family   = ai->ai_family;
+        rows[n].socktype = ai->ai_socktype;
+        rows[n].protocol = ai->ai_protocol;
+        rows[n].port     = 0;
+        rows[n].ip[0]    = '\0';
+        if (sp_net_sa_ip(ai->ai_addr, rows[n].ip, (int)sizeof rows[n].ip, &rows[n].port) < 0)
+            rows[n].port = 0;
+        if (noserv) rows[n].port = port;
+        n++;
+    }
+    freeaddrinfo(res);
+    return n;
+}
+
+/* The port a service name ("http", "smtp") or a String of digits stands
+   for, as getaddrinfo(3) reads a service for the socket type (0 for any):
+   the port, or -1 with the error kept for sp_net_take_resolution_error.
+   The name is copied first: the lookup may run on another thread while
+   the caller waits, and the caller's String must not be read then. */
+int sp_net_service_port(const char *service, int socktype) {
+    char svc[256];
+    if (!service || strlen(service) >= sizeof svc) { sp_net_gai_error = EAI_SERVICE; return -1; }
+    strcpy(svc, service);
+    struct addrinfo hints, *res = NULL;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = socktype > 0 ? socktype : 0;
+    hints.ai_flags = AI_PASSIVE;
+    if (sp_net_resolve(NULL, svc, &hints, &res) != 0) return -1;
+    int port = -1;
+    char ip[INET6_ADDRSTRLEN + 64];
+    for (struct addrinfo *ai = res; ai; ai = ai->ai_next)
+        if (sp_net_sa_ip(ai->ai_addr, ip, (int)sizeof ip, &port) >= 0) break;
+    freeaddrinfo(res);
+    return port;
 }
 
 /* ---- socket options ---- */
@@ -698,7 +915,9 @@ static int sp_net_connect_wait(int fd, const struct sockaddr *sa, socklen_t len)
     if (!sp_sched_wait_io(fd, POLLOUT)) return -1;
 #else
     struct pollfd pf = { fd, POLLOUT, 0 };
-    while (SP_SIG_BLOCKING(poll(&pf, 1, -1)) < 0) if (errno != EINTR) return -1;
+    /* (a trap proc runs on the EINTR, and the wait goes on) */
+    { extern void sp_sig_after_wait(void);   /* lib/sp_cold.c */
+    while (SP_SIG_BLOCKING(poll(&pf, 1, -1)) < 0) { if (errno != EINTR) return -1; sp_sig_after_wait(); } }
 #endif
     int err = 0;
     socklen_t elen = sizeof err;
@@ -711,9 +930,25 @@ static int sp_net_connect_wait(int fd, const struct sockaddr *sa, socklen_t len)
    Socket.tcp's error message shows (sp_net_connect_failed_addr). */
 static SP_TLS struct sockaddr_storage sp_net_connect_failed_sa;
 static SP_TLS socklen_t sp_net_connect_failed_len;
+/* Per-worker, like sp_net_recv_timed_out. */
+static SP_TLS int sp_net_connect_timed_out;
+/* The address the connect that gave up was for, which the caller's error
+   names (sp_net_connect_timeout_ip). */
+static SP_TLS struct sockaddr_storage sp_net_connect_timed_out_sa;
 
-int sp_net_connect(const char *host, int port) {
+static void sp_net_connect_gave_up(const struct addrinfo *ai) {
+    sp_net_connect_timed_out = 1;
     sp_net_connect_failed_len = 0;
+    memset(&sp_net_connect_timed_out_sa, 0, sizeof sp_net_connect_timed_out_sa);
+    if (ai->ai_addrlen <= sizeof sp_net_connect_timed_out_sa)
+        memcpy(&sp_net_connect_timed_out_sa, ai->ai_addr, ai->ai_addrlen);
+}
+
+static int sp_net_connect_until(int fd, const struct sockaddr *sa, socklen_t len, double deadline);
+
+static int sp_net_connect_impl(const char *host, int port, int has_timeout, double timeout_s) {
+    sp_net_connect_failed_len = 0;
+    if (has_timeout) sp_net_connect_timed_out = 0;
 
     struct addrinfo hints, *res = NULL;
     memset(&hints, 0, sizeof(hints));
@@ -724,22 +959,29 @@ int sp_net_connect(const char *host, int port) {
     snprintf(portbuf, sizeof(portbuf), "%d", port);
     if (sp_net_resolve(host, portbuf, &hints, &res) != 0) return -1;
 
+    /* One deadline for every address the name resolves to, started after
+       the lookup, so a host with several addresses still answers in time. */
+    double deadline = has_timeout ? sp_net_now() + timeout_s : 0.0;
     /* A Thread#raise or #kill wakes a parked connect, but is held back
        until the socket and the address list are freed. */
     sp_fiber_defer_inject();
     int fd = -1, err = 0;
     for (struct addrinfo *ai = res; ai != NULL; ai = ai->ai_next) {
         if (sp_fiber_current && sp_fiber_inject_pending(sp_fiber_current)) break;
+        if (has_timeout && sp_net_now() >= deadline) { sp_net_connect_gave_up(ai); break; }
         fd = sp_net_socket_cloexec(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
         if (fd < 0) { err = errno; sp_net_connect_failed_len = 0; continue; }
-        if (sp_net_connect_wait(fd, ai->ai_addr, ai->ai_addrlen) == 0) break;
+        int rc = has_timeout ? sp_net_connect_until(fd, ai->ai_addr, ai->ai_addrlen, deadline)
+                             : sp_net_connect_wait(fd, ai->ai_addr, ai->ai_addrlen);
+        if (rc == 0) break;
         err = errno;
-        if (ai->ai_addrlen <= sizeof sp_net_connect_failed_sa) {
+        if (rc != -2 && ai->ai_addrlen <= sizeof sp_net_connect_failed_sa) {
             memcpy(&sp_net_connect_failed_sa, ai->ai_addr, ai->ai_addrlen);
             sp_net_connect_failed_len = ai->ai_addrlen;
         }
         close(fd);
         fd = -1;
+        if (rc == -2) { sp_net_connect_gave_up(ai); break; }
     }
     freeaddrinfo(res);
     sp_fiber_undefer_inject();
@@ -750,10 +992,15 @@ int sp_net_connect(const char *host, int port) {
     /* errno is what the last socket or connect failed with, which the
        caller raises */
     if (fd < 0) { if (err) errno = err; return -1; }
+    if (has_timeout) sp_net_connect_timed_out = 0;
 
     int one = 1;
     setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
     return fd;
+}
+
+int sp_net_connect(const char *host, int port) {
+    return sp_net_connect_impl(host, port, 0, 0.0);
 }
 
 /* The address of sp_net_connect's last failed connect, packed into out;
@@ -799,62 +1046,10 @@ static int sp_net_connect_until(int fd, const struct sockaddr *sa, socklen_t len
     return rc;
 }
 
-/* Per-worker, like sp_net_recv_timed_out. */
-static SP_TLS int sp_net_connect_timed_out;
-/* The address the connect that gave up was for, which the caller's error
-   names (sp_net_connect_timeout_ip). */
-static SP_TLS struct sockaddr_storage sp_net_connect_timed_out_sa;
-
-static void sp_net_connect_gave_up(const struct addrinfo *ai) {
-    sp_net_connect_timed_out = 1;
-    memset(&sp_net_connect_timed_out_sa, 0, sizeof sp_net_connect_timed_out_sa);
-    if (ai->ai_addrlen <= sizeof sp_net_connect_timed_out_sa)
-        memcpy(&sp_net_connect_timed_out_sa, ai->ai_addr, ai->ai_addrlen);
-}
-
 /* sp_net_connect with a deadline of timeout_s seconds (see sp_net.h). */
 int sp_net_connect_timeout(const char *host, int port, double timeout_s) {
     sp_net_connect_timed_out = 0;
-    if (timeout_s < 0) return sp_net_connect(host, port);
-
-    struct addrinfo hints, *res = NULL;
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family   = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-
-    char portbuf[16];
-    snprintf(portbuf, sizeof(portbuf), "%d", port);
-    if (sp_net_resolve(host, portbuf, &hints, &res) != 0) return -1;
-
-    /* One deadline for every address the name resolves to, started after
-       the lookup, so a host with several addresses still answers in time. */
-    double deadline = sp_net_now() + timeout_s;
-    sp_fiber_defer_inject();
-    int fd = -1, err = 0;
-    for (struct addrinfo *ai = res; ai != NULL; ai = ai->ai_next) {
-        if (sp_fiber_current && sp_fiber_inject_pending(sp_fiber_current)) break;
-        if (sp_net_now() >= deadline) { sp_net_connect_gave_up(ai); break; }
-        fd = sp_net_socket_cloexec(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
-        if (fd < 0) { err = errno; continue; }
-        int rc = sp_net_connect_until(fd, ai->ai_addr, ai->ai_addrlen, deadline);
-        if (rc == 0) break;
-        err = errno;
-        close(fd);
-        fd = -1;
-        if (rc == -2) { sp_net_connect_gave_up(ai); break; }
-    }
-    freeaddrinfo(res);
-    sp_fiber_undefer_inject();
-    if (sp_fiber_current && sp_fiber_inject_pending(sp_fiber_current)) {
-        if (fd >= 0) { close(fd); fd = -1; }
-        sp_fiber_fire_inject_if_pending();
-    }
-    if (fd < 0) { if (err) errno = err; return -1; }
-    sp_net_connect_timed_out = 0;
-
-    int one = 1;
-    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
-    return fd;
+    return sp_net_connect_impl(host, port, timeout_s >= 0, timeout_s);
 }
 
 /* Whether this worker's last timed connect gave up on its deadline; clears it. */
@@ -867,18 +1062,10 @@ int sp_net_take_connect_timeout(void) {
 /* The address that connect gave up on, as sp_net_sock_ip answers a socket's:
    its IP as text into ipbuf; returns the port, or -1. */
 int sp_net_connect_timeout_ip(char *ipbuf, int cap) {
-    struct sockaddr_storage *ss = &sp_net_connect_timed_out_sa;
-    if (ss->ss_family == AF_INET) {
-        struct sockaddr_in *a = (struct sockaddr_in *)ss;
-        if (!inet_ntop(AF_INET, &a->sin_addr, ipbuf, (socklen_t)cap)) return -1;
-        return (int)ntohs(a->sin_port);
-    }
-    if (ss->ss_family == AF_INET6) {
-        struct sockaddr_in6 *a = (struct sockaddr_in6 *)ss;
-        if (!inet_ntop(AF_INET6, &a->sin6_addr, ipbuf, (socklen_t)cap)) return -1;
-        return (int)ntohs(a->sin6_port);
-    }
-    return -1;
+    int port = -1;
+    if (sp_net_sa_ip((const struct sockaddr *)&sp_net_connect_timed_out_sa, ipbuf, cap, &port) < 0)
+        return -1;
+    return port;
 }
 
 int sp_net_close(int fd) {
@@ -983,10 +1170,16 @@ int sp_net_write_partial(int fd, const char *data, int n) {
  * first use rather than reserved in every thread's TLS block, so a worker that
  * never touches a socket pays nothing (SP_MAX_WORKERS is 256, and three 64 KB
  * buffers reserved unconditionally would be 48 MB of TLS). */
+static char *sp_net_tls_buf(char **slot) {
+    if (!*slot && !(*slot = (char *)malloc(SP_NET_BUFSIZE))) {
+        sp_ffi_bin_len = 0;
+        return NULL;
+    }
+    return *slot;
+}
 static SP_TLS char *sp_net_recv_buf;
 const char *sp_net_recv_some(int fd, int maxlen) {
-    if (!sp_net_recv_buf && !(sp_net_recv_buf = (char *)malloc(SP_NET_BUFSIZE)))
-        return "";
+    if (!sp_net_tls_buf(&sp_net_recv_buf)) return "";
     if (maxlen <= 0 || maxlen >= SP_NET_BUFSIZE) maxlen = SP_NET_BUFSIZE - 1;
     ssize_t n;
     for (;;) {
@@ -1065,8 +1258,7 @@ static SP_TLS int sp_net_recv_timed_out;
 const char *sp_net_recv_some_timeout(int fd, int maxlen, double timeout_s) {
     sp_net_recv_timed_out = 0;
     if (timeout_s < 0) return sp_net_recv_some(fd, maxlen);
-    if (!sp_net_recv_buf && !(sp_net_recv_buf = (char *)malloc(SP_NET_BUFSIZE)))
-        return "";
+    if (!sp_net_tls_buf(&sp_net_recv_buf)) return "";
     if (maxlen <= 0 || maxlen >= SP_NET_BUFSIZE) maxlen = SP_NET_BUFSIZE - 1;
     double deadline = sp_net_now() + timeout_s;
     ssize_t n;
@@ -1106,8 +1298,7 @@ int sp_net_take_recv_timeout(void) {
 
 static SP_TLS char *sp_net_recv_all_buf;   /* per-worker, see sp_net_recv_buf */
 const char *sp_net_recv_all(int fd, int max_bytes) {
-    if (!sp_net_recv_all_buf && !(sp_net_recv_all_buf = (char *)malloc(SP_NET_BUFSIZE)))
-        return "";
+    if (!sp_net_tls_buf(&sp_net_recv_all_buf)) return "";
     if (max_bytes <= 0 || max_bytes >= SP_NET_BUFSIZE) max_bytes = SP_NET_BUFSIZE - 1;
     int total = 0;
     while (total < max_bytes) {
@@ -1155,9 +1346,12 @@ int sp_net_poll_reset(void) {
 
 int sp_net_poll_add(int fd, int mode_bits) {
     if (sp_net_poll_n >= sp_net_poll_cap) {
-        int cap = sp_net_poll_cap ? sp_net_poll_cap * 2 : SP_NET_POLL_INIT;
+        int cap = sp_net_poll_cap ? (sp_net_poll_cap <= INT_MAX / 2 ? sp_net_poll_cap * 2 : 0)
+                                  : SP_NET_POLL_INIT;
         struct pollfd *grown =
-            (struct pollfd *)realloc(sp_net_poll_set, (size_t)cap * sizeof *grown);
+            (cap > 0 && (size_t)cap <= SIZE_MAX / sizeof *grown)
+                ? (struct pollfd *)realloc(sp_net_poll_set, (size_t)cap * sizeof *grown)
+                : NULL;
         if (!grown) {
             fprintf(stderr, "sp_net_poll_add: out of memory growing the poll set "
                             "to %d entries; fd %d is not being watched\n", cap, fd);
@@ -1239,10 +1433,15 @@ static short sp_net_mode_to_events(int mode_bits) {
 
 /* Grow the fd map so `fd` can be indexed. Unused entries read -1. */
 static int sp_net_slot_reserve(int fd) {
-    if (fd < 0) return 0;
+    size_t max_cap = SIZE_MAX / sizeof *sp_net_slot_of;
+    if (max_cap > (size_t)INT_MAX) max_cap = (size_t)INT_MAX;
+    if (fd < 0 || (size_t)fd >= max_cap) return 0;
     if (fd < sp_net_slot_cap) return 1;
     int cap = sp_net_slot_cap ? sp_net_slot_cap : 64;
-    while (cap <= fd) cap *= 2;
+    while (cap <= fd) {
+        if ((size_t)cap > max_cap / 2) { cap = fd + 1; break; }
+        cap *= 2;
+    }
     int *grown = (int *)realloc(sp_net_slot_of, (size_t)cap * sizeof *grown);
     if (!grown) return 0;
     for (int i = sp_net_slot_cap; i < cap; i++) grown[i] = -1;
@@ -1259,11 +1458,12 @@ int sp_net_poll_register(int fd, int mode_bits) {
     }
     if (sp_net_slot_of[fd] >= 0) return sp_net_poll_modify(fd, mode_bits);
     if (sp_net_reg_n >= sp_net_reg_cap) {
-        int cap = sp_net_reg_cap ? sp_net_reg_cap * 2 : 64;
+        int cap = sp_net_reg_cap ? (sp_net_reg_cap <= INT_MAX / 2 ? sp_net_reg_cap * 2 : 0) : 64;
+        int ok_cap = cap > 0 && (size_t)cap <= SIZE_MAX / sizeof *sp_net_reg;
         struct pollfd *grown =
-            (struct pollfd *)realloc(sp_net_reg, (size_t)cap * sizeof *grown);
+            ok_cap ? (struct pollfd *)realloc(sp_net_reg, (size_t)cap * sizeof *grown) : NULL;
         struct pollfd *evg =
-            (struct pollfd *)realloc(sp_net_ev, (size_t)cap * sizeof *evg);
+            (ok_cap && grown) ? (struct pollfd *)realloc(sp_net_ev, (size_t)cap * sizeof *evg) : NULL;
         if (grown) sp_net_reg = grown;
         if (evg)   sp_net_ev  = evg;
         if (!grown || !evg) {
@@ -1368,12 +1568,11 @@ int sp_net_wait_any(void) {
 
 static SP_TLS char *sp_net_shell_buf;      /* per-worker, see sp_net_recv_buf */
 const char *sp_net_shell_capture(const char *cmd, int max_bytes) {
-    if (!sp_net_shell_buf && !(sp_net_shell_buf = (char *)malloc(SP_NET_BUFSIZE)))
-        return "";
+    if (!sp_net_tls_buf(&sp_net_shell_buf)) return "";
     if (max_bytes <= 0 || max_bytes >= SP_NET_BUFSIZE) max_bytes = SP_NET_BUFSIZE - 1;
     sp_net_shell_buf[0] = '\0';
     FILE *fp = popen(cmd, "r");
-    if (!fp) return sp_net_shell_buf;
+    if (!fp) { sp_ffi_bin_len = 0; return sp_net_shell_buf; }
     size_t total = 0;
     while (total < (size_t)max_bytes) {
         size_t n = SP_SIG_BLOCKING(fread(sp_net_shell_buf + total, 1, (size_t)max_bytes - total, fp));
@@ -1401,7 +1600,10 @@ int sp_net_pack_sockaddr_in(const char *host, int port, void *out, int cap) {
     struct addrinfo hints, *res = NULL;
     char portbuf[16];
     if (!out || cap <= 0) return -1;
-    snprintf(portbuf, sizeof portbuf, "%d", port < 0 ? 0 : port);
+    int p = port < 0 ? 0 : port;
+    int fast = sp_net_parse_numeric_sockaddr(AF_UNSPEC, host, p, out, cap);
+    if (fast >= 0) return fast;
+    snprintf(portbuf, sizeof portbuf, "%d", p);
     memset(&hints, 0, sizeof hints);
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
@@ -1414,18 +1616,23 @@ int sp_net_pack_sockaddr_in(const char *host, int port, void *out, int cap) {
     return len;
 }
 
-/* The AF_UNIX form: a path rather than a host and port. Separate because
- * getaddrinfo does not resolve one, and because the length CRuby packs is the
- * offset of sun_path plus the path and its NUL, not the whole struct. */
-int sp_net_pack_sockaddr_un(const char *path, void *out, int cap) {
+/* The AF_UNIX form: a path of n bytes rather than a host and port.
+ * Separate because getaddrinfo does not resolve one. The length is the
+ * one CRuby packs: the whole struct, and on Linux only the family for an
+ * empty path (autobind) and the family and the bytes for an abstract name
+ * (a leading NUL). -1 for a path longer than sun_path. */
+int sp_net_pack_sockaddr_un(const char *path, int n, void *out, int cap) {
     struct sockaddr_un su;
-    size_t n = path ? strlen(path) : 0;
-    if (!out || cap <= 0) return -1;
-    if (n >= sizeof su.sun_path) return -1;
+    if (!out || cap <= 0 || n < 0) return -1;
+    if ((size_t)n > sizeof su.sun_path) return -1;
     memset(&su, 0, sizeof su);
     su.sun_family = AF_UNIX;
-    memcpy(su.sun_path, path ? path : "", n);
-    int len = (int)(offsetof(struct sockaddr_un, sun_path) + n + 1);
+    if (n > 0) memcpy(su.sun_path, path, (size_t)n);
+    int len = (int)sizeof su;
+#ifdef __linux__
+    if (n == 0) len = (int)offsetof(struct sockaddr_un, sun_path);
+    else if (path[0] == '\0') len = (int)offsetof(struct sockaddr_un, sun_path) + n;
+#endif
     if (len > cap) return -1;
     memcpy(out, &su, (size_t)len);
     return len;
@@ -1463,15 +1670,10 @@ int sp_net_unpack_sockaddr_in(const void *sa, int salen, char *ipbuf, int cap) {
     memset(&ss, 0, sizeof ss);
     memcpy(&ss, sa, salen < (int)sizeof ss ? (size_t)salen : sizeof ss);
     const struct sockaddr *s = (const struct sockaddr *)&ss;
-    if (s->sa_family == AF_INET && salen >= (int)sizeof(struct sockaddr_in)) {
-        const struct sockaddr_in *v4 = (const struct sockaddr_in *)&ss;
-        if (!inet_ntop(AF_INET, &v4->sin_addr, ipbuf, (socklen_t)cap)) return -1;
-        return (int)ntohs(v4->sin_port);
-    }
-    if (s->sa_family == AF_INET6 && salen >= (int)sizeof(struct sockaddr_in6)) {
-        const struct sockaddr_in6 *v6 = (const struct sockaddr_in6 *)&ss;
-        if (!inet_ntop(AF_INET6, &v6->sin6_addr, ipbuf, (socklen_t)cap)) return -1;
-        return (int)ntohs(v6->sin6_port);
+    if ((s->sa_family == AF_INET && salen >= (int)sizeof(struct sockaddr_in)) ||
+        (s->sa_family == AF_INET6 && salen >= (int)sizeof(struct sockaddr_in6))) {
+        int port = -1;
+        if (sp_net_sa_ip(s, ipbuf, cap, &port) >= 0) return port;
     }
     return -1;
 }

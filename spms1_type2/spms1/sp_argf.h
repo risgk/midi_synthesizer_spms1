@@ -16,6 +16,9 @@ extern sp_Argv sp_argv;               /* defined in the generated TU */
 
 typedef struct { FILE *cur; int started; const char *fname; } sp_Argf;
 extern sp_Argf sp_argf_obj;            /* defined in the generated TU */
+/* `$-i` (-i): ARGF edits the files it reads in place, the suffix of each
+   backup ("" for none); NULL, the default, reads them as they are */
+extern const char *sp_argf_inplace;
 
 /* ENV: the process environment has no state of its own to hold; the object
    is what the ENV value points at, so that it has an identity, can share a
@@ -29,6 +32,14 @@ extern sp_env_object sp_env_obj;              /* defined in the generated TU */
 extern sp_StrArray *sp_argv_array_cache;
 
 sp_StrArray *sp_get_ARGV(void);
+/* ARGV as the general Array, for a program that stores another value into
+   it: built from sp_get_ARGV's Strings the first time (sp_get_ARGV_poly,
+   lib/sp_poly_cold.c), then the one ARGV every read reaches. The cache is a
+   sp_PolyArray, marked with the runtime's roots; ARGF takes its files off it
+   through sp_argv_poly_shift, which answers 0 when it is empty, else 1 with
+   the String it took off the front (a name that is no String raises). */
+extern void *sp_argv_poly_cache;
+extern int (*sp_argv_poly_shift)(sp_strelem *out);
 
 /* $LOADED_FEATURES (`$"`): an Array of Strings the program reads and pushes
    onto. It starts empty: the files the program requires were compiled into
@@ -37,15 +48,8 @@ sp_StrArray *sp_get_ARGV(void);
    globals, as ARGV's array is. */
 extern sp_StrArray *sp_loaded_features_cache;
 sp_StrArray *sp_get_loaded_features(void);
-/* `require path` with a path known only at run time: a feature the program
-   was compiled with (the table the compiler emits) is already loaded, and
-   anything else raises CRuby's LoadError. A path matches a feature as
-   written or as the end of a longer path (`File.join(__dir__, "x")`), with
-   or without its ".rb". */
-void sp_require_computed(const char *path, const char *const *features, int n);
-/* `require path` with a path known only at run time
-   names a file the program was compiled with, found as CRuby finds one
-   (the inline model's sp_require_computed above is deleted with that model).
+/* `require path` with a path known only at run time names a file the program
+   was compiled with, found as CRuby finds one.
    A path is
      - absolute: that file;
      - `./` or `../`: relative to the current directory, expanded then;
@@ -95,6 +99,8 @@ int sp_argf_ensure(void);
 const char *sp_argf_gets(void);
 const char *sp_argf_read(void);
 sp_StrArray *sp_argf_readlines(void);
+const char *sp_argf_gets_limit(const char *sep, sp_oint limit, sp_bool chomp);
+sp_StrArray *sp_argf_readlines_sep(const char *sep, sp_int limit, sp_bool chomp);
 const char *sp_argf_filename(void);
 sp_bool sp_argf_eof(void);
 

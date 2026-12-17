@@ -45,6 +45,7 @@
 #define pow(x,y) powf(x,y)
 #define hypot(x,y) hypotf(x,y)
 #define fmod(x,y) fmodf(x,y)
+#define modf(x,y) modff(x,y)
 #define remainder(x,y) remainderf(x,y)
 #define copysign(x,y) copysignf(x,y)
 #define nextafter(x,y) nextafterf(x,y)

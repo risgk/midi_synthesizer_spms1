@@ -94,6 +94,9 @@ int sp_net_udp_open(int family);
 int sp_net_fd_family(int fd);
 int sp_net_udp_addr(int family, const char *host, int port, int passive, void *to, int cap);
 int sp_net_udp_recv_from(int fd, char *buf, int cap, char *ipbuf, int ipcap, int *port_out);
+int sp_net_udp_recv_from_flags(int fd, char *buf, int cap, int flags, char *ipbuf, int ipcap, int *port_out);
+int sp_net_recv_from_addr(int fd, char *buf, int cap, int flags, char *addrbuf, int addrcap,
+                          int *port_out, int *fam_out);
 
 /* ---- UNIX-domain stream sockets ---- */
 int sp_net_unix_listen(const char *path, int backlog);
@@ -107,9 +110,21 @@ int sp_net_socket(int domain, int type, int protocol);
 /* The EAI_* code of the lookup a -1 above failed on, or 0 when it was not
    a lookup that failed; reading it clears it. */
 int sp_net_take_resolution_error(void);
-int sp_net_getaddrinfo_at(const char *host, int port, int want_family, int socktype, int idx,
-                          int *family, int *stype, int *proto,
-                          char *ipbuf, int ipcap, int *port_out);
+typedef struct {
+    int  family;
+    int  socktype;
+    int  protocol;
+    int  port;
+    char ip[64];
+} sp_net_addr_row;
+
+int sp_net_getaddrinfo_all(const char *host, int port, int want_family, int socktype,
+                           sp_net_addr_row *rows, int cap);
+/* getaddrinfo(3) with family, socket type, protocol and AI_ flags */
+int sp_net_getaddrinfo_hints(const char *host, int port, int family, int socktype, int protocol,
+                             int flags, sp_net_addr_row *rows, int cap);
+/* the port a service name or a String of digits stands for, or -1 */
+int sp_net_service_port(const char *service, int socktype);
 
 /* ---- socket options ----
  * The integer-valued options, which is what Ruby programs reach for
@@ -233,7 +248,7 @@ const char *sp_net_shell_capture(const char *cmd, int max_bytes);
  * and returns the packed length, or -1. sp_net_unpack_sockaddr_in reads one
  * back, returning the port and writing the numeric address into ipbuf. */
 int sp_net_pack_sockaddr_in(const char *host, int port, void *out, int cap);
-int sp_net_pack_sockaddr_un(const char *path, void *out, int cap);
+int sp_net_pack_sockaddr_un(const char *path, int n, void *out, int cap);
 int sp_net_unpack_sockaddr_in(const void *sa, int salen, char *ipbuf, int cap);
 
 #ifdef __cplusplus

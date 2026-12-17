@@ -3,7 +3,7 @@
 /* sp_re.h -- regexp wrappers + MatchData, compiled once in lib/sp_re.c.
  *
  * The regexp ENGINE (re_compile / spinel_re_exec / re_free) is the separate
- * build/regexp/*.o library; this layer is spinel's Ruby-facing surface
+ * build/regexp/ library; this layer is spinel's Ruby-facing surface
  * (Regexp#match, gsub/sub/scan/split, the $~/$1.. match registers, and
  * MatchData). The match-register globals are per-process singletons: the
  * generated TU reads them directly for $&/$1.. (codegen_expr.c) and marks
@@ -27,15 +27,36 @@
 #define SP_RE_F_NOENCODING    32
 #define SP_RE_F_ENC_EUCJP     64
 #define SP_RE_F_ENC_SJIS      128
+#define SP_RE_F_ENC_BINARY    256  /* BINARY with no //n: a union over a BINARY operand */
 
-/* ---- regexp engine ABI (implemented in build/regexp/*.o) ---- */
+/* ---- regexp engine ABI (implemented in build/regexp/) ---- */
 typedef struct mrb_regexp_pattern mrb_regexp_pattern;
 mrb_regexp_pattern* re_compile(const char *pattern, int64_t len, uint32_t flags);
 void re_free(mrb_regexp_pattern *pat);
+
+/* Compile a regex literal on first use and cache it in *slot.
+   Under SP_THREADS, the fast path uses an acquire load and the slow path
+   publishes via CAS (freeing any racing duplicate) so every thread observes
+   the same Regexp object identity (`equal?`) without holding a lock across
+   re_compile. */
+SP_NOINLINE mrb_regexp_pattern *sp_re_lit_compile(mrb_regexp_pattern **slot,
+                                                  const char *src, int len, int flg);
+static inline mrb_regexp_pattern *sp_re_lit_get(mrb_regexp_pattern **slot,
+                                                const char *src, int len, int flg) {
+#ifdef SP_THREADS
+  mrb_regexp_pattern *p = SP_ATOMIC_LOAD(slot, __ATOMIC_ACQUIRE);
+#else
+  mrb_regexp_pattern *p = *slot;
+#endif
+  return SP_LIKELY(p != NULL) ? p : sp_re_lit_compile(slot, src, len, flg);
+}
 int spinel_re_exec(const mrb_regexp_pattern *pat, const char *str, int64_t len, int64_t start, int *captures, int captures_size, int binary);
+int spinel_re_exec_range(const mrb_regexp_pattern *pat, const char *str, int64_t len, int64_t start, int64_t start_limit, int64_t gpos, int *captures, int captures_size, int binary);
 /* spinel_re_exec that also answers where the matching attempt began, which a \K
    leaves short of group 0's start (lib/regexp/re_spinel.c) */
 int re_exec_attempt(const mrb_regexp_pattern *pat, const char *str, int64_t len, int64_t start, int *captures, int captures_size, int binary, int *attempt);
+int re_exec_attempt_range_raw(const mrb_regexp_pattern *pat, const char *str, int64_t len, int64_t start, int64_t start_limit, int64_t gpos, int *captures, int captures_size, int binary, int *attempt);
+SP_NORETURN void spinel_re_raise_err(int err);
 /* named-capture introspection (lib/regexp/re_compile.c) */
 int re_num_named(const mrb_regexp_pattern *pat);
 const char *re_named_name(const mrb_regexp_pattern *pat, int i, int *group_out);
@@ -86,6 +107,7 @@ sp_int sp_re_group_nth(sp_int n);
 void sp_re_set_captures(const char *str, int *caps, int ncaps);
 extern int sp_re_track_last;   /* gsub / sub / scan record `$~` (sp_re.c) */
 void sp_re_clear_last_match(void);
+void sp_re_assign_last_match(sp_RbVal v);   /* `$~ = v` */
 /* ArgumentError for a UTF-8 subject that is not valid UTF-8, as CRuby's search */
 void sp_re_check_subject(const char *str);
 void sp_re_set_last_match(const mrb_regexp_pattern *pat, const char *str, const int *caps, int n);
@@ -94,6 +116,7 @@ sp_int sp_re_match(mrb_regexp_pattern *pat, const char *str);
 sp_int sp_re_match_at(mrb_regexp_pattern *pat, const char *str, sp_int pos);
 sp_bool sp_re_start_with(mrb_regexp_pattern *pat, const char *str);
 sp_int sp_re_match_next(mrb_regexp_pattern *pat, const char *str, sp_int pos);
+sp_int sp_re_match_next_kept(mrb_regexp_pattern *pat, const char *str, const char *kept, sp_int pos);
 sp_int sp_re_rindex(mrb_regexp_pattern *pat, const char *str);
 sp_StrArray *sp_re_rpartition(mrb_regexp_pattern *pat, const char *str);
 sp_bool sp_re_match_p(mrb_regexp_pattern *pat, const char *str);
@@ -118,9 +141,17 @@ sp_StrArray *sp_re_scan(mrb_regexp_pattern *pat, const char *str);
    and one that changed bytes in place is searched on. */
 /* (found: a scan that matches nothing leaves `$~` nil, one that matched
    leaves its last match) */
-typedef struct { struct sp_String_s *h; const char *data; int64_t len, pos; int started, found; } sp_re_scan_it;
+typedef struct {
+  struct sp_String_s *h;
+  const char *data;
+  int64_t len, pos;
+  int started, found;
+  uint64_t hv, kept_gen;
+  int kept_bin;
+} sp_re_scan_it;
 static inline void sp_re_scan_begin(sp_re_scan_it *it, struct sp_String_s *h) {
   it->h = h; it->data = NULL; it->len = 0; it->pos = 0; it->started = 0; it->found = 0;
+  it->hv = 0; it->kept_gen = 0; it->kept_bin = 0;
 }
 const char *sp_re_scan_next(mrb_regexp_pattern *pat, sp_re_scan_it *it);
 sp_PolyArray *sp_re_scan_next_row(mrb_regexp_pattern *pat, sp_re_scan_it *it);
@@ -142,6 +173,10 @@ const char *sp_re_to_s_str(void *pat);
 sp_int sp_re_options(void *pat);
 sp_bool sp_re_fixed_encoding_p(void *pat);
 int sp_re_encoding_kind(void *pat);
+uint32_t sp_re_union_flag(void *pat);   /* the flags a BINARY operand gives Regexp.union */
+uint32_t sp_re_union_str_flag(const char *s);   /* ...and a BINARY String operand with a high byte */
+const char *sp_re_union_part(void *pat, uint32_t *flags);
+const char *sp_re_union_part_str(const char *s, uint32_t *flags);
 sp_int sp_re_hash(void *pat);
 sp_bool sp_re_eq(void *a, void *b);
 sp_bool sp_re_casefold_p(void *pat);
@@ -168,18 +203,68 @@ sp_MatchData *sp_re_last_matchdata(void);   /* $~ from the TLS match registers *
    method that performs a match restores its caller's on the way out (#3629).
    The emitter declares one with a cleanup attribute, so every ordinary exit
    path -- including an early `return` -- puts the caller's registers back. */
-typedef struct {
+typedef struct sp_re_frame {
   const char *captures[10];
   int caps[64];
   const char *last_str, *match_str, *match_pre, *match_post;
   int last_ncap;
   const mrb_regexp_pattern *last_pat;
   int last_lit;
+  uint64_t last_gen;
   int pp_span[2];
   int nroots;   /* sp_gc_nroots before sp_re_frame_push rooted the saved strings */
+  /* sp_exc_top and sp_catch_top at the push: a frame pushed inside the
+     region of the rescue handler at index h has exc_depth > h, one pushed
+     before that handler was armed has exc_depth <= h, and likewise for a
+     catch (sp_re_frames_unwind). The frames and the handlers of a fiber
+     nest, so the depths order them whatever the GC roots do. */
+  int exc_depth, catch_depth;
+  struct sp_re_frame *prev;   /* the frame live before this one (sp_re_frame_top) */
+  uint64_t serial;   /* this frame's identity, never reused (sp_re_home) */
+  /* A proc's frame (sp_re_lex_enter): kind 1 runs the proc in the
+     registers of the frame it was made in, `home`, which `lex` -- the frame
+     pushed on top of home -- holds saved; kind 2 needed no switch and is
+     not on the chain. A method's frame is kind 0. */
+  int kind;
+  uint64_t home;
+  struct sp_re_frame *lex;
+  /* The registers a frame leaves when it returns, for a proc made in it
+     that runs after (sp_re_home): a method's frame allocates its box when
+     the first such proc is made, and its pop saves the registers into it;
+     a proc's frame (kind 1, or 3 for a home that has returned) holds its
+     home's box. */
+  struct sp_re_home_box *box;
 } sp_re_frame;
+typedef struct sp_re_home_box sp_re_home_box;
 void sp_re_frame_push(sp_re_frame *f);
+/* A method's own frame: saves the caller's registers as sp_re_frame_push
+   does, then clears them, so the method starts with no match ($~ nil). */
+void sp_re_frame_push_fresh(sp_re_frame *f);
 void sp_re_frame_pop(sp_re_frame *f);
+/* `$~` in a block is its defining frame's: a proc called from a method
+   that has a frame of its own reads and writes the registers of the frame
+   it was made in, not the caller's. A proc whose body touches them records
+   sp_re_home() when it is made and enters with sp_re_lex_enter, which
+   switches to that frame's registers (popping with sp_re_frame_pop writes
+   the proc's changes back to it). The home is a box on the heap (NULL for
+   the top level), which keeps the frame's registers once it has returned:
+   a proc called after runs in those, as CRuby's keeps its home's svar. */
+sp_re_home_box *sp_re_home(void);
+void sp_re_lex_enter(sp_re_frame *f, sp_re_home_box *home);
+/* A raise or a throw longjmps past the cleanups that pop the frames of the
+   methods it leaves, so it pops them first: every frame pushed inside the
+   handler it lands in, the rescue handler at index `idx`, or the catch at
+   `idx` when `to_catch` (lib/sp_exc.c calls it through sp_re_unwind_hook). */
+void sp_re_frames_unwind(int to_catch, int idx);
+/* A break or a proc's return pops them down to the frame live where its
+   landing was armed (sp_re_unwind_to_hook). */
+void sp_re_frames_unwind_to(void *top);
+extern SP_TLS void (*sp_re_unwind_to_hook)(void *top);
+/* (both defined in lib/sp_exc.c, and declared with it in lib/sp_exc_ctx.h) */
+extern SP_TLS void *sp_re_frame_top;
+extern SP_TLS void (*sp_re_unwind_hook)(int to_catch, int idx);
+extern SP_TLS volatile int sp_exc_top;
+extern SP_TLS volatile int sp_catch_top;
 /* The match registers of one green thread across a switch: `$~` is
    thread-local in Ruby, and the registers are per worker, so the thread that
    leaves a worker saves its own and puts them back when it runs again
@@ -192,6 +277,12 @@ typedef struct {
 } sp_re_switch;
 void sp_re_switch_out(sp_re_switch *s);
 void sp_re_switch_in(sp_re_switch *s);
+/* a Fiber's own registers while another fiber runs (sp_re.c) */
+void *sp_re_slot_new(void);
+void sp_re_slot_free(void *p);
+void sp_re_slot_save(void *p);
+void sp_re_slot_load(const void *p);
+void sp_re_slot_mark(const void *p);
 void sp_re_thread_begin(void);   /* a new thread starts with no match */
 sp_MatchData *sp_re_matchdata_at(mrb_regexp_pattern *pat, const char *str, sp_int cpos);
 const char *sp_MatchData_aref(sp_MatchData *m, sp_int i);

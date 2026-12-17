@@ -16,7 +16,7 @@ struct sp_Filter_s;
 struct sp_Amp_s;
 struct sp_Chorus_s;
 struct sp_Delay_s;
-static sp_float sp_spms1_apply_parameters(struct sp_SignalBus_s *, struct sp_Pitch_s *, struct sp_EnvGen_s *, struct sp_EnvGen_s *, struct sp_LFO_s *, struct sp_Mixer_s *, struct sp_Osc_s *, struct sp_Osc_s *, struct sp_Noise_s *, struct sp_Mixer_s *, struct sp_Filter_s *, struct sp_Filter_s *, struct sp_Amp_s *, struct sp_Chorus_s *, struct sp_Delay_s *)
+static void sp_spms1_apply_parameters(struct sp_SignalBus_s *, struct sp_Pitch_s *, struct sp_EnvGen_s *, struct sp_EnvGen_s *, struct sp_LFO_s *, struct sp_Mixer_s *, struct sp_Osc_s *, struct sp_Osc_s *, struct sp_Noise_s *, struct sp_Mixer_s *, struct sp_Filter_s *, struct sp_Filter_s *, struct sp_Amp_s *, struct sp_Chorus_s *, struct sp_Delay_s *)
   __attribute__((noinline, flatten, section(".time_critical")));
 
 #endif /* SPMS1_PARAMETERS_H */

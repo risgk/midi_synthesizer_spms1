@@ -5,6 +5,19 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
+    - (branch spinel-master) Built with **Spinel master** (9a72329, after 2026.11.29): the runtime taken in with
+      the MCU's patch carried over; the renders the same, sample for sample; **the load over the budget** (estimated:
+      1375 / 1377 us of 1333 us, 1321 / 1323 us with 2026.11.29), as the generated code now roots an Array that
+      takes a store across the store's value, each sample, and orders the arguments of a call in a block of its own;
+      the RAM about 19 KB more (the cache of one-character strings, 16 KB), the flash about 114 KB more
+        - On the MCU: no signal handler and no allocation report tables, with Spinel's own knobs for newlib
+          (`SP_NO_SIGNALS`, `SP_NO_ALLOC_REPORT`); what master adds that needs POSIX left out with
+          `SPINEL_BARE_METAL`, as the rest; regexp, Thread and IO comparisons that master calls stubbed
+        - Every `NAME.inc` of the runtime built as `NAME_inc.h` by `spinel_mcu/update.sh` (one derived file
+          before), and `spinel_rt_*.h` taken in too
+        - `spinel_mcu/update.sh` and the workflows take a commit of Spinel as well as a release tag
+        - patch_gen: `sp_spms1_apply_parameters` returns void, as Spinel master declares a method whose value is
+          unused
     - Built with **Spinel 2026.11.29** (2026.10.25 before): the runtime taken in with the MCU's patch carried over;
       the renders the same, sample for sample; about 1.5% less of the load (estimated: 1321 / 1323 us, 1341 / 1344 us
       before)

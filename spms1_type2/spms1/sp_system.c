@@ -14,6 +14,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/wait.h>
+#include <signal.h>
 #if defined(_WIN32)
 #include <spawn.h>
 #endif
@@ -162,6 +163,11 @@ int sp_system_start(const char *line, const char *prog, char *const *argv, char 
   }
   if (pid == 0) {
     close(err_pipe[0]);
+    /* SIGPIPE at its default, though the parent started with it ignored,
+       as CRuby's child of system, popen and ` does */
+#ifdef SIGPIPE
+    signal(SIGPIPE, SIG_DFL);
+#endif
     /* (the pipe took a standard number when the parent had one closed, and
        the dup of the output below would take it: it moves above 2 first) */
     if (err_pipe[1] <= 2) {
@@ -227,7 +233,7 @@ static int sp_system_run(const char *prog, int argc, const char *const *argv, ch
       argv = (const char *const *)words;
     }
   }
-  fflush(NULL);
+  sp_flush_std_streams();
   int exec_errno = 0;
   int pid = sp_system_start(via_shell ? argv[0] : NULL, prog ? prog : argv[0],
                             (char *const *)argv, envp, -1, -1, &exec_errno);

@@ -25,7 +25,9 @@
    <ucontext.h> include (sp_fiber_ctx.h's non-asm fallback) is never compiled
    there, and PR #1563 removed the stale unconditional include from
    spinel_rt.h. */
-#define _DARWIN_C_SOURCE
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
 #endif
 
 #include "sp_compat.h"   /* the GNU extensions behind macros; first, it sets them all */
@@ -101,6 +103,16 @@ typedef double sp_float;
    as Spinel compiles its own runtime archive (-DSP_ONE_STRING), which a sketch has no flag for. */
 #ifndef SP_ONE_STRING
 #define SP_ONE_STRING 1
+#endif
+/* For the MCU, as Spinel's own newlib build sets them (lib/newlib, docs/newlib.md): no signal
+   handler installed, and no tables for SPINEL_ALLOC_REPORT, which needs the environment. */
+#if SPINEL_BARE_METAL
+#ifndef SP_NO_SIGNALS
+#define SP_NO_SIGNALS 1
+#endif
+#ifndef SP_NO_ALLOC_REPORT
+#define SP_NO_ALLOC_REPORT 1
+#endif
 #endif
 typedef bool sp_bool;
 
@@ -240,6 +252,13 @@ typedef struct{sp_int cls_id;const char *name;}sp_Class;
 typedef struct{sp_float re;sp_float im;unsigned char fl;}sp_Complex;
 #define SP_CPLX_RE_F 1
 #define SP_CPLX_IM_F 2
+/* Build a Complex and read its parts through these: the parts' storage
+   belongs to the Complex arithmetic in lib/sp_format.c. */
+static inline sp_Complex sp_complex_new(sp_float re, sp_float im, unsigned fl) { sp_Complex c; c.re = re; c.im = im; c.fl = (unsigned char)fl; return c; }
+static inline sp_float sp_complex_re_f(sp_Complex c) { return c.re; }
+static inline sp_float sp_complex_im_f(sp_Complex c) { return c.im; }
+static inline int sp_complex_re_is_f(sp_Complex c) { return (c.fl & SP_CPLX_RE_F) != 0; }
+static inline int sp_complex_im_is_f(sp_Complex c) { return (c.fl & SP_CPLX_IM_F) != 0; }
 typedef struct{sp_int num;sp_int den;}sp_Rational;
 typedef struct{const char *name;}sp_Encoding;
 
@@ -286,6 +305,18 @@ typedef struct sp_str_hdr { struct sp_str_hdr *next; uint32_t size; uint32_t len
 
 /* ---- Typed arrays ---- */
 #define SP_STRARR_INLINE 4
+/* The table an empty Hash ({}, Hash.new) and the buffer an empty Integer or
+   Float Array starts with, before its first growth. A power of two, at
+   least 4 (the smallest table sp_hash_cap_for sizes). MCU presets set 4: an
+   empty {} was ~490 B on a 32-bit part. */
+#ifndef SP_HASH_INIT_CAP
+#define SP_HASH_INIT_CAP 16
+#endif
+#ifndef SP_ARRAY_INIT_CAP
+#define SP_ARRAY_INIT_CAP 16
+#endif
+_Static_assert(SP_HASH_INIT_CAP >= 4 && (SP_HASH_INIT_CAP & (SP_HASH_INIT_CAP - 1)) == 0, "SP_HASH_INIT_CAP: a power of two, at least 4");
+_Static_assert(SP_ARRAY_INIT_CAP >= 1, "SP_ARRAY_INIT_CAP: at least 1");
 /* nilbits: which elements are nil, one bit per PHYSICAL slot of `data` (bit
    start+i for element i of an IntArray, bit i of a FloatArray), NULL until
    the first nil is stored. When non-NULL it spans `cap` bits (the slot
@@ -299,6 +330,18 @@ typedef struct sp_str_hdr { struct sp_str_hdr *next; uint32_t size; uint32_t len
    NULL test. compact!, delete(nil), clear and replace drop it. It follows
    `frozen`, which the push / [] / []= paths read, in the same word the
    may_nil flag used, so the IntArray block stays in its slab class. */
+/* A typed array that became a general one. A store of another kind that
+   reaches a typed array through a box makes a general Array of its
+   elements (an sp_PolyArray), stores there and records it as what the
+   typed array forwards to: every boxed reader follows that (sp_arr_res,
+   sp_alloc.h), so each holder of the box sees the one Array CRuby has. The
+   typed payload stays as it was at that moment, which is what a holder of
+   the typed pointer goes on reading.
+   The header has no word for it (an Integer and a Float array's block keeps
+   its slab class, below): the general Array is in a table beside
+   (sp_typed_fwd_get, lib/sp_array.c), and the mark of an array that
+   forwards is its GC scanner, sp_typed_fwd_scan, which no other object
+   has. */
 /* frozen is a flag (32 bits); nil_lo shares its word: the lowest physical
    slot that can hold a nil while nilbits is set (SP_NILBITS_NEW_A, sp_array.h) */
 typedef struct{sp_int*data;sp_int start;sp_int len;sp_int cap;int32_t frozen;uint32_t nil_lo;uint64_t*nilbits;}sp_IntArray;
@@ -435,5 +478,18 @@ void sp_sig_blocking_raise(void);
 #define SP_SIG_BLOCKING(expr) \
   __extension__ ({ sp_sig_async_ok++; if (sp_sig_default_pending[0] | sp_sig_default_pending[1]) sp_sig_blocking_raise(); \
                    __typeof__(expr) _sp_sb_r = (expr); sp_sig_async_ok--; _sp_sb_r; })
+/* SP_SIG_BLOCKING for a bare system call that SA_RESTART resumes and that
+   moves no bytes (open(2) of a FIFO, flock(2)), at a site whose collectable
+   values are all rooted: in a program with no trap thread a trap proc runs
+   from the handler while the call waits, as CRuby's runs on the EINTR its
+   handler gives the call, and the call goes on after it. A delivery
+   recorded before the call runs as it begins. Not for a C library call
+   that may allocate or hold a lock around the wait (fopen, stdio reads,
+   getaddrinfo): the proc would run inside it. (lib/sp_cold.c) */
+extern volatile int sp_sig_trap_inline;
+void sp_sig_trap_inline_begin(void);
+#define SP_SIG_TRAPWAIT(expr) \
+  __extension__ ({ sp_sig_trap_inline_begin(); \
+                   __typeof__(expr) _sp_tw_r = SP_SIG_BLOCKING(expr); sp_sig_trap_inline--; _sp_tw_r; })
 
 #endif
