@@ -14,7 +14,7 @@ To do before opening:
 - [ ] `sp-float-runtime` redone for upstream (no stand-ins for SPMS-1's headers; the macro's name)
 - [ ] the float tests (`# spinel: not-cruby`) and a make target for them
 - [ ] a small measurement that is not SPMS-1 (a Float program for a Cortex-M33, double against float)
-- [ ] `make gate` on both, merged with the current master
+- [ ] `make gate` on both, merged with the current master (PR 1: done once, below; again before opening)
 
 ## PR 1: Spell Float in the generated C as the runtime defines it
 
@@ -56,6 +56,11 @@ runtime that defines `sp_float` as float (PR 2) needs the generated C to follow 
 - The Float-related tests of `test/` (444) give the same results as master.
 - A program's C compiles to the same machine code as before (checked with
   arm-none-eabi-gcc for a Cortex-M33).
+- `make gate`, merged with master c6b1094 (2026-12-18): every leg green but two programs of the
+  corpus, `pkg.tmpdir.tmpdir_env_order` and `tmpdir_expand_usable`, which check that a directory
+  is not writable and fail when run as root, as here. It found one thing: the GC root elision
+  read `SP_FLT(` as a call it does not know, and a method that cannot collect kept its GC frame;
+  `SP_FLT` is now in its list of calls that stay inside the runtime.
 
 ## PR 2: Float as float, opt-in (depends on PR 1)
 
