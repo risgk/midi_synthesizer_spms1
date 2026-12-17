@@ -6,9 +6,9 @@ revised.
 
 - v0.14.1 (2026-??-??):
     - (branch spinel-master) Built with **Spinel master** (9a72329, after 2026.11.29): the runtime taken in with
-      the MCU's patch carried over; the renders the same, sample for sample; about 4% more of the load, over the budget as estimated (1375 / 1377 us
-      of 1333 us, 1321 / 1323 us with 2026.11.29) but about 93% expected on the device, where it has come to about 0.9
-      times the estimate (to be measured), as the generated code now roots an Array that takes a store across the
+      the MCU's patch carried over; the renders the same, sample for sample; about 3% more of the load (min 1232 us, max 1238 us with I2S on the
+      device, about 93%, 1197 / 1200 us with 2026.11.29; `underruns` 0; estimated over the budget: 1375 / 1377 us of
+      1333 us, 1321 / 1323 us with 2026.11.29, the device about 0.9 times the estimate), as the generated code now roots an Array that takes a store across the
       store's value, each sample, and orders the arguments of a call in a block of its own;
       the RAM about 19 KB more (the cache of one-character strings, 16 KB), the flash about 114 KB more
         - On the MCU: no signal handler and no allocation report tables, with Spinel's own knobs for newlib
