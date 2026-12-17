@@ -9,6 +9,9 @@ revised.
       the renders the same, sample for sample
         - On the MCU: what the release adds that needs POSIX (more of Dir.glob, rlimits, IO polling, FIFOs, a
           spawn's redirects, the native backtrace) left out with `SPINEL_BARE_METAL`, as the rest
+        - On the MCU: the depth of the exception handler stack 64 (1024 in the release, 64 before it), and of the
+          catch stack 4 (the synth has no catch), as the stacks are linked whether used or not now: the RAM about
+          2 KB less than before, the flash about 10 KB more
         - `spinel_mcu/update.sh` takes the `.inc` files of Spinel's lib too (the release has its first);
           `sp_unicase_map.inc` built as `sp_unicase_map_inc.h`, a derived file, as the Arduino build leaves .inc files behind
         - sim_render: the strings in the heap of the objects now (no string heap of their own), so it watches the

@@ -485,6 +485,25 @@
  #ifdef SP_EXC_ABORT
    if (sp_exc_reporting_class) {
      sp_exc_print_uncaught_text(sp_exc_reporting_class, NULL, 1);
+--- a/sp_exc_ctx.h
++++ b/sp_exc_ctx.h
+@@ -19,11 +19,14 @@
+    the one the runtime archive was built with: -DSP_EXC_STACK_MAX=<n> (or
+    SP_CATCH_STACK_MAX) goes to the archive's build, and a program compiled
+    with another value fails to link (sp_exc_stacks_<exc>_<catch>). */
++/* Lowered from Spinel's 1024 for the MCU, as 160 KB of RAM a stack at 1024 (a jmp_buf each): the
++   handler stack to the 64 of the releases before 2026.11.29, and the catch stack to 4, as the
++   synth has no catch (the stacks are in lib/sp_exc.c now, so linked whether used or not) */
+ #ifndef SP_EXC_STACK_MAX
+-#define SP_EXC_STACK_MAX 1024
++#define SP_EXC_STACK_MAX 64
+ #endif
+ #ifndef SP_CATCH_STACK_MAX
+-#define SP_CATCH_STACK_MAX 1024
++#define SP_CATCH_STACK_MAX 4
+ #endif
+ #define SP_EXC_DEPTHS_SYM_(e, c) sp_exc_stacks_##e##_##c
+ #define SP_EXC_DEPTHS_SYM(e, c) SP_EXC_DEPTHS_SYM_(e, c)
 --- a/sp_fiber.c
 +++ b/sp_fiber.c
 @@ -1,3 +1,5 @@
@@ -830,7 +849,41 @@
 +#endif /* !SPINEL_BARE_METAL */
 --- a/sp_io.h
 +++ b/sp_io.h
-@@ -496,9 +496,11 @@
+@@ -11,10 +11,10 @@
+ 
+ #include <errno.h>
+ #include <stdio.h>
+-#if !defined(__APPLE__) && !defined(__GLIBC__)
++#include "sp_types.h"   /* sp_int, sp_bool */
++#if !defined(__APPLE__) && !defined(__GLIBC__) && !SPINEL_BARE_METAL   /* for the MCU: no musl, and no files to read */
+ #include <stdio_ext.h>  /* musl __freadahead: pending stdio read-buffer bytes */
+ #endif
+-#include "sp_types.h"   /* sp_int, sp_bool */
+ #include "sp_array.h"   /* sp_IntArray (for #winsize) */
+ 
+ /* File.fnmatch's flags: CRuby's File::FNM_* values, which codegen emits by
+@@ -236,7 +236,11 @@
+ static inline ssize_t sp_io_getline(sp_File *f, char **buf, size_t *cap) {
+   if (f->own_buf) return sp_io_rbuf_getline(f, buf, cap);
+   sp_io_clear_stale(f->fp);
++#if SPINEL_BARE_METAL   /* for the MCU: no getline, and no File to read a line from */
++  ssize_t got = -1;
++#else
+   ssize_t got = SP_SIG_BLOCKING(getline(buf, cap, f->fp));
++#endif
+   /* glibc returns a partial line with the error set */
+   int e = sp_io_read_errno(f);
+   if (e) {   /* the raise does not come back to free the caller's buffer */
+@@ -275,6 +279,8 @@
+   return fp->_IO_read_end > fp->_IO_read_ptr ? (size_t)(fp->_IO_read_end - fp->_IO_read_ptr) : 0;
+ #elif defined(__APPLE__)
+   return fp->_r > 0 ? (size_t)fp->_r : 0;
++#elif SPINEL_BARE_METAL   /* for the MCU: no File to read */
++  return 0;
+ #else
+   return __freadahead(fp);   /* musl */
+ #endif
+@@ -496,9 +502,11 @@
  void sp_file_path_nil(const char *path);
  void sp_file_path_check(const char *path);
  

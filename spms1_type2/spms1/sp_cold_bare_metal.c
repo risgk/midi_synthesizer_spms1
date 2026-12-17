@@ -3757,6 +3757,7 @@ static int sp_fd_btime(int fd, const struct stat *st, sp_Time *out) {
 static int sp_stat_pathless(sp_File *f) {
   return f && (f->stat_snap || !sp_stat_handle_p(f));
 }
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static int sp_stat_read(sp_File *f, struct stat *st) {
   if (f && f->stat_snap) { *st = sp_stat_snap_of(f)->st; return 0; }
   if (f && !sp_stat_handle_p(f)) {
@@ -3768,6 +3769,7 @@ static int sp_stat_read(sp_File *f, struct stat *st) {
   const char *p = (f && f->path) ? f->path : "";
   return sp_stat_nofollow(f) ? lstat(p, st) : stat(p, st);
 }
+#endif
 /* IO#stat: fstat(2) of the descriptor, kept in the handle it answers, as
    CRuby's File::Stat is a copy of the struct. Stating the path instead
    described whatever file the path names now, not the open one. */
@@ -7192,16 +7194,20 @@ static void sp_io_sel_timeout(double timeout, struct timeval *tv, struct timeval
   *tvp = tv;
 }
 #endif
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static double sp_io_now(void) {
   struct timespec ts;
   clock_gettime(CLOCK_MONOTONIC, &ts);
   return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
 }
+#endif
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static double sp_io_left(double until, int *capped) {
   double left = until - sp_io_now();
   *capped = left > 86400.0;
   return left > 86400.0 ? 86400.0 : left > 0.0 ? left : 0.0;
 }
+#endif
 /* After EINTR: runs the traps delivered meanwhile (sp_sig_after_wait), and
    returns what is left of the timeout once they are done. */
 #if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */

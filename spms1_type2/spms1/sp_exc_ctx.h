@@ -19,11 +19,14 @@
    the one the runtime archive was built with: -DSP_EXC_STACK_MAX=<n> (or
    SP_CATCH_STACK_MAX) goes to the archive's build, and a program compiled
    with another value fails to link (sp_exc_stacks_<exc>_<catch>). */
+/* Lowered from Spinel's 1024 for the MCU, as 160 KB of RAM a stack at 1024 (a jmp_buf each): the
+   handler stack to the 64 of the releases before 2026.11.29, and the catch stack to 4, as the
+   synth has no catch (the stacks are in lib/sp_exc.c now, so linked whether used or not) */
 #ifndef SP_EXC_STACK_MAX
-#define SP_EXC_STACK_MAX 1024
+#define SP_EXC_STACK_MAX 64
 #endif
 #ifndef SP_CATCH_STACK_MAX
-#define SP_CATCH_STACK_MAX 1024
+#define SP_CATCH_STACK_MAX 4
 #endif
 #define SP_EXC_DEPTHS_SYM_(e, c) sp_exc_stacks_##e##_##c
 #define SP_EXC_DEPTHS_SYM(e, c) SP_EXC_DEPTHS_SYM_(e, c)

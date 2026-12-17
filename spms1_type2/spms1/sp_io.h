@@ -11,10 +11,10 @@
 
 #include <errno.h>
 #include <stdio.h>
-#if !defined(__APPLE__) && !defined(__GLIBC__)
+#include "sp_types.h"   /* sp_int, sp_bool */
+#if !defined(__APPLE__) && !defined(__GLIBC__) && !SPINEL_BARE_METAL   /* for the MCU: no musl, and no files to read */
 #include <stdio_ext.h>  /* musl __freadahead: pending stdio read-buffer bytes */
 #endif
-#include "sp_types.h"   /* sp_int, sp_bool */
 #include "sp_array.h"   /* sp_IntArray (for #winsize) */
 
 /* File.fnmatch's flags: CRuby's File::FNM_* values, which codegen emits by
@@ -236,7 +236,11 @@ static inline size_t sp_io_fread(sp_File *f, void *buf, size_t n) {
 static inline ssize_t sp_io_getline(sp_File *f, char **buf, size_t *cap) {
   if (f->own_buf) return sp_io_rbuf_getline(f, buf, cap);
   sp_io_clear_stale(f->fp);
+#if SPINEL_BARE_METAL   /* for the MCU: no getline, and no File to read a line from */
+  ssize_t got = -1;
+#else
   ssize_t got = SP_SIG_BLOCKING(getline(buf, cap, f->fp));
+#endif
   /* glibc returns a partial line with the error set */
   int e = sp_io_read_errno(f);
   if (e) {   /* the raise does not come back to free the caller's buffer */
@@ -275,6 +279,8 @@ static inline size_t sp_io_pending(sp_File *f) {
   return fp->_IO_read_end > fp->_IO_read_ptr ? (size_t)(fp->_IO_read_end - fp->_IO_read_ptr) : 0;
 #elif defined(__APPLE__)
   return fp->_r > 0 ? (size_t)fp->_r : 0;
+#elif SPINEL_BARE_METAL   /* for the MCU: no File to read */
+  return 0;
 #else
   return __freadahead(fp);   /* musl */
 #endif
