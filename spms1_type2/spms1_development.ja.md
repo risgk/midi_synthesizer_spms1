@@ -472,8 +472,8 @@ Spinel を使います)、`sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (`
 Arduino-Pico コアのツールが必要です。動作を確認しているのは Linux だけです。Windows では Git Bash に
 すべてあり、macOS では `brew install gpatch` で GNU patch が入ります。
 
-Spinel の生成コードが Float の型を実行時ライブラリに任せれば、パッチの一部は不要になります。それと小さな
-点をいくつか提案する Issue の **下書き** が "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります (**未投稿**)。
+Spinel の生成コードが Float の型を実行時ライブラリに任せれば、パッチの一部は不要になります。それを提案する
+プルリクエストの **下書き** が "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります (**未作成**)。
 
 
 ## 生成コードの確認

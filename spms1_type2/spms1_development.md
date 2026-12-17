@@ -512,8 +512,7 @@ size_report.sh the tools of the Arduino-Pico core. They are tested on Linux only
 Git Bash has all of them, and on macOS, `brew install gpatch` adds GNU patch.
 
 Part of the patch would go away if Spinel's generated code left the choice of Float to the runtime.
-"spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" is a **draft** of an issue proposing it, with a few smaller
-points, **not filed**.
+"spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" holds **drafts** of pull requests proposing it, **not opened**.
 
 
 ## Checking the Generated Code

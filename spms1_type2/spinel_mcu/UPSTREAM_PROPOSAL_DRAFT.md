@@ -1,76 +1,118 @@
-# DRAFT: issue for matz/spinel (not filed)
+# DRAFT: pull requests for matz/spinel (not opened)
 
 > [!WARNING]
-> **DRAFT -- NOT FILED.** Kept here as a memo. Nothing in it has been posted or agreed with the
-> Spinel project. Checked against Spinel master 9a72329 (2026-12); check it again before posting.
+> **DRAFT -- NOT OPENED.** Kept here as a memo. Nothing in it has been posted or agreed with the
+> Spinel project. Checked against Spinel master 9a72329 (2026-12); check it again before opening.
 
-**Title:** Float as float, chosen by the runtime, not the compiler
+Two pull requests, opened together, the second depending on the first (Spinel's CONTRIBUTING.md:
+no issue first, small branches, `make gate` pasted, the why rather than the history). The work is
+in the fork risgk/spinel: `sp-float-codegen` (the first) and `sp-float-runtime` (the second, an
+experiment for now, to be redone for upstream).
 
-## Background
+To do before opening:
 
-I run a real-time audio program written in Ruby on an RP2350 (Raspberry Pi Pico 2) with no OS,
-compiled by Spinel. Its per-sample work is Ruby; the same source runs on CRuby as the reference.
+- [ ] `sp-float-runtime` redone for upstream (no stand-ins for SPMS-1's headers; the macro's name)
+- [ ] the float tests (`# spinel: not-cruby`) and a make target for them
+- [ ] a small measurement that is not SPMS-1 (a Float program for a Cortex-M33, double against float)
+- [ ] `make gate` on both, merged with the current master
 
-The RP2350's Cortex-M33, like the Cortex-M4F, has a single-precision FPU only. With Float as
-double, every Float operation of the per-sample code is a call to the soft-float routines
-(`__aeabi_dmul`, `__aeabi_dadd`, ...) in place of one FPU instruction.
+## PR 1: Spell Float in the generated C as the runtime defines it
 
-## Proposal
+**What this changes**
 
-mruby lets Float be float (`MRB_USE_FLOAT32`). For Spinel I would not ask for a compiler option:
-the generated C is already written almost entirely in `sp_float`, and the few places that spell
-double themselves could be spelled so that the runtime's headers decide:
+The generated C is written almost entirely in `sp_float` already. The few places that spell
+double themselves are now spelled so that the runtime's headers decide:
 
-| The generated C today | Instead | Defined by `lib/sp_types.h` as, by default |
+| The generated C before | After | Defined by `lib/sp_types.h` as |
 |---|---|---|
 | `double` in casts and temporaries | `sp_float` | `double` |
 | Float literals (`0.5`) | `SP_FLT(0.5)` | `0.5` |
 | `DBL_EPSILON`, `DBL_MAX`, ... (Float's constants) | `SP_FLT_EPSILON`, `SP_FLT_MAX`, ... | `DBL_EPSILON`, `DBL_MAX`, ... |
 | `M_PI`, `M_E` (`Math::PI`, `Math::E`) | `SP_FLT_PI`, `SP_FLT_E` | `M_PI`, `M_E` |
 
-The names follow mruby's `MRB_FLT_EPSILON` and the like. With the defaults the C is as it was.
-A runtime for float defines them first (`typedef float sp_float`, `SP_FLT(x) x##f`, `FLT_*`).
-The math functions need nothing: they are called with `sp_float` arguments already.
+In `src`: about 70 places that spell `double` for a Float, about 80 literals of the templates
+(`0.0`, `1.0`), the program's literals (one place), and the Float and Math constants. The C types
+of `ffi_func`, `IO::Buffer` and Fiddle stay `double`, as do Time's nanoseconds. With the
+defaults the C compiles as before.
 
-**Done in a fork** (risgk/spinel, branch `sp-float-codegen`, on master 9a72329): about 70
-places in `src` that spell `double` for a Float, about 80 literals of its templates (`0.0`,
-`1.0`), the program's literals (one place), the Float and Math constants, and the defaults in
-`lib/sp_types.h`. The C types of `ffi_func`, `IO::Buffer` and Fiddle stay `double`.
+**Why**
 
-- With double, my program's C compiles to the same machine code as before, and the 444
-  Float-related tests of `test/` give the same results as master.
-- With float, defined in `sp_types.h`, my synth core is the same machine code as what I get today
-  with `#define double float` and `-fsingle-precision-constant` after the runtime. Neither is
-  needed any more, and clang, which ignores that option, now gives the same result as GCC.
+Many boards that `lib/newlib` builds for have a single-precision FPU only (Cortex-M4F, Cortex-M33,
+ESP32) or none. There, every Float operation in double is a call to the soft-float routines. A
+runtime that defines `sp_float` as float (PR 2) needs the generated C to follow it.
 
-Only the generated-C part is proposed here: with double it changes nothing. The float runtime
-(`sp_float` in the runtime's own code, the float math functions, `Float#to_s`) is a larger,
-separate step that I carry in my patch; it differs from CRuby (`0.1 + 0.2` is 0.3), so it would
-need its own tests.
+**Chosen and rejected**
 
-## Smaller, separate
+- Chosen: the runtime's headers decide, when the C is compiled. The compiler emits the same C
+  whatever Float is to be, and has no option for it.
+- Rejected: an option of the compiler. It would emit different C for the same program.
+- Rejected: `#define double float` around the runtime and the generated C, as users do now. It
+  also changes what must stay double, and declarations and definitions can disagree unnoticed
+  (in the one program I know that does it, `Float#to_s` printed garbage until an LTO type check).
+- The names follow mruby's `MRB_FLT_EPSILON` and the like.
 
-- **`--int-overflow=wrap` with `-c`.** The mode reaches the C only as `-DSP_INT_OVERFLOW_MODE_WRAP`
-  on the command line of the C compiler `spinel` runs. With `-c`, compiled elsewhere, the C
-  compiles in the default raise mode. Writing the define at the top of the C would make the file
-  carry its mode.
-- **An `ffi_func` to a header's static inline function.** Since 2026.10.25 an `ffi_func` is
-  declared under a private name with an asm label (`sp_ffi_f30_set_bus_signal`). That is right for
-  a library call, but a `static inline` function of a header read ahead of the generated code is
-  no longer the function called: the link fails, and nothing is inlined. I rewrite the C back to
-  the plain name. An opt-in, e.g. `ffi_func ..., inline: true`, would make that unneeded.
-- **The signal poll at every loop.** Each loop's back edge reads `sp_sig_pending_flag`, which is
-  volatile, also under `SP_NO_SIGNALS`. On a microcontroller it held GCC back from optimizing the
-  per-sample loop (12% slower, emulated, 2026.10.25). I define the flag as a constant 0 after the runtime.
-  Under `SP_NO_SIGNALS` the poll could be left out.
-- **`#line` names Spinel's own files by the full path** (`/home/me/spinel/builtins/comparable.rb`),
-  so the C differs from one machine to the next. I keep the C in the repository and check it in
-  CI, so I rewrite these to `builtins/comparable.rb`.
+**Tests**
 
-For bare metal itself, `lib/newlib` on master now covers most of what I patched (no POSIX, no
-signals, no slab). I have not moved to it yet; my build is the Arduino IDE, which passes no `-I`,
-`-include` or `-D`. I will report what remains after trying it.
+- The Float-related tests of `test/` (444) give the same results as master.
+- A program's C compiles to the same machine code as before (checked with
+  arm-none-eabi-gcc for a Cortex-M33).
 
-I would be glad to send pull requests for any of these.
+## PR 2: Float as float, opt-in (depends on PR 1)
 
-The program: https://github.com/risgk/midi_synthesizer_spms1 (`spms1_type2/`).
+**What this changes**
+
+`SP_USE_FLOAT32` (as mruby's `MRB_USE_FLOAT32`; 0 by default) makes `sp_float` float. Under it:
+
+- the runtime written in `sp_float` where it means a Float; `double` kept where it means double
+  (`sp_dtoa`, the GC's clocks, `Time`)
+- the Float constants as `FLT_*`, the literals as float constants (`SP_FLT(x)` as `x##f`)
+- the math functions sent to their float versions (`sinf`, `floorf`)
+- `Float#to_s` giving the shortest digits that read back as the same float (`0.1`,
+  `0.33333334`); `String#to_f` reads a double and converts it
+
+Without it nothing changes.
+
+**Fixed on the way** (each harmless with double, wrong with float)
+
+- a Float's bits copied as 8 bytes from a 4-byte float: the hash of a Float key, of a Float
+  Range end and of a Complex part, the identity hash, the Float set of `Array#uniq`, `&` and `-`,
+  `Random.new(Float)` (NaN and -0.0 keys were not found). Found with `-Warray-bounds=2`.
+- `pack` D, E and G over a Float Array copied its storage as doubles
+- `Float#round`, `floor` and `ceil` with digits scaled in double (`0.1.ceil(1)` was 0.2), and the
+  digit counts taken from `DBL_DIG`
+- `Integer#remainder` (builtins/integer.rb) compared with `1.7976931348623157e+308`, which is
+  Infinity as a float; now `Float::MAX`
+
+**Answers that differ from CRuby**
+
+As with mruby's `MRB_USE_FLOAT32`: fewer digits (`0.1 + 0.2` is 0.3), integers past 2^24 lose
+precision, past `FLT_MAX` is Infinity (`1.0e39`), Rational of a Float has a denominator of 2^27 or
+so, Time keeps no nanoseconds in a Float. With `SP_USE_FLOAT32` on, 330 of the 444 Float-related
+tests print what CRuby prints; the 105 others (and the 9 that fail on master too) differ in these
+ways only, checked one by one.
+
+**Tests**
+
+The CRuby comparison does not apply, so the float mode has its own: test programs marked
+`# spinel: not-cruby`, with what the float mode answers, run by a make target outside the gate, as
+`test/newlib/differences.rb` is.
+
+**Open**
+
+- An FFI `:float_array` hands C the array's storage: float elements where C expects double.
+  Copy it converted, or refuse it under `SP_USE_FLOAT32`?
+- `Integer#fdiv` relies on 2^53 to round once; with float the last bit may be rounded twice.
+
+## Later, separate
+
+- **An `ffi_func` to a function `ffi_source` defines static inline** (independent of the two
+  above). With GCC the call goes to the asm-labeled private name and the link fails, with LTO too;
+  a plain function there is not inlined without LTO. clang inlines both. Reproduced with the
+  example of docs/FFI.md. Not implemented yet.
+- **The signal poll at every loop**, held: `sp_sig_pending_flag` also asks a safe point for a
+  collection (#11106), so it cannot go with `SP_NO_SIGNALS`. Without signals and threads it might
+  not need to be volatile; measure on master first.
+- Not proposed: the int-overflow mode with `-c` (`--print-build` carries it), `#line` with full
+  paths (`--no-line-map`), bare metal (`lib/newlib` covers most of it; SPMS-1 is to try it).
+
+The program behind this: https://github.com/risgk/midi_synthesizer_spms1 (`spms1_type2/`).
