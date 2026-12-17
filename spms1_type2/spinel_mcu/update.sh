@@ -13,7 +13,7 @@
 # "spinel_mcu/sp_cold_bare_metal.patch" applied, built instead of it for the MCU. update and check
 # make and check it as they do the runtime files, and save writes its patch too.
 #
-#   sh spinel_mcu/update.sh update TAG [--spinel DIR]
+#   sh spinel_mcu/update.sh update TAG [--repo OWNER/NAME] [--spinel DIR]
 #       Takes release TAG (or a commit of Spinel, by its full hash): copies its runtime files in, applies the patch to them, and names the
 #       release in the READMEs. A hunk that no longer applies is left in NAME.rej, to be carried
 #       over by hand; then "save". Files the release adds to its lib are copied in too, and
@@ -27,6 +27,8 @@
 #       and nothing else.
 #
 # --spinel DIR takes Spinel from a checkout of the release, instead of cloning it from GitHub.
+# --repo OWNER/NAME takes it from that repository on GitHub (a fork of Spinel) rather than the one
+# the README links to (matz/spinel); the README then links to it, and check clones from there.
 #
 # Run from anywhere; it works in the sketch folder, spms1. Needs git (to clone), diff and GNU patch
 # (Git Bash on Windows has both; on macOS, brew install gpatch).
@@ -54,6 +56,10 @@ gnu_patch() {
 # branch that follows Spinel's master
 readme_release() {
   grep -m1 -oE 'Release: ([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9a-f]{40})' ../README.md | cut -d' ' -f2
+}
+# The repository of that release, from its link (matz/spinel, or a fork's OWNER/spinel)
+readme_repo() {
+  grep -m1 -E 'Release: ' ../README.md | sed -nE 's|.*<https://github.com/([^/]+/[^/]+)/tree/.*|\1|p'
 }
 
 # The runtime files of the sketch, without the .orig copies, the derived files and the .inc headers
@@ -123,10 +129,10 @@ fetch() {
   else
     TMP=$(mktemp -d)
     trap 'rm -rf "$TMP"' EXIT
-    echo "Cloning Spinel $1"
+    echo "Cloning Spinel $1 from $REPO"
     # (fetched by name, so that a commit's hash does as well as a tag)
     { git init -q "$TMP/spinel" &&
-      git -C "$TMP/spinel" fetch -q --depth 1 https://github.com/matz/spinel.git "$1" &&
+      git -C "$TMP/spinel" fetch -q --depth 1 "https://github.com/$REPO.git" "$1" &&
       git -C "$TMP/spinel" checkout -q FETCH_HEAD; } 2>/dev/null ||
       die "cannot clone Spinel $1"
     LIB="$TMP/spinel/lib"
@@ -199,6 +205,11 @@ update() {
   done
 
   old=$(readme_release)
+  oldrepo=$(readme_repo)
+  if [ "$oldrepo" != "$REPO" ]; then
+    sed -i.bak "s|github.com/$oldrepo/tree/|github.com/$REPO/tree/|g" ../README.md ../README.ja.md && rm -f ../README.md.bak ../README.ja.md.bak
+    echo "README.md and README.ja.md now name $REPO (was $oldrepo)"
+  fi
   if [ "$old" != "$tag" ]; then
     sed -i.bak "s/$(echo "$old" | sed 's/\./\\./g')/$tag/g" ../README.md ../README.ja.md && rm -f ../README.md.bak ../README.ja.md.bak
     echo "README.md and README.ja.md now name $tag (was $old)"
@@ -220,6 +231,7 @@ update() {
 
 check() {
   tag=$(readme_release)
+  REPO=$(readme_repo)
   gnu_patch
   fetch "$tag"
   bad=0
@@ -285,18 +297,21 @@ cmd=${1:-}
 [ $# -gt 0 ] && shift
 TAG=
 SPINEL_DIR=
+REPO=
 TMP=
 while [ $# -gt 0 ]; do
   case "$1" in
     --spinel) [ $# -ge 2 ] || die "--spinel needs a folder"; SPINEL_DIR=$2; shift 2 ;;
+    --repo) [ $# -ge 2 ] || die "--repo needs OWNER/NAME"; REPO=$2; shift 2 ;;
     -*) die "unknown option $1" ;;
     *) [ -z "$TAG" ] || die "one release only"; TAG=$1; shift ;;
   esac
 done
 
 case "$cmd" in
-  update) [ -n "$TAG" ] || die "usage: update.sh update TAG [--spinel DIR]"; update "$TAG" ;;
+  update) [ -n "$TAG" ] || die "usage: update.sh update TAG [--repo OWNER/NAME] [--spinel DIR]"
+          [ -n "$REPO" ] || REPO=$(readme_repo); update "$TAG" ;;
   save) save ;;
   check) check ;;
-  *) die "usage: update.sh update TAG [--spinel DIR] | save | check [--spinel DIR]" ;;
+  *) die "usage: update.sh update TAG [--repo OWNER/NAME] [--spinel DIR] | save | check [--spinel DIR]" ;;
 esac

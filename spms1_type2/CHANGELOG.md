@@ -5,6 +5,17 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
+    - (branch spinel-sp-float) Built with **Spinel master and a change of its code generation** (risgk/spinel,
+      branch sp-float-codegen, 6e81fd5, on 9a72329): the generated code spells a Float `sp_float`, its literals
+      `SP_FLT(0.5)` and the constants of Float and Math `SP_FLOAT_EPSILON`, `SP_FLOAT_PI` and the like, which the
+      runtime defines (with double, the C compiles to the same machine code as before); `sp_types.h` defines them
+      as float for the MCU, so `#define double float` and `single-precision-constant` are gone; the synth core
+      the same machine code as with Spinel master, the renders the same, sample for sample, the flash 88 bytes
+      more (two range checks of the runtime's cold code now in double)
+        - The simulators built with clang render the same as with GCC now (clang ignored `single-precision-constant`)
+        - `sp_poly_cold.c`: its `double` spelled `sp_float` (35 lines), as the #define made them before
+        - `spinel_mcu/update.sh update --repo OWNER/NAME` takes Spinel from a fork; the README links to it, and
+          `check` and the workflow clone from there
     - (branch spinel-master) Built with **Spinel master** (9a72329, after 2026.11.29): the runtime taken in with
       the MCU's patch carried over; the renders the same, sample for sample; about 3% more of the load (min 1232 us, max 1238 us with I2S on the
       device, about 93%, 1197 / 1200 us with 2026.11.29; `underruns` 0; estimated over the budget: 1375 / 1377 us of

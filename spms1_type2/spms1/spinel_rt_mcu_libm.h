@@ -9,8 +9,8 @@
 
 /* Every function of <math.h> that the generated code or the runtime calls with sp_float, to its
    float version: one left out would convert to double and back around a call done in software.
-   <tgmath.h> would do this by itself, but its macros spell long double, which the #define double
-   float for the generated code (spinel_rt_mcu_cold.h) makes long float. */
+   <tgmath.h> would do this by itself, now that no #define double float is left (its macros spell
+   long double, which that made long float); not yet tried. */
 #define sin(x) sinf(x)
 #define cos(x) cosf(x)
 #define tan(x) tanf(x)

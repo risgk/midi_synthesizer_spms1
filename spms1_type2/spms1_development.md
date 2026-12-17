@@ -106,9 +106,8 @@ plugin for the audio).
       e.g. `1.5 80 3C 40`. Without it, note 60 is held from 0 s to 1 s
     - `--seconds N` (default 4) and `--out FILE` (default "spms1_render.wav")
     - It prints the peaks and a hash of the samples, so two renders can be told apart at a glance:
-      the editor's "Init" patch renders to the same hash as no patch at all. Compare hashes from the
-      same compiler only: clang ignores the `single-precision-constant` of "spinel_rt_mcu_head.h", which GCC (as
-      on the device) honors, so the last bits differ between them
+      the editor's "Init" patch renders to the same hash as no patch at all. GCC and clang render the
+      same, the Float literals being float in the C itself (`SP_FLT`)
     - It also checks the GC, and exits with 1 (failing "compare_with_cruby.sh" and the GitHub Actions
       workflow) unless both hold: that nothing is allocated while the synth plays,
       as a collection would interrupt the audio on the device, and that no GC root is dropped for want
@@ -354,7 +353,7 @@ that one's too, to compare.
   "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"). On Linux it also checks that every function and variable of the
   runtime has the same type wherever it is declared ("spinel_mcu/lto_type_check.sh"): a function
   declared with float on one side and double on the other goes unnoticed otherwise, which the
-  runtime is prone to, made float for the MCU with `#define double float`
+  runtime is prone to, made float for the MCU through `sp_float`
 - Spinel: builds the release the README names ("Release:" under Spinel) and checks that "spms1_main.c" is what it makes of the .rb files,
   and that the runtime files are the release with "spinel_mcu/spinel_mcu.patch" applied (see below)
 - With "commit_package" checked, and when all of the above pass, the UF2 files ("bin") and
@@ -451,9 +450,11 @@ README names, with the changes for the MCU kept in two places:
 
 Float is float, the RP2350 having a single-precision FPU only. `SPINEL_FLOAT32` in "sp_types.h"
 decides it for the whole runtime: 1 here, and 0 gives double, as Spinel has it, with the same
-results as CRuby. The generated code still spells `double` in casts and temporaries and uses
-`DBL_EPSILON` and the like for the Float constants, so "spinel_rt_mcu_cold.h" ends with
-`#define double float` and `FLT_*` for `DBL_*`, which reach the generated code only. `Float#to_s`
+results as CRuby. The generated code follows it: the Spinel this branch takes (a fork,
+risgk/spinel) spells a Float `sp_float`, its literals `SP_FLT(0.5)` and the constants of Float and
+Math `SP_FLOAT_EPSILON`, `SP_FLOAT_PI` and the like, which "sp_types.h" defines as float here
+(`0.5f`, `FLT_EPSILON`), so no `#define double float` and no `single-precision-constant` are
+needed. `Float#to_s`
 prints the shortest digits that read back as the same float (`0.1`, `0.33333334`).
 
 There is no OS under the synth. `SPINEL_BARE_METAL` in "sp_types.h", 1 here, leaves out what in the
