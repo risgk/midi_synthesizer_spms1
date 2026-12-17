@@ -1794,20 +1794,26 @@ int sp_process_rlim_defined(int k) {
 
 /* Process.getpgid, setpgid and setsid: the system calls, with CRuby's
    Errno (its message is strerror alone) where one fails. */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 sp_int sp_process_getpgid(sp_int pid) {
   pid_t r = getpgid((pid_t)pid);
   if (r < 0) { int e = errno; sp_raise_cls(sp_errno_class_name(e), strerror(e)); }
   return (sp_int)r;
 }
+#endif
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 sp_int sp_process_setpgid(sp_int pid, sp_int pgid) {
   if (setpgid((pid_t)pid, (pid_t)pgid) < 0) { int e = errno; sp_raise_cls(sp_errno_class_name(e), strerror(e)); }
   return 0;
 }
+#endif
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 sp_int sp_process_setsid(void) {
   pid_t r = setsid();
   if (r < 0) { int e = errno; sp_raise_cls(sp_errno_class_name(e), strerror(e)); }
   return (sp_int)r;
 }
+#endif
 
 /* Process.setproctitle writes the title over the memory of the command
    line, the strings of argv and the environment strings after them, as
@@ -3472,11 +3478,13 @@ static void sp_file_open_raise(const char *path) {
 }
 /* The descriptor of a FIFO open, blocking again: the O_NONBLOCK of the ask
    goes, so every read and write after this behaves as it did. */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static int sp_fifo_opened(int fd) {
   int g = fcntl(fd, F_GETFL);
   if (g >= 0) fcntl(fd, F_SETFL, g & ~O_NONBLOCK);
   return fd;
 }
+#endif
 
 /* A read-only open of a FIFO waits for a writer, as CRuby's does: the
    non-blocking form returns at once with or without one, and a read then
@@ -3727,6 +3735,7 @@ typedef struct {
 static sp_stat_snap *sp_stat_snap_of(sp_File *f) { return (sp_stat_snap *)(void *)(f + 1); }
 /* The birth time of the file open on fd, whose fstat(2) is st: 1 with *out
    set, 0 when there is none to read, -1 with errno set when asking failed. */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static int sp_fd_btime(int fd, const struct stat *st, sp_Time *out) {
 #if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
   (void)fd;
@@ -3748,6 +3757,7 @@ static int sp_fd_btime(int fd, const struct stat *st, sp_Time *out) {
   return 0;
 #endif
 }
+#endif
 /* Which struct stat an accessor below reads. A File::Stat that IO#stat
    made answers the one it kept, fstat(2) of the descriptor when it was made;
    an open File or IO itself (File#size, File#mtime, ...) is fstat(2)ed now,
@@ -3773,6 +3783,7 @@ static int sp_stat_read(sp_File *f, struct stat *st) {
 /* IO#stat: fstat(2) of the descriptor, kept in the handle it answers, as
    CRuby's File::Stat is a copy of the struct. Stating the path instead
    described whatever file the path names now, not the open one. */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 sp_File *sp_io_stat_handle(sp_File *f) {SP_GC_ROOT(f);
   struct stat st;
   sp_Time bt = {0, 0, 0};
@@ -3794,6 +3805,7 @@ sp_File *sp_io_stat_handle(sp_File *f) {SP_GC_ROOT(f);
   h->stat_snap = 1;
   return h;
 }
+#endif
 /* File#birthtime and File::Stat#birthtime. An open File asks its
    descriptor, as CRuby does, and IO#stat's handle answers the birth time it
    kept; a stat handle of a path asks that path. */
@@ -3825,6 +3837,7 @@ sp_Time *sp_io_birthtime(sp_File *f) { return sp_time_ref(sp_io_birthtimev(f)); 
 #endif
 /* File#chmod and File#chown: fchmod(2) / fchown(2) of the descriptor, as
    CRuby changes the open file and not whatever its path names now. */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 sp_int sp_File_chmod(sp_File *f, sp_int mode) {SP_GC_ROOT(f);
   int fd = sp_io_fd_use(f);
   int r = fchmod(fd, (mode_t)mode);
@@ -3833,6 +3846,8 @@ sp_int sp_File_chmod(sp_File *f, sp_int mode) {SP_GC_ROOT(f);
     sp_file_raise_errno("rb_file_chmod", (f->path && f->path[0] != '<') ? f->path : "");
   return 0;
 }
+#endif
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 sp_int sp_File_chown(sp_File *f, sp_int uid, sp_int gid) {SP_GC_ROOT(f);
   int fd = sp_io_fd_use(f);
   int r = fchown(fd, (uid_t)uid, (gid_t)gid);
@@ -3841,6 +3856,7 @@ sp_int sp_File_chown(sp_File *f, sp_int uid, sp_int gid) {SP_GC_ROOT(f);
     sp_file_raise_errno("rb_file_chown", (f->path && f->path[0] != '<') ? f->path : "");
   return 0;
 }
+#endif
 /* One stat(2) field by index, so File::Stat's numeric accessors need one
    runtime entry rather than a dozen. 0=uid 1=gid 2=nlink 3=dev 4=ino
    5=blksize 6=blocks 7=rdev 8=dev_major 9=dev_minor 10=world_readable?
@@ -5233,6 +5249,7 @@ void sp_sig_run_pending(void) {
    signals it stays recorded. SIGINT and SIGTERM are blocked while the take
    is held: the handler would raise out of it and leave sp_sig_taking at 1,
    and the next sp_sig_hold_begin would wait on it. */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 void sp_sig_blocking_raise(void) {
   if (!sp_sig_default_raiser) return;
   sigset_t m, old; sigemptyset(&m); sigaddset(&m, SIGINT); sigaddset(&m, SIGTERM);
@@ -5250,6 +5267,7 @@ void sp_sig_blocking_raise(void) {
 #endif
   if (no) sp_sig_default_raiser(no);
 }
+#endif
 /* A wait for a child has answered and its caller has stored $?: the signals
    recorded while it went on run now, as CRuby runs them on the way out of
    its wait (a trap for CHLD, which the child's own end records; a default
@@ -5955,6 +5973,7 @@ void sp_load_path_seed(const char *const *dirs, int n, const char *feature_root)
    under two names. A candidate's path is its file's without the `.rb`, and
    the whole of it for a file that has another name (a symlink `x.rb` to
    `x.txt`), so the real path is put the same way. */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static const sp_LoadCand *sp_require_cand(const char *base, const sp_LoadCand *cands, int n) {
   char file[4096], real[4096];
   snprintf(file, sizeof file, "%s.rb", base);
@@ -5965,6 +5984,8 @@ static const sp_LoadCand *sp_require_cand(const char *base, const sp_LoadCand *c
     if (cands[i].path && strcmp(cands[i].path, base) == 0) return &cands[i];
   return NULL;
 }
+#endif
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 int sp_require_search(const char *path, const sp_LoadCand *cands, int n, const char *dir, int rel,
                       int (*require)(const char *, int *, void (*)(void))) {
   SP_GC_ROOT_STR(path);   /* (a temporary no frame roots, and the expansion allocates) */
@@ -5995,6 +6016,7 @@ int sp_require_search(const char *path, const sp_LoadCand *cands, int n, const c
   if (c->loaded) return *c->loaded ? 0 : (*c->loaded = 1);
   return 0;
 }
+#endif
 SP_NORETURN void sp_raise_load_error(const char *feature) {
   /* (a computed require's path is often a temporary no frame roots, and a
      copy longer than sp_sprintf's stack buffer allocates before it reads
