@@ -13186,6 +13186,7 @@ static SP_NOINLINE const char *sp_io_read_splat(sp_File *f, sp_PolyArray *a) {
 
 /* IO#pread keeps the supplied String and its encoding. A zero-length read
    leaves it unchanged. At EOF the handle is cleared before the caller raises. */
+#if 0 /* Not on the MCU */
 static sp_String *sp_io_pread_buffer(sp_File *f, sp_int length, sp_int offset,
                                      sp_RbVal buffer, sp_bool *eof) {
   SP_GC_ROOT(f);
@@ -13204,6 +13205,7 @@ static sp_String *sp_io_pread_buffer(sp_File *f, sp_int length, sp_int offset,
   if (length) sp_String_set_bin(result, bytes ? bytes : sp_str_empty);
   return result;
 }
+#endif
 
 /* A nonblocking read preserves the supplied buffer, including a String
    returned by #to_str. EOF clears it and would-block leaves it alone. */

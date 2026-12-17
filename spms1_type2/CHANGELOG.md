@@ -9,7 +9,8 @@ revised.
       the renders the same, sample for sample
         - On the MCU: what the release adds that needs POSIX (more of Dir.glob, rlimits, IO polling, FIFOs, a
           spawn's redirects, the native backtrace) left out with `SPINEL_BARE_METAL`, as the rest
-        - `spinel_mcu/update.sh` takes the `.inc` files of Spinel's lib too (the release has its first)
+        - `spinel_mcu/update.sh` takes the `.inc` files of Spinel's lib too (the release has its first);
+          `sp_unicase_map.inc` built as `sp_unicase_map_inc.h`, a derived file, as the Arduino build leaves .inc files behind
         - sim_render: the strings in the heap of the objects now (no string heap of their own), so it watches the
           heap's bytes and the collections while the synth plays
     - LFO 1: **S&H In and Out S&H added**, a sample and hold: S&H In held at the start of each cycle and at a reset, put out

@@ -444,6 +444,9 @@ README names, with the changes for the MCU kept in two places:
 - "sp_cold_bare_metal.c" and "spinel_mcu/sp_cold_bare_metal.patch": "sp_cold.c" for a bare-metal
   build (below), kept apart from the released one, which stays as it is but for its being left
   out whole
+- "sp_unicase_map_inc.h" and "spinel_mcu/sp_unicase_map_inc.patch": the released
+  "sp_unicase_map.inc" (the case mapping tables "sp_str.c" includes) under a name the Arduino
+  build copies with the sketch, as it leaves .inc files behind
 
 Float is float, the RP2350 having a single-precision FPU only. `SPINEL_FLOAT32` in "sp_types.h"
 decides it for the whole runtime: 1 here, and 0 gives double, as Spinel has it, with the same

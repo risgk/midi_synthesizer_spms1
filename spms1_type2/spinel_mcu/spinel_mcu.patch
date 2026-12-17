@@ -1075,6 +1075,17 @@
  /* One worker's lists, released by their OWNER (or, for a slot no worker
     runs, by the collector under the barrier), right after its own sweep: the
     walk, the sort and the madvise calls that the collector used to do for
+--- a/sp_str.c
++++ b/sp_str.c
+@@ -271,7 +271,7 @@
+    case links none of it (--gc-sections / -dead_strip). */
+ typedef struct { uint32_t lo, hi; int32_t d; uint8_t step; } sp_uc_range;
+ typedef struct { uint32_t cp; uint32_t to[3]; } sp_uc_special;
+-#include "sp_unicase_map.inc"
++#include "sp_unicase_map_inc.h"   /* for the MCU: sp_unicase_map.inc, as the Arduino build copies it */
+ /* cp's mapping by table t into *out: 1 when the table maps cp (perhaps to
+    itself, a titlecase that is the letter), 0 when it does not */
+ static int sp_uc_range_find(const sp_uc_range *t, int n, uint32_t cp, uint32_t *out) {
 --- a/sp_system.c
 +++ b/sp_system.c
 @@ -1,3 +1,5 @@
@@ -1364,7 +1375,23 @@
          memcpy(&bf, &f, sizeof bf); memcpy(&bl, &l, sizeof bl);
          return (sp_int)(((bf * 31u) ^ bl) * 2u + (uint64_t)(fr->excl ? 1 : 0));
        }
-@@ -16191,7 +16212,9 @@
+@@ -13165,6 +13186,7 @@
+ 
+ /* IO#pread keeps the supplied String and its encoding. A zero-length read
+    leaves it unchanged. At EOF the handle is cleared before the caller raises. */
++#if 0 /* Not on the MCU */
+ static sp_String *sp_io_pread_buffer(sp_File *f, sp_int length, sp_int offset,
+                                      sp_RbVal buffer, sp_bool *eof) {
+   SP_GC_ROOT(f);
+@@ -13183,6 +13205,7 @@
+   if (length) sp_String_set_bin(result, bytes ? bytes : sp_str_empty);
+   return result;
+ }
++#endif
+ 
+ /* A nonblocking read preserves the supplied buffer, including a String
+    returned by #to_str. EOF clears it and would-block leaves it alone. */
+@@ -16191,7 +16214,9 @@
  static sp_int sp_poly_length(sp_RbVal v){if(v.tag==SP_TAG_OBJ&&v.cls_id==SP_BUILTIN_QUEUE&&v.v.p)return sp_Queue_size((sp_queue*)v.v.p);if(v.tag==SP_TAG_SYM)return sp_sym_name_fn?(sp_int)strlen(sp_sym_name_fn((sp_sym)v.v.i)):0;if(v.tag!=SP_TAG_OBJ)return 0;switch(v.cls_id){case SP_BUILTIN_INT_ARRAY:return sp_IntArray_length((sp_IntArray*)v.v.p);case SP_BUILTIN_FLT_ARRAY:return sp_FloatArray_length((sp_FloatArray*)v.v.p);case SP_BUILTIN_STR_ARRAY:return sp_StrArray_length((sp_StrArray*)v.v.p);case SP_BUILTIN_SYM_ARRAY:return sp_IntArray_length((sp_IntArray*)v.v.p);case SP_BUILTIN_POLY_ARRAY:return sp_PolyArray_length((sp_PolyArray*)v.v.p);case SP_BUILTIN_PTR_ARRAY:return v.v.p?((sp_PtrArray*)v.v.p)->len:0;case SP_BUILTIN_STR_INT_HASH:return sp_StrIntHash_length((sp_StrIntHash*)v.v.p);case SP_BUILTIN_STR_STR_HASH:return sp_StrStrHash_length((sp_StrStrHash*)v.v.p);case SP_BUILTIN_INT_STR_HASH:return sp_IntStrHash_length((sp_IntStrHash*)v.v.p);case SP_BUILTIN_INT_INT_HASH:return sp_IntIntHash_length((sp_IntIntHash*)v.v.p);case SP_BUILTIN_STR_POLY_HASH:return sp_StrPolyHash_length((sp_StrPolyHash*)v.v.p);case SP_BUILTIN_SYM_POLY_HASH:return sp_SymPolyHash_length((sp_SymPolyHash*)v.v.p);case SP_BUILTIN_POLY_POLY_HASH:return sp_PolyPolyHash_length((sp_PolyPolyHash*)v.v.p);
  /* File#size / File::Stat#size on a boxed handle: the file's byte size via its
     path (a poly-held stat handle's .size read this as container length 0) (#3041) */
@@ -1374,7 +1401,7 @@
  case SP_BUILTIN_STRBUF: return v.v.p ? ((sp_String *)v.v.p)->len : 0;
  /* a user object with #to_a (a container-read Set, #3234): its element count */
  default: { sp_RbVal _a = sp_obj_walk_a(v); if (_a.tag == SP_TAG_OBJ) return sp_poly_length(_a); } return 0;}}
-@@ -17365,8 +17388,10 @@
+@@ -17365,8 +17390,10 @@
     result; join runs it and returns the thread (self). A non-Fiber poly returns
     nil, matching the NoMethodError gate for an unknown poly method. */
  static sp_RbVal sp_poly_fiber_value(sp_RbVal v) {
@@ -1385,7 +1412,7 @@
    if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_FIBER) {
      sp_Fiber *f = (sp_Fiber *)v.v.p;
      if (f->state == 3) return f->yielded_value;   /* already run: cached result, idempotent */
-@@ -17417,7 +17442,7 @@
+@@ -17417,7 +17444,7 @@
     limit and nil when it did not, which is why this returns sp_RbVal where
     sp_poly_join returns the joined string. A non-Thread receiver gets the
     TypeError the separator slot would have raised. */
@@ -1394,7 +1421,7 @@
    if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_THREAD)
      return sp_Thread_join_timeout((sp_thread *)v.v.p, seconds) ? v : sp_box_nil();
    /* the separator slot's own refusal, naming the class the argument was
-@@ -17770,10 +17795,12 @@
+@@ -17770,10 +17797,12 @@
    return sp_box_str_new(sp_poly_join(v, sep));
  }
  static sp_RbVal sp_poly_fiber_join(sp_RbVal v) {
@@ -1407,7 +1434,7 @@
    if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_FIBER) {
      sp_Fiber *f = (sp_Fiber *)v.v.p;
      if (f->state != 3) sp_Fiber_resume(f, sp_box_nil());
-@@ -20042,6 +20069,7 @@
+@@ -20042,6 +20071,7 @@
  const char *sp_stat_ftype(sp_File *f);
  sp_int sp_file_stat_mode(const char *path);
  /* IO#puts with an Array argument: one element per line, recursively (#2813) */
@@ -1415,7 +1442,7 @@
  static void sp_File_puts_val(sp_File *f, sp_RbVal v) {
    /* rooted while it renders: a fresh Array is held by this call alone, and
       an element's to_s allocates */
-@@ -20059,6 +20087,7 @@
+@@ -20059,6 +20089,7 @@
      sp_File_puts(f, sv ? sv : "");
    }
  }
@@ -1423,7 +1450,7 @@
  /* A boxed IO handle read back out of a poly slot (an IO.pipe element, a
     poly-widened local): unbox for the IO instance dispatch, NoMethodError on
     any other tag. */
-@@ -23469,6 +23498,9 @@
+@@ -23469,6 +23500,9 @@
    static const int sigs[] = { SIGINT, SIGTERM };
    sp_sig_default_raiser = sp_sig_default_raise;
    sp_sig_default_handler_fn = sp_sig_default_handler;
@@ -1433,7 +1460,7 @@
    for (int i = 0; i < 2; i++) {
      int no = sigs[i];
      if (sp_trap_proc[no] || sp_trap_state[no]) continue;
-@@ -23477,6 +23509,7 @@
+@@ -23477,6 +23511,7 @@
      sigemptyset(&sa.sa_mask);
      sigaction(no, &sa, NULL);
    }
@@ -1441,7 +1468,7 @@
  }
  #endif
  typedef struct { sp_RbVal obj; int which; int had; sp_RbVal ans; } sp_obj_conv_probe;
-@@ -25478,4 +25511,6 @@
+@@ -25478,4 +25513,6 @@
    return h;
  }
  

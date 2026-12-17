@@ -410,6 +410,9 @@ MCU 向けの変更は 2 か所にまとめてあります:
   リリースのままのコピー "NAME.orig" があります
 - "sp_cold_bare_metal.c" と "spinel_mcu/sp_cold_bare_metal.patch": ベアメタル向けの "sp_cold.c" (下記)。
   リリースの "sp_cold.c" とは分けてあり、そちらは丸ごと外すこと以外は元のままです
+- "sp_unicase_map_inc.h" と "spinel_mcu/sp_unicase_map_inc.patch": リリースの "sp_unicase_map.inc"
+  ("sp_str.c" が読み込む大文字・小文字の対応表) を、Arduino のビルドがスケッチと一緒にコピーする名前に
+  したもの (.inc ファイルはコピーされないため)
 
 RP2350 の FPU は単精度だけなので、Float は float です。ランタイム全体を "sp_types.h" の
 `SPINEL_FLOAT32` が決めます: ここでは 1 で、0 にすると Spinel のとおり double になり、結果は CRuby と

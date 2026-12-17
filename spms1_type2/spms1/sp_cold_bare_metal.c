@@ -309,9 +309,8 @@ int sp_fmt_binary_big(const char *spec, size_t sl, char conv, const char *mag,
    as CRuby expands it, with *rest at the path after the name; ArgumentError
    for a user it has not. NULL when p is not of that form ("~", "~/x", a
    name with no tilde). Windows has no passwd database: NULL there. */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static const char *sp_file_tilde_home(const char *p, const char **rest) {
-#if defined(_WIN32)
+#if defined(_WIN32) || SPINEL_BARE_METAL   /* for the MCU: no passwd database either */
   (void)p; (void)rest;
   return NULL;
 #else
@@ -327,7 +326,6 @@ static const char *sp_file_tilde_home(const char *p, const char **rest) {
   return pw->pw_dir;
 #endif
 }
-#endif
 
 /* File.expand_path(path[, base]): absolute, `.`/`..`/`//`-normalized path.
    Depends only on sp_alloc.h + libc; no program-generated symbols. */
@@ -1879,10 +1877,12 @@ sp_PolyArray *sp_process_getrlimit_at(sp_RbVal res, const char *name) {
 
 /* proc_setrlimit in CRuby's process.c: spinel_rt.h converts the soft
    limit, then the hard limit, then the resource */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 unsigned long long sp_process_rlimit_value(sp_RbVal v, const char *name) {
   SP_GC_ROOT_RBVAL(v);
   return (unsigned long long)sp_rlimit_value(v, name);
 }
+#endif
 int sp_process_rlimit_resource(sp_RbVal v, const char *name) {
   SP_GC_ROOT_RBVAL(v);
   return sp_rlimit_resource(v, name);
@@ -5253,9 +5253,11 @@ void sp_sig_blocking_raise(void) {
    its wait (a trap for CHLD, which the child's own end records; a default
    SIGINT, whose raise then leaves $? set). The IO waits call it after
    EINTR (sp_io_trap_left). */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 void sp_sig_after_wait(void) {
   if (SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_ACQUIRE)) sp_sig_run_pending();
 }
+#endif
 void sp_sig_hold_begin(void) {
   SP_ATOMIC_FETCH_ADD(&sp_sig_hold, 1, __ATOMIC_SEQ_CST);
   while (SP_ATOMIC_LOAD(&sp_sig_taking, __ATOMIC_SEQ_CST)) SP_CPU_RELAX();
@@ -7202,12 +7204,14 @@ static double sp_io_left(double until, int *capped) {
 }
 /* After EINTR: runs the traps delivered meanwhile (sp_sig_after_wait), and
    returns what is left of the timeout once they are done. */
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static double sp_io_trap_left(double timeout, double until) {
   sp_sig_after_wait();
   if (timeout < 0.0) return -1.0;
   double rest = until - sp_io_now();
   return rest > 0.0 ? rest : 0.0;
 }
+#endif
 /* poll(2) and select(2) for at most `timeout` seconds (negative: no limit),
    a day at a time. After EINTR each returns -1 with errno EINTR and stores
    the deadline, on the monotonic clock, in *until. The caller then waits
@@ -7226,6 +7230,7 @@ static int sp_io_poll_timed(struct pollfd *pfs, nfds_t n, double timeout, double
   }
 }
 #endif
+#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static int sp_io_select_timed(int nfds, fd_set *rs, fd_set *ws, fd_set *es, double timeout, double *until_out) {
   double until = sp_io_now() + timeout;
   fd_set r0 = *rs, w0 = *ws, e0 = *es;
@@ -7239,6 +7244,7 @@ static int sp_io_select_timed(int nfds, fd_set *rs, fd_set *ws, fd_set *es, doub
     return r;
   }
 }
+#endif
 #ifdef SP_THREADS
 /* Under the threaded runtime a timed single-fd wait parks the green thread
    (sp_sched_wait_io_timeout) instead of sitting in select(2): select blocks

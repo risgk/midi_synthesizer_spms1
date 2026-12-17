@@ -36,8 +36,10 @@ set -eu
 cd "$(dirname "$0")/../spms1"
 HERE=$(pwd)
 PATCH=../spinel_mcu/spinel_mcu.patch
-# Derived files, DERIVED=RELEASED a pair, each with the patch ../spinel_mcu/DERIVED-without-.c.patch
-DERIVED="sp_cold_bare_metal.c=sp_cold.c"
+# Derived files, DERIVED=RELEASED a pair, each with the patch ../spinel_mcu/DERIVED-without-extension.patch.
+# sp_unicase_map_inc.h is sp_unicase_map.inc under a name the Arduino build copies (it leaves .inc
+# files behind), which sp_str.c includes on the MCU
+DERIVED="sp_cold_bare_metal.c=sp_cold.c sp_unicase_map_inc.h=sp_unicase_map.inc"
 
 die() { echo "update.sh: $*" >&2; exit 1; }
 
@@ -66,7 +68,7 @@ vendored() {
 
 # The patch of a derived file
 derived_patch() {
-  echo "../spinel_mcu/${1%.c}.patch"
+  echo "../spinel_mcu/${1%.*}.patch"
 }
 
 # Makes derived file $1 in folder $3 from the released file $2 there; fails if a hunk does not apply
