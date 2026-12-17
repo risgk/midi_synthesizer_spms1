@@ -7,7 +7,7 @@ revised.
 - v0.14.1 (2026-??-??):
     - Built with **Spinel 2026.11.29** (2026.10.25 before): the runtime taken in with the MCU's patch carried over;
       the renders the same, sample for sample; about 1.5% less of the load (estimated: 1321 / 1323 us, 1341 / 1344 us
-      before)
+      before; min 1197 us, max 1200 us with I2S on the device, about 90%; `underruns` 0)
         - On the MCU: what the release adds that needs POSIX (more of Dir.glob, rlimits, IO polling, FIFOs, a
           spawn's redirects, the native backtrace) left out with `SPINEL_BARE_METAL`, as the rest
         - On the MCU: the depth of the exception handler stack 64 (1024 in the release, 64 before it), and of the
