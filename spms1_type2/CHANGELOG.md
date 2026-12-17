@@ -15,7 +15,9 @@ revised.
           `SPINEL_BARE_METAL`, as the rest; regexp, Thread and IO comparisons that master calls stubbed
         - Every `NAME.inc` of the runtime built as `NAME_inc.h` by `spinel_mcu/update.sh` (one derived file
           before), and `spinel_rt_*.h` taken in too
-        - `spinel_mcu/update.sh` and the workflows take a commit of Spinel as well as a release tag
+        - `spinel_mcu/update.sh` and the workflows take a commit of Spinel as well as a release tag; `update.sh`
+          makes `spinel_rt_responds_generated.h` in its clone, as Spinel's make does (not in Spinel's git)
+        - The simulators on Windows: a `memmem` of their own (MinGW has none)
         - patch_gen: `sp_spms1_apply_parameters` returns void, as Spinel master declares a method whose value is
           unused
     - Built with **Spinel 2026.11.29** (2026.10.25 before): the runtime taken in with the MCU's patch carried over;

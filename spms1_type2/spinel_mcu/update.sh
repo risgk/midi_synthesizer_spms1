@@ -130,6 +130,12 @@ fetch() {
       git -C "$TMP/spinel" checkout -q FETCH_HEAD; } 2>/dev/null ||
       die "cannot clone Spinel $1"
     LIB="$TMP/spinel/lib"
+    # spinel_rt_responds_generated.h is made by Spinel's make, not kept in its git: made here the same way
+    if [ ! -f "$LIB/spinel_rt_responds_generated.h" ] && [ -f "$TMP/spinel/tools/gen_respond_to_tables.rb" ]; then
+      command -v ruby > /dev/null || die "ruby is needed to make spinel_rt_responds_generated.h"
+      (cd "$TMP/spinel" && ruby tools/gen_respond_to_tables.rb > lib/spinel_rt_responds_generated.h) ||
+        die "cannot make spinel_rt_responds_generated.h"
+    fi
   fi
 }
 

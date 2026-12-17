@@ -68,6 +68,17 @@ static inline struct tm *sp_win_gmtime_r(const time_t *t, struct tm *tm) { retur
 #define localtime_r sp_win_localtime_r
 #define gmtime_r sp_win_gmtime_r
 
+/* MinGW has no memmem (a GNU one, which Spinel's String#index and #scan take). A plain search under a
+   name of its own, as above. */
+#include <string.h>
+static inline void *sp_win_memmem(const void *h, size_t hn, const void *n, size_t nn) {
+  if (nn == 0) return (void *)h;
+  for (const char *p = (const char *)h; hn >= nn; p++, hn--)
+    if (*p == *(const char *)n && memcmp(p, n, nn) == 0) return (void *)p;
+  return NULL;
+}
+#define memmem sp_win_memmem
+
 /* Random seeds for the runtime's Random and SecureRandom, which the simulator does not use. */
 #include <stdlib.h>
 static inline int sp_win_getentropy(void *buf, size_t n) {
