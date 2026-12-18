@@ -3,7 +3,7 @@
 > [!WARNING]
 > **DRAFT -- NOT OPENED.** A memo. Nothing here has been posted or agreed with the Spinel project.
 
-One pull request: fork risgk/spinel, branch `sp-float-codegen`, one commit, on master 1dca57f
+One pull request: fork risgk/spinel, branch `sp-float-codegen`, one commit, on master 5280bfe
 (2026-12-18). It finishes the rename of b2fbb7c09 ("Name the scalar types after spinel, not after
 mruby", 2026-08-18), which meant to reach "the C the compiler emits". Whether to go on to a float
 `sp_float` is left to the maintainers; `sp-use-float32` stays in the fork (below).
