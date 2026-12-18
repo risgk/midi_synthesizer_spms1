@@ -3,7 +3,7 @@
 > [!WARNING]
 > **DRAFT -- NOT OPENED.** A memo. Nothing here has been posted or agreed with the Spinel project.
 
-One pull request: fork risgk/spinel, branch `sp-float-codegen`, one commit, on master 5280bfe
+One pull request: fork risgk/spinel, branch `sp-float-codegen`, one commit, on master ee26156
 (2026-12-18). It finishes the rename of b2fbb7c09 ("Name the scalar types after spinel, not after
 mruby", 2026-08-18), which meant to reach "the C the compiler emits". Whether to go on to a float
 `sp_float` is left to the maintainers; `sp-use-float32` stays in the fork (below).
@@ -59,6 +59,14 @@ spin-e2e: ALL GREEN
 The two `pkg.tmpdir` programs expect a read-only directory, which root can write; as another
 user they pass. `proc_iterator_rebound_self` gives the same C and the same C compiler error
 (`_capv_IteratorMaker_from_1` undeclared) on master 5280bfe without this branch.
+
+Since then rebased on ee26156: one conflict in `emit_slot_nil_read`, and the table of first values
+that 78e2143 added now has `SP_FLT(0.0)` and `sp_ofloat_of(SP_FLT(0.0))`. On it, 1895 corpus
+programs (the 444 with Floats and a sample of the rest) give master's C but for these spellings,
+and pass; optcarrot's C compiles to the same machine code as master's.
+
+- [x] If optcarrot's generated C changed: only in these spellings; the same machine code
+  (`objdump -d`), checksum unchanged
 
 ---
 
