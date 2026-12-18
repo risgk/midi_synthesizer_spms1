@@ -8,7 +8,7 @@ One pull request: fork risgk/spinel, branch `sp-float-codegen`, one commit, on m
 mruby", 2026-08-18), which meant to reach "the C the compiler emits". Whether to go on to a float
 `sp_float` is left to the maintainers; `sp-use-float32` stays in the fork (below).
 
-To open: rebase on master, run `make gate`, paste its lines below, open.
+To open: rebase on master; if master moved, run `make gate` again and replace the lines below; open.
 
 ---
 
@@ -37,9 +37,28 @@ much faster there.
 
 ### `make gate` (on this branch merged with current master)
 
+On master 5280bfe, run as root:
+
 ```
-(paste)
+Tests: 16587 pass, 2 fail, 1 error
+FAIL: pkg.tmpdir.tmpdir_env_order
+FAIL: pkg.tmpdir.tmpdir_expand_usable
+ERR:  proc_iterator_rebound_self
+plan-check: strict programs: 0 failures
+Benchmarks: 75 pass, 0 fail, 0 error, 0 skip
+Optcarrot: OK
+Rubyboy: OK
+rubyspec-gate: all 22 suites, all expected-PASS examples still pass
+pkg-ondemand-test: 48 pass (rexml psych yaml date getoptlong observer)
+compile-time-test: pass
+method-table-check: pass (16788 programs, 1 did not compile; ...)
+mcu-defines-check: ok (36 runtime files under -DSP_NO_SLAB -DSP_NO_GC_PHASES)
+spin-e2e: ALL GREEN
 ```
+
+The two `pkg.tmpdir` programs expect a read-only directory, which root can write; as another
+user they pass. `proc_iterator_rebound_self` gives the same C and the same C compiler error
+(`_capv_IteratorMaker_from_1` undeclared) on master 5280bfe without this branch.
 
 ---
 
