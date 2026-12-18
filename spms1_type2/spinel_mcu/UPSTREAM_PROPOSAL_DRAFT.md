@@ -1,23 +1,23 @@
-# DRAFT: pull requests for matz/spinel (not opened)
+# DRAFT: pull request for matz/spinel (not opened)
 
 > [!WARNING]
 > **DRAFT -- NOT OPENED.** A memo. Nothing here has been posted or agreed with the Spinel project.
 
-Two pull requests, opened together, the second on the first. Fork risgk/spinel, one commit each,
-on master 1dca57f (2026-12-18): `sp-float-codegen` (PR 1), `sp-use-float32` (PR 2).
+One pull request: fork risgk/spinel, branch `sp-float-codegen`, one commit, on master 1dca57f
+(2026-12-18). It finishes the rename of b2fbb7c09 ("Name the scalar types after spinel, not after
+mruby", 2026-08-18), which meant to reach "the C the compiler emits". Whether to go on to a float
+`sp_float` is left to the maintainers; `sp-use-float32` stays in the fork (below).
 
-To open: rebase both on master, run `make gate` on each, paste its lines below, open PR 1, then
-PR 2 with its number. (Run as root, two corpus programs of `pkg.tmpdir` fail: they check that a
-directory is not writable. As another user they pass.)
+To open: rebase on master, run `make gate`, paste its lines below, open.
 
 ---
 
-## PR 1: codegen: spell Float as the runtime defines it
+## codegen: spell Float as the runtime defines it
 
 ### What this changes
 
-The generated C is written in `sp_float` almost everywhere already. The few places that spell
-double themselves now leave it to `lib/sp_types.h`:
+Since b2fbb7c09 the generated C writes a Float as `sp_float` almost everywhere. A few places
+still spell double themselves; they now leave it to `lib/sp_types.h`:
 
 | Before | After | `sp_types.h` defines it as |
 |---|---|---|
@@ -29,11 +29,11 @@ double themselves now leave it to `lib/sp_types.h`:
 With these definitions the C compiles to the same machine code. The C types of `ffi_func`,
 `IO::Buffer` and Fiddle stay double.
 
-Why: many boards that `lib/newlib` builds for have a single-precision FPU only (Cortex-M4F/M33,
-ESP32-S3), where every double is done in software. A runtime with `sp_float` as float (the next
-pull request) needs the generated C to follow it. The headers decide rather than an option of the
-compiler, so the same program gives the same C; and unlike `#define double float`, what must stay
-double stays double.
+Why: with the type decided in one header, a build can change what a Float is without touching
+the compiler. Many boards that `lib/newlib` builds for have a single-precision FPU only
+(Cortex-M4F/M33, ESP32-S3), where every double is done in software; there `sp_float` as float,
+as mruby's `MRB_USE_FLOAT32`, would be much faster. I have a branch that does this, with the
+runtime fixes it needs and a gate leg, if that is of interest.
 
 ### `make gate` (on this branch merged with current master)
 
@@ -43,47 +43,12 @@ double stays double.
 
 ---
 
-## PR 2: Add SP_USE_FLOAT32: a Float as a C float, for single-precision FPUs
-
-### What this changes
-
-As mruby's `MRB_USE_FLOAT32`, `SP_USE_FLOAT32=1` makes `sp_float` float. The default is double
-and nothing changes.
-
-- `lib/sp_types.h`: `sp_float`, `SP_FLT()` and `SP_FLT_*` in one place.
-- `lib/sp_float32_math.h`: a `<math.h>` call with a float goes to the float version, as
-  `<tgmath.h>` sends it (C11 `_Generic`); with a double, to the double one.
-- Fixes, each harmless with double:
-  - a Float's bits read as 8 bytes (hash keys NaN and -0.0, `Array#uniq`, Range and Complex
-    hashes, `Random.new(Float)`)
-  - `pack` D/E/G copying the storage
-  - rounding to digits scaled in double (`0.1.ceil(1)` was 0.2)
-  - `Integer#remainder` comparing with a double literal that is Infinity as a float
-- `Float#to_s` prints the shortest digits that read back as the same float (`0.1`).
-- FFI `:float_array` stays a `const double *`: a float array is passed converted, as
-  `:int_array` already is where `sp_int` is 32 bits.
-
-Answers differ from CRuby's as with mruby's float32: fewer digits, integers past 2^24, Infinity
-past `FLT_MAX`, Rational of a Float, Time's nanoseconds in a Float, the last bit of a Bignum's
-`fdiv`. Of the 444 Float-related tests of `test/`, 330 still print what CRuby prints; the others
-differ only in these ways.
-
-Tests: `test/float32/*.rb` (`# spinel: not-cruby`, the float answers), run by
-`make float32-check`, a new gate leg after `gate-mcu-defines`. Also checked: the default gives
-the same results as master; `newlib-test` with `SP_USE_FLOAT32=1` under qemu-arm passes, but for
-`sensor_log.rb`, which prints a rounded average (8.662 for CRuby's 8.663).
-
-### `make gate` (on this branch merged with current master)
-
-```
-(paste)
-```
-
-- [x] New tests: `# spinel: not-cruby` (the float answers, not CRuby's)
-- [x] Values past 2^31 are marked `# spinel: int64`
-- [ ] Depends on: # (PR 1)
-
----
+Held in the fork, `sp-use-float32` (one commit on `sp-float-codegen`): `SP_USE_FLOAT32=1` makes
+`sp_float` float. `lib/sp_types.h` switch; `lib/sp_float32_math.h` (`_Generic`, as `<tgmath.h>`);
+runtime fixes (8-byte reads of a Float, `pack` D/E/G, rounding to digits, `Integer#remainder`,
+shortest `to_s`); `:float_array` passed converted; `test/float32/` and `make float32-check`. Gate
+green on 690612d. 330 of the 444 Float tests print what CRuby prints; the rest differ as mruby's
+float32 does. newlib-test under qemu-arm passes but for `sensor_log.rb` (8.662 for 8.663).
 
 Later, separately: `ffi_func` to a `static inline` of `ffi_source` (fails to link with GCC);
 `:float_array` of a mixed Array reads Integers as 0 (to check on master); the signal poll (held).
