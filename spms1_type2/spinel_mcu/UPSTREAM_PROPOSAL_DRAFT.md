@@ -82,18 +82,24 @@ Fork risgk/spinel, branch `sp-use-float32`, one commit on master ce7ce5b (#16360
 ### What this changes
 
 Since #16360 the generated C spells a Float the way `lib/sp_types.h` defines it. This adds the
-other half: as mruby's `MRB_USE_FLOAT32`, `SP_USE_FLOAT32=1` makes `sp_float` a C float. The
-default stays double, and nothing changes there.
+other half, a switch of the build: `-DSP_USE_FLOAT32=1` makes `sp_float` a C float, as mruby's
+`MRB_USE_FLOAT32` does. It is for a board whose FPU has single precision only (Cortex-M4F, M33,
+ESP32-S3), where every double is done in software. The default stays double.
+
+As with `--int-overflow=wrap` and `SP_NO_SIGNALS`, the one who builds chooses to answer
+otherwise than CRuby: the answers are then the float's. `docs/newlib.md` says so, and what
+differs.
 
 - `lib/sp_types.h`: `sp_float`, `SP_FLT()` and `SP_FLT_*` for float, in the same block as for
   double.
 - `lib/sp_float32_math.h`: a `<math.h>` call with a float goes to the float version, as
-  `<tgmath.h>` sends it (C11 `_Generic`); with a double, to the double one.
+  `<tgmath.h>` sends it (C11 `_Generic`, as `SP_BI_BOX` uses); with a double, to the double one.
+  Empty without the switch.
 - The runtime follows `sp_float` where it took a double, e.g. `sp_flo_divmod` (as CodeRabbit
   noted on #16360).
-- Fixes, each harmless with double:
-  - a Float's bits read as 8 bytes (hash keys NaN and -0.0, `Array#uniq`, Range and Complex
-    hashes, `Random.new(Float)`)
+- Fixes for a float, the same code with double but the last:
+  - a Float's bits read as 8 bytes (hash keys, `Array#uniq`, Range and Complex hashes,
+    `Random.new(Float)`): `SP_FLT_BITS`, the `memcpy` it was with double
   - `pack` D/E/G copying the storage
   - rounding to digits scaled in double (`0.1.ceil(1)` was 0.2)
   - `Integer#remainder` comparing with a double literal that is Infinity as a float
@@ -101,15 +107,30 @@ default stays double, and nothing changes there.
 - FFI `:float_array` stays a `const double *`: a float array is passed converted, as
   `:int_array` already is where `sp_int` is 32 bits.
 
-Answers differ from CRuby's as with mruby's float32: fewer digits, integers past 2^24, Infinity
+### With double (the default)
+
+Nothing changes but one line of `Integer#remainder` (`builtins/integer.rb`), which compared with
+the literal `1.7976931348623157e+308`, Infinity as a float; it compares with `Float::MAX` now,
+and `-Float::MAX` roots `r` once on that path. Compared on x86-64 with GCC `-O2`, against master:
+
+- the runtime: the same machine code in 35 of 36 objects; in `sp_poly_cold.o` GCC allocates
+  registers otherwise in two functions, as it does on master alone when its `double` is spelled
+  `sp_float`
+- the 444 Float-related tests of `test/`: the same machine code in 437; 4 differ as above, by
+  the spelling, and 2 by `Integer#remainder`
+- optcarrot: the same C and machine code
+
+### With SP_USE_FLOAT32
+
+Answers differ from CRuby's as with mruby's float32: about 7 digits, integers past 2^24, Infinity
 past `FLT_MAX`, Rational of a Float, Time's nanoseconds in a Float, the last bit of a Bignum's
 `fdiv`. Of the 444 Float-related tests of `test/`, 330 still print what CRuby prints; the others
 differ only in these ways.
 
 Tests: `test/float32/*.rb` (`# spinel: not-cruby`, the float answers), run by
-`make float32-check`, a new gate leg after `gate-mcu-defines`. Also checked: the default gives
-the same results as master; `newlib-test` with `SP_USE_FLOAT32=1` under qemu-arm passes, but for
-`sensor_log.rb`, which prints a rounded average (8.662 for CRuby's 8.663).
+`make float32-check`, a new gate leg after `gate-mcu-defines`. `newlib-test` with
+`SP_USE_FLOAT32=1` under qemu-arm passes, but for `sensor_log.rb`, which prints a rounded
+average (8.662 for CRuby's 8.663).
 
 ### `make gate` (on this branch merged with current master)
 
