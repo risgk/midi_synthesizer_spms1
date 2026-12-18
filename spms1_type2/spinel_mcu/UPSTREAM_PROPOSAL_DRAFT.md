@@ -4,7 +4,7 @@
 > **DRAFT -- NOT OPENED.** A memo. Nothing here has been posted or agreed with the Spinel project.
 
 Two pull requests, opened together, the second on the first. Fork risgk/spinel, one commit each,
-on master 690612d (2026-12-18): `sp-float-codegen` (PR 1), `sp-use-float32` (PR 2).
+on master 1dca57f (2026-12-18): `sp-float-codegen` (PR 1), `sp-use-float32` (PR 2).
 
 To open: rebase both on master, run `make gate` on each, paste its lines below, open PR 1, then
 PR 2 with its number. (Run as root, two corpus programs of `pkg.tmpdir` fail: they check that a
