@@ -13,8 +13,11 @@ To do before opening:
 
 - [ ] `sp-float-runtime` redone for upstream (no stand-ins for SPMS-1's headers; the macro's name)
 - [ ] the float tests (`# spinel: not-cruby`) and a make target for them
-- [ ] a small measurement that is not SPMS-1 (a Float program for a Cortex-M33, double against float)
-- [ ] `make gate` on both, merged with the current master (PR 1: done once, below; again before opening)
+- [ ] `make gate` on both, one after the other on the same master commit, just before opening
+  (PR 1 gated once, below, to see that it can be)
+
+No measurement is needed for the why: that double is done in software on these cores is known,
+and mruby's `MRB_USE_FLOAT32` is the precedent. One line of what SPMS-1 saw is enough.
 
 ## PR 1: Spell Float in the generated C as the runtime defines it
 
