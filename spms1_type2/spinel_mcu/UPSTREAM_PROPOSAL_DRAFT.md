@@ -71,7 +71,7 @@ and pass; optcarrot's C compiles to the same machine code as master's.
 
 ---
 
-Held in the fork, `sp-use-float32` (one commit on `sp-float-codegen`; if posted, "Depends on: #16360"): `SP_USE_FLOAT32=1` makes
+Held in the fork, `sp-use-float32` (one commit on master ce7ce5b; #16360 is in master, and `sp-float-codegen` is deleted): `SP_USE_FLOAT32=1` makes
 `sp_float` float. `lib/sp_types.h` switch; `lib/sp_float32_math.h` (`_Generic`, as `<tgmath.h>`);
 runtime fixes (8-byte reads of a Float, `pack` D/E/G, rounding to digits, `Integer#remainder`,
 shortest `to_s`); `:float_array` passed converted; `test/float32/` and `make float32-check`. Gate
