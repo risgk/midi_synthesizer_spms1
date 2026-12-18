@@ -6,13 +6,13 @@
 
 Two pull requests, opened together, the second depending on the first (Spinel's CONTRIBUTING.md:
 no issue first, small branches, `make gate` pasted, the why rather than the history). The work is
-in the fork risgk/spinel: `sp-float-codegen` (the first) and `sp-float-runtime` (the second, an
-experiment for now, to be redone for upstream).
+in the fork risgk/spinel: `sp-float-codegen` (the first) and `sp-use-float32` (the second, one
+commit on top of the first; `sp-float-runtime` was the experiment it was redone from).
 
 To do before opening:
 
-- [ ] `sp-float-runtime` redone for upstream (no stand-ins for SPMS-1's headers; the macro's name)
-- [ ] the float tests (`# spinel: not-cruby`) and a make target for them
+- [x] redone for upstream as `sp-use-float32` (no stand-ins for SPMS-1's headers; `SP_USE_FLOAT32`)
+- [x] the float tests (`test/float32/`, `# spinel: not-cruby`) and `make float32-check`
 - [ ] `make gate` on both, one after the other on the same master commit, just before opening
   (PR 1 gated once, below, to see that it can be)
 
@@ -74,7 +74,8 @@ runtime that defines `sp_float` as float (PR 2) needs the generated C to follow 
 - the runtime written in `sp_float` where it means a Float; `double` kept where it means double
   (`sp_dtoa`, the GC's clocks, `Time`)
 - the Float constants as `FLT_*`, the literals as float constants (`SP_FLT(x)` as `x##f`)
-- the math functions sent to their float versions (`sinf`, `floorf`)
+- the math functions sent to their float versions (`sinf`, `floorf`) by `lib/sp_float32_math.h`,
+  which `spinel_rt.h` includes after `<math.h>`
 - `Float#to_s` giving the shortest digits that read back as the same float (`0.1`,
   `0.33333334`); `String#to_f` reads a double and converts it
 
@@ -90,6 +91,9 @@ Without it nothing changes.
   digit counts taken from `DBL_DIG`
 - `Integer#remainder` (builtins/integer.rb) compared with `1.7976931348623157e+308`, which is
   Infinity as a float; now `Float::MAX`
+- an FFI `:float_array` handed C the array's storage, float elements where C expects double. It
+  stays a `const double *`: a float array is copied converted, as `:int_array` already is where
+  `sp_int` is 32 bits.
 
 **Answers that differ from CRuby**
 
@@ -101,14 +105,19 @@ ways only, checked one by one.
 
 **Tests**
 
-The CRuby comparison does not apply, so the float mode has its own: test programs marked
-`# spinel: not-cruby`, with what the float mode answers, run by a make target outside the gate, as
-`test/newlib/differences.rb` is.
+The CRuby comparison does not apply, so the float mode has its own: `test/float32/*.rb`, marked
+`# spinel: not-cruby`, with what the float mode answers (basics, `to_s`, NaN and -0.0 keys,
+`uniq`, `pack`, rounding to digits, `remainder`, an FFI `:float_array`). `make float32-check`
+(`tools/float32_check.sh`, after `mcu_defines_check.sh`) compiles every runtime file with
+`SP_USE_FLOAT32=1`, links each program against them and compares; it is also a gate leg,
+`gate-float32`. The 444 Float-related tests: with the default 435 pass as on master; with
+`SP_USE_FLOAT32` 330 print what CRuby prints, as above.
 
 **Open**
 
-- An FFI `:float_array` hands C the array's storage: float elements where C expects double.
-  Copy it converted, or refuse it under `SP_USE_FLOAT32`?
+- The macros of `sp_float32_math.h` also reach the C of an `ffi_source`, which follows
+  `spinel_rt.h`: a `sqrt` there is `sqrtf`. (`ffi_func` declarations use asm labels and are not
+  touched.) Say so in docs/FFI.md, or undefine them around it?
 - `Integer#fdiv` relies on 2^53 to round once; with float the last bit may be rounded twice.
 
 ## Later, separate
