@@ -75,7 +75,9 @@ runtime that defines `sp_float` as float (PR 2) needs the generated C to follow 
   (`sp_dtoa`, the GC's clocks, `Time`)
 - the Float constants as `FLT_*`, the literals as float constants (`SP_FLT(x)` as `x##f`)
 - the math functions sent to their float versions (`sinf`, `floorf`) by `lib/sp_float32_math.h`,
-  which `spinel_rt.h` includes after `<math.h>`
+  which `spinel_rt.h` includes after `<math.h>`. It also reaches the C of an `ffi_source`, which
+  follows `spinel_rt.h`; docs/FFI.md says so, and that `(sqrt)(x)` calls the double one there
+  (`ffi_func` declarations use asm labels and are not touched)
 - `Float#to_s` giving the shortest digits that read back as the same float (`0.1`,
   `0.33333334`); `String#to_f` reads a double and converts it
 
@@ -99,7 +101,8 @@ Without it nothing changes.
 
 As with mruby's `MRB_USE_FLOAT32`: fewer digits (`0.1 + 0.2` is 0.3), integers past 2^24 lose
 precision, past `FLT_MAX` is Infinity (`1.0e39`), Rational of a Float has a denominator of 2^27 or
-so, Time keeps no nanoseconds in a Float. With `SP_USE_FLOAT32` on, 330 of the 444 Float-related
+so, Time keeps no nanoseconds in a Float, and `Integer#fdiv` of a Bignum, which relies on double's 53
+bits to round once, may round the last bit of a float twice. With `SP_USE_FLOAT32` on, 330 of the 444 Float-related
 tests print what CRuby prints; the 105 others (and the 9 that fail on master too) differ in these
 ways only, checked one by one.
 
@@ -113,13 +116,6 @@ The CRuby comparison does not apply, so the float mode has its own: `test/float3
 `gate-float32`. The 444 Float-related tests: with the default 435 pass as on master; with
 `SP_USE_FLOAT32` 330 print what CRuby prints, as above.
 
-**Open**
-
-- The macros of `sp_float32_math.h` also reach the C of an `ffi_source`, which follows
-  `spinel_rt.h`: a `sqrt` there is `sqrtf`. (`ffi_func` declarations use asm labels and are not
-  touched.) Say so in docs/FFI.md, or undefine them around it?
-- `Integer#fdiv` relies on 2^53 to round once; with float the last bit may be rounded twice.
-
 ## Later, separate
 
 - **An `ffi_func` to a function `ffi_source` defines static inline** (independent of the two
@@ -129,6 +125,8 @@ The CRuby comparison does not apply, so the float mode has its own: `test/float3
 - **The signal poll at every loop**, held: `sp_sig_pending_flag` also asks a safe point for a
   collection (#11106), so it cannot go with `SP_NO_SIGNALS`. Without signals and threads it might
   not need to be volatile; measure on master first.
+- **An FFI `:float_array` of a mixed Array** (`[0.1, 2]`): the Integer elements are read as 0
+  (`sp_PolyArray_ffi_float_data` reads `.v.f` of each). Not about float; on master too, to check.
 - Not proposed: the int-overflow mode with `-c` (`--print-build` carries it), `#line` with full
   paths (`--no-line-map`), bare metal (`lib/newlib` covers most of it; SPMS-1 is to try it).
 
