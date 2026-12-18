@@ -31,8 +31,9 @@ With these definitions the C compiles to the same machine code. The C types of `
 
 Why: with the type decided in one header, a build can change what a Float is without touching
 the compiler. Many boards that `lib/newlib` builds for have a single-precision FPU only
-(Cortex-M4F/M33, ESP32-S3), where every double is done in software; there `sp_float` as float,
-as mruby's `MRB_USE_FLOAT32`, would be much faster.
+(Cortex-M4F/M33, ESP32-S3), where every double is done in software. This is a first step toward
+letting such a build make `sp_float` a C float, as mruby's `MRB_USE_FLOAT32` does, which would be
+much faster there.
 
 ### `make gate` (on this branch merged with current master)
 
