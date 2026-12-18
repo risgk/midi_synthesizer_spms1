@@ -51,5 +51,3 @@ float32 does. newlib-test under qemu-arm passes but for `sensor_log.rb` (8.662 f
 
 Later, separately: `ffi_func` to a `static inline` of `ffi_source` (fails to link with GCC);
 `:float_array` of a mixed Array reads Integers as 0 (to check on master); the signal poll (held).
-
-Behind this: https://github.com/risgk/midi_synthesizer_spms1 (`spms1_type2/`).
