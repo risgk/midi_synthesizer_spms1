@@ -1,7 +1,8 @@
-# Pull request for matz/spinel: opened as #16360
+# Pull request for matz/spinel: #16360, merged
 
 > [!NOTE]
-> **OPENED** 2026-12-18 as https://github.com/matz/spinel/pull/16360 (the body below as posted).
+> **MERGED** 2026-12-18 19:00 UTC by Matz (8e8000b, "Merge PR #16360"); opened as
+> https://github.com/matz/spinel/pull/16360 (the body below as posted).
 > `sp-use-float32` is not posted.
 
 One pull request: fork risgk/spinel, branch `sp-float-codegen`, one commit, on master ee26156
@@ -9,7 +10,6 @@ One pull request: fork risgk/spinel, branch `sp-float-codegen`, one commit, on m
 mruby", 2026-08-18), which meant to reach "the C the compiler emits". Whether to go on to a float
 `sp_float` is left to the maintainers; `sp-use-float32` stays in the fork (below).
 
-If #16360 conflicts with master: rebase `sp-float-codegen`, check, and force-push it to the fork.
 
 ---
 
