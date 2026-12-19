@@ -4,7 +4,7 @@
 > **MERGED** 2026-12-18 19:00 UTC by Matz (8e8000b, "Merge PR #16360"); opened as
 > https://github.com/matz/spinel/pull/16360 (the body below as posted).
 > PR 2 (`sp-use-float32`, SP_USE_FLOAT32) was posted as matz/spinel#16475 and **MERGED**
-> 2026-12-19 (head aabc4f5, in master 7c3dca5); the branch spinel-sp-float takes it.
+> 2026-12-19 (head aabc4f5, in master 7c3dca5); the branch spinel-master takes it (spinel-sp-float merged in).
 
 One pull request: fork risgk/spinel, branch `sp-float-codegen`, one commit, on master ee26156
 (2026-12-18). It finishes the rename of b2fbb7c09 ("Name the scalar types after spinel, not after
