@@ -179,6 +179,6 @@ The two `pkg.tmpdir` programs expect a read-only directory, which root can write
 
 Later, separately: `ffi_func` to a `static inline` of `ffi_source` (fails to link with GCC);
 `:float_array` of a mixed Array reads Integers as 0 (to check on master); the signal poll (held).
-Seen on master (793f9ca), not reported (held, to see if master fixes it): `map` on a Hash
-subclass skips its own `each` (rubyspec `each_pair_spec__008`). (`newlib-test` stopping at
+Seen on master (793f9ca), not reported, and fixed by master since: `map` on a Hash subclass
+skipped its own `each` (rubyspec `each_pair_spec__008` passes on 7c3dca5, 2026-12-19). (`newlib-test` stopping at
 `lib/sp_net.c`'s `IFF_*`, since 7917d82, is fixed on master by 62a892c.)
