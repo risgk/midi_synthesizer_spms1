@@ -73,9 +73,11 @@ and pass; optcarrot's C compiles to the same machine code as master's.
 
 # PR 2 (not opened): SP_USE_FLOAT32
 
-Fork risgk/spinel, branch `sp-use-float32` (a287714), one commit on master ce7ce5b (#16360 is in
-master; `sp-float-codegen` is deleted). Gate, 444-test count and newlib-test done on it
-(2026-12-19). Before opening: rebase on the master of the day; if it moved, a short re-check.
+Fork risgk/spinel, branch `sp-use-float32` (8ab0b1f), one commit on master 793f9ca (#16360 is in
+master; `sp-float-codegen` is deleted). Gate on ce7ce5b (a287714); rebased on 793f9ca with one
+conflict (`sp_poly_join_timeout` became `SP_O0_INLINE`), then build, `float32-check`, the 444
+tests both ways and newlib-test again: the same results (2026-12-19). Before opening: rebase on
+the master of the day; if it moved, a short re-check.
 
 ## Add SP_USE_FLOAT32: a Float as a C float, for single-precision FPUs
 
@@ -130,9 +132,7 @@ were run so: 327 still print what CRuby prints; the others differ only in these 
 Tests: `test/float32/*.rb` (`# spinel: not-cruby`, the float answers), run by
 `make float32-check`, a new gate leg after `gate-mcu-defines`. `newlib-test` with
 `SP_USE_FLOAT32=1` under qemu-arm passes, but for `sensor_log.rb`, which prints a rounded
-average (8.662 for CRuby's 8.663). (On master, `newlib-test` stops at `lib/sp_net.c`: newlib has
-no `IFF_*`. With `sp_net_ifa_flag_text` under `SP_NET_HAVE_IFADDRS`, as its one caller is, it
-passes; I measured so.)
+average (8.662 for CRuby's 8.663).
 
 ### `make gate` (on this branch merged with current master)
 
@@ -158,7 +158,8 @@ spin-e2e: ALL GREEN
 ```
 
 The two `pkg.tmpdir` programs expect a read-only directory, which root can write.
-`each_pair_spec__008` fails the same on master ce7ce5b and 460f5bb without this branch.
+`each_pair_spec__008` fails the same on master ce7ce5b, 460f5bb and 793f9ca without this
+branch.
 
 - [x] New tests: `# spinel: not-cruby` (the float answers, not CRuby's)
 - [x] Values past 2^31 are marked `# spinel: int64`
@@ -167,6 +168,6 @@ The two `pkg.tmpdir` programs expect a read-only directory, which root can write
 
 Later, separately: `ffi_func` to a `static inline` of `ffi_source` (fails to link with GCC);
 `:float_array` of a mixed Array reads Integers as 0 (to check on master); the signal poll (held).
-Seen on master (460f5bb), not reported (held, to see if master fixes them): `map` on a Hash
-subclass skips its own `each` (rubyspec `each_pair_spec__008`); `newlib-test` stops at
-`lib/sp_net.c`'s `IFF_*` (since 7917d82).
+Seen on master (793f9ca), not reported (held, to see if master fixes it): `map` on a Hash
+subclass skips its own `each` (rubyspec `each_pair_spec__008`). (`newlib-test` stopping at
+`lib/sp_net.c`'s `IFF_*`, since 7917d82, is fixed on master by 62a892c.)
