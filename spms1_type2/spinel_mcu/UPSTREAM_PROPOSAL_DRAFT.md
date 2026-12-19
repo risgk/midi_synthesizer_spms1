@@ -73,11 +73,11 @@ and pass; optcarrot's C compiles to the same machine code as master's.
 
 # PR 2 (not opened): SP_USE_FLOAT32
 
-Fork risgk/spinel, branch `sp-use-float32` (9268864), one commit on master 793f9ca (#16360 is in
+Fork risgk/spinel, branch `sp-use-float32` (2168ef5), one commit on master 793f9ca (#16360 is in
 master; `sp-float-codegen` is deleted). Gate on ce7ce5b (a287714); rebased on 793f9ca with one
 conflict (`sp_poly_join_timeout` became `SP_O0_INLINE`), then build, `float32-check`, the 444
 tests both ways and newlib-test again: the same results (2026-12-19). Then `float32-check` taken
-out of the gate (9268864: Makefile and the commit message only). Before opening: rebase on
+out of the gate (2168ef5: Makefile and the commit message only). Before opening: rebase on
 the master of the day; if it moved, a short re-check.
 
 ## Add SP_USE_FLOAT32: a Float as a C float, for single-precision FPUs
