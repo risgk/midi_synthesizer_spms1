@@ -73,9 +73,9 @@ and pass; optcarrot's C compiles to the same machine code as master's.
 
 # PR 2 (not opened): SP_USE_FLOAT32
 
-Fork risgk/spinel, branch `sp-use-float32`, one commit on master ce7ce5b (#16360 is in master;
-`sp-float-codegen` is deleted). Before opening: rebase, run `make gate`, measure again the
-444-test count and newlib-test (both last measured on 690612d), paste below.
+Fork risgk/spinel, branch `sp-use-float32` (a287714), one commit on master ce7ce5b (#16360 is in
+master; `sp-float-codegen` is deleted). Gate, 444-test count and newlib-test done on it
+(2026-12-19). Before opening: rebase on the master of the day; if it moved, a short re-check.
 
 ## Add SP_USE_FLOAT32: a Float as a C float, for single-precision FPUs
 
@@ -124,19 +124,41 @@ and `-Float::MAX` roots `r` once on that path. Compared on x86-64 with GCC `-O2`
 
 Answers differ from CRuby's as with mruby's float32: about 7 digits, integers past 2^24, Infinity
 past `FLT_MAX`, Rational of a Float, Time's nanoseconds in a Float, the last bit of a Bignum's
-`fdiv`. Of the 444 Float-related tests of `test/`, 330 still print what CRuby prints; the others
-differ only in these ways.
+`fdiv`. Of the 444 Float-related tests of `test/`, the 432 that build without a flag of their own
+were run so: 327 still print what CRuby prints; the others differ only in these ways.
 
 Tests: `test/float32/*.rb` (`# spinel: not-cruby`, the float answers), run by
 `make float32-check`, a new gate leg after `gate-mcu-defines`. `newlib-test` with
 `SP_USE_FLOAT32=1` under qemu-arm passes, but for `sensor_log.rb`, which prints a rounded
-average (8.662 for CRuby's 8.663).
+average (8.662 for CRuby's 8.663). (On master, `newlib-test` stops at `lib/sp_net.c`: newlib has
+no `IFF_*`. With `sp_net_ifa_flag_text` under `SP_NET_HAVE_IFADDRS`, as its one caller is, it
+passes; I measured so.)
 
 ### `make gate` (on this branch merged with current master)
 
+On master ce7ce5b, run as root:
+
 ```
-(paste)
+Tests: 16770 pass, 2 fail, 0 error
+FAIL: pkg.tmpdir.tmpdir_env_order
+FAIL: pkg.tmpdir.tmpdir_expand_usable
+Benchmarks: 75 pass, 0 fail, 0 error, 0 skip
+checksum: 59662
+Optcarrot: OK
+Rubyboy: OK
+rubyspec-gate[core/hash]: 1 regression(s):
+each_pair_spec__008	FAIL	MSPEC-DONE pass=2 fail=2
+rubyspec-gate: the other 21 suites, all expected-PASS examples still pass
+pkg-ondemand-test: 48 pass (rexml psych yaml date getoptlong observer)
+compile-time-test: pass
+method-table-check: pass (16941 programs, 1 did not compile; ...)
+mcu-defines-check: ok (36 runtime files under -DSP_NO_SLAB -DSP_NO_GC_PHASES)
+float32-check: ok (1 programs, 36 runtime files under -DSP_USE_FLOAT32=1)
+spin-e2e: ALL GREEN
 ```
+
+The two `pkg.tmpdir` programs expect a read-only directory, which root can write.
+`each_pair_spec__008` fails the same on master ce7ce5b and 460f5bb without this branch.
 
 - [x] New tests: `# spinel: not-cruby` (the float answers, not CRuby's)
 - [x] Values past 2^31 are marked `# spinel: int64`
