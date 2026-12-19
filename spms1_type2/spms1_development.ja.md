@@ -399,9 +399,7 @@ MCU 向けの変更は 2 か所にまとめてあります:
 - "spinel_mcu/spinel_mcu.patch": Spinel 自身のファイルへの変更 -- `SP_USE_FLOAT32` を 1 にすること
   ("sp_types.h")、POSIX 部分の `#if 0` による除外 (中身がリリースで変わってもパッチが
   当たりやすいように)、全体が POSIX 前提のファイルの `SPINEL_BARE_METAL` による除外 (下記)、
-  SRAM に収まる GC のバッファ、配列の読み書き (`sp_FloatArray_get`/`set`、`sp_IntArray_get`) で範囲内の
-  場合を他の検査より先に置くこと (残りの検査はそのまま関数の外へ。アクセスの動きは同じで、コストだけが
-  変わります)、Float#to_i ("sp_alloc.h" の `sp_float_to_i_checked`) をインラインにし、整数演算のオーバー
+  SRAM に収まる GC のバッファ、Float#to_i ("sp_alloc.h" の `sp_float_to_i_checked`) をインラインにし、整数演算のオーバー
   フロー検査と同じく検査を外すこと (NaN、無限大、Integer の範囲を超える Float でも例外を出さず、プロセッサの
   変換結果になります。マイコンでは例外でも音が止まるだけなので同じことで、検査が使っていたバッファあたり
   31 us がなくなります)。変更するファイルの隣には、

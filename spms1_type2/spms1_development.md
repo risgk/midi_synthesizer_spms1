@@ -430,9 +430,7 @@ README names, with the changes for the MCU kept in two places:
   (in "sp_types.h"), the POSIX parts left out with `#if 0` (a release
   changing what is inside them seldom stops the patch from applying), the files that need POSIX
   throughout left out whole with `SPINEL_BARE_METAL` (below), the GC's buffers made to fit
-  SRAM, and the in-range path of an Array read or write (`sp_FloatArray_get`/`set`,
-  `sp_IntArray_get`) put ahead of the other checks, which go out of line unchanged, so that what
-  an access does is the same and only its cost moves, and Float#to_i (`sp_float_to_i_checked`, in
+  SRAM, and Float#to_i (`sp_float_to_i_checked`, in
   "sp_alloc.h") inline and without its checks, as Integer arithmetic goes without its overflow
   check: a NaN, an infinity or a Float past the range of Integer no longer raises (a raise stops
   the sound on the MCU all the same) but comes out as the processor converts it, and the checks no
