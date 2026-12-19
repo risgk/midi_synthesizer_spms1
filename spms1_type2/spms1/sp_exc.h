@@ -127,6 +127,8 @@ const char *sp_exc_canonical_name(const char *cls);
 extern SP_TLS sp_RbVal sp_pending_exc_recv, sp_pending_exc_key, sp_pending_exc_val;
 extern SP_TLS unsigned char sp_pending_exc_flags;
 extern SP_TLS const char *sp_pending_exc_name;
+extern sp_RbVal (*sp_missing_name_fn)(sp_int);
+void sp_exc_stage_name_id(sp_int id);
 
 int sp_exc_cls_matches(const char *raised, const char *target);
 /* Does the builtin exception class `cid` descend from the builtin exception
@@ -273,6 +275,8 @@ const char *sp_errno_class_name(int e);   /* "Errno::ENOENT" for ENOENT; the par
 const char *sp_errno_const_name(int i);   /* "E2BIG" ...; NULL past the last (Errno.constants) */
 sp_RbVal sp_exc_errno_acc(sp_Exception *e);   /* SystemCallError#errno */
 sp_RbVal sp_exc_error_code_acc(sp_Exception *e);   /* Socket::ResolutionError#error_code */
+/* The name is a static method name from the generated program. */
+SP_NORETURN void sp_raise_undef_absent(sp_RbVal recv, const char *name, const char *kind, const char *owner);
 SP_NORETURN void sp_raise_resolution_error(int code, const char *msg);
 sp_RbVal sp_exc_parse_line_acc(sp_Exception *e);     /* JSON::ParserError#line */
 sp_RbVal sp_exc_parse_column_acc(sp_Exception *e);   /* JSON::ParserError#column */

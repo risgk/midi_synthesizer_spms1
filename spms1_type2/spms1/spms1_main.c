@@ -74,6 +74,7 @@ static void sp_dsym_ix_put(int id,uint32_t h){uint32_t *ix=sp_dsym_ix;uint32_t m
 static inline int sp_dsym_find(const char *s,size_t n,uint32_t h){uint32_t *ix=SP_DSYM_LD(&sp_dsym_ix);uint32_t m=ix[0],i=h&m;for(;;){uint32_t d=SP_DSYM_LD(&ix[1+2*i]);if(!d)return -1;if(ix[2+2*i]==h){int id=(int)d-1;const char*_c=SP_DSYM_LD(&sp_dyn_syms)[id];if(sp_str_byte_len(_c)==n&&memcmp(_c,s,n)==0)return id;}i=(i+1)&m;}}
 static void sp_mark_dyn_syms(void){for(int _i=0;_i<sp_ndyn;_i++)sp_mark_string(sp_dyn_syms[_i]);}
 const char *sp_sym_to_s(sp_sym id){if(id>=0&&id<54)return sp_sym_names[id];if(id>=54&&id<54+sp_ndyn)return sp_dyn_syms[id-54];return sp_str_empty;}
+static sp_RbVal sp_sym_missing_name(sp_int id){return id < 54 ? sp_box_sym(id) : sp_box_nullable_obj(sp_sym_name_handle((sp_sym)id), SP_BUILTIN_STRBUF); }
 sp_sym sp_sym_intern_n(const char *s, size_t n){uint32_t h=sp_sym_hash_n(s,n);{uint32_t i=h&SP_SYM_HMASK;uint64_t e;while((e=sp_sym_htab[i])!=0){if((uint32_t)(e>>32)==h){int id=(int)(uint32_t)e-1;const char*_c=sp_sym_names[id];if(sp_str_byte_len(_c)==n&&memcmp(_c,s,n)==0)return (sp_sym)id;}i=(i+1)&SP_SYM_HMASK;}}int _f=sp_dsym_find(s,n,h);if(_f>=0)return (sp_sym)(54+_f);if(sp_ndyn>=sp_dyn_cap)sp_dyn_syms_grow();if((uint32_t)sp_ndyn+1u>((uint32_t)sp_dsym_ix[0]+1u)/2u)sp_dsym_ix_grow();char *_d=sp_str_alloc_nogc(n);if(n)memcpy(_d,s,n);int _id=sp_ndyn++;sp_dyn_syms[_id]=_d;sp_dsym_ix_put(_id,h);return (sp_sym)(54+_id);}
 sp_sym sp_sym_intern(const char *s){return sp_sym_intern_n(s,s?strlen(s):0);}
 
@@ -1762,6 +1763,7 @@ static void sp_tu_init(void) {
     sp_alloc_report_tag((void *)sp_Delay__gc_scan, "Spms1::Delay");
   }
   sp_sym_name_fn = sp_sym_to_s;
+  sp_missing_name_fn = sp_sym_missing_name;
   sp_class_name_fn = sp_class_to_s;
   sp_stack_overflow_raise_fn = sp_raise_stack_overflow;
   sp_stack_guard_init();
@@ -12529,13 +12531,17 @@ static void sp_file_1_top(void) {
 #line 126 "spms1_framework.rb"
   cst_QUARTER_SINE_TABLE = _t4;
 #line 127 "spms1_framework.rb"
-  { sp_int _t6 = 121LL;
+  { sp_Range _t6 = sp_range_new(0LL, 121LL, 1);
 #line 127 "spms1_framework.rb"
-    for (sp_int _t7 = 0LL; _t7 < _t6; _t7++) {
+    if (_t6.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 127 "spms1_framework.rb"
-      lv_i = _t7;
+    sp_int _t7 = sp_range_step(_t6); sp_int _t8 = sp_range_walk_lim(_t6, _t7);
+#line 127 "spms1_framework.rb"
+    for (sp_int _t9 = _t6.first, _g10 = !sp_range_none(_t6, _t7) && (_t7 > 0 ? _t9 <= _t8 : _t9 >= _t8); _g10; _g10 = (_t7 > 0 ? (uintptr_t)(_t8) - (uintptr_t)(_t9) >= (uintptr_t)(_t7) : (uintptr_t)(_t9) - (uintptr_t)(_t8) >= (uintptr_t)0 - (uintptr_t)(_t7)), _t9 = _g10 ? _t9 + _t7 : _t9) {
+#line 127 "spms1_framework.rb"
+      lv_i = _t9;
 #line 128 "spms1_framework.rb"
-      { sp_FloatArray *_t9 = cst_QUARTER_SINE_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t9); sp_int _t8 = lv_i; sp_FloatArray_set(_t9, _t8, sin((sp_float)((({ sp_oint _t11 = sp_oint_of(lv_i); _t11.nil ? SP_FLT(0.0) : (sp_float)_t11.v; }) * ((SP_FLT_PI / SP_FLT(240.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t12 = cst_QUARTER_SINE_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t12); sp_int _t11 = lv_i; sp_FloatArray_set(_t12, _t11, sin((sp_float)((({ sp_oint _t14 = sp_oint_of(lv_i); _t14.nil ? SP_FLT(0.0) : (sp_float)_t14.v; }) * ((SP_FLT_PI / SP_FLT(240.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 128 "spms1_framework.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
 #line 128 "spms1_framework.rb"
@@ -12587,13 +12593,17 @@ static void sp_file_3_top(void) {
 #line 21 "spms1_pitch.rb"
   cst_Spms1__Pitch__EXP_TABLE = _t4;
 #line 22 "spms1_pitch.rb"
-  { sp_int _t6 = 121LL;
+  { sp_Range _t6 = sp_range_new(0LL, 121LL, 1);
 #line 22 "spms1_pitch.rb"
-    for (sp_int _t7 = 0LL; _t7 < _t6; _t7++) {
+    if (_t6.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 22 "spms1_pitch.rb"
-      lv_B19_p5Spms1_d2_5Pitch_0_i = _t7;
+    sp_int _t7 = sp_range_step(_t6); sp_int _t8 = sp_range_walk_lim(_t6, _t7);
+#line 22 "spms1_pitch.rb"
+    for (sp_int _t9 = _t6.first, _g10 = !sp_range_none(_t6, _t7) && (_t7 > 0 ? _t9 <= _t8 : _t9 >= _t8); _g10; _g10 = (_t7 > 0 ? (uintptr_t)(_t8) - (uintptr_t)(_t9) >= (uintptr_t)(_t7) : (uintptr_t)(_t9) - (uintptr_t)(_t8) >= (uintptr_t)0 - (uintptr_t)(_t7)), _t9 = _g10 ? _t9 + _t7 : _t9) {
+#line 22 "spms1_pitch.rb"
+      lv_B19_p5Spms1_d2_5Pitch_0_i = _t9;
 #line 23 "spms1_pitch.rb"
-      { sp_FloatArray *_t9 = cst_Spms1__Pitch__EXP_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t9); sp_int _t8 = lv_B19_p5Spms1_d2_5Pitch_0_i; sp_FloatArray_set(_t9, _t8, sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t10 = sp_oint_of(lv_B19_p5Spms1_d2_5Pitch_0_i); _t10.nil ? SP_FLT(0.0) : (sp_float)_t10.v; }) - SP_FLT(60.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t12 = cst_Spms1__Pitch__EXP_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t12); sp_int _t11 = lv_B19_p5Spms1_d2_5Pitch_0_i; sp_FloatArray_set(_t12, _t11, sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t13 = sp_oint_of(lv_B19_p5Spms1_d2_5Pitch_0_i); _t13.nil ? SP_FLT(0.0) : (sp_float)_t13.v; }) - SP_FLT(60.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 23 "spms1_pitch.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
 #line 23 "spms1_pitch.rb"
@@ -12645,13 +12655,17 @@ static void sp_file_4_top(void) {
 #line 23 "spms1_env_gen.rb"
   cst_Spms1__EnvGen__EXP_TABLE = _t4;
 #line 24 "spms1_env_gen.rb"
-  { sp_int _t6 = 121LL;
+  { sp_Range _t6 = sp_range_new(0LL, 121LL, 1);
 #line 24 "spms1_env_gen.rb"
-    for (sp_int _t7 = 0LL; _t7 < _t6; _t7++) {
+    if (_t6.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 24 "spms1_env_gen.rb"
-      lv_B20_p5Spms1_d3_6EnvGen_0_i = _t7;
+    sp_int _t7 = sp_range_step(_t6); sp_int _t8 = sp_range_walk_lim(_t6, _t7);
+#line 24 "spms1_env_gen.rb"
+    for (sp_int _t9 = _t6.first, _g10 = !sp_range_none(_t6, _t7) && (_t7 > 0 ? _t9 <= _t8 : _t9 >= _t8); _g10; _g10 = (_t7 > 0 ? (uintptr_t)(_t8) - (uintptr_t)(_t9) >= (uintptr_t)(_t7) : (uintptr_t)(_t9) - (uintptr_t)(_t8) >= (uintptr_t)0 - (uintptr_t)(_t7)), _t9 = _g10 ? _t9 + _t7 : _t9) {
+#line 24 "spms1_env_gen.rb"
+      lv_B20_p5Spms1_d3_6EnvGen_0_i = _t9;
 #line 25 "spms1_env_gen.rb"
-      { sp_FloatArray *_t9 = cst_Spms1__EnvGen__EXP_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t9); sp_int _t8 = lv_B20_p5Spms1_d3_6EnvGen_0_i; sp_FloatArray_set(_t9, _t8, sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t10 = sp_oint_of(lv_B20_p5Spms1_d3_6EnvGen_0_i); _t10.nil ? SP_FLT(0.0) : (sp_float)_t10.v; }) - SP_FLT(60.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t12 = cst_Spms1__EnvGen__EXP_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t12); sp_int _t11 = lv_B20_p5Spms1_d3_6EnvGen_0_i; sp_FloatArray_set(_t12, _t11, sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t13 = sp_oint_of(lv_B20_p5Spms1_d3_6EnvGen_0_i); _t13.nil ? SP_FLT(0.0) : (sp_float)_t13.v; }) - SP_FLT(60.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 25 "spms1_env_gen.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
 #line 25 "spms1_env_gen.rb"
@@ -12697,13 +12711,17 @@ static void sp_file_5_top(void) {
 #line 33 "spms1_lfo.rb"
   cst_Spms1__LFO__FREQ_TABLE = _t4;
 #line 34 "spms1_lfo.rb"
-  { sp_int _t6 = 122LL;
+  { sp_Range _t6 = sp_range_new(0LL, 122LL, 1);
 #line 34 "spms1_lfo.rb"
-    for (sp_int _t7 = 0LL; _t7 < _t6; _t7++) {
+    if (_t6.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 34 "spms1_lfo.rb"
-      lv_B17_p5Spms1_d4_3LFO_0_i = _t7;
+    sp_int _t7 = sp_range_step(_t6); sp_int _t8 = sp_range_walk_lim(_t6, _t7);
+#line 34 "spms1_lfo.rb"
+    for (sp_int _t9 = _t6.first, _g10 = !sp_range_none(_t6, _t7) && (_t7 > 0 ? _t9 <= _t8 : _t9 >= _t8); _g10; _g10 = (_t7 > 0 ? (uintptr_t)(_t8) - (uintptr_t)(_t9) >= (uintptr_t)(_t7) : (uintptr_t)(_t9) - (uintptr_t)(_t8) >= (uintptr_t)0 - (uintptr_t)(_t7)), _t9 = _g10 ? _t9 + _t7 : _t9) {
+#line 34 "spms1_lfo.rb"
+      lv_B17_p5Spms1_d4_3LFO_0_i = _t9;
 #line 35 "spms1_lfo.rb"
-      { sp_FloatArray *_t9 = cst_Spms1__LFO__FREQ_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t9); sp_int _t8 = lv_B17_p5Spms1_d4_3LFO_0_i; sp_FloatArray_set(_t9, _t8, (SP_FLT(440.0) * (sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t10 = sp_oint_of(lv_B17_p5Spms1_d4_3LFO_0_i); _t10.nil ? SP_FLT(0.0) : (sp_float)_t10.v; }) - SP_FLT(141.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t12 = cst_Spms1__LFO__FREQ_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t12); sp_int _t11 = lv_B17_p5Spms1_d4_3LFO_0_i; sp_FloatArray_set(_t12, _t11, (SP_FLT(440.0) * (sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t13 = sp_oint_of(lv_B17_p5Spms1_d4_3LFO_0_i); _t13.nil ? SP_FLT(0.0) : (sp_float)_t13.v; }) - SP_FLT(141.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 35 "spms1_lfo.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
 #line 35 "spms1_lfo.rb"
@@ -12761,13 +12779,17 @@ static void sp_file_7_top(void) {
 #line 32 "spms1_osc.rb"
   cst_Spms1__Osc__FREQ_TABLE = _t4;
 #line 33 "spms1_osc.rb"
-  { sp_int _t6 = 129LL;
+  { sp_Range _t6 = sp_range_new(0LL, 129LL, 1);
 #line 33 "spms1_osc.rb"
-    for (sp_int _t7 = 0LL; _t7 < _t6; _t7++) {
+    if (_t6.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 33 "spms1_osc.rb"
-      lv_B17_p5Spms1_d6_3Osc_0_i = _t7;
+    sp_int _t7 = sp_range_step(_t6); sp_int _t8 = sp_range_walk_lim(_t6, _t7);
+#line 33 "spms1_osc.rb"
+    for (sp_int _t9 = _t6.first, _g10 = !sp_range_none(_t6, _t7) && (_t7 > 0 ? _t9 <= _t8 : _t9 >= _t8); _g10; _g10 = (_t7 > 0 ? (uintptr_t)(_t8) - (uintptr_t)(_t9) >= (uintptr_t)(_t7) : (uintptr_t)(_t9) - (uintptr_t)(_t8) >= (uintptr_t)0 - (uintptr_t)(_t7)), _t9 = _g10 ? _t9 + _t7 : _t9) {
+#line 33 "spms1_osc.rb"
+      lv_B17_p5Spms1_d6_3Osc_0_i = _t9;
 #line 34 "spms1_osc.rb"
-      { sp_FloatArray *_t9 = cst_Spms1__Osc__FREQ_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t9); sp_int _t8 = lv_B17_p5Spms1_d6_3Osc_0_i; sp_FloatArray_set(_t9, _t8, (SP_FLT(440.0) * (sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t10 = sp_oint_of(lv_B17_p5Spms1_d6_3Osc_0_i); _t10.nil ? SP_FLT(0.0) : (sp_float)_t10.v; }) - SP_FLT(69.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t12 = cst_Spms1__Osc__FREQ_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t12); sp_int _t11 = lv_B17_p5Spms1_d6_3Osc_0_i; sp_FloatArray_set(_t12, _t11, (SP_FLT(440.0) * (sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t13 = sp_oint_of(lv_B17_p5Spms1_d6_3Osc_0_i); _t13.nil ? SP_FLT(0.0) : (sp_float)_t13.v; }) - SP_FLT(69.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 34 "spms1_osc.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
 #line 34 "spms1_osc.rb"
@@ -12859,13 +12881,17 @@ static void sp_file_9_top(void) {
 #line 87 "spms1_filter.rb"
   cst_DRIVE_TABLE = _t4;
 #line 88 "spms1_filter.rb"
-  { sp_int _t6 = 33LL;
+  { sp_Range _t6 = sp_range_new(0LL, 33LL, 1);
 #line 88 "spms1_filter.rb"
-    for (sp_int _t7 = 0LL; _t7 < _t6; _t7++) {
+    if (_t6.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 88 "spms1_filter.rb"
-      lv_B20_p5Spms1_d8_6Filter_0_i = _t7;
+    sp_int _t7 = sp_range_step(_t6); sp_int _t8 = sp_range_walk_lim(_t6, _t7);
+#line 88 "spms1_filter.rb"
+    for (sp_int _t9 = _t6.first, _g10 = !sp_range_none(_t6, _t7) && (_t7 > 0 ? _t9 <= _t8 : _t9 >= _t8); _g10; _g10 = (_t7 > 0 ? (uintptr_t)(_t8) - (uintptr_t)(_t9) >= (uintptr_t)(_t7) : (uintptr_t)(_t9) - (uintptr_t)(_t8) >= (uintptr_t)0 - (uintptr_t)(_t7)), _t9 = _g10 ? _t9 + _t7 : _t9) {
+#line 88 "spms1_filter.rb"
+      lv_B20_p5Spms1_d8_6Filter_0_i = _t9;
 #line 89 "spms1_filter.rb"
-      { sp_FloatArray *_t9 = cst_DRIVE_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t9); sp_int _t8 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t9, _t8, sp_float_pow(SP_FLT(2.0), ((({ sp_oint _t10 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t10.nil ? SP_FLT(0.0) : (sp_float)_t10.v; }) * ((SP_FLT(5.0) / SP_FLT(32.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t12 = cst_DRIVE_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t12); sp_int _t11 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t12, _t11, sp_float_pow(SP_FLT(2.0), ((({ sp_oint _t13 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t13.nil ? SP_FLT(0.0) : (sp_float)_t13.v; }) * ((SP_FLT(5.0) / SP_FLT(32.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 89 "spms1_filter.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
 #line 89 "spms1_filter.rb"
@@ -12885,31 +12911,35 @@ static void sp_file_9_top(void) {
 #line 110 "spms1_filter.rb"
   cst_Spms1__Filter__CONTROL_RATE_DIVISOR = 4LL;
 #line 120 "spms1_filter.rb"
-  sp_int _t12 = 122LL;
+  sp_int _t15 = 122LL;
 #line 120 "spms1_filter.rb"
-  sp_float _t13 = SP_FLT(0.0);
+  sp_float _t16 = SP_FLT(0.0);
 #line 120 "spms1_filter.rb"
-  sp_ary_new_size_chk(_t12);
+  sp_ary_new_size_chk(_t15);
 #line 120 "spms1_filter.rb"
-  sp_FloatArray *_t14 = sp_FloatArray_new_fill(_t12, _t13);
+  sp_FloatArray *_t17 = sp_FloatArray_new_fill(_t15, _t16);
 #line 120 "spms1_filter.rb"
-  _gcf.p[1] = SP_GC_ENTRY_PTR(_t14);
+  _gcf.p[1] = SP_GC_ENTRY_PTR(_t17);
 #line 120 "spms1_filter.rb"
-  cst_K_TABLE = _t14;
+  cst_K_TABLE = _t17;
 #line 121 "spms1_filter.rb"
   cst_BASE_Q = SP_FLT(0.70710678118654757);
 #line 122 "spms1_filter.rb"
   cst_Q_CURVE_C = ((SP_FLT(8.0) - (((SP_FLT(114.0) / SP_FLT(24.0)) - SP_FLT(0.5)))) / (((SP_FLT(114.0) - SP_FLT(90.0)) * ((SP_FLT(114.0) - SP_FLT(90.0))))));
 #line 123 "spms1_filter.rb"
-  { sp_int _t16 = 121LL;
+  { sp_Range _t19 = sp_range_new(0LL, 121LL, 1);
 #line 123 "spms1_filter.rb"
-    for (sp_int _t17 = 0LL; _t17 < _t16; _t17++) {
+    if (_t19.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 123 "spms1_filter.rb"
-      lv_B20_p5Spms1_d8_6Filter_0_i = _t17;
+    sp_int _t20 = sp_range_step(_t19); sp_int _t21 = sp_range_walk_lim(_t19, _t20);
+#line 123 "spms1_filter.rb"
+    for (sp_int _t22 = _t19.first, _g23 = !sp_range_none(_t19, _t20) && (_t20 > 0 ? _t22 <= _t21 : _t22 >= _t21); _g23; _g23 = (_t20 > 0 ? (uintptr_t)(_t21) - (uintptr_t)(_t22) >= (uintptr_t)(_t20) : (uintptr_t)(_t22) - (uintptr_t)(_t21) >= (uintptr_t)0 - (uintptr_t)(_t20)), _t22 = _g23 ? _t22 + _t20 : _t22) {
+#line 123 "spms1_filter.rb"
+      lv_B20_p5Spms1_d8_6Filter_0_i = _t22;
 #line 124 "spms1_filter.rb"
       if ((lv_B20_p5Spms1_d8_6Filter_0_i <= 90LL)) {
 #line 125 "spms1_filter.rb"
-        { sp_FloatArray *_t19 = cst_K_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t19); sp_int _t18 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t19, _t18, (SP_FLT(1.0) / ((SP_FLT(0.70710678118654757) * (sp_float_pow(SP_FLT(2.0), ((({ sp_oint _t20 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t20.nil ? SP_FLT(0.0) : (sp_float)_t20.v; }) * ((SP_FLT(1.0) / SP_FLT(24.0))))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+        { sp_FloatArray *_t25 = cst_K_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t25); sp_int _t24 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t25, _t24, (SP_FLT(1.0) / ((SP_FLT(0.70710678118654757) * (sp_float_pow(SP_FLT(2.0), ((({ sp_oint _t26 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t26.nil ? SP_FLT(0.0) : (sp_float)_t26.v; }) * ((SP_FLT(1.0) / SP_FLT(24.0))))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 125 "spms1_filter.rb"
       }
 #line 126 "spms1_filter.rb"
@@ -12917,7 +12947,7 @@ static void sp_file_9_top(void) {
 #line 127 "spms1_filter.rb"
         lv_B20_p5Spms1_d8_6Filter_0_d = ((sp_float)(sp_int_sub(lv_B20_p5Spms1_d8_6Filter_0_i, 90LL)));
 #line 128 "spms1_filter.rb"
-        { sp_FloatArray *_t22 = cst_K_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t22); sp_int _t21 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t22, _t21, (SP_FLT(1.0) / (sp_float_pow(SP_FLT(2.0), ((((({ sp_oint _t23 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t23.nil ? SP_FLT(0.0) : (sp_float)_t23.v; }) * ((SP_FLT(1.0) / SP_FLT(24.0)))) - SP_FLT(0.5)) + ((cst_Q_CURVE_C * lv_B20_p5Spms1_d8_6Filter_0_d) * lv_B20_p5Spms1_d8_6Filter_0_d))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+        { sp_FloatArray *_t28 = cst_K_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t28); sp_int _t27 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t28, _t27, (SP_FLT(1.0) / (sp_float_pow(SP_FLT(2.0), ((((({ sp_oint _t29 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t29.nil ? SP_FLT(0.0) : (sp_float)_t29.v; }) * ((SP_FLT(1.0) / SP_FLT(24.0)))) - SP_FLT(0.5)) + ((cst_Q_CURVE_C * lv_B20_p5Spms1_d8_6Filter_0_d) * lv_B20_p5Spms1_d8_6Filter_0_d))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 128 "spms1_filter.rb"
       }
 #line 128 "spms1_filter.rb"
@@ -12931,25 +12961,29 @@ static void sp_file_9_top(void) {
 #line 144 "spms1_filter.rb"
   cst_SELF_OSC_OUTPUT_MAX = SP_FLT(0.29999999999999999);
 #line 145 "spms1_filter.rb"
-  sp_int _t25 = 122LL;
+  sp_int _t31 = 122LL;
 #line 145 "spms1_filter.rb"
-  sp_float _t26 = SP_FLT(1.0);
+  sp_float _t32 = SP_FLT(1.0);
 #line 145 "spms1_filter.rb"
-  sp_ary_new_size_chk(_t25);
+  sp_ary_new_size_chk(_t31);
 #line 145 "spms1_filter.rb"
-  sp_FloatArray *_t27 = sp_FloatArray_new_fill(_t25, _t26);
+  sp_FloatArray *_t33 = sp_FloatArray_new_fill(_t31, _t32);
 #line 145 "spms1_filter.rb"
-  _gcf.p[2] = SP_GC_ENTRY_PTR(_t27);
+  _gcf.p[2] = SP_GC_ENTRY_PTR(_t33);
 #line 145 "spms1_filter.rb"
-  cst_RESONANCE_LEVEL_TABLE = _t27;
+  cst_RESONANCE_LEVEL_TABLE = _t33;
 #line 146 "spms1_filter.rb"
-  { sp_int _t29 = 121LL;
+  { sp_Range _t35 = sp_range_new(0LL, 121LL, 1);
 #line 146 "spms1_filter.rb"
-    for (sp_int _t30 = 0LL; _t30 < _t29; _t30++) {
+    if (_t35.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 146 "spms1_filter.rb"
-      lv_B20_p5Spms1_d8_6Filter_0_i = _t30;
+    sp_int _t36 = sp_range_step(_t35); sp_int _t37 = sp_range_walk_lim(_t35, _t36);
+#line 146 "spms1_filter.rb"
+    for (sp_int _t38 = _t35.first, _g39 = !sp_range_none(_t35, _t36) && (_t36 > 0 ? _t38 <= _t37 : _t38 >= _t37); _g39; _g39 = (_t36 > 0 ? (uintptr_t)(_t37) - (uintptr_t)(_t38) >= (uintptr_t)(_t36) : (uintptr_t)(_t38) - (uintptr_t)(_t37) >= (uintptr_t)0 - (uintptr_t)(_t36)), _t38 = _g39 ? _t38 + _t36 : _t38) {
+#line 146 "spms1_filter.rb"
+      lv_B20_p5Spms1_d8_6Filter_0_i = _t38;
 #line 147 "spms1_filter.rb"
-      lv_B20_p5Spms1_d8_6Filter_0_x = ({ sp_oint _t31 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t31.nil ? SP_FLT(0.0) : (sp_float)_t31.v; });
+      lv_B20_p5Spms1_d8_6Filter_0_x = ({ sp_oint _t40 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t40.nil ? SP_FLT(0.0) : (sp_float)_t40.v; });
 #line 148 "spms1_filter.rb"
       if ((lv_B20_p5Spms1_d8_6Filter_0_i >= 115LL)) {
 #line 149 "spms1_filter.rb"
@@ -12987,7 +13021,7 @@ static void sp_file_9_top(void) {
 #line 159 "spms1_filter.rb"
         }
 #line 161 "spms1_filter.rb"
-        { sp_FloatArray *_t33 = cst_RESONANCE_LEVEL_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t33); sp_int _t32 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t33, _t32, (lv_B20_p5Spms1_d8_6Filter_0_target / ((SP_FLT(1.0) * sp_math_sqrt((sp_float)(lv_B20_p5Spms1_d8_6Filter_0_t)))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+        { sp_FloatArray *_t42 = cst_RESONANCE_LEVEL_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t42); sp_int _t41 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t42, _t41, (lv_B20_p5Spms1_d8_6Filter_0_target / ((SP_FLT(1.0) * sp_math_sqrt((sp_float)(lv_B20_p5Spms1_d8_6Filter_0_t)))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 161 "spms1_filter.rb"
       }
 #line 161 "spms1_filter.rb"
@@ -12997,7 +13031,7 @@ static void sp_file_9_top(void) {
 #line 167 "spms1_filter.rb"
         if ((lv_B20_p5Spms1_d8_6Filter_0_i > 72LL)) {
 #line 168 "spms1_filter.rb"
-          lv_B20_p5Spms1_d8_6Filter_0_db = ({ sp_float _t37 = (SP_FLT(-0.84999999999999998) * sp_math_log((sp_float)((sp_ofloat_val(sp_FloatArray_oget(cst_K_TABLE, 72LL), "/") / sp_ofloat_opnd(sp_FloatArray_oget(cst_K_TABLE, lv_B20_p5Spms1_d8_6Filter_0_i)))))); sp_float _t38 = sp_math_log((sp_float)(SP_FLT(2.0))); (_t37 / _t38); });
+          lv_B20_p5Spms1_d8_6Filter_0_db = ({ sp_float _t46 = (SP_FLT(-0.84999999999999998) * sp_math_log((sp_float)((sp_ofloat_val(sp_FloatArray_oget(cst_K_TABLE, 72LL), "/") / sp_ofloat_opnd(sp_FloatArray_oget(cst_K_TABLE, lv_B20_p5Spms1_d8_6Filter_0_i)))))); sp_float _t47 = sp_math_log((sp_float)(SP_FLT(2.0))); (_t46 / _t47); });
 #line 169 "spms1_filter.rb"
           if ((lv_B20_p5Spms1_d8_6Filter_0_i > 108LL)) {
 #line 170 "spms1_filter.rb"
@@ -13031,7 +13065,7 @@ static void sp_file_9_top(void) {
 #line 205 "spms1_filter.rb"
   cst_SELF_OSC_START = (SP_FLT(114.0) / SP_FLT(120.0));
 #line 213 "spms1_filter.rb"
-  cst_SELF_OSC_FADE_WIDTH = ({ sp_float _t41 = sp_math_log((sp_float)((SP_FLT(6.0) / SP_FLT(4.7999999999999998)))); sp_float _t42 = ((SP_FLT(10.0) * sp_math_log((sp_float)(SP_FLT(2.0))))); (_t41 / _t42); });
+  cst_SELF_OSC_FADE_WIDTH = ({ sp_float _t50 = sp_math_log((sp_float)((SP_FLT(6.0) / SP_FLT(4.7999999999999998)))); sp_float _t51 = ((SP_FLT(10.0) * sp_math_log((sp_float)(SP_FLT(2.0))))); (_t50 / _t51); });
 #line 217 "spms1_filter.rb"
   cst_LP_LEAK_TOP_WEIGHT = SP_FLT(0.25);
 #line 217 "spms1_filter.rb"
@@ -13111,15 +13145,19 @@ static void sp_file_10_top(void) {
 #line 77 "spms1_amp.rb"
   cst_DISTORTION_COMP_TABLE = _t9;
 #line 78 "spms1_amp.rb"
-  { sp_int _t11 = 33LL;
+  { sp_Range _t11 = sp_range_new(0LL, 33LL, 1);
 #line 78 "spms1_amp.rb"
-    for (sp_int _t12 = 0LL; _t12 < _t11; _t12++) {
+    if (_t11.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 78 "spms1_amp.rb"
-      lv_B17_p5Spms1_d9_3Amp_0_i = _t12;
+    sp_int _t12 = sp_range_step(_t11); sp_int _t13 = sp_range_walk_lim(_t11, _t12);
+#line 78 "spms1_amp.rb"
+    for (sp_int _t14 = _t11.first, _g15 = !sp_range_none(_t11, _t12) && (_t12 > 0 ? _t14 <= _t13 : _t14 >= _t13); _g15; _g15 = (_t12 > 0 ? (uintptr_t)(_t13) - (uintptr_t)(_t14) >= (uintptr_t)(_t12) : (uintptr_t)(_t14) - (uintptr_t)(_t13) >= (uintptr_t)0 - (uintptr_t)(_t12)), _t14 = _g15 ? _t14 + _t12 : _t14) {
+#line 78 "spms1_amp.rb"
+      lv_B17_p5Spms1_d9_3Amp_0_i = _t14;
 #line 79 "spms1_amp.rb"
-      { sp_FloatArray *_t14 = cst_DISTORTION_GAIN_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t14); sp_int _t13 = lv_B17_p5Spms1_d9_3Amp_0_i; sp_FloatArray_set(_t14, _t13, sp_float_pow(SP_FLT(2.0), ((({ sp_oint _t15 = sp_oint_of(lv_B17_p5Spms1_d9_3Amp_0_i); _t15.nil ? SP_FLT(0.0) : (sp_float)_t15.v; }) * ((SP_FLT(5.0) / SP_FLT(32.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t17 = cst_DISTORTION_GAIN_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t17); sp_int _t16 = lv_B17_p5Spms1_d9_3Amp_0_i; sp_FloatArray_set(_t17, _t16, sp_float_pow(SP_FLT(2.0), ((({ sp_oint _t18 = sp_oint_of(lv_B17_p5Spms1_d9_3Amp_0_i); _t18.nil ? SP_FLT(0.0) : (sp_float)_t18.v; }) * ((SP_FLT(5.0) / SP_FLT(32.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 80 "spms1_amp.rb"
-      { sp_FloatArray *_t17 = cst_DISTORTION_COMP_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t17); sp_int _t16 = lv_B17_p5Spms1_d9_3Amp_0_i; sp_FloatArray_set(_t17, _t16, sp_float_pow(SP_FLT(2.0), (((((({ sp_oint _t19 = sp_oint_of(lv_B17_p5Spms1_d9_3Amp_0_i); _t19.nil ? SP_FLT(0.0) : (sp_float)_t19.v; }) < SP_FLT(25.600000000000001))) ? ({ sp_oint _t18 = sp_oint_of(lv_B17_p5Spms1_d9_3Amp_0_i); _t18.nil ? SP_FLT(0.0) : (sp_float)_t18.v; }) : SP_FLT(25.600000000000001)) * ((SP_FLT(-75.0) / SP_FLT(512.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t20 = cst_DISTORTION_COMP_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t20); sp_int _t19 = lv_B17_p5Spms1_d9_3Amp_0_i; sp_FloatArray_set(_t20, _t19, sp_float_pow(SP_FLT(2.0), (((((({ sp_oint _t22 = sp_oint_of(lv_B17_p5Spms1_d9_3Amp_0_i); _t22.nil ? SP_FLT(0.0) : (sp_float)_t22.v; }) < SP_FLT(25.600000000000001))) ? ({ sp_oint _t21 = sp_oint_of(lv_B17_p5Spms1_d9_3Amp_0_i); _t21.nil ? SP_FLT(0.0) : (sp_float)_t21.v; }) : SP_FLT(25.600000000000001)) * ((SP_FLT(-75.0) / SP_FLT(512.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 80 "spms1_amp.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
 #line 80 "spms1_amp.rb"
@@ -13169,13 +13207,17 @@ static void sp_file_11_top(void) {
 #line 50 "spms1_chorus.rb"
   cst_Spms1__Chorus__FREQ_TABLE = _t4;
 #line 51 "spms1_chorus.rb"
-  { sp_int _t6 = 122LL;
+  { sp_Range _t6 = sp_range_new(0LL, 122LL, 1);
 #line 51 "spms1_chorus.rb"
-    for (sp_int _t7 = 0LL; _t7 < _t6; _t7++) {
+    if (_t6.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
 #line 51 "spms1_chorus.rb"
-      lv_B21_p5Spms1_d10_6Chorus_0_i = _t7;
+    sp_int _t7 = sp_range_step(_t6); sp_int _t8 = sp_range_walk_lim(_t6, _t7);
+#line 51 "spms1_chorus.rb"
+    for (sp_int _t9 = _t6.first, _g10 = !sp_range_none(_t6, _t7) && (_t7 > 0 ? _t9 <= _t8 : _t9 >= _t8); _g10; _g10 = (_t7 > 0 ? (uintptr_t)(_t8) - (uintptr_t)(_t9) >= (uintptr_t)(_t7) : (uintptr_t)(_t9) - (uintptr_t)(_t8) >= (uintptr_t)0 - (uintptr_t)(_t7)), _t9 = _g10 ? _t9 + _t7 : _t9) {
+#line 51 "spms1_chorus.rb"
+      lv_B21_p5Spms1_d10_6Chorus_0_i = _t9;
 #line 52 "spms1_chorus.rb"
-      { sp_FloatArray *_t9 = cst_Spms1__Chorus__FREQ_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t9); sp_int _t8 = lv_B21_p5Spms1_d10_6Chorus_0_i; sp_FloatArray_set(_t9, _t8, (SP_FLT(0.47999999999999998) * (sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t10 = sp_oint_of(lv_B21_p5Spms1_d10_6Chorus_0_i); _t10.nil ? SP_FLT(0.0) : (sp_float)_t10.v; }) - SP_FLT(60.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+      { sp_FloatArray *_t12 = cst_Spms1__Chorus__FREQ_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t12); sp_int _t11 = lv_B21_p5Spms1_d10_6Chorus_0_i; sp_FloatArray_set(_t12, _t11, (SP_FLT(0.47999999999999998) * (sp_float_pow(SP_FLT(2.0), (((({ sp_oint _t13 = sp_oint_of(lv_B21_p5Spms1_d10_6Chorus_0_i); _t13.nil ? SP_FLT(0.0) : (sp_float)_t13.v; }) - SP_FLT(60.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
 #line 52 "spms1_chorus.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
 #line 52 "spms1_chorus.rb"

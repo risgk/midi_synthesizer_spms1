@@ -169,7 +169,7 @@ void       sp_sched_sleep_forever(void);  /* a bare Kernel#sleep */
 /* Kernel#sleep(seconds): park the calling thread and free its OS worker for other
    green threads; a monitor thread wakes it after the duration. Falls back to a
    plain blocking sleep only in the single-threaded build (spinel_rt.h). */
-void       sp_sched_sleep(sp_float seconds);
+void       sp_sched_sleep(double seconds);
 int        sp_sched_other_threads_live(void);
 int        sp_sched_fork(void);   /* fork(2) that leaves the child a sound scheduler (#10516) */
 int        sp_sched_threads_started(void);   /* the worker pool is up: Process.daemon refuses to fork */

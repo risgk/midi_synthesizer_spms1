@@ -231,7 +231,7 @@ static SP_ALWAYS_INLINE inline char *sp_str_alloc_born(size_t len, int nogc) {
   body[0] = (char)0xfe;
   body[1 + len] = 0;
   r->data = body + 1; r->len = (int64_t)len; r->cap = (int64_t)len; r->binary = 0;
-  r->temporarily_locked = 0; r->copy_on_intern = 0;
+  r->temporarily_locked = 0; r->copy_on_intern = 0; r->ascii_name = 0;
   if (sp_alloc_report_on) sp_alloc_report_str(len);
   return body + 1;
 }
@@ -965,7 +965,7 @@ SP_NORETURN void sp_raise_frozen_str(const char *s);              /* lib/sp_str.
 /* The message carries the rodata marker byte: an in-flight exception's msg is
    marked by the GC (sp_mark_string reads s[-1]), so a bare literal -- whose
    [-1] is out of bounds -- would be UB when it lands at a section edge. */
-static SP_NOINLINE SP_COLD void sp_raise_frozen_array(void) { sp_raise_cls("FrozenError", (&("\xff" "can't modify frozen Array")[1])); }
+static SP_O0_INLINE SP_NOINLINE SP_COLD void sp_raise_frozen_array(void) { sp_raise_cls("FrozenError", (&("\xff" "can't modify frozen Array")[1])); }
 /* An ENV name or value (value != 0) with an embedded NUL cannot reach the
    C environment: CRuby raises ArgumentError rather than cut it short. */
 static inline const char *sp_env_chk(const char *s, int value) {
@@ -1202,6 +1202,9 @@ const char *sp_int_chr_utf8(sp_int n);
 const char *sp_int_chr_ascii(sp_int n);
 const char *sp_int_chr_binary(sp_int n);
 const char *sp_int_chr_enc(sp_int n, sp_RbVal enc);
+/* Integer#chr validates the codepoint before an encoding conversion can run Ruby. */
+sp_int sp_int_chr_code(sp_int n);
+const char *sp_int_chr_encode(sp_int checked, sp_RbVal enc);
 const char *sp_int_codepoint_to_str(sp_int n);
 const char *sp_int_codepoint_to_str_in(const char *recv, sp_int n);
 sp_IntArray *sp_int_digits(sp_int n, sp_int base);
@@ -1255,10 +1258,15 @@ typedef struct {
   sp_int protocol;
   const char *canon;     /* the host name it was resolved from, which #inspect
                             shows in parentheses; NULL for a numeric address */
+  const char *raw;       /* a family with no IP or path (an interface's
+                            AF_PACKET or AF_LINK address): its sockaddr's
+                            bytes, with ip the text #inspect_sockaddr shows;
+                            NULL for any other */
 } sp_Addrinfo;
 /* Socket::Option: what #getsockopt answers. Spinel carries the integer-valued
    options only, so the payload is the int itself rather than a byte string. */
-typedef struct { sp_int family, level, optname, value; } sp_SockOpt;
+/* data: the option's bytes (a BINARY String), as getsockopt(2) answers them */
+typedef struct { sp_int family, level, optname; const char *data; } sp_SockOpt;
 
 /* ---- Box/Encoding helpers relocated from spinel_rt.h: hot-ish ones
    (sp_box_class 7x / sp_box_nullable_obj 64x / sp_box_int_array 24x /
@@ -1484,8 +1492,8 @@ sp_bool sp_class_frozen_id(sp_int cls_id);
 sp_int sp_class_civ_slot(sp_Class k, sp_int nb);
 
 /* ---- rounding helpers relocated from spinel_rt.h (0 optcarrot uses). ---- */
-double sp_round_half_even(double x);
-double sp_round_half_down(double x);
+sp_float sp_round_half_even(sp_float x);
+sp_float sp_round_half_down(sp_float x);
 
 /* ---- BigRational (Bignum-denominator Rational, #2469): 0 optcarrot
    uses. sp_Bigint is forward-declared above (box_bigint); the specific
@@ -1514,6 +1522,11 @@ sp_RbVal sp_brat_from_bigint(sp_Bigint *n);
 const char *sp_brat_to_s(sp_BigRational *r);
 const char *sp_brat_inspect(sp_BigRational *r);
 sp_float sp_brat_to_f(sp_BigRational *r);
+#if SP_USE_FLOAT32
+double sp_brat_to_d(sp_BigRational *r);   /* the double sp_brat_to_f rounds to a float */
+#else
+#define sp_brat_to_d sp_brat_to_f                  /* (a double already) */
+#endif
 /* the exact integer quotients, each rounding the way its method does */
 sp_Bigint *sp_brat_trunc_b(sp_BigRational *r);
 sp_Bigint *sp_brat_floor_b(sp_BigRational *r);

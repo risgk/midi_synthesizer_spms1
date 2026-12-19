@@ -3803,9 +3803,9 @@ sp_bool sp_file_executable_real(const char *path);
 const char *sp_file_realdirpath(const char *path);
 sp_Addrinfo *sp_addrinfo_new(const char *ip, sp_int port, sp_int stype, sp_int is_unix);
 const char *sp_addrinfo_inspect(sp_Addrinfo *a);
+const char *sp_addrinfo_inspect_sockaddr(sp_Addrinfo *a);
 sp_Addrinfo *sp_addrinfo_empty(sp_int stype);
-sp_SockOpt *sp_sockopt_new(sp_int family, sp_int level, sp_int optname, sp_int value);
-const char *sp_sockopt_inspect(sp_SockOpt *o);
+sp_SockOpt *sp_sockopt_new(sp_int family, sp_int level, sp_int optname, const char *data);
 sp_File *sp_io_for_fd(sp_int fd, const char *mode, sp_bool autoclose);
 sp_File *sp_io_wait_events(sp_File *f, double timeout, sp_int kind);
 sp_RbVal sp_io_select(sp_PolyArray *rd, sp_PolyArray *wr, sp_PolyArray *er, double timeout);
@@ -5407,6 +5407,7 @@ sp_Enumerator *sp_Enumerator_new_from_items(sp_PolyArray *items);
 sp_Enumerator *sp_Enumerator_with_index(sp_Enumerator *e, sp_int off);
 sp_Enumerator *sp_Enumerator_new_gen(void (*gen)(sp_Fiber *), void *cap, sp_RbVal size);
 void sp_range_nobeg_gen(sp_Fiber *f);   /* lib/sp_poly_cold.c */
+int sp_srange_each_p(const sp_Enumerator *e);   /* lib/sp_poly_cold.c */
 sp_RbVal sp_enum_gen_pull(sp_Enumerator *e);
 sp_RbVal sp_enum_next_item(sp_Enumerator *e);
 sp_RbVal sp_enum_peek_item(sp_Enumerator *e);
@@ -5430,11 +5431,22 @@ sp_Enumerator *sp_Enumerator_dup(sp_Enumerator *e) {SP_GC_ROOT(e);
   *d = *e;
   return d;
 }
-/* Public dup clears frozen state; clone and internal walkers keep raw copies. */
+/* A public copy of a generator walk that #next has started would share its
+   fiber, so it raises as CRuby's does (until #rewind); one of a walk that has
+   ended starts over */
+sp_Enumerator *sp_Enumerator_clone(sp_Enumerator *e) {SP_GC_ROOT(e);
+  if (!e || !e->gen || !e->fib) return sp_Enumerator_dup(e);
+  if (!e->gen_finished) sp_raise_cls("TypeError", "can't copy execution context");
+  sp_Enumerator *d = sp_Enumerator_dup(e);
+  d->fib = NULL; d->gen_finished = FALSE; d->peeked = FALSE; d->gen_result = sp_box_nil();
+  d->feed = sp_box_nil(); d->has_feed = FALSE;
+  return d;
+}
+/* Public dup clears frozen state; internal walkers keep raw copies. */
 sp_Enumerator *sp_Enumerator_dup_unfrozen(sp_Enumerator *e) {SP_GC_ROOT(e);
   /* an arithmetic sequence has no allocator in CRuby: its dup raises */
   if (e && e->is_aseq) sp_raise_cls("TypeError", "allocator undefined for Enumerator::ArithmeticSequence");
-  sp_Enumerator *d = sp_Enumerator_dup(e);
+  sp_Enumerator *d = sp_Enumerator_clone(e);
   if (d) d->frozen = FALSE;
   return d;
 }
@@ -5465,6 +5477,7 @@ void sp_Enumerator_scan(void *p) {
   sp_mark_rbval(e->source);
   sp_mark_string(e->meth);
   if (e->walk_buf) sp_gc_mark(e->walk_buf);
+  if (e->walk_of) sp_gc_mark(e->walk_of);
   if (e->insp_meth) { sp_mark_rbval(e->insp_src); sp_mark_rbval(e->insp_arg); }
 }
 sp_Enumerator *sp_enum_with_src(sp_Enumerator *e, sp_RbVal src, const char *meth) { sp_gc_wb((void*)e);
@@ -5902,6 +5915,7 @@ sp_Enumerator *sp_Enumerator_regroup_gen(sp_Enumerator *e, sp_int n, sp_bool con
   sp_gc_wb(r);
   if (e) r->source = sp_box_obj(e, SP_BUILTIN_ENUMERATOR);
   r->meth = m;
+  if (sp_srange_each_p(e)) sp_enum_set_insp(r, r->source, m, 0, sp_box_nil());
   return r;
 }
 
@@ -5922,6 +5936,9 @@ sp_Enumerator *sp_Enumerator_with_index(sp_Enumerator *e, sp_int off) {
   if (e && (e->gen || e->endless)) {
     sp_Enumerator *r = sp_enum_derived(e, sp_enum_with_index_pull, off, FALSE, e->size);
     r->yields_pair = SP_PAIR_EACH;
+    /* (one on a String Range's walk inspects nested in it, as before that
+       walk was a generator) */
+    if (sp_srange_each_p(e)) sp_enum_set_insp(r, sp_box_obj(e, SP_BUILTIN_ENUMERATOR), SPL("with_index"), off ? 1 : 0, sp_box_int(off));
     return r;
   }
   sp_PolyArray *src = e ? e->items : NULL;
@@ -6645,6 +6662,8 @@ static void sp_enum_collect_generator(sp_Enumerator *e, sp_PolyArray *r, sp_int 
 }
 sp_PolyArray *sp_Enumerator_take(sp_Enumerator *e, sp_int n) {SP_GC_ROOT(e);
   if (n < 0) sp_raise_cls("ArgumentError", "attempt to take negative size");
+  /* (Enumerable#take and #first make their Array of n before the walk, enum_take, enum_first) */
+  if (n > SP_ARY_MAX_SIZE) sp_ary_size_too_big();
   sp_PolyArray *r = sp_PolyArray_new();
   SP_GC_ROOT(r);
   if (n == 0) return r;
@@ -7368,7 +7387,7 @@ sp_StrStrHash *sp_env_clear(void) {
 sp_StrStrHash *sp_env_update_h(sp_StrStrHash *h, int replace) {
   if (h) {
     SP_GC_ROOT(h);
-    for (sp_int i = 0; i < h->len; i++) {
+    for (sp_int i = 0; i < SP_HLEN(h); i++) {
       const char *v = sp_StrStrHash_get(h, h->order[i]);
       sp_env_chk(h->order[i], 0);
       if (v) setenv(h->order[i], sp_env_chk(v, 1), 1); else unsetenv(h->order[i]);
@@ -7377,7 +7396,7 @@ sp_StrStrHash *sp_env_update_h(sp_StrStrHash *h, int replace) {
   sp_StrStrHash *env = sp_env_to_h();
   if (replace) {
     SP_GC_ROOT(env);
-    for (sp_int i = 0; i < env->len; i++)
+    for (sp_int i = 0; i < SP_HLEN(env); i++)
       if (!h || !sp_StrStrHash_has_key(h, env->order[i])) unsetenv(env->order[i]);
     env = sp_env_to_h();
   }
@@ -7720,12 +7739,31 @@ static void sp_int_chr_byte_check(sp_int n,sp_int max,const char*en){
 }
 const char*sp_int_chr_ascii(sp_int n){sp_int_chr_byte_check(n,127,"US-ASCII");return sp_plain_char((unsigned char)n);}
 const char*sp_int_chr_binary(sp_int n){sp_int_chr_byte_check(n,255,"ASCII-8BIT");return sp_bin_char((unsigned char)n);}
+const char *sp_poly_arg_str_chk_slow(sp_RbVal v);
 /* Integer#chr(enc) with an encoding known only at run time (an Encoding
    or a name, resolved as Encoding.find does: an unknown name is its
    ArgumentError). Spinel's Strings are UTF-8 or ASCII-8BIT, so another
    encoding has no String to answer. */
-const char*sp_int_chr_enc(sp_int n,sp_RbVal enc){
+sp_int sp_int_chr_code(sp_int n) {
+  /* Ruby validates the integer before calling the name's to_str. */
+  if (sp_int_bit_length(n) > 62) sp_raise_cls("RangeError", "bignum out of char range");
+  if (n < 0 || (int64_t)n > 0xFFFFFFFFLL)
+    sp_raise_cls("RangeError", sp_sprintf("%lld out of char range", (long long)n));
+  return n;
+}
+const char *sp_int_chr_enc(sp_int n, sp_RbVal enc) {
+  return sp_int_chr_encode(sp_int_chr_code(n), enc);
+}
+const char *sp_int_chr_encode(sp_int n, sp_RbVal enc) {
+  if (enc.tag != SP_TAG_ENCODING && !sp_rbval_is_string(enc)) {
+    SP_GC_ROOT_RBVAL(enc);
+    const char *name = sp_poly_arg_str_chk_slow(enc);
+    SP_GC_ROOT(name);
+    enc = sp_box_str_new(name);
+  }
   sp_RbVal e=sp_encoding_find(enc);
+  /* Encoding.find("internal") is nil without a default internal encoding. */
+  if (e.tag == SP_TAG_NIL) return sp_int_chr_binary(n);
   const char*en=e.v.s;
   if(!strcmp(en,"UTF-8"))return sp_int_chr_utf8(n);
   if(!strcmp(en,"ASCII-8BIT"))return sp_int_chr_binary(n);
@@ -7922,7 +7960,43 @@ static const sp_LoadCand *sp_require_cand(const char *base, const sp_LoadCand *c
     if (cands[i].path && strcmp(cands[i].path, base) == 0) return &cands[i];
   return NULL;
 }
-int sp_require_search(const char *path, const sp_LoadCand *cands, int n, const char *dir, int rel,
+/* The loaded flags of files whose load began and raised (sp_load_file
+   clears the flag): a require by a computed name may run such a file again,
+   as CRuby retries a feature that failed (sp_require_search). Threads load
+   files in parallel in the threaded runtime, so the list is behind a lock.
+   It is kept here, not beside sp_load_file: sp_poly_cold.c may hold no
+   writable static (poly-cold-test). */
+#ifdef SP_THREADS
+#include <pthread.h>
+static pthread_mutex_t sp_failed_loads_lock = PTHREAD_MUTEX_INITIALIZER;
+#define SP_FAILED_LOADS_LOCK()   pthread_mutex_lock(&sp_failed_loads_lock)
+#define SP_FAILED_LOADS_UNLOCK() pthread_mutex_unlock(&sp_failed_loads_lock)
+#else
+#define SP_FAILED_LOADS_LOCK()   ((void)0)
+#define SP_FAILED_LOADS_UNLOCK() ((void)0)
+#endif
+static int **sp_failed_loads;
+static int sp_nfailed_loads;
+void sp_load_note_failed(int *loaded) {
+  SP_FAILED_LOADS_LOCK();
+  int i = 0;
+  while (i < sp_nfailed_loads && sp_failed_loads[i] != loaded) i++;
+  if (i == sp_nfailed_loads) {
+    int **n = realloc(sp_failed_loads, (size_t)(sp_nfailed_loads + 1) * sizeof *n);
+    if (!n) { fprintf(stderr, "spinel: out of memory\n"); exit(1); }
+    sp_failed_loads = n;
+    sp_failed_loads[sp_nfailed_loads++] = loaded;
+  }
+  SP_FAILED_LOADS_UNLOCK();
+}
+int sp_load_failed(const int *loaded) {
+  int found = 0;
+  SP_FAILED_LOADS_LOCK();
+  for (int i = 0; i < sp_nfailed_loads && !found; i++) found = sp_failed_loads[i] == loaded;
+  SP_FAILED_LOADS_UNLOCK();
+  return found;
+}
+int sp_require_search(const char *path, const sp_LoadCand *cands, int n, const char *dir, int rel, int unplaced,
                       int (*require)(const char *, int *, void (*)(void))) {
   SP_GC_ROOT_STR(path);   /* (a temporary no frame roots, and the expansion allocates) */
   char p[4096];
@@ -7948,6 +8022,10 @@ int sp_require_search(const char *path, const sp_LoadCand *cands, int n, const c
     }
   }
   if (!c) sp_raise_load_error(path);
+  if (c->top && unplaced && c->defines && c->loaded && !*c->loaded && !sp_load_failed(c->loaded)) {
+    const char *base = strrchr(c->path, '/');
+    sp_raise_cls("NotImplementedError", sp_sprintf("spinel: a file whose methods and classes are compiled at its literal require (%s.rb) is loaded ahead of it through a require by a computed name", base ? base + 1 : c->path));
+  }
   if (c->top) return require(NULL, c->loaded, c->top);
   if (c->loaded) return *c->loaded ? 0 : (*c->loaded = 1);
   return 0;
@@ -8769,16 +8847,17 @@ sp_StrStrHash *sp_encoding_aliases(void) {
   }
   return h;
 }
-/* force_encoding with an Encoding or a name known only at run time: 1 for
-   ASCII-8BIT, 0 for UTF-8 or US-ASCII, -1 for an encoding spinel has no tag
-   for. A bad argument raises as CRuby's does. */
+/* force_encoding and encode use the same canonical destination tags. */
+static int sp_encoding_mode(const char *name) {
+  if (!name) return -1;
+  if (!strcmp(name, "UTF-8")) return SP_STR_UTF8;
+  if (!strcmp(name, "ASCII-8BIT")) return SP_STR_BINARY;
+  if (!strcmp(name, "US-ASCII")) return SP_STR_US_ASCII;
+  return -1;
+}
 int sp_force_encoding_mode(sp_RbVal enc) {
   sp_RbVal e = sp_encoding_find(enc);
-  const char *n = e.tag == SP_TAG_ENCODING ? e.v.s : NULL;
-  if (!n) return -1;
-  if (!strcmp(n, "ASCII-8BIT")) return 1;
-  if (!strcmp(n, "UTF-8") || !strcmp(n, "US-ASCII")) return 0;
-  return -1;
+  return sp_encoding_mode(e.tag == SP_TAG_ENCODING ? e.v.s : NULL);
 }
 /* The encoding a set_encoding argument names, of the two a String can
    have: 1 UTF-8, 3 US-ASCII (read as UTF-8, named as set), 2 ASCII-8BIT (nil is the default
@@ -9186,6 +9265,7 @@ const char *sp_str_sub_str_str_hash(const char *str, const char *pat, sp_StrStrH
   size_t slen = sp_str_byte_len(str), plen = sp_str_byte_len(pat);
   const char *found = sp_bytestr(str, slen, pat, plen);
   if (!found) { if (sp_re_track_last) sp_re_clear_last_match(); return str; }
+  sp_re_sub_matched = 1;
   size_t before = (size_t)(found - str);
   if (sp_re_track_last) sp_re_set_lit_match(str, (sp_int)before, (sp_int)(before + plen));
   const char *rep = (h && sp_StrStrHash_has_key(h, pat)) ? sp_StrStrHash_get(h, pat) : &("\xff" "")[1];
@@ -9216,6 +9296,7 @@ const char *sp_str_gsub_str_str_hash(const char *str, const char *pat, sp_StrStr
   if (plen == 0) { for (size_t i = 0; i < slen; i++) if (bin || ((unsigned char)str[i] & 0xC0) != 0x80) n++; n++; }
   else for (const char *q = sp_bytestr(str, slen, pat, plen); q; q = sp_bytestr(q + plen, slen - (size_t)(q + plen - str), pat, plen)) n++;
   if (n == 0) { if (sp_re_track_last) sp_re_clear_last_match(); return str; }
+  sp_re_sub_matched = 1;
   size_t total = slen + n * rlen - (plen ? n * plen : 0);
   char *out = sp_str_alloc_raw(total + 1);
   /* the answer is held across `$~`'s allocations at the end */
@@ -9357,8 +9438,8 @@ sp_bool sp_class_frozen_id(sp_int cls_id) {
 /* Float#round(half:) tie-breaking: :even is banker's rounding (rint under
    the default FE_TONEAREST), :down rounds ties toward zero. (:up is the
    plain round().) */
-double sp_round_half_even(double x) { return rint(x); }
-double sp_round_half_down(double x) { return x >= 0 ? ceil(x - 0.5) : floor(x + 0.5); }
+sp_float sp_round_half_even(sp_float x) { return rint(x); }
+sp_float sp_round_half_down(sp_float x) { return x >= 0 ? ceil(x - 0.5) : floor(x + 0.5); }
 /* Frozen flag of a builtin array, matching what sp_*Array_splice check (the
    struct field, which the promote path would otherwise bypass by building a new
    array, and which lets us check frozen up front before any GC root is live). */
@@ -9947,24 +10028,28 @@ void sp_addrinfo_scan(void *p) {
   if (a->ip) sp_mark_string((void *)a->ip);
   if (a->afname) sp_mark_string((void *)a->afname);
   if (a->canon) sp_mark_string((void *)a->canon);
+  if (a->raw) sp_mark_string((void *)a->raw);
 }
 sp_RbVal sp_box_addrinfo(sp_Addrinfo *v) { return sp_box_obj(v, SP_BUILTIN_ADDRINFO); }
 sp_RbVal sp_box_sockopt(sp_SockOpt *v) { return sp_box_obj(v, SP_BUILTIN_SOCKOPT); }
-sp_SockOpt *sp_sockopt_new(sp_int family, sp_int level, sp_int optname, sp_int value) {
-  sp_SockOpt *o = (sp_SockOpt *)sp_gc_alloc(sizeof(sp_SockOpt), NULL, NULL);
-  o->family = family; o->level = level; o->optname = optname; o->value = value;
-  return o;
+static void sp_sockopt_scan(void *p) {
+  sp_SockOpt *o = (sp_SockOpt *)p;
+  if (o->data) sp_mark_string((void *)o->data);
 }
-const char *sp_sockopt_inspect(sp_SockOpt *o) {SP_GC_ROOT(o);
-  if (!o) return sp_sprintf("nil");
-  return sp_sprintf("#<Socket::Option: INET %lld %lld %lld>",
-                    (long long)o->level, (long long)o->optname, (long long)o->value);
+sp_SockOpt *sp_sockopt_new(sp_int family, sp_int level, sp_int optname, const char *data) {SP_GC_ROOT_STR(data);
+  sp_SockOpt *o = (sp_SockOpt *)sp_gc_alloc(sizeof(sp_SockOpt), NULL, sp_sockopt_scan);
+  o->family = family; o->level = level; o->optname = optname; o->data = NULL;
+  SP_GC_ROOT(o);
+  char *d = (char *)sp_str_from_bytes(data ? data : "", data ? (size_t)sp_str_byte_len(data) : 0);
+  sp_str_mark_binary(d);
+  sp_gc_wb((void *)o); o->data = sp_str_retained(d);
+  return o;
 }
 /* Addrinfo.tcp / .udp / .ip / .unix, and the endpoint behind #local_address /
    #remote_address. `stype` is SOCK_STREAM / SOCK_DGRAM, 0 for a bare address. */
 sp_Addrinfo *sp_addrinfo_new(const char *ip, sp_int port, sp_int stype, sp_int is_unix) {SP_GC_ROOT_STR(ip);
   sp_Addrinfo *a = (sp_Addrinfo *)sp_gc_alloc(sizeof(sp_Addrinfo), NULL, sp_addrinfo_scan);
-  a->ip = NULL; a->afname = NULL; a->canon = NULL;
+  a->ip = NULL; a->afname = NULL; a->canon = NULL; a->raw = NULL;
   SP_GC_ROOT(a);
   /* each sprintf can collect and promote the rooted object, so each store
      takes the barrier after the allocation it stores: one barrier after
@@ -9993,6 +10078,34 @@ sp_Addrinfo *sp_addrinfo_empty(sp_int stype) {
   a->pfamily = AF_UNSPEC;
   return a;
 }
+/* Addrinfo#inspect_sockaddr, the address part of #inspect: ip:port
+   ([ip]:port for IPv6, the address alone for port 0), and a UNIX path as
+   CRuby shows it -- an absolute one as it is, another after "UNIX ", an
+   empty one as the sockaddr it packs, and one with a byte that is not a
+   printable ASCII graphic (an abstract name's NUL, a space) as hex bytes */
+const char *sp_addrinfo_inspect_sockaddr(sp_Addrinfo *a) {SP_GC_ROOT(a);
+  if (!a) return sp_sprintf("nil");
+  if (a->afamily == AF_UNSPEC) return sp_sprintf("empty-sockaddr");
+  if (a->raw) return sp_sprintf("%s", a->ip);
+  if (strcmp(a->afname, "AF_UNIX") == 0) {
+    const char *p = a->ip ? a->ip : "";
+    size_t n = (size_t)sp_str_byte_len(p);
+    if (n == 0) return sp_sprintf("empty-path-AF_UNIX-sockaddr");
+    int graph = 1;
+    for (size_t i = 0; i < n && graph; i++) graph = (unsigned char)p[i] > 0x20 && (unsigned char)p[i] < 0x7f;
+    if (graph) return sp_sprintf(p[0] == '/' ? "%s" : "UNIX %s", p);
+    char *hex = (char *)malloc(5 + n * 3 + 1);
+    if (!hex) sp_raise_cls("NoMemoryError", "failed to allocate memory");
+    size_t k = (size_t)snprintf(hex, 6, "UNIX");
+    for (size_t i = 0; i < n; i++) k += (size_t)snprintf(hex + k, 4, ":%02x", (unsigned char)p[i]);
+    const char *r = sp_sprintf("%s", hex);
+    free(hex);
+    return r;
+  }
+  if (a->port == 0) return sp_sprintf("%s", a->ip);
+  if (strcmp(a->afname, "AF_INET6") == 0) return sp_sprintf("[%s]:%lld", a->ip, (long long)a->port);
+  return sp_sprintf("%s:%lld", a->ip, (long long)a->port);
+}
 const char *sp_addrinfo_inspect(sp_Addrinfo *a) {SP_GC_ROOT(a);
   if (!a) return sp_sprintf("nil");
   const char *ust = a->socktype == SOCK_DGRAM ? " SOCK_DGRAM"
@@ -10004,22 +10117,14 @@ const char *sp_addrinfo_inspect(sp_Addrinfo *a) {SP_GC_ROOT(a);
                   : a->socktype == SOCK_RAW ? " SOCK_RAW"
 #endif
                   : "";
-  if (a->afamily == AF_UNSPEC) return sp_sprintf("#<Addrinfo: empty-sockaddr%s>", ust);
-  if (strcmp(a->afname, "AF_UNIX") == 0) {
-    /* as CRuby shows the path: an absolute one as it is, another after
-       "UNIX ", and an empty one as the sockaddr it packs */
-    if (!a->ip || !a->ip[0]) return sp_sprintf("#<Addrinfo: empty-path-AF_UNIX-sockaddr%s>", ust);
-    return sp_sprintf(a->ip[0] == '/' ? "#<Addrinfo: %s%s>" : "#<Addrinfo: UNIX %s%s>", a->ip, ust);
-  }
+  const char *sa = sp_addrinfo_inspect_sockaddr(a);
+  SP_GC_ROOT_STR(sa);
+  if (a->afamily == AF_UNSPEC || a->raw || strcmp(a->afname, "AF_UNIX") == 0) return sp_sprintf("#<Addrinfo: %s%s>", sa, ust);
   const char *st = a->socktype == SOCK_DGRAM ? " UDP"
                  : a->socktype == SOCK_STREAM ? " TCP" : "";
   /* the host name it was resolved from follows in parentheses, as CRuby's */
   const char *cn = a->canon ? sp_sprintf(" (%s)", a->canon) : "";
-  /* port 0 shows the address alone, an IPv6 one without brackets */
-  if (a->port == 0) return sp_sprintf("#<Addrinfo: %s%s%s>", a->ip, st, cn);
-  if (strcmp(a->afname, "AF_INET6") == 0)
-    return sp_sprintf("#<Addrinfo: [%s]:%lld%s%s>", a->ip, (long long)a->port, st, cn);
-  return sp_sprintf("#<Addrinfo: %s:%lld%s%s>", a->ip, (long long)a->port, st, cn);
+  return sp_sprintf("#<Addrinfo: %s%s%s>", sa, st, cn);
 }
 const char *sp_brat_to_s(sp_BigRational *r) {SP_GC_ROOT(r);
   /* Each text is a fresh string-heap string that nothing but its local refers
@@ -10043,7 +10148,10 @@ const char *sp_brat_inspect(sp_BigRational *r) {SP_GC_ROOT(r);
    taken in Bignums with about 62 bits, a nonzero remainder kept in its low
    bit, and the one rounding is the conversion of that to a double. */
 sp_Bigint *sp_bigint_pow(sp_Bigint *base, int64_t exp);
-sp_float sp_brat_to_f(sp_BigRational *r) {SP_GC_ROOT(r);
+#if SP_USE_FLOAT32
+sp_float sp_brat_to_f(sp_BigRational *r) { return (sp_float)sp_brat_to_d(r); }
+#endif
+double sp_brat_to_d(sp_BigRational *r) {SP_GC_ROOT(r);
   int sn = sp_bigint_sign(r->num), sd = sp_bigint_sign(r->den);
   if (sn == 0 || sd == 0) return sp_bigint_to_double(r->num) / sp_bigint_to_double(r->den);
   sp_Bigint *zero = sp_bigint_new_int(0); SP_GC_ROOT(zero);
@@ -10202,6 +10310,7 @@ static const char *re_gsub_hash(mrb_regexp_pattern *pat, const char *str, sp_Str
     if (st == 1) sp_str_mark_binary(res);
     return res;
   }
+  sp_re_sub_matched = 1;   /* (the bang forms' nil contract: a match, whatever it wrote) */
   if (pos < slen) {
     size_t rest = (size_t)(slen - pos);
     if (olen + rest >= cap) GSH_GROW(olen + rest + 1);
@@ -10232,6 +10341,7 @@ static const char *re_sub_hash(mrb_regexp_pattern *pat, const char *str, sp_StrS
   int caps[64];
   int n = spinel_re_exec(pat, str, slen, 0, caps, 64, 0);
   if (n <= 0 || caps[0] < 0) { if (sp_re_track_last) sp_re_clear_last_match(); return str; }
+  sp_re_sub_matched = 1;
   size_t mlen = (size_t)(caps[1] - caps[0]);
   int str_bin = sp_str_is_binary(str) ? 1 : 0;
   /* a missing key answers the hash's DEFAULT, which is what Hash.new("?")
@@ -10357,7 +10467,8 @@ const double *sp_ffi_float_array_data(sp_RbVal v) { v = sp_arr_res(v);SP_GC_ROOT
   return (const double *)0;  /* unreached */
 }
 /* FFI array hand-off. Concrete arrays expose their element storage zero-copy
-   (sp_int/sp_float are int64/double on 64-bit targets). A poly_array can't
+   (sp_int/sp_float are int64/double on 64-bit targets, and
+   converted into a fresh buffer where they are narrower: 32-bit sp_int, SP_USE_FLOAT32). A poly_array can't
    be punned -- its ->data is sp_RbVal[] (boxed) -- so unbox element-wise into
    a fresh GC-tracked buffer (sp_gc_alloc_nogc: no collection mid-build, so a
    sibling array arg's buffer can't be swept; freed at a later GC). */
@@ -10474,12 +10585,6 @@ SP_NORETURN void sp_raise_cannot_freeze(const char *cls, void *p) {
    or undef: other than nil or :replace, a replace: that is no String or is
    broken UTF-8, raise as CRuby's options do. They were not read before:
    `s.encode(1)` and `s.encode("l")` answered the String unchanged. */
-static int sp_enc_kind(const char *n) {   /* 1 UTF-8, 2 binary, 3 US-ASCII, 0 another */
-  if (!strcmp(n, "UTF-8")) return 1;
-  if (!strcmp(n, "ASCII-8BIT")) return 2;
-  if (!strcmp(n, "US-ASCII")) return 3;
-  return 0;
-}
 /* CRuby's Encoding#ascii_compatible?, for the encodings it answers false,
    by canonical name (sp_encoding_find's); Encoding.compatible? and the
    boxed Encoding's predicate ask it too (spinel_rt.h) */
@@ -10621,7 +10726,6 @@ static const char *sp_enc_cp_desc(const unsigned char *p, size_t w) {
   else if (w == 4) cp = ((p[0] & 0x07u) << 18) | ((p[1] & 0x3Fu) << 12) | ((p[2] & 0x3Fu) << 6) | (p[3] & 0x3Fu);
   return sp_sprintf("U+%04X", cp);
 }
-static int sp_enc_repl_kind(const char *r) { return sp_str_is_binary(r) ? 2 : 1; }
 /* n bytes at p as a String, binary where the source is ASCII-8BIT */
 static const char *sp_enc_bytes_str(const char *p, size_t n, int binary) {
   char *out = sp_str_alloc_raw(n + 1);
@@ -10654,13 +10758,14 @@ void sp_enc_stage_info(const char *sn, const char *dn, const char *bytes, size_t
 static void sp_enc_raise_at(const char *s, size_t i, size_t w, size_t bl, int bad, int from, int to,
                             const char *sn, const char *dn) {
   unsigned char b = (unsigned char)s[i];
-  const char *d = !bad && from == 1 ? sp_enc_cp_desc((const unsigned char *)s + i, w)
-                : sp_enc_bytes_desc(s + i, bad && from == 1 ? w : 1);
+  const char *d = !bad && from == SP_STR_UTF8 ? sp_enc_cp_desc((const unsigned char *)s + i, w)
+                : sp_enc_bytes_desc(s + i, bad && from == SP_STR_UTF8 ? w : 1);
   SP_GC_ROOT_STR(d);
-  const char *msg;
+  const char *msg = NULL;
+  SP_GC_ROOT_STR(msg);  /* the following byte can allocate after formatting */
   const char *again = NULL;
   int incomplete = 0;
-  if (bad && from == 3) msg = sp_sprintf("%s on US-ASCII", d);
+  if (bad && from == SP_STR_US_ASCII) msg = sp_sprintf("%s on US-ASCII", d);
   else if (bad) {
     /* a lead byte cut short names what cut it, or that the String ended */
     int lead = b >= 0xC2 && b <= 0xF4;
@@ -10672,14 +10777,13 @@ static void sp_enc_raise_at(const char *s, size_t i, size_t w, size_t bl, int ba
       msg = sp_sprintf("%s followed by %s on UTF-8", d, nx);
       again = sp_enc_bytes_str(s + i + w, 1, 1);
     }
-  } else if (from == 2 && to == 3) {
+  } else if (from == SP_STR_BINARY && to == SP_STR_US_ASCII) {
     sn = "ASCII-8BIT"; dn = "UTF-8";   /* the hop that failed */
     msg = sp_sprintf("%s to UTF-8 in conversion from ASCII-8BIT to UTF-8 to US-ASCII", d);
   } else
     msg = sp_sprintf("%s from %s to %s", d, sn, dn);
-  SP_GC_ROOT_STR(msg);
   SP_GC_ROOT_STR(again);
-  sp_enc_stage_info(sn, dn, s + i, from == 1 ? w : 1, bad || from == 2, again, incomplete);
+  sp_enc_stage_info(sn, dn, s + i, from == SP_STR_UTF8 ? w : 1, bad || from == SP_STR_BINARY, again, incomplete);
   sp_raise_cls(bad ? "Encoding::InvalidByteSequenceError" : "Encoding::UndefinedConversionError", msg);
 }
 const char *sp_str_encode(const char *s, int npos, sp_RbVal dst, sp_RbVal src,
@@ -10698,7 +10802,7 @@ const char *sp_str_encode(const char *s, int npos, sp_RbVal dst, sp_RbVal src,
   if (repl && !sp_str_is_binary(repl) &&
       sp_str_scrub_bad(repl, (sp_int)sp_str_byte_len(repl), 0, &bad_len) < (sp_int)sp_str_byte_len(repl))
     sp_raise_cls("ArgumentError", sp_sprintf("replacement string is broken: %s as UTF-8", sp_str_dump(repl)));
-  const char *own = sp_str_is_binary(s) ? "ASCII-8BIT" : "UTF-8";
+  const char *own = sp_str_is_binary(s) ? "ASCII-8BIT" : sp_str_ascii_name(s) ? "US-ASCII" : "UTF-8";
   int dk = 1, sk = 1;
   /* no destination is the default internal encoding, nil, which keeps the
      String's own */
@@ -10708,11 +10812,11 @@ const char *sp_str_encode(const char *s, int npos, sp_RbVal dst, sp_RbVal src,
   SP_GC_ROOT_STR(sn);
   if (!dk || !sk) {
     /* the same name twice converts nothing; CRuby answers the bytes, as binary */
-    if (!strcasecmp(dn, sn)) return sp_str_as_binary(sp_str_dup(s));
+    if (!strcasecmp(dn, sn)) return sp_str_apply_encoding(sp_str_dup(s), SP_STR_BINARY);
     sp_raise_cls("Encoding::ConverterNotFoundError",
                  sp_sprintf("code converter not found (%s to %s)", sn, dn));
   }
-  int from = sp_enc_kind(sn), to = sp_enc_kind(dn);
+  int from = sp_encoding_mode(sn), to = sp_encoding_mode(dn);
   /* a replace: without invalid: :replace puts the replacement in for an
      undefined character too, as CRuby's option reading does */
   int inv_rep = sp_enc_kw_replace(invalid), undef_rep = sp_enc_kw_replace(undef) || (repl && !inv_rep);
@@ -10726,7 +10830,7 @@ const char *sp_str_encode(const char *s, int npos, sp_RbVal dst, sp_RbVal src,
      names it. */
   size_t bl = sp_str_byte_len(s);
   int ascii = sp_str_is_ascii7(s) || sp_bytes_all_ascii(s, bl);
-  if (!from || !to) {
+  if (from < 0 || to < 0) {
     /* (an empty String has no bytes in any encoding) */
     int empty = !bl && (!repl || sp_str_ascii_only(repl));
     if (!empty && !(ascii && sp_enc_ascii_compat(sn) && sp_enc_ascii_compat(dn)))
@@ -10735,49 +10839,43 @@ const char *sp_str_encode(const char *s, int npos, sp_RbVal dst, sp_RbVal src,
                               "US-ASCII only", sn, dn));
     const char *t = sp_str_dup(s);
     if (ascii) sp_str_mark_ascii7(t);
-    return to == 2 ? sp_str_as_binary(t) : to ? sp_str_as_text(t) : t;
+    return sp_str_apply_encoding(t, to);
   }
-  sp_int nlen = 0, nb = (from == 1 && !ascii) ? sp_str_scrub_bad(s, (sp_int)bl, 0, &nlen) : (sp_int)bl;
+  sp_int nlen = 0, nb = (from == SP_STR_UTF8 && !ascii) ? sp_str_scrub_bad(s, (sp_int)bl, 0, &nlen) : (sp_int)bl;
   if (from == to) {
     /* the bytes, tagged as the encoding they are named in (a binary
        "\xC3\xA9" encoded from UTF-8 to UTF-8 is U+00E9); invalid: :replace
        scrubs them. Its replacement has to suit that encoding, which CRuby
        looks at unless the String is already clean in it: when there is
        something to replace, or the String is tagged otherwise */
-    int dirty = from == 1 ? nb < (sp_int)bl : from == 3 && !ascii;
-    /* (a String spinel holds is never tagged US-ASCII, so CRuby looks at a
-       US-ASCII one's replacement always) */
-    if (inv_rep && repl && !sp_str_ascii_only(repl) && sp_enc_repl_kind(repl) != from &&
-        (dirty || from == 3 || from != (sp_str_is_binary(s) ? 2 : 1)))
+    int dirty = from == SP_STR_UTF8 ? nb < (sp_int)bl : from == SP_STR_US_ASCII && !ascii;
+    if (inv_rep && repl && !sp_str_ascii_only(repl) && sp_str_encoding_mode_of(repl) != from &&
+        (dirty || from == SP_STR_US_ASCII || from != sp_encoding_mode(own)))
       sp_raise_cls("Encoding::CompatibilityError",
                    sp_sprintf("incompatible character encodings: %s and %s",
-                              from == 2 ? "BINARY (ASCII-8BIT)" : sn,
+                              from == SP_STR_BINARY ? "BINARY (ASCII-8BIT)" : sn,
                               sp_str_is_binary(repl) ? "BINARY (ASCII-8BIT)" : "UTF-8"));
-    /* CRuby tags the bytes US-ASCII as they are, a broken String spinel's
-       US-ASCII (ASCII in UTF-8) cannot hold */
-    if (from == 3 && dirty && !inv_rep)
-      sp_raise_cls("NotImplementedError",
-                   "String#encode from US-ASCII to US-ASCII of non-ASCII text: spinel's US-ASCII "
-                   "holds ASCII only");
+    /* A same-encoding copy preserves invalid bytes unless the
+       caller requested replacement, including broken US-ASCII. */
     if (!inv_rep || !dirty) {
       const char *t = sp_str_dup(s);
       if (ascii) sp_str_mark_ascii7(t);
-      return to == 2 ? sp_str_as_binary(t) : sp_str_as_text(t);
+      return sp_str_apply_encoding(t, to);
     }
-    if (from == 1) return sp_str_as_text(sp_str_scrub_utf8(s, repl));
+    if (from == SP_STR_UTF8) return sp_str_as_text(sp_str_scrub_utf8(s, repl));
     /* US-ASCII scrubs each byte >= 0x80, in the walk below */
   }
   if (ascii) {
     const char *t = sp_str_dup(s);
     sp_str_mark_ascii7(t);
-    return to == 2 ? sp_str_as_binary(t) : sp_str_as_text(t);
+    return sp_str_apply_encoding(t, to);
   }
-  const char *r = repl ? repl : to == 1 ? "\xEF\xBF\xBD" : "?";
+  const char *r = repl ? repl : to == SP_STR_UTF8 ? "\xEF\xBF\xBD" : "?";
   size_t rl = repl ? sp_str_byte_len(repl) : strlen(r);
   /* a replacement goes in as the destination holds it, which only ASCII
      does across encodings; CRuby converts it as it opens the converter,
      which ASCII text between these encodings never needs */
-  if (from != to && repl && !sp_str_ascii_only(repl) && sp_enc_repl_kind(repl) != to)
+  if (from != to && repl && !sp_str_ascii_only(repl) && sp_str_encoding_mode_of(repl) != to)
     sp_raise_cls("Encoding::ConverterNotFoundError",
                  sp_sprintf("code converter not found (%s to %s)", sn, dn));
   size_t cap = bl + 1, o = 0;
@@ -10787,8 +10885,8 @@ const char *sp_str_encode(const char *s, int npos, sp_RbVal dst, sp_RbVal src,
     unsigned char b = (unsigned char)s[i];
     if (b < 0x80) { if (o + 1 >= cap) { cap *= 2; out = (char *)realloc(out, cap); if (!out) sp_oom_die(); } out[o++] = (char)b; i++; continue; }
     size_t w = 1;
-    int bad = from == 3;   /* a high byte read as US-ASCII is no character */
-    if (from == 1) {
+    int bad = from == SP_STR_US_ASCII;   /* a high byte read as US-ASCII is no character */
+    if (from == SP_STR_UTF8) {
       bad = (sp_int)i == nb;
       w = bad ? (size_t)nlen : (size_t)sp_utf8_advance(s + i);
     }
@@ -10799,12 +10897,12 @@ const char *sp_str_encode(const char *s, int npos, sp_RbVal dst, sp_RbVal src,
     while (o + rl + 1 >= cap) { cap *= 2; out = (char *)realloc(out, cap); if (!out) sp_oom_die(); }
     memcpy(out + o, r, rl); o += rl;
     i += w;
-    if (from == 1 && (sp_int)i > nb) nb = sp_str_scrub_bad(s, (sp_int)bl, (sp_int)i, &nlen);
+    if (from == SP_STR_UTF8 && (sp_int)i > nb) nb = sp_str_scrub_bad(s, (sp_int)bl, (sp_int)i, &nlen);
   }
   char *res = sp_str_alloc_raw(o + 1);
   memcpy(res, out, o); res[o] = 0; sp_str_set_len(res, o);
   free(out);
-  return to == 2 ? sp_str_as_binary(res) : sp_str_as_text(res);
+  return sp_str_apply_encoding(res, to);
 }
 /* String#encode! on `s`, given the String encode answered for it (`t`). The
    same bytes retag `s` in place, which every name for the String sees, and
@@ -10820,8 +10918,7 @@ const char *sp_str_encode_into(const char *s, const char *t) {
     sp_raise_cls("NotImplementedError",
                  "String#encode! that replaces characters is not supported on this String "
                  "(one held in a variable supports it); write `s = s.encode(...)`");
-  if (sp_str_is_binary(t)) sp_str_as_binary(s); else sp_str_as_text(s);
-  return s;
+  return sp_str_apply_encoding(s, sp_str_encoding_mode_of(t));
 }
 /* The same for a String whose single slot takes it back (no other name
    sees it): the String,
@@ -10829,8 +10926,7 @@ const char *sp_str_encode_into(const char *s, const char *t) {
 const char *sp_str_encode_slot(const char *s, const char *t) {
   size_t n = sp_str_byte_len(s);
   if (n != sp_str_byte_len(t) || memcmp(s, t, n)) return t;
-  if (sp_str_is_binary(t)) sp_str_as_binary(s); else sp_str_as_text(s);
-  return s;
+  return sp_str_apply_encoding(s, sp_str_encoding_mode_of(t));
 }
 /* The same on a shared String handle, which takes new bytes itself */
 void sp_String_encode_into(sp_String *h, const char *t) {
@@ -10838,7 +10934,7 @@ void sp_String_encode_into(sp_String *h, const char *t) {
   const char *s = sp_String_cstr(h);
   size_t n = sp_str_byte_len(t);
   if (n != sp_str_byte_len(s) || memcmp(s, t, n)) sp_String_set_bin(h, t);
-  sp_String_force_encoding(h, sp_str_is_binary(t) ? 1 : 0);
+  sp_String_force_encoding(h, sp_str_encoding_mode_of(t));
 }
 
 /* ---- Warning module: category flags (Warning[] / Warning[]=) ----

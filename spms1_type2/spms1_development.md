@@ -403,9 +403,8 @@ Each of these is made in one place and named there, and no other change to Spine
 alters what a program does:
 
 - Float is a 32-bit float, not a double, the RP2350 having a single-precision FPU only:
-  `SPINEL_FLOAT32` in "sp_types.h" (through "spinel_mcu/spinel_mcu.patch"), with the Float
-  literals of the generated code taken as float ("spinel_rt_mcu_head.h") and its `double` spelled
-  `float` ("spinel_rt_mcu_cold.h"). Results differ from CRuby's by the precision; sim_cruby's
+  Spinel's `SP_USE_FLOAT32`, which "sp_types.h" makes 1 here (through
+  "spinel_mcu/spinel_mcu.patch"). Results differ from CRuby's by the precision; sim_cruby's
   comparison allows for that. Without it, every Float operation would be done in software
 - Integer `+ - *` wrap at the width of a pointer, 32 bits on the RP2350, rather than growing into a
   Bignum, as `spinel --int-overflow=wrap` builds them (`SP_INT_OVERFLOW_MODE_WRAP` in
@@ -421,15 +420,14 @@ alters what a program does:
 The runtime files in "spms1" are all of Spinel's `lib` (and `lib/regexp`) of the release the
 README names, with the changes for the MCU kept in two places:
 
-- "spinel_rt_mcu_head.h", "spinel_rt_mcu_libm.h" and "spinel_rt_mcu_cold.h": what the MCU adds -- the
+- "spinel_rt_mcu_head.h" and "spinel_rt_mcu_cold.h": what the MCU adds -- the
   section and the pragmas of the synth core, Integer arithmetic without the overflow check
-  (`SP_INT_OVERFLOW_MODE_WRAP`, as `spinel --int-overflow=wrap` builds it), the float versions of
-  the math functions, and, at
-  the end of "spinel_rt.h", what binds the generated code to a float runtime (below) and the
+  (`SP_INT_OVERFLOW_MODE_WRAP`, as `spinel --int-overflow=wrap` builds it), and, at
+  the end of "spinel_rt.h", what binds the generated code to the runtime and the
   sketch's "spms1_bus.h", "spms1_dsp.h", "spms1_midi_read.h" and "spms1_parameters.h".
   "spinel_rt.h" carries only an `#include` line for each
-- "spinel_mcu/spinel_mcu.patch": what is changed in Spinel's own files -- the runtime written in
-  `sp_float` where it said `double` for a Float, the POSIX parts left out with `#if 0` (a release
+- "spinel_mcu/spinel_mcu.patch": what is changed in Spinel's own files -- `SP_USE_FLOAT32` made 1
+  (in "sp_types.h"), the POSIX parts left out with `#if 0` (a release
   changing what is inside them seldom stops the patch from applying), the files that need POSIX
   throughout left out whole with `SPINEL_BARE_METAL` (below), the GC's buffers made to fit
   SRAM, and the in-range path of an Array read or write (`sp_FloatArray_get`/`set`,
@@ -448,13 +446,14 @@ README names, with the changes for the MCU kept in two places:
   leaves .inc files behind. `spinel_mcu/update.sh` writes them, and the patch makes the runtime
   include them
 
-Float is float, the RP2350 having a single-precision FPU only. `SPINEL_FLOAT32` in "sp_types.h"
-decides it for the whole runtime: 1 here, and 0 gives double, as Spinel has it, with the same
-results as CRuby. The generated code follows it: the Spinel this branch takes (a fork,
-risgk/spinel) spells a Float `sp_float`, its literals `SP_FLT(0.5)` and the constants of Float and
-Math `SP_FLT_EPSILON`, `SP_FLT_PI` and the like, which "sp_types.h" defines as float here
-(`0.5f`, `FLT_EPSILON`), so no `#define double float` and no `single-precision-constant` are
-needed. `Float#to_s`
+Float is float, the RP2350 having a single-precision FPU only. Spinel's own switch
+`SP_USE_FLOAT32` decides it for the whole runtime and the generated code: "sp_types.h" makes it 1
+here, and 0 gives double, as Spinel has it by default, with the same results as CRuby. Spinel
+spells a Float `sp_float`, its literals `SP_FLT(0.5)` and the constants of Float and Math
+`SP_FLT_EPSILON`, `SP_FLT_PI` and the like, which are float with the switch (`0.5f`,
+`FLT_EPSILON`), and "sp_float32_math.h" calls the float versions of the math functions (`sinf`), so
+no `#define double float` and no `single-precision-constant` are needed. Spinel's
+"docs/float32.md" lists what float changes beyond the precision. `Float#to_s`
 prints the shortest digits that read back as the same float (`0.1`, `0.33333334`).
 
 There is no OS under the synth. `SPINEL_BARE_METAL` in "sp_types.h", 1 here, leaves out what in the

@@ -10,6 +10,12 @@ revised.
       hash of a Float key, of a Float Range and of a Complex, the Float set of `Array#uniq`, `&` and `-`,
       `Random.new(Float)`), `pack` D/E/G of a Float Array copied as doubles, and `Float#round`, `floor` and
       `ceil` with digits scaled in double (`0.1.ceil(1)` was 0.2)
+    - (branch spinel-sp-float) Built with **Spinel master** (7c3dca5, matz/spinel), which now has Float as
+      float itself (`SP_USE_FLOAT32`, matz/spinel#16475): "sp_types.h" makes it 1 for the MCU, and the MCU's own
+      float changes are gone from `spinel_mcu.patch` (from 154 hunks to 81) with "spinel_rt_mcu_libm.h" (Spinel's
+      "sp_float32_math.h" calls the float versions of the math functions); the renders the same, sample for
+      sample, the load the same (estimated 1375 / 1377 us of 1333 us), the flash about 10 KB more (Spinel's
+      own growth)
     - (branch spinel-sp-float) Built with **Spinel master and a change of its code generation** (risgk/spinel,
       branch sp-float-codegen, 37eff17, on 9a72329): the generated code spells a Float `sp_float`, its literals
       `SP_FLT(0.5)` and the constants of Float and Math `SP_FLT_EPSILON`, `SP_FLT_PI` and the like, which the

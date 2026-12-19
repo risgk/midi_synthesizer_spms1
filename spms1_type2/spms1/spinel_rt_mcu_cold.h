@@ -5,7 +5,7 @@
 
 /* sp_types.h declares sp_float as float for the MCU (see spinel_mcu/spinel_mcu.patch). This stops the build
    if a new release declares it in a way the patch no longer reaches. */
-_Static_assert(!SPINEL_FLOAT32 || sizeof(sp_float) == sizeof(float), "sp_float must be float for the MCU");
+_Static_assert(!SP_USE_FLOAT32 || sizeof(sp_float) == sizeof(float), "sp_float must be float for the MCU");
 
 #if SPINEL_BARE_METAL
 /* No fault handler to arm for the stack (sp_fiber.c is left out with SPINEL_BARE_METAL). */
