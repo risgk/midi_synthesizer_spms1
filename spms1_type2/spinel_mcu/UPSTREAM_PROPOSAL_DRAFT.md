@@ -73,10 +73,11 @@ and pass; optcarrot's C compiles to the same machine code as master's.
 
 # PR 2 (not opened): SP_USE_FLOAT32
 
-Fork risgk/spinel, branch `sp-use-float32` (8ab0b1f), one commit on master 793f9ca (#16360 is in
+Fork risgk/spinel, branch `sp-use-float32` (9268864), one commit on master 793f9ca (#16360 is in
 master; `sp-float-codegen` is deleted). Gate on ce7ce5b (a287714); rebased on 793f9ca with one
 conflict (`sp_poly_join_timeout` became `SP_O0_INLINE`), then build, `float32-check`, the 444
-tests both ways and newlib-test again: the same results (2026-12-19). Before opening: rebase on
+tests both ways and newlib-test again: the same results (2026-12-19). Then `float32-check` taken
+out of the gate (9268864: Makefile and the commit message only). Before opening: rebase on
 the master of the day; if it moved, a short re-check.
 
 ## Add SP_USE_FLOAT32: a Float as a C float, for single-precision FPUs
@@ -130,7 +131,11 @@ past `FLT_MAX`, Rational of a Float, Time's nanoseconds in a Float, the last bit
 were run so: 327 still print what CRuby prints; the others differ only in these ways.
 
 Tests: `test/float32/*.rb` (`# spinel: not-cruby`, the float answers), run by
-`make float32-check`, a new gate leg after `gate-mcu-defines`. `newlib-test` with
+`make float32-check` (ok). The float build is not in the gate: `make float32-check` runs it, as
+`newlib-test` runs the newlib build. A change that breaks only the float build need not wait for
+it; I will follow such breakage and fix it.
+
+`newlib-test` with
 `SP_USE_FLOAT32=1` under qemu-arm passes, but for `sensor_log.rb`, which prints a rounded
 average (8.662 for CRuby's 8.663).
 
@@ -153,7 +158,6 @@ pkg-ondemand-test: 48 pass (rexml psych yaml date getoptlong observer)
 compile-time-test: pass
 method-table-check: pass (16941 programs, 1 did not compile; ...)
 mcu-defines-check: ok (36 runtime files under -DSP_NO_SLAB -DSP_NO_GC_PHASES)
-float32-check: ok (1 programs, 36 runtime files under -DSP_USE_FLOAT32=1)
 spin-e2e: ALL GREEN
 ```
 
