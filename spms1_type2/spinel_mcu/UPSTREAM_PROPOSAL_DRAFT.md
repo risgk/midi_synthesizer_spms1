@@ -80,7 +80,7 @@ tests both ways and newlib-test again: the same results (2026-12-19). Then `floa
 out of the gate (2168ef5: Makefile and the commit message only). Then `Integer#remainder` left as
 master has it (9ac6bf3; docs/newlib.md says what it answers under the switch); machine code
 compared again on 793f9ca, the 444 float count again: as below. Rebased on b366124 (861edb4, no
-conflict); `make -k gate` again on it from 04:38 UTC, to paste over the block below. Before opening: rebase on
+conflict); `make -k gate` on it (04:38-07:03 UTC): the block below. Before opening: rebase on
 the master of the day; if it moved, a short re-check.
 
 ## Add SP_USE_FLOAT32: a Float as a C float, for single-precision FPUs
@@ -148,10 +148,10 @@ prints a rounded average (8.662 for CRuby's 8.663).
 
 ### `make gate` (on this branch merged with current master)
 
-On master ce7ce5b, run as root:
+On master b366124, run as root:
 
 ```
-Tests: 16770 pass, 2 fail, 0 error
+Tests: 16864 pass, 2 fail, 0 error
 FAIL: pkg.tmpdir.tmpdir_env_order
 FAIL: pkg.tmpdir.tmpdir_expand_usable
 Benchmarks: 75 pass, 0 fail, 0 error, 0 skip
@@ -163,14 +163,13 @@ each_pair_spec__008	FAIL	MSPEC-DONE pass=2 fail=2
 rubyspec-gate: the other 21 suites, all expected-PASS examples still pass
 pkg-ondemand-test: 48 pass (rexml psych yaml date getoptlong observer)
 compile-time-test: pass
-method-table-check: pass (16941 programs, 1 did not compile; ...)
+method-table-check: pass (17064 programs, 1 did not compile; ...)
 mcu-defines-check: ok (36 runtime files under -DSP_NO_SLAB -DSP_NO_GC_PHASES)
 spin-e2e: ALL GREEN
 ```
 
 The two `pkg.tmpdir` programs expect a read-only directory, which root can write.
-`each_pair_spec__008` fails the same on master ce7ce5b, 460f5bb and 793f9ca without this
-branch.
+`each_pair_spec__008` fails the same on master b366124 without this branch.
 
 - [x] New tests: `# spinel: not-cruby` (the float answers, not CRuby's)
 - [x] Values past 2^31 are marked `# spinel: int64`
