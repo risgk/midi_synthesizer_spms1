@@ -71,7 +71,7 @@ and pass; optcarrot's C compiles to the same machine code as master's.
 
 ---
 
-# PR 2 (not opened): SP_USE_FLOAT32
+# PR 2: SP_USE_FLOAT32, opened as matz/spinel#16475 (2026-12-19)
 
 Fork risgk/spinel, branch `sp-use-float32` (861edb4), one commit on master b366124 (#16360 is in
 master; `sp-float-codegen` is deleted). Gate on ce7ce5b (a287714); rebased on 793f9ca with one
