@@ -12,7 +12,10 @@ _Static_assert(!SP_USE_FLOAT32 || sizeof(sp_float) == sizeof(float), "sp_float m
 #define sp_stack_guard_init() ((void)0)
 /* No signal ever arrives, so the poll Spinel puts at the back edge of every loop, a load of this
    volatile flag and a branch, reads a constant 0 and goes. It is the generated code's only use of
-   SP_ATOMIC_LOAD, and with nothing running beside it a plain read is all one could be. */
+   SP_ATOMIC_LOAD, and with nothing running beside it a plain read is all one could be. Spinel also
+   sets the flag to ask the next safe point for a collection an allocation could not run
+   (sp_gc_alloc_nogc: a Bignum operation, an FFI Array copy, some String temporaries); the synth
+   makes none of them, and allocates nothing per buffer, so no such collection is left waiting. */
 static const int sp_sig_pending_flag_mcu = 0;
 #define sp_sig_pending_flag sp_sig_pending_flag_mcu
 #undef SP_ATOMIC_LOAD
