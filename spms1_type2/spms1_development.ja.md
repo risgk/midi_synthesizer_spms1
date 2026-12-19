@@ -102,9 +102,8 @@ C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケ
       (例: `1.5 80 3C 40`)。省略すると、ノート 60 を 0 秒から 1 秒まで鳴らします
     - `--seconds N` (デフォルト 4) と `--out FILE` (デフォルト "spms1_render.wav")
     - ピークとサンプルのハッシュを表示するので、2 つのレンダリングの違いがすぐ分かります。
-      エディタの "Init" パッチは、パッチなしと同じハッシュになります。ハッシュは同じコンパイラ同士で
-      比べてください: "spinel_rt_mcu_head.h" の `single-precision-constant` を GCC は (実機と同じく) 守り、
-      clang は無視するので、両者では下位のビットが変わります
+      エディタの "Init" パッチは、パッチなしと同じハッシュになります。GCC と clang は同じ結果になります
+      (Float のリテラルが C の中で float になっているため: `SP_FLT`)
     - GC も確認し、次のどちらかに反すると終了コード 1 で終わります ("compare_with_cruby.sh" と
       GitHub Actions のワークフローも失敗します): シンセが鳴っている間に何も確保しないこと
       (実機では GC が音を途切れさせます)、"sp_gc.h" が MCU 向けに決めた `sp_gc_roots` の大きさ
@@ -331,7 +330,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
   プログラムへのもの、連続したもの、クリアしたプログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
   ファイルが最新かを確認します ("patch_gen/spms1_patch_gen.rb --check")。また、ランタイムの関数と変数がどこで宣言されても
   同じ型かも確認します ("spinel_mcu/lto_type_check.sh")。片側で float、もう片側で double と宣言された関数は、
-  ほかでは気づけません (MCU 向けに `#define double float` でランタイムを float にしているため、起こりやすい誤りです)
+  ほかでは気づけません (MCU 向けに `sp_float` でランタイムを float にしているため、起こりやすい誤りです)
 - Spinel: README が指定するリリース (Spinel の "Release:") をビルドし、"spms1_main.c" が .rb ファイルから作られるものと一致するかを確認します。
   また、ランタイムのファイルがそのリリースに "spinel_mcu/spinel_mcu.patch" を当てたものかを確認します (下記参照)
 - "commit_package" を選び、上記がすべて通ると、UF2 ファイル ("bin") と "spms1_web_synth.js" を選んだブランチに
@@ -376,8 +375,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 プログラムの動きを変えません:
 
 - Float は double でなく 32 ビットの float です。RP2350 の FPU は単精度だけなので。"sp_types.h" の
-  `SPINEL_FLOAT32` ("spinel_mcu/spinel_mcu.patch" による) が決め、生成コードの Float リテラルを float に
-  し ("spinel_rt_mcu_head.h")、生成コードの `double` を `float` と読み替えます ("spinel_rt_mcu_cold.h")。
+  `SP_USE_FLOAT32` (Spinel のスイッチ。"spinel_mcu/spinel_mcu.patch" でここでは 1) が決めます。
   結果は CRuby とは精度のぶん違い、sim_cruby の比較はそれを見込んでいます。これがないと、Float の
   演算はすべてソフトウェアになります
 - Integer の `+ - *` は Bignum に広がらず、ポインタ幅 (RP2350 では 32 ビット) で桁あふれのまま回ります。
@@ -394,12 +392,12 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 "spms1" のランタイムのファイルは、README が指定するリリースの Spinel の `lib` (と `lib/regexp`) のすべてです。
 MCU 向けの変更は 2 か所にまとめてあります:
 
-- "spinel_rt_mcu_head.h"、"spinel_rt_mcu_libm.h"、"spinel_rt_mcu_cold.h": MCU 向けに足すもの --
+- "spinel_rt_mcu_head.h"、"spinel_rt_mcu_cold.h": MCU 向けに足すもの --
   シンセ本体のセクションと pragma、オーバーフロー検査なしの Integer 演算 (`SP_INT_OVERFLOW_MODE_WRAP`。
-  `spinel --int-overflow=wrap` と同じ)、数学関数の float 版、そして "spinel_rt.h" の最後で生成コードを
-  float のランタイムにつなぐもの (下記) とスケッチの "spms1_bus.h"、"spms1_dsp.h"、"spms1_midi_read.h"、"spms1_parameters.h"。"spinel_rt.h" にはそれぞれの `#include` 行だけがあります
-- "spinel_mcu/spinel_mcu.patch": Spinel 自身のファイルへの変更 -- Float を表す `double` を `sp_float`
-  で書いたランタイム、POSIX 部分の `#if 0` による除外 (中身がリリースで変わってもパッチが
+  `spinel --int-overflow=wrap` と同じ)、そして "spinel_rt.h" の最後で生成コードを
+  ランタイムにつなぐものとスケッチの "spms1_bus.h"、"spms1_dsp.h"、"spms1_midi_read.h"、"spms1_parameters.h"。"spinel_rt.h" にはそれぞれの `#include` 行だけがあります
+- "spinel_mcu/spinel_mcu.patch": Spinel 自身のファイルへの変更 -- `SP_USE_FLOAT32` を 1 にすること
+  ("sp_types.h")、POSIX 部分の `#if 0` による除外 (中身がリリースで変わってもパッチが
   当たりやすいように)、全体が POSIX 前提のファイルの `SPINEL_BARE_METAL` による除外 (下記)、
   SRAM に収まる GC のバッファ、配列の読み書き (`sp_FloatArray_get`/`set`、`sp_IntArray_get`) で範囲内の
   場合を他の検査より先に置くこと (残りの検査はそのまま関数の外へ。アクセスの動きは同じで、コストだけが
@@ -414,11 +412,13 @@ MCU 向けの変更は 2 か所にまとめてあります:
   同じで、Arduino のビルドがスケッチと一緒にコピーする名前にしたもの (.inc ファイルはコピーされないため)。
   `spinel_mcu/update.sh` が書き出し、パッチでランタイムがこちらを読み込むようにしています
 
-RP2350 の FPU は単精度だけなので、Float は float です。ランタイム全体を "sp_types.h" の
-`SPINEL_FLOAT32` が決めます: ここでは 1 で、0 にすると Spinel のとおり double になり、結果は CRuby と
-同じです。生成コードはキャストや一時変数でまだ `double` と書き、Float の定数に `DBL_EPSILON` などを
-使うので、"spinel_rt_mcu_cold.h" の最後に `#define double float` と `DBL_*` の代わりの `FLT_*` があり、
-これは生成コードにだけ効きます。`Float#to_s` は、同じ float に読み戻せる最短の桁を出します
+RP2350 の FPU は単精度だけなので、Float は float です。ランタイム全体と生成コードを Spinel 自身の
+スイッチ `SP_USE_FLOAT32` が決めます: "sp_types.h" でここでは 1 にしていて、0 にすると Spinel の既定の
+とおり double になり、結果は CRuby と同じです。Spinel は Float を `sp_float`、リテラルを `SP_FLT(0.5)`、
+Float と Math の定数を `SP_FLT_EPSILON` や `SP_FLT_PI` などと書き、スイッチがあるとそれらは float
+(`0.5f`、`FLT_EPSILON`) になり、"sp_float32_math.h" が数学関数の float 版 (`sinf`) を呼ぶので、
+`#define double float` も `single-precision-constant` も要りません。精度以外に float で変わる点は
+Spinel の "docs/float32.md" にあります。`Float#to_s` は、同じ float に読み戻せる最短の桁を出します
 (`0.1`、`0.33333334`)。
 
 シンセの下に OS はありません。"sp_types.h" の `SPINEL_BARE_METAL` (ここでは 1) が、ランタイムのうち
@@ -472,8 +472,8 @@ Spinel を使います)、`sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (`
 Arduino-Pico コアのツールが必要です。動作を確認しているのは Linux だけです。Windows では Git Bash に
 すべてあり、macOS では `brew install gpatch` で GNU patch が入ります。
 
-パッチの大半は、Spinel 自体にいくつかのビルドオプションがあれば不要になります。それを提案する Issue の
-**下書き** が "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります (**未投稿**)。
+Spinel の生成コードが Float の型を実行時ライブラリに任せれば、パッチの一部は不要になります。それを提案する
+プルリクエストの **下書き** が "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります (**未作成**)。
 
 
 ## 生成コードの確認

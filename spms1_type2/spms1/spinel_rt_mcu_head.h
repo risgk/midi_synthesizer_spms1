@@ -6,11 +6,6 @@
 #define SPINEL_RT_MCU_HEAD_H
 
 /* The synth core goes in RAM by the declaration of Spms1.process_buffer in spinel_rt_mcu_cold.h. */
-/* Float literals of the generated code as float where Float is float (SPINEL_FLOAT32 in sp_types.h,
-   1 unless defined otherwise), as a Spinel that spelled them SP_FLT(0.5) would not need. */
-#if !defined(SPINEL_FLOAT32) || SPINEL_FLOAT32
-#pragma GCC optimize("single-precision-constant")
-#endif
 /* Integer + - * as plain C, as `spinel --int-overflow=wrap` builds them, rather than with a check
    that raises on overflow. The synth's integers are indices and counters that stay far inside 32
    bits, and a raise on the MCU stops the sound as surely as a wrong index would, so the checks
