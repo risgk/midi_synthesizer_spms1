@@ -132,11 +132,9 @@ were run so: 327 still print what CRuby prints; the others differ only in these 
 
 Tests: `test/float32/*.rb` (`# spinel: not-cruby`, the float answers), run by
 `make float32-check` (ok). The float build is not in the gate: `make float32-check` runs it, as
-`newlib-test` runs the newlib build. A change that breaks only the float build need not wait for
-it; I will follow such breakage and fix it.
+`newlib-test` runs the newlib build.
 
-`newlib-test` with
-`SP_USE_FLOAT32=1` under qemu-arm passes, but for `sensor_log.rb`, which prints a rounded
+`newlib-test` with `SP_USE_FLOAT32=1` under qemu-arm passes, but for `sensor_log.rb`, which prints a rounded
 average (8.662 for CRuby's 8.663).
 
 ### `make gate` (on this branch merged with current master)
