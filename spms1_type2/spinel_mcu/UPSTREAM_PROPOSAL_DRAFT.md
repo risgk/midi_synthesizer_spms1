@@ -73,13 +73,14 @@ and pass; optcarrot's C compiles to the same machine code as master's.
 
 # PR 2 (not opened): SP_USE_FLOAT32
 
-Fork risgk/spinel, branch `sp-use-float32` (9ac6bf3), one commit on master 793f9ca (#16360 is in
+Fork risgk/spinel, branch `sp-use-float32` (861edb4), one commit on master b366124 (#16360 is in
 master; `sp-float-codegen` is deleted). Gate on ce7ce5b (a287714); rebased on 793f9ca with one
 conflict (`sp_poly_join_timeout` became `SP_O0_INLINE`), then build, `float32-check`, the 444
 tests both ways and newlib-test again: the same results (2026-12-19). Then `float32-check` taken
 out of the gate (2168ef5: Makefile and the commit message only). Then `Integer#remainder` left as
 master has it (9ac6bf3; docs/newlib.md says what it answers under the switch); machine code
-compared again on 793f9ca, the 444 float count again: as below. Before opening: rebase on
+compared again on 793f9ca, the 444 float count again: as below. Rebased on b366124 (861edb4, no
+conflict); `make -k gate` again on it from 04:38 UTC, to paste over the block below. Before opening: rebase on
 the master of the day; if it moved, a short re-check.
 
 ## Add SP_USE_FLOAT32: a Float as a C float, for single-precision FPUs
@@ -134,7 +135,9 @@ run so: 327 still print what CRuby prints; the others differ only in these ways.
 `Integer#remainder` is left as it is: `builtins/integer.rb` compares with the literal
 `1.7976931348623157e+308`, Infinity as a float. Comparing with `Float::MAX` answers right, but
 `-Float::MAX` roots `r` once on that path with double too, and the default should not change
-for this.
+for this. So under the switch GCC also warns of that literal (`-Woverflow`, "floating constant
+exceeds range of 'float'") where a program calls `Integer#remainder`, `make float32-check`
+included.
 
 Tests: `test/float32/*.rb` (`# spinel: not-cruby`, the float answers), run by
 `make float32-check` (ok). The float build is not in the gate: `make float32-check` runs it, as
