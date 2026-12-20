@@ -410,10 +410,6 @@ alters what a program does:
   Bignum, as `spinel --int-overflow=wrap` builds them (`SP_INT_OVERFLOW_MODE_WRAP` in
   "spinel_rt_mcu_head.h"). The synth's integers are indices and counters far inside 32 bits.
   Without it, the checks are about 8% of the instructions of the per-sample code
-- Float#to_i goes without its checks (`sp_float_to_i_checked`, in "sp_alloc.h", through
-  "spinel_mcu/spinel_mcu.patch"), as Integer arithmetic goes without its overflow check: a NaN, an
-  infinity or a Float past the range of Integer does not raise but comes out as the processor
-  converts it. The synth converts only Floats far inside that range
 - What needs an OS fails as on a system without one: Spinel's newlib port (below) answers the
   calls the board leaves out (files, processes, sockets, ...) with ENOSYS, so that `File.open`
   raises `Errno::ENOSYS`, and builds the runtime without signals. Its tables are sized for SRAM:
@@ -436,7 +432,8 @@ which `spinel_mcu/update.sh` writes (see there), and the changes for the MCU kep
 - "spinel_mcu/spinel_mcu.patch": what is changed in Spinel's own files -- in "sp_types.h", the
   newlib port's settings ("spnl/newlib/sp_newlib_config.h", which a Spinel build passes with
   `-include`) and `SP_USE_FLOAT32` made 1; Float#to_i (`sp_float_to_i_checked`, in "sp_alloc.h")
-  inline and without its checks (see above), which no longer take their 31 us of a buffer; in
+  with Spinel's test done on the bits and a raising call that does not return, the same answers
+  at about 9 us of a buffer rather than about 50 (see there); in
   "sp_gc.h", the check for GC roots past its array, for sim_render; and "sp_newlib.c" built for the
   device only (`ARDUINO`), with the page size newlib's malloc asks for (the stand-in `sysconf`
   would otherwise take the place of newlib's own, and every allocation fail) and a `clock_gettime`
@@ -462,8 +459,7 @@ see Spinel's "docs/newlib.md") gives what newlib leaves out of POSIX: headers, i
 (which the runtime reaches through "spnl/NAME.h": on the device, where `ARDUINO` is defined, the
 port's, and in the simulators the computer's own), and in "sp_newlib.c" stand-ins for the calls a
 board does not have, which fail with ENOSYS. So the whole runtime is built as it is, and the linker
-drops what the synth does not use. `Float#to_i`, which a synth calls every sample, is inline in
-"sp_alloc.h", so that it is inlined into the synth core rather than called from flash. The
+drops what the synth does not use. The
 simulators and SPMS-1 Web build the same runtime with the computer's C library, and on Windows with
 Spinel's Windows port (`lib/win32`, see Spinel's "docs/windows.md"), which update.sh copies into
 "sim_spinel/win32" as released.

@@ -6,9 +6,12 @@ revised.
 
 - v0.14.1 (2026-??-??):
     - Built with **Spinel master** (7c3dca5, matz/spinel; 2026.10.25 before), until Spinel's next release: the
-      renders the same, sample for sample; the load about 4.4% more, 0.6% of it the S&H below (estimated 1375 / 1377 us
-      of 1333 us, 1317 / 1319 us before; min 1232 us, max 1238 us with I2S on the device with an earlier master,
+      renders the same, sample for sample; the load about 5.1% more, 0.6% of it the S&H below and 0.7% Float#to_i's
+      checks (estimated 1384 / 1386 us of 1333 us, 1317 / 1319 us before; min 1232 us, max 1238 us with I2S on the device with an earlier master,
       about 93%, `underruns` 0); the static RAM about 70 KB less, the flash about 198 KB more
+        - **Float#to_i raises as Ruby says again** (FloatDomainError for a NaN or an infinity, RangeError past the
+          range of Integer; the MCU left the checks out before): Spinel's range test done on the bits, and the
+          raising call one that does not return, so the checks take about 9 us of a buffer rather than about 50
         - Float is float by Spinel's own switch (`SP_USE_FLOAT32`, matz/spinel#16475, which came of this sketch):
           `#define double float`, `single-precision-constant` and "spinel_rt_mcu_libm.h" are gone, and the
           simulators built with clang render the same as with GCC (clang ignored `single-precision-constant`)

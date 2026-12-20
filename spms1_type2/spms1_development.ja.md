@@ -382,9 +382,6 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
   `spinel --int-overflow=wrap` と同じです ("spinel_rt_mcu_head.h" の `SP_INT_OVERFLOW_MODE_WRAP`)。シンセの
   整数は 32 ビットに遠く届かない添字やカウンタです。これがないと、検査が毎サンプルのコードの命令の
   約 8% になります
-- Float#to_i は検査なしです ("sp_alloc.h" の `sp_float_to_i_checked`。"spinel_mcu/spinel_mcu.patch" で)。
-  整数演算のオーバーフロー検査と同じで、NaN、無限大、Integer の範囲を超える Float でも例外を出さず、
-  プロセッサの変換結果になります。シンセが変換するのは、その範囲に遠く届かない Float だけです
 - OS が要るものは、OS のないシステムと同じく失敗します: Spinel の newlib ポート (下記) が、ボードにない
   呼び出し (ファイル、プロセス、ソケットなど) に ENOSYS を返すので、`File.open` は `Errno::ENOSYS` を
   出します。ランタイムはシグナルなしでビルドされます。表は SRAM に合わせてあり、GC ルートが 256 を超えると
@@ -404,8 +401,9 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
   ランタイムにつなぐものとスケッチの "spms1_bus.h"、"spms1_dsp.h"、"spms1_midi_read.h"、"spms1_parameters.h"。"spinel_rt.h" にはそれぞれの `#include` 行だけがあります
 - "spinel_mcu/spinel_mcu.patch": Spinel 自身のファイルへの変更 -- "sp_types.h" で、newlib ポートの設定
   ("spnl/newlib/sp_newlib_config.h"。Spinel のビルドでは `-include` で渡すもの) を読み込み、
-  `SP_USE_FLOAT32` を 1 にすること。Float#to_i ("sp_alloc.h" の `sp_float_to_i_checked`) をインラインにし、
-  検査を外すこと (上記。検査が使っていたバッファあたり 31 us がなくなります)。"sp_gc.h" で、配列を超えた
+  `SP_USE_FLOAT32` を 1 にすること。Float#to_i ("sp_alloc.h" の `sp_float_to_i_checked`) の範囲検査をビット列で
+  行い、例外を出す呼び出しを戻らないものにすること (結果は同じで、検査がバッファあたり約 50 us から約 9 us に
+  なります。そちらを参照)。"sp_gc.h" で、配列を超えた
   GC ルートの検査 (sim_render 用)。"sp_newlib.c" を実機 (`ARDUINO`) でだけビルドし、newlib の malloc が
   問い合わせるページサイズを返すこと (そうしないと代わりの `sysconf` が newlib 自身のものに取って代わり、
   確保がすべて失敗します) と、宣言だけあって実体のない newlib (`_POSIX_TIMERS` が 0。Arduino-Pico のもの)
@@ -427,8 +425,7 @@ Spinel の "docs/float32.md" にあります。`Float#to_s` は、同じ float �
 "docs/newlib.md" 参照) が、newlib にない POSIX の部分を補います: ヘッダーは "spnl/newlib" にあり
 (ランタイムは "spnl/NAME.h" を通して読みます。`ARDUINO` が定義される実機ではポートのもの、シミュレーター
 ではコンピューター自身のもの)、ボードにない呼び出しの代わりは "sp_newlib.c" にあって ENOSYS で失敗します。
-そのため、ランタイムはすべてそのままビルドし、シンセが使わないものはリンカが捨てます。シンセが毎サンプル
-呼ぶ `Float#to_i` は "sp_alloc.h" のインライン関数にしてあり、flash から呼ばれずにシンセ本体へ展開されます。
+そのため、ランタイムはすべてそのままビルドし、シンセが使わないものはリンカが捨てます。
 シミュレーターと SPMS-1 Web は同じランタイムをコンピューターの C ライブラリでビルドし、Windows では
 Spinel の Windows ポート (`lib/win32`。Spinel の "docs/windows.md" 参照) も使います。update.sh が
 リリースのまま "sim_spinel/win32" にコピーします。

@@ -1,22 +1,39 @@
 --- a/sp_alloc.h
 +++ b/sp_alloc.h
-@@ -1225,9 +1225,18 @@
+@@ -1225,9 +1225,35 @@
     NaN (which fails both tests), Infinity and an out-of-range value go to the
     raising body in sp_cold.c. The range is exactly the one that body checks. */
  sp_int sp_float_to_i_checked_slow(sp_float f);
-+/* For the MCU: Float#to_i, which the generated code calls every sample in a synth (index =
-+   pitch.to_i and the like), without the checks the released one makes (a NaN or an infinity raises
-+   FloatDomainError, a Float past the range of sp_int RangeError), as Integer arithmetic goes
-+   without its overflow check (SP_INT_OVERFLOW_MODE_WRAP, spinel_rt_mcu_head.h): on the MCU a raise
-+   stops the sound as surely as a wrong value would, so the checks buy nothing there, and a synth
-+   makes several conversions a sample. Such a Float comes out as the processor's conversion makes
-+   it, which C leaves undefined (the Cortex-M33's VCVT: 0 for a NaN, the nearest end of the range
-+   otherwise; x86's, the lowest value of the range, for the simulators, which build the runtime the
-+   same way); an index made from it and read out of an array's range reads nil (0.0), as any index
-+   out of range does. */
++/* For the MCU: the same test as Spinel's, done on the bits, and the call to the raising body
++   one that does not return. Float#to_i runs several times a sample in a synth (index =
++   pitch.to_i and the like), and Spinel's two Float compares each move the FPU's flags to the
++   core (VMRS on the Cortex-M33), while the call, which may return, keeps live values out of the
++   registers it may change: about 50 us a buffer of 1333 (sim_load), against about 9 like this.
++   |f| < 2^(N-1), N the bits of sp_int, is a biased exponent below BIAS + N - 1: one unsigned
++   compare of the bits less the sign (NaN and the infinities have the largest exponent). Of the
++   rest only -2^(N-1) is in the range, and the body raises for all the others. */
++#if SP_USE_FLOAT32
++typedef uint32_t sp_f2i_bits;
++#define SP_F2I_MANT 23
++#define SP_F2I_BIAS 127
++#else
++typedef uint64_t sp_f2i_bits;
++#define SP_F2I_MANT 52
++#define SP_F2I_BIAS 1023
++#endif
++#define SP_F2I_EXP_MAX ((sp_f2i_bits)(SP_F2I_BIAS + (int)sizeof(sp_int) * 8 - 1))
  static inline sp_int sp_float_to_i_checked(sp_float f) {
 -  if (SP_LIKELY(f >= (sp_float)INTPTR_MIN && f < -(sp_float)INTPTR_MIN)) return (sp_int)f;
 -  return sp_float_to_i_checked_slow(f);
++  sp_f2i_bits b;
++  memcpy(&b, &f, sizeof b);
++  if (SP_UNLIKELY((sp_f2i_bits)(b << 1) >= SP_F2I_EXP_MAX << (SP_F2I_MANT + 1)) &&
++      b != ((sp_f2i_bits)1 << (sizeof b * 8 - 1) | SP_F2I_EXP_MAX << SP_F2I_MANT)) {
++    sp_float_to_i_checked_slow(f);   /* raises: NaN, an infinity, or out of the range */
++#if defined(__GNUC__)
++    __builtin_unreachable();
++#endif
++  }
 +  return (sp_int)f;
  }
  
