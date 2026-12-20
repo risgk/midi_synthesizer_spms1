@@ -1,20 +1,22 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2): the VM of mruby/c that runs the MIDI handlers in Ruby
- * (spms1_control.rb) on core 0, for the hosts that define SPMS1_CONTROL_MRUBYC
+ * (spms1_control.rb, with spms1_control_loop.rb) on core 0, for the hosts that define
+ * SPMS1_CONTROL_MRUBYC
  *
- * One VM, started by spms1_control_init and left waiting in Host.receive; each message the host
- * hands over (spms1_control_message, spms1_control_sysex, from the handlers in spms1_midi_state.h)
- * resumes it, and the handlers run until the loop asks Host.receive again, which, with none left,
- * stops the VM there (flag_preemption) and gives the call back. So a message is handled before the
- * call returns, as the C handlers do, on the core that called, and nothing else runs the VM.
+ * One VM, started by spms1_control_init and left waiting in Host.receive_midi_message; each
+ * message the host hands over (spms1_control_message, spms1_control_sysex, from the handlers in
+ * spms1_midi_state.h) resumes it, and the handlers run until Host.receive_midi_message is called
+ * again, which, with none left, stops the VM there (flag_preemption) and gives the call back. So a
+ * message is handled before the call returns, as the C handlers do, on the core that called, and
+ * nothing else runs the VM.
  *
- * Host, the module the handlers call, is the MIDI state of spms1_midi_state.h: its accessors, and
- * the work on whole patches. Its arguments are taken as the integers the handlers pass, unchecked.
+ * Host, the module the handlers call, is the C functions of the same names (spms1_midi_state.h),
+ * as Spinel binds them in SPMS-1 Web (spms1_control_host.rb), but Host.receive_midi_message. Its
+ * arguments are taken as the integers the handlers pass, unchecked.
  */
 #include <stdint.h>
 
 #include "src/mrubyc/mrubyc.h"
-#include "spms1_midi_read.h"  // SPMS1_NRPN_SIZE
 
 // The MIDI state, defined by spms1_midi_state.h where the host includes it.
 void    set_midi_note_on_pitch(uint8_t midi_ch, uint8_t midi_note_on_pitch);
@@ -25,15 +27,19 @@ void    set_midi_pitch_bend(uint8_t midi_ch, int32_t midi_pitch_bend);
 void    set_midi_cc_value(uint8_t midi_ch, uint8_t cc_number, uint8_t cc_value);
 void    set_midi_nrpn_value(uint8_t midi_ch, int32_t index, uint8_t value);
 uint8_t get_midi_mute(uint8_t midi_ch);
-void    spms1_set_mute(uint8_t midi_ch, uint8_t on);
-void    spms1_reset_patch(uint8_t midi_ch);
-void    spms1_save_patch(uint8_t midi_ch, uint8_t program);
-void    spms1_load_patch(uint8_t midi_ch, uint8_t program);
-void    spms1_clear_program(uint8_t midi_ch, uint8_t program);
-void    spms1_request_program(uint8_t midi_ch, uint8_t program);
-void    spms1_request_dump(uint8_t midi_ch);
-void    spms1_set_patch_name(uint8_t midi_ch, int32_t i, uint8_t c);
-int32_t spms1_patch_spec_hash_byte(int32_t i);
+void    set_midi_mute(uint8_t midi_ch, uint8_t on);
+void    reset_midi_patch(uint8_t midi_ch);
+void    save_midi_patch(uint8_t midi_ch, uint8_t program);
+void    load_midi_patch(uint8_t midi_ch, uint8_t program);
+void    clear_midi_program(uint8_t midi_ch, uint8_t program);
+void    request_midi_program(uint8_t midi_ch, uint8_t program);
+void    request_midi_dump(uint8_t midi_ch);
+void    set_midi_patch_name(uint8_t midi_ch, int32_t i, uint8_t c);
+int32_t get_patch_spec_hash_byte(int32_t i);
+int32_t get_sysex_byte(int32_t i);
+int32_t get_nrpn_size(void);
+extern const uint8_t* g_spms1_control_sysex;
+extern uint32_t g_spms1_control_sysex_size;
 
 extern const uint8_t spms1_control_bytecode[];
 
@@ -50,21 +56,20 @@ static mrbc_vm* s_vm = 0;
 #define SPMS1_CONTROL_BYTECODE_MAX (8 * 1024)
 static uint8_t s_bytecode[SPMS1_CONTROL_BYTECODE_MAX] __attribute__((aligned(8)));
 
-// The message being handed over, as Host.receive gives it: the status and data bytes, or for a
-// SysEx 0xF0 and its size above them, with the bytes where the host has them; -1 once taken.
+// The message being handed over, as Host.receive_midi_message gives it: the status and data bytes,
+// or for a SysEx 0xF0 and its size above them, with the bytes for Host.get_sysex_byte
+// (g_spms1_control_sysex); -1 once taken.
 static int32_t s_message = -1;
-static const uint8_t* s_sysex = 0;
-static uint32_t s_sysex_size = 0;
 
-// Where the VM stopped otherwise than in Host.receive (1 an exception, 2 an abort, 3 the bytecode
-// not loaded, 4 the bytecode too large): it is not
-// resumed again, and the MIDI goes unhandled. For Debug Print.
+// Where the VM stopped otherwise than in Host.receive_midi_message (1 an exception, 2 an abort, 3
+// the bytecode not loaded, 4 the bytecode too large): it is not resumed again, and the MIDI goes
+// unhandled. For Debug Print.
 volatile int32_t g_spms1_control_failed = 0;
 
 #define ARG(n) ((int32_t)GET_INT_ARG(n))
 #define CH     ((uint8_t)ARG(1))
 
-MRBC_RAM_FUNC static void c_receive(mrbc_vm* vm, mrbc_value v[], int argc) {
+MRBC_RAM_FUNC static void c_receive_midi_message(mrbc_vm* vm, mrbc_value v[], int argc) {
   int32_t message = s_message;
   s_message = -1;
   if (message < 0) {
@@ -73,17 +78,16 @@ MRBC_RAM_FUNC static void c_receive(mrbc_vm* vm, mrbc_value v[], int argc) {
   SET_INT_RETURN(message);
 }
 
-MRBC_RAM_FUNC static void c_sysex_byte(mrbc_vm* vm, mrbc_value v[], int argc) {
-  int32_t i = ARG(1);
-  SET_INT_RETURN((s_sysex && i >= 0 && (uint32_t)i < s_sysex_size) ? s_sysex[i] : 0);
+MRBC_RAM_FUNC static void c_get_sysex_byte(mrbc_vm* vm, mrbc_value v[], int argc) {
+  SET_INT_RETURN(get_sysex_byte(ARG(1)));
 }
 
-MRBC_RAM_FUNC static void c_spec_hash_byte(mrbc_vm* vm, mrbc_value v[], int argc) {
-  SET_INT_RETURN(spms1_patch_spec_hash_byte(ARG(1)));
+MRBC_RAM_FUNC static void c_get_patch_spec_hash_byte(mrbc_vm* vm, mrbc_value v[], int argc) {
+  SET_INT_RETURN(get_patch_spec_hash_byte(ARG(1)));
 }
 
-MRBC_RAM_FUNC static void c_nrpn_size(mrbc_vm* vm, mrbc_value v[], int argc) {
-  SET_INT_RETURN(SPMS1_NRPN_SIZE);
+MRBC_RAM_FUNC static void c_get_nrpn_size(mrbc_vm* vm, mrbc_value v[], int argc) {
+  SET_INT_RETURN(get_nrpn_size());
 }
 
 MRBC_RAM_FUNC static void c_get_midi_note_on_pitch(mrbc_vm* vm, mrbc_value v[], int argc) {
@@ -106,14 +110,14 @@ VOID_METHOD(set_midi_note_on_state, set_midi_note_on_state(CH, (uint8_t)ARG(2)))
 VOID_METHOD(set_midi_pitch_bend,    set_midi_pitch_bend(CH, ARG(2)))
 VOID_METHOD(set_midi_cc_value,      set_midi_cc_value(CH, (uint8_t)ARG(2), (uint8_t)ARG(3)))
 VOID_METHOD(set_midi_nrpn_value,    set_midi_nrpn_value(CH, ARG(2), (uint8_t)ARG(3)))
-VOID_METHOD(set_mute,               spms1_set_mute(CH, (uint8_t)ARG(2)))
-VOID_METHOD(reset_patch,            spms1_reset_patch(CH))
-VOID_METHOD(save_patch,             spms1_save_patch(CH, (uint8_t)ARG(2)))
-VOID_METHOD(load_patch,             spms1_load_patch(CH, (uint8_t)ARG(2)))
-VOID_METHOD(clear_program,          spms1_clear_program(CH, (uint8_t)ARG(2)))
-VOID_METHOD(request_program,        spms1_request_program(CH, (uint8_t)ARG(2)))
-VOID_METHOD(request_dump,           spms1_request_dump(CH))
-VOID_METHOD(set_patch_name,         spms1_set_patch_name(CH, ARG(2), (uint8_t)ARG(3)))
+VOID_METHOD(set_midi_mute,          set_midi_mute(CH, (uint8_t)ARG(2)))
+VOID_METHOD(reset_midi_patch,       reset_midi_patch(CH))
+VOID_METHOD(save_midi_patch,        save_midi_patch(CH, (uint8_t)ARG(2)))
+VOID_METHOD(load_midi_patch,        load_midi_patch(CH, (uint8_t)ARG(2)))
+VOID_METHOD(clear_midi_program,     clear_midi_program(CH, (uint8_t)ARG(2)))
+VOID_METHOD(request_midi_program,   request_midi_program(CH, (uint8_t)ARG(2)))
+VOID_METHOD(request_midi_dump,      request_midi_dump(CH))
+VOID_METHOD(set_midi_patch_name,    set_midi_patch_name(CH, ARG(2), (uint8_t)ARG(3)))
 
 void mrbc_hal_abort(const char* s) {
   (void)s;
@@ -133,7 +137,8 @@ uint32_t g_spms1_control_max_us = 0;
 
 MRBC_RAM_FUNC static void spms1_control_timed_run(void);
 
-// Runs the VM until it waits in Host.receive again; started first if no host started it.
+// Runs the VM until it waits in Host.receive_midi_message again; started first if no host started
+// it.
 MRBC_RAM_FUNC static void spms1_control_run(void) {
   if (!s_vm && !g_spms1_control_failed) {
     spms1_control_init();  // which runs it, the message given included
@@ -161,10 +166,10 @@ void spms1_control_init(void) {
     const char* name;
     mrbc_func_t func;
   } methods[] = {
-    {"receive", c_receive},
-    {"sysex_byte", c_sysex_byte},
-    {"spec_hash_byte", c_spec_hash_byte},
-    {"nrpn_size", c_nrpn_size},
+    {"receive_midi_message", c_receive_midi_message},
+    {"get_sysex_byte", c_get_sysex_byte},
+    {"get_patch_spec_hash_byte", c_get_patch_spec_hash_byte},
+    {"get_nrpn_size", c_get_nrpn_size},
     {"get_midi_note_on_pitch", c_get_midi_note_on_pitch},
     {"get_midi_note_on_state", c_get_midi_note_on_state},
     {"get_midi_mute", c_get_midi_mute},
@@ -173,14 +178,14 @@ void spms1_control_init(void) {
     {"set_midi_pitch_bend", c_set_midi_pitch_bend},
     {"set_midi_cc_value", c_set_midi_cc_value},
     {"set_midi_nrpn_value", c_set_midi_nrpn_value},
-    {"set_mute", c_set_mute},
-    {"reset_patch", c_reset_patch},
-    {"save_patch", c_save_patch},
-    {"load_patch", c_load_patch},
-    {"clear_program", c_clear_program},
-    {"request_program", c_request_program},
-    {"request_dump", c_request_dump},
-    {"set_patch_name", c_set_patch_name},
+    {"set_midi_mute", c_set_midi_mute},
+    {"reset_midi_patch", c_reset_midi_patch},
+    {"save_midi_patch", c_save_midi_patch},
+    {"load_midi_patch", c_load_midi_patch},
+    {"clear_midi_program", c_clear_midi_program},
+    {"request_midi_program", c_request_midi_program},
+    {"request_midi_dump", c_request_midi_dump},
+    {"set_midi_patch_name", c_set_midi_patch_name},
   };
   for (unsigned i = 0; i < sizeof(methods) / sizeof(methods[0]); ++i) {
     mrbc_define_method(0, host, methods[i].name, methods[i].func);
@@ -201,7 +206,7 @@ void spms1_control_init(void) {
     return;
   }
   mrbc_vm_begin(s_vm);
-  spms1_control_run();  // the constants and the arrays, and a message given, up to Host.receive
+  spms1_control_run();  // the constants, the arrays and a message given, to Host.receive_midi_message
 }
 
 MRBC_RAM_FUNC static void spms1_control_timed_run(void) {
@@ -223,11 +228,11 @@ MRBC_RAM_FUNC void spms1_control_sysex(const uint8_t* data, uint32_t size) {
   if (size > 0xFFFF) {
     return;
   }
-  s_sysex = data;
-  s_sysex_size = size;
+  g_spms1_control_sysex = data;
+  g_spms1_control_sysex_size = size;
   s_message = 0xF0 | (int32_t)(size << 8);
   spms1_control_timed_run();
   s_message = -1;
-  s_sysex = 0;
-  s_sysex_size = 0;
+  g_spms1_control_sysex = 0;
+  g_spms1_control_sysex_size = 0;
 }

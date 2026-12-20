@@ -65,9 +65,9 @@ MIDI Synthesizer SPMS-1 (type-2): Development
 
 The C hosts ("sim_spinel", "sim_render", and SPMS-1 Web in "web") keep the MIDI with the sketch's own
 "spms1_midi_state.h", the tables "spms1_main.rb" reads and the handlers that fill them, so a change
-there reaches the device and all of them at once. sim_spinel and sim_render run the handlers in Ruby,
-as the sketch does (see MIDI Handlers in Ruby); SPMS-1 Web runs the C ones in "spms1_midi_state.h", which
-do the same. They take the signal bus and the run order from the
+there reaches the device and all of them at once. sim_spinel and sim_render run the handlers in Ruby
+on mruby/c, as the sketch does, and SPMS-1 Web runs the same handlers compiled by Spinel with the synth
+(see MIDI Handlers in Ruby). They take the signal bus and the run order from the
 sketch's "spms1_bus.h" as well, and the reads of the CC values and the NRPN table from "spms1_midi_read.h",
 which "spms1_midi_state.h" includes. "sim_cruby" keeps a Ruby copy of both in "sim_cruby/spms1_c_midi.rb".
 
@@ -134,26 +134,39 @@ plugin for the audio).
 
 ## MIDI Handlers in Ruby
 
-The MIDI is handled in Ruby on core 0: "spms1/spms1_control.rb", run by mruby/c, while core 1 runs the
-synth that Spinel made of the other .rb files. The handlers fill the tables of "spms1_midi_state.h",
-which the synth reads, as the C handlers there do: notes (with the one-note legato), CCs (the NRPNs and
-the Channel Mode among them), the system entries, Program Change, Pitch Bend, and the SysEx of NRPN
-values and of the name. The tables, and the work on whole patches (Reset, Save, Load, the flash), stay
-in C, which the handlers call through the module `Host` ("spms1/spms1_control.c").
+The MIDI is handled in Ruby: "spms1/spms1_control.rb", run by mruby/c on core 0 of the device, while
+core 1 runs the synth that Spinel made of the other .rb files, and in SPMS-1 Web compiled by Spinel
+with the synth. The handlers fill the tables of "spms1_midi_state.h", which the synth reads, as the C
+handlers there do: notes (with the one-note legato), CCs (the NRPNs and the Channel Mode among them),
+the system entries, Program Change, Pitch Bend, and the SysEx of NRPN values and of the name. The
+tables, and the work on whole patches (Reset, Save, Load, the flash), stay in C, which the handlers
+call through the module `Host`: its methods are the C functions of the same names in
+"spms1_midi_state.h".
 
-- Each message resumes the VM and is handled before the call returns, in the order it came, on the
-  core that called: the handlers loop on `Host.receive`, which stops the VM with no message left.
-  Nothing else runs the VM, and the synth is not touched: a message is taken at the next buffer, as before
-- The hosts that define `SPMS1_CONTROL_MRUBYC` run them: the sketch, sim_spinel (on its MIDI thread)
-  and sim_render. SPMS-1 Web, and any host without it, runs the C handlers in "spms1_midi_state.h";
-  "sim_cruby/spms1_c_midi.rb" is a Ruby copy of those for CRuby. A change to the handlers goes in both
-  "spms1_control.rb" and "spms1_midi_state.h"
+- The files, by who runs them:
+
+  | File | mruby/c (core 0; sim_spinel, sim_render) | Spinel (the synth; SPMS-1 Web) |
+  |---|---|---|
+  | "spms1_control.rb": the handlers, and `midi_receive`, which takes the messages until `Host.receive_midi_message` gives -1 | yes | yes, required by "spms1_main.rb" |
+  | "spms1_control_loop.rb": `while true; midi_receive; end` | yes | no |
+  | `Host` | defined in C, "spms1_control.c" | declared by "spms1_control_host.rb" (`ffi_func`) |
+  | Where a message comes from | each one resumes the VM, which stops in `Host.receive_midi_message` with none left; handled before the call returns, on the core that called | the synth calls `midi_receive` at the start of each buffer; the bytes kept in a queue (`SPMS1_CONTROL_QUEUE`) are parsed there one message at a time |
+
+- On the device, and in sim_spinel and sim_render, the synth's call finds no message
+  (`receive_midi_message` gives -1): a message is taken at the next buffer, as before, and core 1
+  is the same (estimated 1358 / 1360 us either way). SPMS-1 Web defines `SPMS1_CONTROL_QUEUE`: its
+  MIDI comes while the synth waits for the next block, in the middle of a call to Spinel's code,
+  which cannot take another, so the handlers run in the synth's own call instead. Any host that
+  defines neither runs the C handlers in "spms1_midi_state.h"; "sim_cruby/spms1_c_midi.rb" is a Ruby
+  copy of those for CRuby. A change to the handlers goes in both "spms1_control.rb" and
+  "spms1_midi_state.h"
 - The handlers are methods of the top level (`midi_*`) and the constants are top-level ones: mruby/c
   looks a constant up from a module's method by its nested name, made and searched as a string each
   time, which took each message about 30% more
-- After a change to "spms1_control.rb", run `sh spms1/control_gen.sh` (mrbc from mruby 4.x on the
-  PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode the sketch loads,
-  "spms1/spms1_control_bytecode.c", kept here so that building the sketch needs no mrbc
+- After a change to "spms1_control.rb" or "spms1_control_loop.rb", run `sh spms1/control_gen.sh`
+  (mrbc from mruby 4.x on the PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode
+  the sketch loads, "spms1/spms1_control_bytecode.c", kept here so that building the sketch needs no
+  mrbc. Then regenerate "spms1/spms1_main.c" as after any change to the synth's .rb files
 - mruby/c is vendored in "spms1/src/mrubyc" (its README says which commit, and what is changed:
   the settings at the top of "vm_config.h", and "hal.h"). After updating it, run
   `ruby mrubyc_mcu/mark_ram.rb`, which marks again the functions of mruby/c that the handlers run
@@ -163,9 +176,12 @@ in C, which the handlers call through the module `Host` ("spms1/spms1_control.c"
 - What it costs: about 40 KB of RAM more (the VM's 16 KB, of which about 9 KB is used, the bytecode,
   and the code in RAM), and on core 0 a note or a CC about 8,000 instructions (tens of us), a SysEx of
   114 NRPN values about 0.75 ms on the device, against tens of us for the C. Core 1 is the same
-  (estimated 1358 / 1360 us; min 1230 us, max 1240 us on the device against 1228 / 1234 us with the C)
+  (estimated 1358 / 1360 us; min 1230 us, max 1240 us on the device against 1228 / 1234 us with the C).
+  The synth's copy of the handlers, which the device never runs, takes about 2 KB of the flash
 - sim_render's renders, and the tables after each of 50,000 random messages (SysEx, Save, Load,
-  names and Program Change among them), come out the same as with the C handlers
+  names and Program Change among them), come out the same with the C handlers, with mruby/c and with
+  Spinel; so does SPMS-1 Web's output, sample for sample, for 400 random sends of notes, Pitch Bend,
+  CCs, NRPNs and SysEx
 
 
 ## Adding a Module

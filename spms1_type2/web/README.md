@@ -47,8 +47,11 @@ Specifications
 - The same as SPMS-1 (type-2) (MIDI, the patch in NRPN or SysEx, and the 48 kHz sampling rate), except:
     - Sampling rate: 48 kHz is requested to the Web browser (no resampling);
       at other sampling rates, the output is resampled (cubic Hermite interpolation)
-    - The MIDI messages are handled at the beginning of the next audio block (128 samples, about 2.7 ms at 48 kHz),
-      and the synth reads them once per its own buffer (64 samples), as on the device
+    - The MIDI messages are kept until the next audio block (128 samples, about 2.7 ms at 48 kHz), and handled
+      at the start of the synth's next buffer (64 samples), which reads them, as on the device
+    - The MIDI handlers in Ruby ("../spms1/spms1_control.rb") are compiled by Spinel with the synth and run in its
+      buffer, where the device runs them on mruby/c on core 0 (see "MIDI Handlers in Ruby" in
+      "../spms1_development.md")
 - How it runs: `Spms1_main` never returns, and its `while true` loop writes each sample out through
   `write_to_audio_buffer`, which waits for room in the output on the device. Here the build runs
   Binaryen's Asyncify on the WebAssembly, so that `write_to_audio_buffer` can unwind `Spms1_main`
@@ -89,7 +92,8 @@ node spms1_web_test.js
   builds and tests "spms1_web_synth.js" (and commits it with "commit_package")
 - The source files
     - "spms1_web_main.c": the C API for the AudioWorkletProcessor, standing in for "spms1.ino"
-      (the MIDI tables and handlers are the sketch's own "../spms1/spms1_midi_state.h")
+      (the MIDI tables are the sketch's own "../spms1/spms1_midi_state.h", with `SPMS1_CONTROL_QUEUE`, which keeps
+      the MIDI bytes for the handlers in Ruby)
     - "spms1_web_compat.h": force-included ahead of the Spinel files, as "../sim_spinel/host_compat.h" is in the PC build
     - "spms1_web_synth_processor.js": the AudioWorkletProcessor (runs the WebAssembly)
     - "spms1_web_synth_main.js": the main thread part (the virtual MIDI output for the editor)

@@ -60,8 +60,8 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
 
 C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケッチ自身の "spms1_midi_state.h"
 ("spms1_main.rb" が読むテーブルと、それを埋めるハンドラ) で MIDI を扱うので、そこを変えれば実機とすべての
-ホストに一度に反映されます。sim_spinel と sim_render はスケッチと同じく Ruby のハンドラを動かします
-(「Ruby の MIDI ハンドラ」を参照)。SPMS-1 Web は "spms1_midi_state.h" の C のハンドラを動かし、処理は同じです。シグナルバスと実行順もスケッチの "spms1_bus.h" のものを、CC の値と NRPN のテーブルの読み出しも
+ホストに一度に反映されます。sim_spinel と sim_render はスケッチと同じく Ruby のハンドラを mruby/c で動かし、
+SPMS-1 Web は同じハンドラをシンセと一緒に Spinel でコンパイルして動かします (「Ruby の MIDI ハンドラ」を参照)。シグナルバスと実行順もスケッチの "spms1_bus.h" のものを、CC の値と NRPN のテーブルの読み出しも
 "spms1_midi_state.h" が読み込む "spms1_midi_read.h" のものを使います。"sim_cruby" は
 両方を Ruby で書いた写しを "sim_cruby/spms1_c_midi.rb" に持っています。
 
@@ -128,23 +128,34 @@ C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケ
 
 ## Ruby の MIDI ハンドラ
 
-MIDI は core 0 で Ruby が処理します。"spms1/spms1_control.rb" を mruby/c で動かし、core 1 は他の .rb ファイルから
-Spinel が作ったシンセを動かします。ハンドラは、シンセが読む "spms1_midi_state.h" のテーブルを、そこにある C の
-ハンドラと同じように埋めます。対象は、ノート (1 音のレガートを含む)、CC (NRPN と Channel Mode を含む)、システムの
-エントリ、プログラム・チェンジ、ピッチベンド、NRPN の値と名前の SysEx です。テーブルと、パッチ全体の処理 (Reset、
-Save、Load、フラッシュ) は C に残し、ハンドラはモジュール `Host` ("spms1/spms1_control.c") から呼びます。
+MIDI は Ruby で処理します。"spms1/spms1_control.rb" を、実機では core 0 の mruby/c で動かし (core 1 は他の .rb
+ファイルから Spinel が作ったシンセを動かします)、SPMS-1 Web ではシンセと一緒に Spinel でコンパイルします。ハンドラは、
+シンセが読む "spms1_midi_state.h" のテーブルを、そこにある C のハンドラと同じように埋めます。対象は、ノート (1 音の
+レガートを含む)、CC (NRPN と Channel Mode を含む)、システムのエントリ、プログラム・チェンジ、ピッチベンド、NRPN の値と
+名前の SysEx です。テーブルと、パッチ全体の処理 (Reset、Save、Load、フラッシュ) は C に残し、ハンドラはモジュール
+`Host` から呼びます。そのメソッドは "spms1_midi_state.h" にある同じ名前の C の関数です。
 
-- メッセージごとに VM を再開し、呼び出しが戻る前に、届いた順に、呼んだコアで処理します。ハンドラは `Host.receive` で
-  ループし、メッセージがなくなるとそこで VM が止まります。VM を動かすのはこれだけで、シンセには触れません。
-  メッセージは従来どおり次のバッファで反映されます
-- `SPMS1_CONTROL_MRUBYC` を定義したホストが動かします: スケッチ、sim_spinel (MIDI のスレッドで)、sim_render。
-  SPMS-1 Web と、定義しないホストは "spms1_midi_state.h" の C のハンドラを動かします。"sim_cruby/spms1_c_midi.rb" は
-  その CRuby 向けの写しです。ハンドラを変えるときは "spms1_control.rb" と "spms1_midi_state.h" の両方を変えます
+- ファイルと、それを動かすもの:
+
+  | ファイル | mruby/c (core 0。sim_spinel、sim_render) | Spinel (シンセ。SPMS-1 Web) |
+  |---|---|---|
+  | "spms1_control.rb": ハンドラと、`Host.receive_midi_message` が -1 を返すまでメッセージを受け取る `midi_receive` | 使う | 使う ("spms1_main.rb" が require) |
+  | "spms1_control_loop.rb": `while true; midi_receive; end` | 使う | 使わない |
+  | `Host` | C で定義 ("spms1_control.c") | "spms1_control_host.rb" で宣言 (`ffi_func`) |
+  | メッセージの来かた | 1 つごとに VM を再開し、なくなると `Host.receive_midi_message` で VM が止まる。呼び出しが戻る前に、呼んだコアで処理 | シンセが各バッファの最初に `midi_receive` を呼ぶ。キュー (`SPMS1_CONTROL_QUEUE`) に溜めたバイトを、そこで 1 メッセージずつパース |
+
+- 実機と sim_spinel、sim_render では、シンセからの呼び出しはメッセージを受け取りません (`receive_midi_message` が
+  -1 を返す)。メッセージは従来どおり次のバッファで反映され、core 1 も変わりません (見積もりはどちらも 1358 / 1360 us)。
+  SPMS-1 Web は `SPMS1_CONTROL_QUEUE` を定義します。MIDI は、シンセが次のブロックを待っている間、つまり Spinel の
+  コードの呼び出しの途中に届き、そこで別の呼び出しはできないので、ハンドラはシンセ自身の呼び出しの中で動かします。
+  どちらも定義しないホストは "spms1_midi_state.h" の C のハンドラを動かします。"sim_cruby/spms1_c_midi.rb" はその
+  CRuby 向けの写しです。ハンドラを変えるときは "spms1_control.rb" と "spms1_midi_state.h" の両方を変えます
 - ハンドラはトップレベルのメソッド (`midi_*`) で、定数もトップレベルです。mruby/c はモジュールのメソッドからの定数を、
   入れ子の名前を毎回文字列で作って探すので、メッセージごとに約 30% 多くかかっていました
-- "spms1_control.rb" を変えたら `sh spms1/control_gen.sh` を実行します (mruby 4.x の mrbc を PATH に置くか
-  `MRBC=...`。置いてあるものは 4.1.1 で作りました)。スケッチが読み込むバイトコード "spms1/spms1_control_bytecode.c"
-  を書き出します。ここに置いておくので、スケッチのビルドに mrbc は要りません
+- "spms1_control.rb" か "spms1_control_loop.rb" を変えたら `sh spms1/control_gen.sh` を実行します (mruby 4.x の
+  mrbc を PATH に置くか `MRBC=...`。置いてあるものは 4.1.1 で作りました)。スケッチが読み込むバイトコード
+  "spms1/spms1_control_bytecode.c" を書き出します。ここに置いておくので、スケッチのビルドに mrbc は要りません。
+  そのあと、シンセの .rb ファイルを変えたときと同じく "spms1/spms1_main.c" を作り直します
 - mruby/c は "spms1/src/mrubyc" に取り込んでいます。どのコミットか、何を変えたか ("vm_config.h" の先頭の設定と
   "hal.h") は、その README にあります。更新したら `ruby mrubyc_mcu/mark_ram.rb` を実行します。ハンドラが通る
   mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。シンセと同じ理由です。フラッシュ上では
@@ -152,9 +163,11 @@ Save、Load、フラッシュ) は C に残し、ハンドラはモジュール 
   バイトコードも RAM にコピーします
 - コスト: RAM が約 40 KB 増えます (VM の 16 KB (使うのは約 9 KB)、バイトコード、RAM に置くコード)。core 0 では
   ノートや CC が約 8,000 命令 (数十 us)、114 個の NRPN の値の SysEx が実機で約 0.75 ms かかります (C では数十 us)。
-  core 1 は変わりません (見積もり 1358 / 1360 us。実機で min 1230 us、max 1240 us、C では 1228 / 1234 us)
+  core 1 は変わりません (見積もり 1358 / 1360 us。実機で min 1230 us、max 1240 us、C では 1228 / 1234 us)。
+  シンセ側のハンドラの写しは実機では動きませんが、フラッシュを約 2 KB 使います
 - sim_render の出力と、ランダムなメッセージ 5 万個 (SysEx、Save、Load、名前、プログラム・チェンジを含む) のそれぞれの
-  後のテーブルは、C のハンドラと同じになります
+  後のテーブルは、C のハンドラ、mruby/c、Spinel のどれでも同じになります。SPMS-1 Web の出力も、ノート、ピッチベンド、
+  CC、NRPN、SysEx をランダムに 400 回送って、サンプル単位で同じです
 
 
 ## モジュールの追加

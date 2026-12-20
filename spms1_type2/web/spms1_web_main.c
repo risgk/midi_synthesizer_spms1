@@ -3,8 +3,10 @@
  * (spms1_web_synth_processor.js)
  *
  * Runs spms1_main.c, the Spinel output the sketch runs, as WebAssembly. This file stands in for
- * spms1.ino: the MIDI tables and handlers are the sketch's, and write_to_audio_buffer hands
- * the samples to the AudioWorkletProcessor.
+ * spms1.ino: the MIDI tables are the sketch's, and so are the MIDI handlers in Ruby
+ * (spms1_control.rb), which the synth runs here, compiled by Spinel with it, at the start of each
+ * buffer, where the sketch has mruby/c run them on core 0; write_to_audio_buffer hands the samples
+ * to the AudioWorkletProcessor.
  *
  * spms1_web_run never returns: after Spms1_main sets the synth up, it calls sp_Spms1_s_process_buffer
  * a buffer at a time, which writes each sample out and, on the device, blocks while the output is
@@ -21,14 +23,18 @@
 
 /* ---- MIDI state, the sketch's own ---- */
 
+/* The MIDI comes while Spms1_main is unwound (see spms1_web_yield), in the middle of a call to
+   Spinel's code, which cannot take another: the bytes are kept, for the handlers in Ruby to take
+   at the start of the next buffer (Host.receive_midi_message, spms1_midi_state.h). */
+#define SPMS1_CONTROL_QUEUE
 #include "spms1_midi_state.h"
 /* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
 #include "spms1_run.h"
 
 /* The editor sends several messages in one send() (an NRPN is three CCs), so the bytes are parsed
-   as a stream. */
+   as a stream, when the handlers take them. */
 EMSCRIPTEN_KEEPALIVE void spms1_web_midi_byte(int byte) {
-  spms1_midi_parse_byte((uint8_t)byte);
+  spms1_control_queue_byte((uint8_t)byte);
 }
 
 /* ---- Audio, the sketch's side of the ffi_func interface ---- */

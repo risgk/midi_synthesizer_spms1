@@ -295,3 +295,17 @@ module Spms1
     end
   end
 end
+
+# Host, which the MIDI handlers in Ruby (spms1/spms1_control.rb) call, as SPMS-1 Web runs them
+# with the synth: here the handlers above take the MIDI, as the C hosts' do, so it gives them no
+# message, and its other functions, but the size of the NRPN table they read as they are loaded,
+# are never called.
+module Host
+  def self.ffi_func(name, _args, _ret)
+    return if respond_to?(name)
+    define_singleton_method(name) { |*| raise NotImplementedError, "Host.#{name} is not simulated" }
+  end
+
+  def self.receive_midi_message = -1
+  def self.get_nrpn_size = 640
+end
