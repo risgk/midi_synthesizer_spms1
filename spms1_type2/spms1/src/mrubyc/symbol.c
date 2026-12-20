@@ -87,7 +87,7 @@ static inline uint16_t calc_hash(const char *str)
   @param  str	string ptr.
   @return	symbol id. or -1 if not found.
 */
-static int search_builtin_symbol( const char *str )
+MRBC_RAM_FUNC static int search_builtin_symbol( const char *str )
 {
   int left = 1;
   int right = sizeof(builtin_symbols) / sizeof(builtin_symbols[0]);
@@ -126,7 +126,7 @@ static int search_builtin_symbol( const char *str )
   @param  str	string ptr.
   @return	index. or -1 if not found.
 */
-static int search_index( uint16_t hash, const char *str )
+MRBC_RAM_FUNC static int search_index( uint16_t hash, const char *str )
 {
 #ifdef MRBC_SYMBOL_SEARCH_LINEAR
   for( int i = 0; i < sym_index_pos; i++ ) {
@@ -239,7 +239,7 @@ mrbc_sym mrbc_str_to_symid(const char *str)
   @return const char*	Symbol String.
                         Returns an empty string if the sym_id is invalid.
 */
-const char * mrbc_symid_to_str(mrbc_sym sym_id)
+MRBC_RAM_FUNC const char * mrbc_symid_to_str(mrbc_sym sym_id)
 {
   if( sym_id < OFFSET_BUILTIN_SYMBOL ) {
     return builtin_symbols[sym_id];
@@ -259,7 +259,7 @@ const char * mrbc_symid_to_str(mrbc_sym sym_id)
   @param  str	C string.
   @return	symbol id. or -1 if not registered.
 */
-mrbc_sym mrbc_search_symid( const char *str )
+MRBC_RAM_FUNC mrbc_sym mrbc_search_symid( const char *str )
 {
   mrbc_sym sym_id = search_builtin_symbol(str);
   if( sym_id >= 0 ) return sym_id;
@@ -279,7 +279,7 @@ mrbc_sym mrbc_search_symid( const char *str )
   @param  id1		parent class symbol id
   @param  id2		target symbol id
 */
-void mrbc_make_nested_symbol_s( char *buf, mrbc_sym id1, mrbc_sym id2 )
+MRBC_RAM_FUNC void mrbc_make_nested_symbol_s( char *buf, mrbc_sym id1, mrbc_sym id2 )
 {
   /*
     index:   0    1  2  3  4        5  6  7  8        9

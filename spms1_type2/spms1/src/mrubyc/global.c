@@ -91,7 +91,7 @@ int mrbc_set_class_const( const mrbc_class *cls, mrbc_sym sym_id, mrbc_value *v 
   @param  sym_id	symbol ID.
   @return		pointer to mrbc_value or NULL.
 */
-mrbc_value * mrbc_get_const( mrbc_sym sym_id )
+MRBC_RAM_FUNC mrbc_value * mrbc_get_const( mrbc_sym sym_id )
 {
   return mrbc_kv_get( &handle_const, sym_id );
 }
@@ -104,7 +104,7 @@ mrbc_value * mrbc_get_const( mrbc_sym sym_id )
   @param  sym_id	symbol ID.
   @return		pointer to mrbc_value or NULL.
 */
-mrbc_value * mrbc_get_class_const( const mrbc_class *cls, mrbc_sym sym_id )
+MRBC_RAM_FUNC mrbc_value * mrbc_get_class_const( const mrbc_class *cls, mrbc_sym sym_id )
 {
   char buf[MRBC_NESTED_SYMBOL_BUF_LEN];
 

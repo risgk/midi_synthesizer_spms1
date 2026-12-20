@@ -79,7 +79,7 @@
   @param  sym_id	symbol ID.
   @return		result. It's not necessarily found.
 */
-static int binary_search(mrbc_kv_handle *kvh, mrbc_sym sym_id)
+MRBC_RAM_FUNC static int binary_search(mrbc_kv_handle *kvh, mrbc_sym sym_id)
 {
   int left = 0;
   int right = kvh->n_stored - 1;
@@ -258,7 +258,7 @@ int mrbc_kv_set(mrbc_kv_handle *kvh, mrbc_sym sym_id, mrbc_value *set_val)
   @param  sym_id	symbol ID.
   @return		pointer to mrbc_value or NULL.
 */
-mrbc_value * mrbc_kv_get(mrbc_kv_handle *kvh, mrbc_sym sym_id)
+MRBC_RAM_FUNC mrbc_value * mrbc_kv_get(mrbc_kv_handle *kvh, mrbc_sym sym_id)
 {
   int idx = binary_search(kvh, sym_id);
   if( idx < 0 ) return NULL;

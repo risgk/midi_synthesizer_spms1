@@ -137,7 +137,7 @@ static void c_integer_mod(mrbc_vm *vm, mrbc_value v[], int argc)
 //================================================================
 /*! (operator) &; bit operation AND
  */
-static void c_integer_and(mrbc_vm *vm, mrbc_value v[], int argc)
+MRBC_RAM_FUNC static void c_integer_and(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   mrbc_int_t num = mrbc_integer(v[1]);
   SET_INT_RETURN(v->i & num);
@@ -147,7 +147,7 @@ static void c_integer_and(mrbc_vm *vm, mrbc_value v[], int argc)
 //================================================================
 /*! (operator) |; bit operation OR
  */
-static void c_integer_or(mrbc_vm *vm, mrbc_value v[], int argc)
+MRBC_RAM_FUNC static void c_integer_or(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   mrbc_int_t num = mrbc_integer(v[1]);
   SET_INT_RETURN(v->i | num);
@@ -192,7 +192,7 @@ static mrbc_int_t shift(mrbc_int_t x, mrbc_int_t y)
 //================================================================
 /*! (operator) <<; bit operation LEFT_SHIFT
  */
-static void c_integer_lshift(mrbc_vm *vm, mrbc_value v[], int argc)
+MRBC_RAM_FUNC static void c_integer_lshift(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   mrbc_int_t num = mrbc_integer(v[1]);
   SET_INT_RETURN( shift(v->i, num) );
@@ -202,7 +202,7 @@ static void c_integer_lshift(mrbc_vm *vm, mrbc_value v[], int argc)
 //================================================================
 /*! (operator) >>; bit operation RIGHT_SHIFT
  */
-static void c_integer_rshift(mrbc_vm *vm, mrbc_value v[], int argc)
+MRBC_RAM_FUNC static void c_integer_rshift(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   mrbc_int_t num = mrbc_integer(v[1]);
   SET_INT_RETURN( shift(v->i, -num) );

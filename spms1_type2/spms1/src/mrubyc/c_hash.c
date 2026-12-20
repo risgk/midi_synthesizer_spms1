@@ -465,7 +465,7 @@ static void c_hash_except_keys(mrbc_vm *vm, mrbc_value v[], int argc)
 //================================================================
 /*! (method) dup
 */
-static void c_hash_dup(mrbc_vm *vm, mrbc_value v[], int argc)
+MRBC_RAM_FUNC static void c_hash_dup(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   mrbc_value ret = mrbc_hash_dup( vm, &v[0] );
 

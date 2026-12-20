@@ -45,20 +45,26 @@ extern const uint8_t spms1_control_bytecode[];
 static uint8_t s_memory[SPMS1_CONTROL_MEMORY_SIZE] __attribute__((aligned(8)));
 static mrbc_vm* s_vm = 0;
 
+// The bytecode, copied to RAM before it is loaded, for the same reason as the functions: the VM
+// fetches every instruction from it, and keeps pointing into it. Its size is in its header.
+#define SPMS1_CONTROL_BYTECODE_MAX (8 * 1024)
+static uint8_t s_bytecode[SPMS1_CONTROL_BYTECODE_MAX] __attribute__((aligned(8)));
+
 // The message being handed over, as Host.receive gives it: the status and data bytes, or for a
 // SysEx 0xF0 and its size above them, with the bytes where the host has them; -1 once taken.
 static int32_t s_message = -1;
 static const uint8_t* s_sysex = 0;
 static uint32_t s_sysex_size = 0;
 
-// Where the VM stopped otherwise than in Host.receive (an exception, an abort): it is not
+// Where the VM stopped otherwise than in Host.receive (1 an exception, 2 an abort, 3 the bytecode
+// not loaded, 4 the bytecode too large): it is not
 // resumed again, and the MIDI goes unhandled. For Debug Print.
 volatile int32_t g_spms1_control_failed = 0;
 
 #define ARG(n) ((int32_t)GET_INT_ARG(n))
 #define CH     ((uint8_t)ARG(1))
 
-static void c_receive(mrbc_vm* vm, mrbc_value v[], int argc) {
+MRBC_RAM_FUNC static void c_receive(mrbc_vm* vm, mrbc_value v[], int argc) {
   int32_t message = s_message;
   s_message = -1;
   if (message < 0) {
@@ -67,33 +73,33 @@ static void c_receive(mrbc_vm* vm, mrbc_value v[], int argc) {
   SET_INT_RETURN(message);
 }
 
-static void c_sysex_byte(mrbc_vm* vm, mrbc_value v[], int argc) {
+MRBC_RAM_FUNC static void c_sysex_byte(mrbc_vm* vm, mrbc_value v[], int argc) {
   int32_t i = ARG(1);
   SET_INT_RETURN((s_sysex && i >= 0 && (uint32_t)i < s_sysex_size) ? s_sysex[i] : 0);
 }
 
-static void c_spec_hash_byte(mrbc_vm* vm, mrbc_value v[], int argc) {
+MRBC_RAM_FUNC static void c_spec_hash_byte(mrbc_vm* vm, mrbc_value v[], int argc) {
   SET_INT_RETURN(spms1_patch_spec_hash_byte(ARG(1)));
 }
 
-static void c_nrpn_size(mrbc_vm* vm, mrbc_value v[], int argc) {
+MRBC_RAM_FUNC static void c_nrpn_size(mrbc_vm* vm, mrbc_value v[], int argc) {
   SET_INT_RETURN(SPMS1_NRPN_SIZE);
 }
 
-static void c_get_midi_note_on_pitch(mrbc_vm* vm, mrbc_value v[], int argc) {
+MRBC_RAM_FUNC static void c_get_midi_note_on_pitch(mrbc_vm* vm, mrbc_value v[], int argc) {
   SET_INT_RETURN(get_midi_note_on_pitch(CH));
 }
 
-static void c_get_midi_note_on_state(mrbc_vm* vm, mrbc_value v[], int argc) {
+MRBC_RAM_FUNC static void c_get_midi_note_on_state(mrbc_vm* vm, mrbc_value v[], int argc) {
   SET_INT_RETURN(get_midi_note_on_state(CH));
 }
 
-static void c_get_midi_mute(mrbc_vm* vm, mrbc_value v[], int argc) {
+MRBC_RAM_FUNC static void c_get_midi_mute(mrbc_vm* vm, mrbc_value v[], int argc) {
   SET_INT_RETURN(get_midi_mute(CH));
 }
 
 #define VOID_METHOD(name, call) \
-  static void c_##name(mrbc_vm* vm, mrbc_value v[], int argc) { call; SET_NIL_RETURN(); }
+  MRBC_RAM_FUNC static void c_##name(mrbc_vm* vm, mrbc_value v[], int argc) { call; SET_NIL_RETURN(); }
 
 VOID_METHOD(set_midi_note_on_pitch, set_midi_note_on_pitch(CH, (uint8_t)ARG(2)))
 VOID_METHOD(set_midi_note_on_state, set_midi_note_on_state(CH, (uint8_t)ARG(2)))
@@ -125,10 +131,10 @@ __attribute__((weak)) uint32_t spms1_control_clock_us(void) {
 }
 uint32_t g_spms1_control_max_us = 0;
 
-static void spms1_control_timed_run(void);
+MRBC_RAM_FUNC static void spms1_control_timed_run(void);
 
 // Runs the VM until it waits in Host.receive again; started first if no host started it.
-static void spms1_control_run(void) {
+MRBC_RAM_FUNC static void spms1_control_run(void) {
   if (!s_vm && !g_spms1_control_failed) {
     spms1_control_init();  // which runs it, the message given included
     return;
@@ -181,7 +187,16 @@ void spms1_control_init(void) {
   }
 
   s_vm = mrbc_vm_open(0);
-  if (!s_vm || mrbc_load_mrb(s_vm, spms1_control_bytecode) != 0) {
+  const uint8_t* b = spms1_control_bytecode;
+  uint32_t size = ((uint32_t)b[8] << 24) | ((uint32_t)b[9] << 16) | ((uint32_t)b[10] << 8) | b[11];
+  if (size > sizeof(s_bytecode)) {
+    g_spms1_control_failed = 4;
+    return;
+  }
+  for (uint32_t i = 0; i < size; ++i) {
+    s_bytecode[i] = b[i];
+  }
+  if (!s_vm || mrbc_load_mrb(s_vm, s_bytecode) != 0) {
     g_spms1_control_failed = 3;
     return;
   }
@@ -189,7 +204,7 @@ void spms1_control_init(void) {
   spms1_control_run();  // the constants and the arrays, and a message given, up to Host.receive
 }
 
-static void spms1_control_timed_run(void) {
+MRBC_RAM_FUNC static void spms1_control_timed_run(void) {
   uint32_t start = spms1_control_clock_us();
   spms1_control_run();
   uint32_t elapsed = spms1_control_clock_us() - start;
@@ -198,13 +213,13 @@ static void spms1_control_timed_run(void) {
   }
 }
 
-void spms1_control_message(uint8_t status, uint8_t data_1, uint8_t data_2) {
+MRBC_RAM_FUNC void spms1_control_message(uint8_t status, uint8_t data_1, uint8_t data_2) {
   s_message = (int32_t)status | ((int32_t)data_1 << 8) | ((int32_t)data_2 << 16);
   spms1_control_timed_run();
   s_message = -1;
 }
 
-void spms1_control_sysex(const uint8_t* data, uint32_t size) {
+MRBC_RAM_FUNC void spms1_control_sysex(const uint8_t* data, uint32_t size) {
   if (size > 0xFFFF) {
     return;
   }

@@ -54,7 +54,7 @@ static uint16_t free_vm_bitmap[MAX_VM_COUNT / 16 + 1];
   @param  a		operand a
   @param  c		bit: 0-3=narg, 4-7=karg, 8=have block param flag.
 */
-static void send_by_name( mrbc_vm *vm, mrbc_sym sym_id, int a, int c )
+MRBC_RAM_FUNC static void send_by_name( mrbc_vm *vm, mrbc_sym sym_id, int a, int c )
 {
   int narg = c & 0x0f;
   int karg = (c >> 4) & 0x0f;
@@ -211,7 +211,7 @@ void mrbc_cleanup_vm(void)
 //================================================================
 /*! Push current status to callinfo stack
 */
-mrbc_callinfo * mrbc_push_callinfo( mrbc_vm *vm, mrbc_sym method_id, int reg_offset, int n_args )
+MRBC_RAM_FUNC mrbc_callinfo * mrbc_push_callinfo( mrbc_vm *vm, mrbc_sym method_id, int reg_offset, int n_args )
 {
   mrbc_callinfo *callinfo = mrbc_alloc(vm, sizeof(mrbc_callinfo));
 
@@ -264,7 +264,7 @@ static void release_pending_return( mrbc_vm *vm, mrbc_value *v )
 //================================================================
 /*! Pop current status from callinfo stack
 */
-void mrbc_pop_callinfo( mrbc_vm *vm )
+MRBC_RAM_FUNC void mrbc_pop_callinfo( mrbc_vm *vm )
 {
   assert( vm->callinfo_tail );
 
@@ -715,7 +715,7 @@ static inline void op_setiv( mrbc_vm *vm, mrbc_value *regs EXT )
 
   R[a] = constget(Syms[b])
 */
-static inline void op_getconst( mrbc_vm *vm, mrbc_value *regs EXT )
+MRBC_RAM_FUNC static inline void op_getconst( mrbc_vm *vm, mrbc_value *regs EXT )
 {
   FETCH_BB();
 
@@ -1535,7 +1535,7 @@ static inline void op_argary( mrbc_vm *vm, mrbc_value *regs EXT )
 
   flags: nmmm_mmoo_ooor_mmmm_mkkk_kkdb
 */
-static inline void op_enter( mrbc_vm *vm, mrbc_value *regs EXT )
+MRBC_RAM_FUNC static inline void op_enter( mrbc_vm *vm, mrbc_value *regs EXT )
 {
 #define FLAG_REST	0x1000
 #define FLAG_M2		0x0f80
@@ -1752,7 +1752,7 @@ static inline void op_karg( mrbc_vm *vm, mrbc_value *regs EXT )
 //================================================================
 /*! op_return, op_return_blk subroutine.
 */
-static inline void sub_op_return( mrbc_vm *vm, mrbc_value *regs, int a )
+MRBC_RAM_FUNC static inline void sub_op_return( mrbc_vm *vm, mrbc_value *regs, int a )
 {
   // If have a ensure, jump to it.
   if( vm->cur_irep->clen ) {
@@ -3196,7 +3196,7 @@ static inline void op_unsupported( mrbc_vm *vm, mrbc_value *regs EXT )
   @retval 1	program done.
   @retval 2	exception occurred.
 */
-int mrbc_vm_run( mrbc_vm *vm )
+MRBC_RAM_FUNC int mrbc_vm_run( mrbc_vm *vm )
 {
 #if defined(MRBC_SUPPORT_OP_EXT)
   int ext = 0;

@@ -77,7 +77,7 @@ mrbc_class * const mrbc_class_tbl[MRBC_TT_MAXVAL+1] = {
   @param  nest_idx	nest buffer index
   @return mrbc_class *	next target class or NULL
 */
-mrbc_class * mrbc_traverse_class_tree( mrbc_class *cls, mrbc_class *nest_buf[], int *nest_idx )
+MRBC_RAM_FUNC mrbc_class * mrbc_traverse_class_tree( mrbc_class *cls, mrbc_class *nest_buf[], int *nest_idx )
 {
   cls = cls->super;
 
@@ -447,7 +447,7 @@ int mrbc_obj_is_kind_of( const mrbc_value *obj, const mrbc_class *tcls )
   @param  sym_id	search symbol id.
   @return		pointer to class if found, otherwise NULL.
 */
-mrbc_class * mrbc_find_method( mrbc_method *r_method, mrbc_class *cls, mrbc_sym sym_id )
+MRBC_RAM_FUNC mrbc_class * mrbc_find_method( mrbc_method *r_method, mrbc_class *cls, mrbc_sym sym_id )
 {
   mrbc_class *nest_buf[MRBC_TRAVERSE_NEST_LEVEL];
   int nest_idx = 0;

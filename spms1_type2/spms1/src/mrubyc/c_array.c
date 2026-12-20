@@ -145,7 +145,7 @@ int mrbc_array_resize(mrbc_value *ary, int size)
   @param  set_val	set value
   @return		mrbc_error_code
 */
-int mrbc_array_set(mrbc_value *ary, int idx, mrbc_value *set_val)
+MRBC_RAM_FUNC int mrbc_array_set(mrbc_value *ary, int idx, mrbc_value *set_val)
 {
   mrbc_array *h = ary->array;
 
@@ -183,7 +183,7 @@ int mrbc_array_set(mrbc_value *ary, int idx, mrbc_value *set_val)
   @param  idx		index
   @return		mrbc_value data at index position or Nil.
 */
-mrbc_value mrbc_array_get(const mrbc_value *ary, int idx)
+MRBC_RAM_FUNC mrbc_value mrbc_array_get(const mrbc_value *ary, int idx)
 {
   mrbc_array *h = ary->array;
 
@@ -659,7 +659,7 @@ static void c_array_add(mrbc_vm *vm, mrbc_value v[], int argc)
 //================================================================
 /*! (operator) []
 */
-static void c_array_get(mrbc_vm *vm, mrbc_value v[], int argc)
+MRBC_RAM_FUNC static void c_array_get(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   /*
     in case of Array[...] -> Array
@@ -791,7 +791,7 @@ static void c_array_get(mrbc_vm *vm, mrbc_value v[], int argc)
 //================================================================
 /*! (operator) []=
 */
-static void c_array_set(mrbc_vm *vm, mrbc_value v[], int argc)
+MRBC_RAM_FUNC static void c_array_set(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   /*
     in case of self[nth] = val
@@ -1299,7 +1299,7 @@ static void c_array_reverse_self(mrbc_vm *vm, mrbc_value v[], int argc)
 //================================================================
 /*! (method) deconstruct
 */
-static void c_array_deconstruct(struct VM *vm, mrbc_value v[], int argc)
+MRBC_RAM_FUNC static void c_array_deconstruct(struct VM *vm, mrbc_value v[], int argc)
 {
   // Check argument count (must have no arguments)
   if (argc != 0) {

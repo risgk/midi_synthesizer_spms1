@@ -208,7 +208,7 @@ static struct MRBC_ALLOC_PROF alloc_prof = {0, 0, 0};
   @param  x	target (16bit unsigned)
   @retval int	nlz value
 */
-static inline int nlz16(uint16_t x)
+MRBC_RAM_FUNC static inline int nlz16(uint16_t x)
 {
   if( x == 0 ) return 16;
 
@@ -226,7 +226,7 @@ static inline int nlz16(uint16_t x)
   @param  x	target (8bit unsigned)
   @retval int	nlz value
 */
-static inline int nlz8(uint8_t x)
+MRBC_RAM_FUNC static inline int nlz8(uint8_t x)
 {
   if( x == 0 ) return 8;
 
@@ -243,7 +243,7 @@ static inline int nlz8(uint8_t x)
   @param  alloc_size	alloc size
   @retval unsigned int	index of free_blocks
 */
-static inline unsigned int calc_index(MRBC_ALLOC_MEMSIZE_T alloc_size)
+MRBC_RAM_FUNC static inline unsigned int calc_index(MRBC_ALLOC_MEMSIZE_T alloc_size)
 {
   // check overflow
   if( ((uint32_t)alloc_size >> (MRBC_ALLOC_FLI_BIT_WIDTH
@@ -276,7 +276,7 @@ static inline unsigned int calc_index(MRBC_ALLOC_MEMSIZE_T alloc_size)
   @param  pool		Pointer to memory pool.
   @param  target	Pointer to target block.
 */
-static void add_free_block(MEMORY_POOL *pool, FREE_BLOCK *target)
+MRBC_RAM_FUNC static void add_free_block(MEMORY_POOL *pool, FREE_BLOCK *target)
 {
   SET_FREE_BLOCK(target);
 
@@ -306,7 +306,7 @@ static void add_free_block(MEMORY_POOL *pool, FREE_BLOCK *target)
   @param  pool		Pointer to memory pool.
   @param  target	pointer to target block.
 */
-static void remove_free_block(MEMORY_POOL *pool, FREE_BLOCK *target)
+MRBC_RAM_FUNC static void remove_free_block(MEMORY_POOL *pool, FREE_BLOCK *target)
 {
   // top of linked list?
   if( target->prev_free == NULL ) {
@@ -463,7 +463,7 @@ void mrbc_cleanup_alloc(void)
   @return void * pointer to allocated memory.
   @retval NULL	error.
 */
-void * mrbc_raw_alloc(unsigned int size)
+MRBC_RAM_FUNC void * mrbc_raw_alloc(unsigned int size)
 {
   MEMORY_POOL *pool = memory_pool;
   MRBC_ALLOC_MEMSIZE_T alloc_size = size + sizeof(USED_BLOCK);
@@ -648,7 +648,7 @@ void * mrbc_raw_calloc(unsigned int nmemb, unsigned int size)
 
   @param  ptr	Return value of mrbc_raw_alloc()
 */
-void mrbc_raw_free(void *ptr)
+MRBC_RAM_FUNC void mrbc_raw_free(void *ptr)
 {
   MEMORY_POOL *pool = memory_pool;
 
@@ -746,7 +746,7 @@ void mrbc_raw_free(void *ptr)
   @return void * pointer to allocated memory.
   @retval NULL	error.
 */
-void * mrbc_raw_realloc(void *ptr, unsigned int size)
+MRBC_RAM_FUNC void * mrbc_raw_realloc(void *ptr, unsigned int size)
 {
   if( ptr == NULL ) {
     return mrbc_raw_alloc(size);

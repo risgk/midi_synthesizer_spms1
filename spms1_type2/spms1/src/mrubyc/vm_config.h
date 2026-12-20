@@ -24,6 +24,14 @@
 #if !defined(NDEBUG)
 #define NDEBUG
 #endif
+// The functions the handlers run, marked by mrubyc_mcu/mark_ram.py, go in RAM on the device: the
+// section its linker script puts there. From flash they would be fetched through the XIP cache,
+// which core 1 shares.
+#if defined(ARDUINO_ARCH_RP2040)
+#define MRBC_RAM_FUNC __attribute__((section(".time_critical.mrbc")))
+#else
+#define MRBC_RAM_FUNC
+#endif
 
 // maximum number of VMs
 #if !defined(MAX_VM_COUNT)

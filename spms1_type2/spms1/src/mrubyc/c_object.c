@@ -139,7 +139,7 @@ static void c_object_not(mrbc_vm *vm, mrbc_value v[], int argc)
 //================================================================
 /*! (operator) !=
  */
-static void c_object_neq(mrbc_vm *vm, mrbc_value v[], int argc)
+MRBC_RAM_FUNC static void c_object_neq(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   int result = mrbc_compare( &v[0], &v[1] );
   SET_BOOL_RETURN( result != 0 );

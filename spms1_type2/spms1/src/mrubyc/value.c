@@ -65,7 +65,7 @@ void (* const mrbc_delfunc[])(mrbc_value *) = {
   @retval plus	v1 >  v2
   @retval minus	v1 <  v2
 */
-int mrbc_compare(const mrbc_value *v1, const mrbc_value *v2)
+MRBC_RAM_FUNC int mrbc_compare(const mrbc_value *v1, const mrbc_value *v2)
 {
 #if MRBC_USE_FLOAT
   mrbc_float_t d1, d2;

@@ -552,7 +552,7 @@ int mrbc_arg_b2(struct VM *vm, mrbc_value v[], int argc, int n, int default_valu
 
   @param   v     Pointer to mrbc_value
 */
-static inline void mrbc_incref(mrbc_value *v)
+MRBC_RAM_FUNC static inline void mrbc_incref(mrbc_value *v)
 {
   if( mrbc_type(*v) <= MRBC_TT_INC_DEC_THRESHOLD ) return;
 
@@ -567,7 +567,7 @@ static inline void mrbc_incref(mrbc_value *v)
 
   @param   v     Pointer to target mrbc_value
 */
-static inline void mrbc_decref(mrbc_value *v)
+MRBC_RAM_FUNC static inline void mrbc_decref(mrbc_value *v)
 {
   if( mrbc_type(*v) <= MRBC_TT_INC_DEC_THRESHOLD ) return;
 

@@ -95,7 +95,7 @@ static inline void mrbc_cleanup_alloc(void) {}
   a failure. They call mrbc_alloc_out_of_memory() instead.
   A request of size 0 can return NULL, as libc permits it.
 */
-static inline void *mrbc_raw_alloc(unsigned int size) {
+MRBC_RAM_FUNC static inline void *mrbc_raw_alloc(unsigned int size) {
   void *ptr = malloc(size);
   if( ptr == NULL && size != 0 ) mrbc_alloc_out_of_memory();
   return ptr;
@@ -108,10 +108,10 @@ static inline void *mrbc_raw_calloc(unsigned int nmemb, unsigned int size) {
   if( ptr == NULL && nmemb != 0 && size != 0 ) mrbc_alloc_out_of_memory();
   return ptr;
 }
-static inline void mrbc_raw_free(void *ptr) {
+MRBC_RAM_FUNC static inline void mrbc_raw_free(void *ptr) {
   free(ptr);
 }
-static inline void *mrbc_raw_realloc(void *ptr, unsigned int size) {
+MRBC_RAM_FUNC static inline void *mrbc_raw_realloc(void *ptr, unsigned int size) {
   void *new_ptr = realloc(ptr, size);
   if( new_ptr == NULL && size != 0 ) mrbc_alloc_out_of_memory();
   return new_ptr;
