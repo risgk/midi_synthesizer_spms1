@@ -254,3 +254,78 @@ sp_newlib_clock_gettime`), as an inline function may not follow the extern decla
 
 ---
 
+
+---
+
+# PR 4 (draft, not opened): `ffi_func ..., inline: true`
+
+Fork risgk/spinel, branch `ffi-inline`, one commit (df07f4b), on master acade68 (2026-12-20). Files:
+`src/compiler.h`, `src/analyze_scope.c`, `src/codegen.c`, `src/codegen_util.c` (16 lines), `docs/FFI.md`,
+`test/ffi_func_inline.rb`. With it, SPMS-1 could drop the first half of `after_spinel.sh` (its
+`spms1_main.c` then differs only by the externs it no longer has and `:inline` in the symbol table).
+
+The body to paste:
+
+---
+
+## ffi_func inline: true: call the function as the C in scope declares it
+
+### What this changes
+
+An `ffi_func`'s extern takes a private name bound to the symbol by an asm label. That keeps it
+clear of a header's own prototype, but it leaves a `static inline` function out of reach: there is
+no symbol to bind to, and the link fails.
+
+```ruby
+module Tiny
+  ffi_source <<~C
+    static inline intptr_t tiny_double(intptr_t n) { return n * 2; }
+  C
+  ffi_func :tiny_double, [:long], :long
+end
+puts Tiny.tiny_double(21)   # undefined reference to `tiny_double'
+```
+
+Such functions are common where FFI is used for hardware: an SDK's GPIO and register accessors
+(the Raspberry Pi Pico SDK's `gpio_put`, for one) are `static inline` in its headers, and small
+helpers in an `ffi_source` fragment are best inlined into the loop that calls them.
+
+A trailing `inline: true`, like `offload: true`, is Spinel's own: no extern is declared, and the
+call names the function as the C in scope declares it (an `ffi_source` fragment or a header it
+includes). It links, and the C compiler can inline it. Arguments and the return are converted as C
+converts them in a call; a function nothing declares is a build error
+(`-Werror=implicit-function-declaration`); an `ffi_struct` passed by value is refused. Without the
+keyword nothing changes: the C emitted is byte for byte the same.
+
+### Tests
+
+- `test/ffi_func_inline.rb`: two `static inline` functions of an `ffi_source` fragment and `abs`
+  from `<stdlib.h>`, with `inline: true`
+- The `test/ffi_*.rb` tests: the same results as on master
+
+---
+
+## 日本語訳 (paste しない)
+
+### ffi_func inline: true: C 側の宣言どおりに関数を呼ぶ
+
+#### 変更内容
+
+`ffi_func` の extern は、asm ラベルでシンボルに結び付けた別名で宣言されます。ヘッダー側のプロトタイプと
+ぶつからないための仕組みですが、そのせいで `static inline` 関数は呼べません: 結び付けるシンボルがなく、
+リンクに失敗します (上の例)。
+
+こうした関数は、FFI をハードウェアに使う場面でよくあります: SDK の GPIO やレジスタのアクセサ
+(Raspberry Pi Pico SDK の `gpio_put` など) はヘッダーの `static inline` 関数で、`ffi_source` の小さな
+補助関数も、呼び出すループにインライン展開されるのが望ましいものです。
+
+`offload: true` と同じく Spinel 独自のキーワード `inline: true` を末尾に付けると、extern を宣言せず、
+C 側 (`ffi_source` の断片か、それが読み込むヘッダー) の宣言どおりの名前で呼びます。リンクでき、
+C コンパイラがインライン展開できます。引数と戻り値は C の関数呼び出しと同じく変換されます。どこにも
+宣言がない関数はビルドエラーになり (`-Werror=implicit-function-declaration`)、`ffi_struct` の値渡しは
+拒否します。キーワードを付けなければ何も変わらず、生成される C はバイト単位で同じです。
+
+#### テスト
+
+- `test/ffi_func_inline.rb`: `ffi_source` の `static inline` 関数 2 つと `<stdlib.h>` の `abs` を `inline: true` で
+- `test/ffi_*.rb`: master と同じ結果
