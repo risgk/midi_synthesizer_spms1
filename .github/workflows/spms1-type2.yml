@@ -117,6 +117,37 @@ jobs:
       - name: Check that the files generated from spms1_patch.yaml are up to date
         run: ruby patch_gen/spms1_patch_gen.rb --check
 
+      # mrbc, for the bytecode of the MIDI handlers in Ruby (spms1/control_gen.sh): mruby 4.1.1, the
+      # version the one committed was made with
+      - uses: actions/cache@v6
+        id: mruby-cache
+        with:
+          path: ~/mruby
+          key: mruby-4.1.1-${{ runner.os }}
+
+      - name: Build mrbc (mruby 4.1.1)
+        if: steps.mruby-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 -b 4.1.1 https://github.com/mruby/mruby.git ~/mruby
+          cd ~/mruby
+          rake -j"$(nproc)"
+
+      - name: Check that the bytecode of the MIDI handlers is up to date
+        run: |
+          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/control_gen.sh
+          if ! git diff --exit-code --stat -- spms1/spms1_control_bytecode.c; then
+            echo "::error file=spms1_type2/spms1/spms1_control_bytecode.c::spms1_control_bytecode.c is not what mrbc makes of spms1_control.rb: run spms1/control_gen.sh and commit it"
+            exit 1
+          fi
+
+      - name: Check that the functions of mruby/c the handlers run are marked for RAM
+        run: |
+          ruby mrubyc_mcu/mark_ram.rb
+          if ! git diff --exit-code --stat -- spms1/src/mrubyc; then
+            echo "::error::mrubyc_mcu/mark_ram.rb marks more of spms1/src/mrubyc: run it and commit the result"
+            exit 1
+          fi
+
       - name: Build sim_spinel
         run: |
           sh sim_spinel/build.sh --no-spinel

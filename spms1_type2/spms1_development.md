@@ -391,7 +391,9 @@ that one's too, to compare.
   the renders with CRuby on Linux: the default patch, the example score with and without the example
   patch, and the programs' score ("sim_render/examples/score_programs_example.txt": Save, and
   Program Change back, to a program not saved, in a row, and to one cleared). On Linux it first checks that the files generated from
-  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"). On Linux it also checks that every function and variable of the
+  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the MIDI handlers is what
+  mrbc (mruby 4.1.1, built and cached) makes of "spms1_control.rb" ("spms1/control_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
+  has nothing more to mark. On Linux it also checks that every function and variable of the
   runtime has the same type wherever it is declared ("spinel_mcu/lto_type_check.sh"): a function
   declared with float on one side and double on the other goes unnoticed otherwise, which the
   runtime is prone to, made float for the MCU through `sp_float`
