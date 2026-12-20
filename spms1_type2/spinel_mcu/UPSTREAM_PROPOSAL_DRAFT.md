@@ -185,7 +185,14 @@ skipped its own `each` (rubyspec `each_pair_spec__008` passes on 7c3dca5, 2026-1
 
 ---
 
-# PR 3 (draft, not opened): newlib's `_POSIX_TIMERS` 0
+# PR 3 (draft): newlib's `_POSIX_TIMERS` 0 -- **not to be opened** (2026-12-20)
+
+> [!NOTE]
+> Held back: in POSIX, `_POSIX_TIMERS` 0 means the functions are there, to be checked with
+> `sysconf(_SC_TIMERS)` at run time. Arduino-Pico's toolchain declares them with 0 and nothing
+> defines them (neither its libc nor the core's 19 archives), so the gap is the toolchain's, and
+> Spinel's `#ifndef _POSIX_TIMERS` follows POSIX there. SPMS-1 keeps its own weak `clock_gettime` in
+> `sp_newlib.c` (spinel_mcu.patch). The branch stays in the fork; the draft is kept for reference.
 
 Fork risgk/spinel, branch `newlib-posix-timers-0`, one commit (965981a), on master acade68
 (2026-12-20). Two files: `lib/newlib/time.h`, `docs/newlib.md`.
@@ -247,5 +254,3 @@ sp_newlib_clock_gettime`), as an inline function may not follow the extern decla
 
 ---
 
-Once merged, SPMS-1's `sp_newlib.c` hunk for `clock_gettime` goes (the page size one stays: the
-Arduino build links `sp_newlib.c` as an object, not an archive after `-lc`).
