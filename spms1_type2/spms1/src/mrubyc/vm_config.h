@@ -24,7 +24,7 @@
 #if !defined(NDEBUG)
 #define NDEBUG
 #endif
-// The functions the handlers run, marked by mrubyc_mcu/mark_ram.py, go in RAM on the device: the
+// The functions the handlers run, marked by mrubyc_mcu/mark_ram.rb, go in RAM on the device: the
 // section its linker script puts there. From flash they would be fetched through the XIP cache,
 // which core 1 shares.
 #if defined(ARDUINO_ARCH_RP2040)
