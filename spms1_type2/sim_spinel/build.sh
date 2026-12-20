@@ -81,7 +81,16 @@ for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c spms1/unicase.c $win32_s
       -c "$src" -o "$obj"
   fi
 done
-"$cc" -O2 -Wall -Wno-deprecated-declarations -Ispms1 -c sim_spinel/spms1_sim.c -o build/sim_spinel/spms1_sim_host.o
-"$cc" -o "$exe" build/sim_spinel/*.o $libs -lm $strip_unused
+# The MIDI handlers in Ruby, as the sketch runs them (spms1_control.c): mruby/c, the VM and the
+# bytecode, rebuilt as the runtime is. The handlers run on the thread that the MIDI comes in on, one.
+mkdir -p build/sim_spinel/mrubyc
+for src in spms1/src/mrubyc/*.c spms1/spms1_control.c spms1/spms1_control_bytecode.c; do
+  obj="build/sim_spinel/mrubyc/$(basename "$src" .c).o"
+  if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ "$newest_header" -nt "$obj" ]; then
+    "$cc" -O2 -w -ffunction-sections -fdata-sections -c "$src" -o "$obj"
+  fi
+done
+"$cc" -O2 -Wall -Wno-deprecated-declarations -Ispms1 -DSPMS1_CONTROL_MRUBYC -c sim_spinel/spms1_sim.c -o build/sim_spinel/spms1_sim_host.o
+"$cc" -o "$exe" build/sim_spinel/*.o build/sim_spinel/mrubyc/*.o $libs -lm $strip_unused
 
 echo "Built $exe"

@@ -428,7 +428,7 @@ void store_patch_image(uint8_t midi_ch) {
 
 // A Program Change #0-7 to a program kept has the synth put it back (see g_midi_program_count);
 // one to a program not kept changes nothing, and #8-127 are ignored.
-void spms1_handle_program_change(uint8_t midi_ch, uint8_t program) {
+void spms1_request_program(uint8_t midi_ch, uint8_t program) {
   if (midi_ch >= 16 || program >= SPMS1_PROGRAMS) {
     return;
   }
@@ -476,33 +476,63 @@ void spms1_request_dump(uint8_t midi_ch) {
 }
 #endif  // !defined(SPMS1_DUMP_PROVIDED)
 
+// The system entries' actions, by the program they act on, for the handlers below and for those
+// in Ruby (spms1_control.rb), which keep the program given by entry 4 themselves.
+void spms1_set_mute(uint8_t midi_ch, uint8_t on) {
+  if (midi_ch >= 16) {
+    return;
+  }
+  g_midi_mute[midi_ch] = on ? 1 : 0;
+  if (on) {
+    ++g_midi_mute_count[midi_ch];
+  }
+}
+
+void spms1_save_patch(uint8_t midi_ch, uint8_t program) {
+  if (midi_ch >= 16) {
+    return;
+  }
+  spms1_make_patch_image(midi_ch);
+  g_spms1_patch_image_program = program;
+  ++g_midi_save_count[midi_ch];
+}
+
+void spms1_load_patch(uint8_t midi_ch, uint8_t program) {
+  if (midi_ch >= 16) {
+    return;
+  }
+  spms1_apply_patch_image(midi_ch, spms1_storage_data(program));
+}
+
+// An image of all 0, which no sketch reads, written as a Save writes one.
+void spms1_clear_program(uint8_t midi_ch, uint8_t program) {
+  if (midi_ch >= 16) {
+    return;
+  }
+  for (int32_t i = 0; i < SPMS1_PATCH_IMAGE_SIZE; ++i) {
+    g_spms1_patch_image[i] = 0;
+  }
+  g_spms1_patch_image_program = program;
+  ++g_midi_save_count[midi_ch];
+}
+
 // The system entries of NRPN category 5.
 void handle_midi_nrpn_system(uint8_t midi_ch, uint8_t lsb, uint8_t value) {
   if (lsb == SPMS1_NRPN_SYSTEM_MUTE) {
-    g_midi_mute[midi_ch] = (value >= 64) ? 1 : 0;
-    if (value >= 64) {
-      ++g_midi_mute_count[midi_ch];
-    }
+    spms1_set_mute(midi_ch, value >= 64);
   } else if (lsb == SPMS1_NRPN_SYSTEM_RESET && value >= 64) {
     spms1_reset_patch(midi_ch);
   } else if (lsb == SPMS1_NRPN_SYSTEM_SAVE && value >= 64 && g_midi_mute[midi_ch]) {
-    spms1_make_patch_image(midi_ch);
-    g_spms1_patch_image_program = g_midi_program_target[midi_ch];
+    spms1_save_patch(midi_ch, g_midi_program_target[midi_ch]);
     g_midi_program_target[midi_ch] = 0;
-    ++g_midi_save_count[midi_ch];
   } else if (lsb == SPMS1_NRPN_SYSTEM_LOAD && value >= 64 && g_midi_mute[midi_ch]) {
-    load_saved_patch(midi_ch);
+    spms1_load_patch(midi_ch, g_midi_program_target[midi_ch]);
     g_midi_program_target[midi_ch] = 0;
   } else if (lsb == SPMS1_NRPN_SYSTEM_PROGRAM && value < SPMS1_PROGRAMS) {
     g_midi_program_target[midi_ch] = value;
   } else if (lsb == SPMS1_NRPN_SYSTEM_CLEAR && value >= 64 && g_midi_mute[midi_ch]) {
-    // An image of all 0, which no sketch reads, written as a Save writes one.
-    for (int32_t i = 0; i < SPMS1_PATCH_IMAGE_SIZE; ++i) {
-      g_spms1_patch_image[i] = 0;
-    }
-    g_spms1_patch_image_program = g_midi_program_target[midi_ch];
+    spms1_clear_program(midi_ch, g_midi_program_target[midi_ch]);
     g_midi_program_target[midi_ch] = 0;
-    ++g_midi_save_count[midi_ch];
   } else if (lsb == SPMS1_NRPN_SYSTEM_DUMP && value >= 64) {
     spms1_request_dump(midi_ch);
   }
@@ -578,7 +608,33 @@ static void spms1_handle_sysex_name(const uint8_t* data, uint32_t size) {
   }
 }
 
+// The spec hash a SysEx carries, 7 bits a byte, the lowest first, for the handlers in Ruby.
+int32_t spms1_patch_spec_hash_byte(int32_t i) {
+  return (i < 0 || i >= 5) ? -1 : (int32_t)((SPMS1_PATCH_SPEC_HASH >> (7 * i)) & 0x7F);
+}
+
+// A byte of the name, for the handlers in Ruby (spms1_control.rb).
+void spms1_set_patch_name(uint8_t midi_ch, int32_t i, uint8_t c) {
+  if (midi_ch >= 16 || i < 0 || i >= SPMS1_PATCH_NAME_SIZE) {
+    return;
+  }
+  g_spms1_patch_name[midi_ch][i] = c;
+}
+
+// The handlers in Ruby, run by mruby/c (spms1_control.c), in place of the C below, for the hosts
+// that define SPMS1_CONTROL_MRUBYC: each message is handed over whole, a channel message as its
+// status and data bytes (Pitch Bend's two as they come, 14-bit), a SysEx as itself, and handled
+// before the call returns, as by the C.
+#if defined(SPMS1_CONTROL_MRUBYC)
+void spms1_control_message(uint8_t status, uint8_t data_1, uint8_t data_2);
+void spms1_control_sysex(const uint8_t* data, uint32_t size);
+#define SPMS1_CONTROL_TAKES(call) do { call; return; } while (0)
+#else
+#define SPMS1_CONTROL_TAKES(call) do { } while (0)
+#endif
+
 void spms1_handle_sysex(const uint8_t* data, uint32_t size) {
+  SPMS1_CONTROL_TAKES(spms1_control_sysex(data, size));
   if (size >= SPMS1_SYSEX_NAME_HEADER + 1 && data[0] == 0xF0 && data[size - 1] == 0xF7 &&
       data[1] == 0x7D && data[2] == 0x53 && data[3] == 0x31 && data[5] == SPMS1_SYSEX_CMD_NAME) {
     spms1_handle_sysex_name(data, size);
@@ -610,12 +666,18 @@ void spms1_handle_sysex(const uint8_t* data, uint32_t size) {
   }
 }
 
+void spms1_handle_program_change(uint8_t midi_ch, uint8_t program) {
+  SPMS1_CONTROL_TAKES(spms1_control_message(0xC0 | (midi_ch & 0x0F), program & 0x7F, 0));
+  spms1_request_program(midi_ch, program);
+}
+
 // The handlers, by 0-based channel. A note on remembers the note it takes over from, if that one
 // is still held, and a note off of the note sounding brings the remembered one back with the gate
 // left open (legato), or closes the gate if there is none. A note off of the remembered note only
 // forgets it, and one for any other pitch is ignored. A note on at velocity 0 is a note off, as the
 // MIDI library the sketch uses treats it.
 void spms1_handle_note_off(uint8_t midi_ch, uint8_t pitch) {
+  SPMS1_CONTROL_TAKES(spms1_control_message(0x80 | (midi_ch & 0x0F), pitch & 0x7F, 0));
   if (midi_ch >= 16) {
     return;
   }
@@ -633,6 +695,7 @@ void spms1_handle_note_off(uint8_t midi_ch, uint8_t pitch) {
 }
 
 void spms1_handle_note_on(uint8_t midi_ch, uint8_t pitch, uint8_t velocity) {
+  SPMS1_CONTROL_TAKES(spms1_control_message(0x90 | (midi_ch & 0x0F), pitch & 0x7F, velocity & 0x7F));
   if (velocity == 0) {
     spms1_handle_note_off(midi_ch, pitch);
     return;
@@ -676,6 +739,7 @@ void spms1_handle_channel_mode(uint8_t midi_ch, uint8_t number) {
 }
 
 void spms1_handle_control_change(uint8_t midi_ch, uint8_t number, uint8_t value) {
+  SPMS1_CONTROL_TAKES(spms1_control_message(0xB0 | (midi_ch & 0x0F), number & 0x7F, value & 0x7F));
   if (number >= 120) {
     spms1_handle_channel_mode(midi_ch, number);
     return;
@@ -686,6 +750,7 @@ void spms1_handle_control_change(uint8_t midi_ch, uint8_t number, uint8_t value)
 
 // bend: signed, -8192 to 8191
 void spms1_handle_pitch_bend(uint8_t midi_ch, int32_t bend) {
+  SPMS1_CONTROL_TAKES(spms1_control_message(0xE0 | (midi_ch & 0x0F), (bend + 8192) & 0x7F, ((bend + 8192) >> 7) & 0x7F));
   set_midi_pitch_bend(midi_ch, bend);
 }
 
