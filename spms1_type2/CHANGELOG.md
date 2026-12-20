@@ -5,6 +5,13 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
+    - **The MIDI handled in Ruby on core 0**, by mruby/c (vendored in "spms1/src/mrubyc"): "spms1_control.rb",
+      the handlers of "spms1_midi_state.h" written again (notes, CCs, NRPNs, the system entries, Program Change,
+      Pitch Bend, the SysEx), while core 1 runs the synth Spinel made; the tables and the work on whole patches
+      stay in C. Each message is handled in order before the next, as before, and the renders come out the
+      same, sample for sample; SPMS-1 Web keeps the C handlers. The code of mruby/c that the handlers run, and
+      the bytecode, are in RAM: core 1's max about 6 us more on the device (min 1230 us, max 1240 us), core 0
+      about 0.75 ms at most for a SysEx of a patch, about 40 KB more RAM. Debug Print shows `midi max`
     - Built with **Spinel master** (7c3dca5, matz/spinel; 2026.10.25 before), until Spinel's next release: the
       renders the same, sample for sample; the load about 3.1% more, 0.6% of it the S&H below and 1.6% Float#to_i's
       checks (estimated 1358 / 1360 us of 1333 us, 1317 / 1319 us before; min 1228 us, max 1234 us with I2S on the device,

@@ -14,7 +14,9 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
 - core 0 のループ 256 回 (約 0.3 秒) ごとに表示します:
     - `min` と `max`: 64 サンプルのバッファ 1 つの処理時間 (us)。前回の表示からの値で、持ち時間は 1333 us です。
       `min` はシンセだけの時間で、`max` との差は core 0 や割り込みからの干渉です
-    - `gc roots` と `peak`: 使っている GC ルートの数 (サンプリング)。`sp_gc_roots` の大きさを決める目安です
+    - `gc roots` と `peak`: 使っている GC ルートの数 (サンプリング)。`sp_gc_roots` の大きさを決める目安です。続く
+      `midi max` は、前回の表示から core 0 の Ruby のハンドラ (「Ruby の MIDI ハンドラ」を参照) が MIDI メッセージ 1 つに
+      かけた最長の時間 (us)、`failed` はその VM が動いていれば 0 です (止まると 1-4 になり、MIDI は処理されません)
     - `underruns`: 起動から出力の DMA がシンセを追い越した回数。音が鳴っていればそのたびにクリックが
       聞こえます。0 のままであるべきです。出力への書き込みは `min` と `max` が測る範囲の後にあり (PWM Audio で
       1 バッファ約 40 us、I2S ではそれより少ない)、バッファが持ち時間を超えたことはまずここに現れます
@@ -35,7 +37,8 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
   ほぼ同じになるよう作っているので (「モジュールの書き方」を参照)、見るべきは最大値で、超えたことがあるかは
   `underruns` で分かります
 - core 0 は MIDI を読み、1 ms 休みます (`delay(1)`)。1 回に USB MIDI を 4 バイト、UART MIDI を 8 バイト読み、
-  31250 bps で届く約 3.2 バイトを上回ります。メッセージは次のバッファで反映されます
+  31250 bps で届く約 3.2 バイトを上回ります。メッセージは次のバッファで反映されます。各メッセージは mruby/c 上の
+  Ruby で処理し (「Ruby の MIDI ハンドラ」を参照)、終わってから次を読みます
 - Mute (NRPN 117/0) は出力を 4 ms でフェードアウト・インし、少なくとも 9 バッファ無音を保ちます。コーラスと
   リミッターの先読みはこの間に流れ切ります。モジュールは動き続けます
 - Save (NRPN 117/2) は出力が無音になってから core 1 が書き込みます。リングバッファ全体を無音で埋め、フラッシュの
@@ -57,7 +60,8 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
 
 C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケッチ自身の "spms1_midi_state.h"
 ("spms1_main.rb" が読むテーブルと、それを埋めるハンドラ) で MIDI を扱うので、そこを変えれば実機とすべての
-ホストに一度に反映されます。シグナルバスと実行順もスケッチの "spms1_bus.h" のものを、CC の値と NRPN のテーブルの読み出しも
+ホストに一度に反映されます。sim_spinel と sim_render はスケッチと同じく Ruby のハンドラを動かします
+(「Ruby の MIDI ハンドラ」を参照)。SPMS-1 Web は "spms1_midi_state.h" の C のハンドラを動かし、処理は同じです。シグナルバスと実行順もスケッチの "spms1_bus.h" のものを、CC の値と NRPN のテーブルの読み出しも
 "spms1_midi_state.h" が読み込む "spms1_midi_read.h" のものを使います。"sim_cruby" は
 両方を Ruby で書いた写しを "sim_cruby/spms1_c_midi.rb" に持っています。
 
@@ -120,6 +124,37 @@ C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケ
       例外はコーラスです。LFO の位相のずれが、揺らしている遅延時間のずれになるので、レンダリングの数秒後に
       弾いた高い音は、精度の差だけで -25 dB を超えることがあります (6 秒後の C7 で約 -21 dB)。通す必要のある
       レンダリングは 4 秒程度にするか、コーラスの Mix か Depth を 0 にして外してください
+
+
+## Ruby の MIDI ハンドラ
+
+MIDI は core 0 で Ruby が処理します。"spms1/spms1_control.rb" を mruby/c で動かし、core 1 は他の .rb ファイルから
+Spinel が作ったシンセを動かします。ハンドラは、シンセが読む "spms1_midi_state.h" のテーブルを、そこにある C の
+ハンドラと同じように埋めます。対象は、ノート (1 音のレガートを含む)、CC (NRPN と Channel Mode を含む)、システムの
+エントリ、プログラム・チェンジ、ピッチベンド、NRPN の値と名前の SysEx です。テーブルと、パッチ全体の処理 (Reset、
+Save、Load、フラッシュ) は C に残し、ハンドラはモジュール `Host` ("spms1/spms1_control.c") から呼びます。
+
+- メッセージごとに VM を再開し、呼び出しが戻る前に、届いた順に、呼んだコアで処理します。ハンドラは `Host.receive` で
+  ループし、メッセージがなくなるとそこで VM が止まります。VM を動かすのはこれだけで、シンセには触れません。
+  メッセージは従来どおり次のバッファで反映されます
+- `SPMS1_CONTROL_MRUBYC` を定義したホストが動かします: スケッチ、sim_spinel (MIDI のスレッドで)、sim_render。
+  SPMS-1 Web と、定義しないホストは "spms1_midi_state.h" の C のハンドラを動かします。"sim_cruby/spms1_c_midi.rb" は
+  その CRuby 向けの写しです。ハンドラを変えるときは "spms1_control.rb" と "spms1_midi_state.h" の両方を変えます
+- ハンドラはトップレベルのメソッド (`midi_*`) で、定数もトップレベルです。mruby/c はモジュールのメソッドからの定数を、
+  入れ子の名前を毎回文字列で作って探すので、メッセージごとに約 30% 多くかかっていました
+- "spms1_control.rb" を変えたら `sh spms1/control_gen.sh` を実行します (mruby 4.x の mrbc を PATH に置くか
+  `MRBC=...`。置いてあるものは 4.1.1 で作りました)。スケッチが読み込むバイトコード "spms1/spms1_control_bytecode.c"
+  を書き出します。ここに置いておくので、スケッチのビルドに mrbc は要りません
+- mruby/c は "spms1/src/mrubyc" に取り込んでいます。どのコミットか、何を変えたか ("vm_config.h" の先頭の設定と
+  "hal.h") は、その README にあります。更新したら `ruby mrubyc_mcu/mark_ram.rb` を実行します。ハンドラが通る
+  mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。シンセと同じ理由です。フラッシュ上では
+  core 1 と共有する XIP キャッシュを通るため core 1 の `max` が約 17 us 増え、RAM に置くと約 6 us でした。
+  バイトコードも RAM にコピーします
+- コスト: RAM が約 40 KB 増えます (VM の 16 KB (使うのは約 9 KB)、バイトコード、RAM に置くコード)。core 0 では
+  ノートや CC が約 8,000 命令 (数十 us)、114 個の NRPN の値の SysEx が実機で約 0.75 ms かかります (C では数十 us)。
+  core 1 は変わりません (見積もり 1358 / 1360 us。実機で min 1230 us、max 1240 us、C では 1228 / 1234 us)
+- sim_render の出力と、ランダムなメッセージ 5 万個 (SysEx、Save、Load、名前、プログラム・チェンジを含む) のそれぞれの
+  後のテーブルは、C のハンドラと同じになります
 
 
 ## モジュールの追加

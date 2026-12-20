@@ -15,7 +15,9 @@ MIDI Synthesizer SPMS-1 (type-2): Development
     - `min` and `max`: the time of a buffer of 64 samples in us, since the last report, against
       the 1333 us it lasts; `min` is the synth alone, and the gap up to `max` is what core 0 and the
       interrupts take from it
-    - `gc roots` and `peak`: the GC roots in use, sampled, for sizing `sp_gc_roots`
+    - `gc roots` and `peak`: the GC roots in use, sampled, for sizing `sp_gc_roots`; then `midi max`, the
+      longest a MIDI message took core 0's handlers in Ruby (see MIDI Handlers in Ruby) since the last report,
+      in us, and `failed`, 0 while their VM runs (1-4 if it stopped, and the MIDI goes unhandled)
     - `underruns`: how many times the output's DMA has passed the synth since the start, a click
       each while anything sounds; it should stay at 0. The writes to the output come after the span
       `min` and `max` measure, about 40 us a buffer with PWM Audio and less with I2S, so a count
@@ -38,7 +40,8 @@ MIDI Synthesizer SPMS-1 (type-2): Development
   then; truncating them in an instruction instead brought `underruns` to 0. As a buffer takes about the same time whatever comes (see Writing a Module), the maximum
   is what to watch, and `underruns` says whether it ever ran over
 - Core 0 reads MIDI, then sleeps for 1 ms (`delay(1)`): 4 bytes of USB MIDI and 8 of UART MIDI a
-  loop, more than the about 3.2 bytes that 31250 bps brings; a message is taken at the next buffer
+  loop, more than the about 3.2 bytes that 31250 bps brings; a message is taken at the next buffer.
+  Each message is handled in Ruby on mruby/c (see MIDI Handlers in Ruby), before the next is read
 - Mute (NRPN 117/0) fades the output out and in over 4 ms, and holds it silent for 9 buffers at
   least, which flushes the chorus and the limiter's look-ahead; the modules keep running
 - Save (NRPN 117/2) is written once the output is silent, by core 1: silence for the whole ring,
@@ -62,7 +65,9 @@ MIDI Synthesizer SPMS-1 (type-2): Development
 
 The C hosts ("sim_spinel", "sim_render", and SPMS-1 Web in "web") keep the MIDI with the sketch's own
 "spms1_midi_state.h", the tables "spms1_main.rb" reads and the handlers that fill them, so a change
-there reaches the device and all of them at once. They take the signal bus and the run order from the
+there reaches the device and all of them at once. sim_spinel and sim_render run the handlers in Ruby,
+as the sketch does (see MIDI Handlers in Ruby); SPMS-1 Web runs the C ones in "spms1_midi_state.h", which
+do the same. They take the signal bus and the run order from the
 sketch's "spms1_bus.h" as well, and the reads of the CC values and the NRPN table from "spms1_midi_read.h",
 which "spms1_midi_state.h" includes. "sim_cruby" keeps a Ruby copy of both in "sim_cruby/spms1_c_midi.rb".
 
@@ -125,6 +130,42 @@ plugin for the audio).
       exception: it turns the drift of its LFO's phase into one of the delay it swings, and a high note
       played some seconds into a render can pass -25 dB from precision alone (C7 at 6 s, about -21 dB).
       Keep a render that has to pass to about 4 s, or take the chorus out of it with its Mix or Depth
+
+
+## MIDI Handlers in Ruby
+
+The MIDI is handled in Ruby on core 0: "spms1/spms1_control.rb", run by mruby/c, while core 1 runs the
+synth that Spinel made of the other .rb files. The handlers fill the tables of "spms1_midi_state.h",
+which the synth reads, as the C handlers there do: notes (with the one-note legato), CCs (the NRPNs and
+the Channel Mode among them), the system entries, Program Change, Pitch Bend, and the SysEx of NRPN
+values and of the name. The tables, and the work on whole patches (Reset, Save, Load, the flash), stay
+in C, which the handlers call through the module `Host` ("spms1/spms1_control.c").
+
+- Each message resumes the VM and is handled before the call returns, in the order it came, on the
+  core that called: the handlers loop on `Host.receive`, which stops the VM with no message left.
+  Nothing else runs the VM, and the synth is not touched: a message is taken at the next buffer, as before
+- The hosts that define `SPMS1_CONTROL_MRUBYC` run them: the sketch, sim_spinel (on its MIDI thread)
+  and sim_render. SPMS-1 Web, and any host without it, runs the C handlers in "spms1_midi_state.h";
+  "sim_cruby/spms1_c_midi.rb" is a Ruby copy of those for CRuby. A change to the handlers goes in both
+  "spms1_control.rb" and "spms1_midi_state.h"
+- The handlers are methods of the top level (`midi_*`) and the constants are top-level ones: mruby/c
+  looks a constant up from a module's method by its nested name, made and searched as a string each
+  time, which took each message about 30% more
+- After a change to "spms1_control.rb", run `sh spms1/control_gen.sh` (mrbc from mruby 4.x on the
+  PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode the sketch loads,
+  "spms1/spms1_control_bytecode.c", kept here so that building the sketch needs no mrbc
+- mruby/c is vendored in "spms1/src/mrubyc" (its README says which commit, and what is changed:
+  the settings at the top of "vm_config.h", and "hal.h"). After updating it, run
+  `ruby mrubyc_mcu/mark_ram.rb`, which marks again the functions of mruby/c that the handlers run
+  (`MRBC_RAM_FUNC`) to go in RAM on the device, as the synth does: from the flash they went through the
+  XIP cache that core 1 shares, and core 1's `max` grew by about 17 us; in RAM, by about 6 us. The
+  bytecode is copied to RAM as well
+- What it costs: about 40 KB of RAM more (the VM's 16 KB, of which about 9 KB is used, the bytecode,
+  and the code in RAM), and on core 0 a note or a CC about 8,000 instructions (tens of us), a SysEx of
+  114 NRPN values about 0.75 ms on the device, against tens of us for the C. Core 1 is the same
+  (estimated 1358 / 1360 us; min 1230 us, max 1240 us on the device against 1228 / 1234 us with the C)
+- sim_render's renders, and the tables after each of 50,000 random messages (SysEx, Save, Load,
+  names and Program Change among them), come out the same as with the C handlers
 
 
 ## Adding a Module
