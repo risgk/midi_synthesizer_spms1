@@ -40,7 +40,9 @@ extern const uint8_t spms1_control_bytecode[];
 // The VM's memory: its objects, the bytecode's symbols and the handlers' arrays, about 9 KB of it
 // used (a 64-bit host), the same after any number of messages.
 #define SPMS1_CONTROL_MEMORY_SIZE (16 * 1024)
-static uint8_t s_memory[SPMS1_CONTROL_MEMORY_SIZE];
+// Aligned for the doubleword loads and stores mruby/c makes in it (MRBC_REQUIRE_64BIT_ALIGNMENT),
+// which fault on the Cortex-M33 where a byte array may start anywhere.
+static uint8_t s_memory[SPMS1_CONTROL_MEMORY_SIZE] __attribute__((aligned(8)));
 static mrbc_vm* s_vm = 0;
 
 // The message being handed over, as Host.receive gives it: the status and data bytes, or for a
