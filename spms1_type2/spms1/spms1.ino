@@ -155,7 +155,17 @@ extern int sp_gc_nroots;
 // The patch images are kept in the flash here, below, not in RAM.
 #define SPMS1_STORAGE_PROVIDED
 #define SPMS1_DUMP_PROVIDED
+// The handlers in Ruby, run by mruby/c on this core (spms1_control.c), in place of the C ones.
+#define SPMS1_CONTROL_MRUBYC
 #include "spms1_midi_state.h"
+void spms1_control_init(void);
+extern volatile int32_t g_spms1_control_failed;
+extern uint32_t g_spms1_control_max_us;
+
+// The clock the time of a message in the handlers is measured by, for Debug Print.
+uint32_t spms1_control_clock_us(void) {
+  return time_us_32();
+}
 // Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them.
 #include "spms1_run.h"
 
@@ -536,6 +546,9 @@ void setup() {
   gpio_pull_up(SPMS1_UART_MIDI_RX_PIN);  // After the begin, which leaves the RX pin without pulls
 #endif  // defined(SPMS1_USE_UART_MIDI)
 
+  // The handlers' VM, before the first message.
+  spms1_control_init();
+
 #if defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_RASPBERRY_PI_PICO_2)
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, HIGH);
@@ -596,6 +609,13 @@ void loop() {
     SPMS1_DEBUG_PRINT_SERIAL.print(sp_gc_nroots);
     SPMS1_DEBUG_PRINT_SERIAL.print(" peak ");
     SPMS1_DEBUG_PRINT_SERIAL.print(s_gc_nroots_max);
+    // The longest a message took the handlers in Ruby (core 0) since the last report, and 1-3
+    // if their VM stopped (see spms1_control.c).
+    SPMS1_DEBUG_PRINT_SERIAL.print("  midi max ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_control_max_us);
+    SPMS1_DEBUG_PRINT_SERIAL.print(" failed ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_control_failed);
+    g_spms1_control_max_us = 0;
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
     // The output's DMA passing the writer, since the start: a click each, while anything sounds.
