@@ -7734,7 +7734,7 @@ static void sp_spms1_write_default_patch(sp_int lv_midi_ch) {
 #line 933 "spms1_patch.rb"
   (set_midi_nrpn_value(((uint8_t)(lv_midi_ch)), ((int32_t)(605LL)), ((uint8_t)(124LL))), (sp_int)0);
 #line 934 "spms1_patch.rb"
-  (set_midi_nrpn_value(((uint8_t)(lv_midi_ch)), ((int32_t)(606LL)), ((uint8_t)(34LL))), (sp_int)0);
+  (set_midi_nrpn_value(((uint8_t)(lv_midi_ch)), ((int32_t)(606LL)), ((uint8_t)(64LL))), (sp_int)0);
 #line 935 "spms1_patch.rb"
   (set_midi_nrpn_value(((uint8_t)(lv_midi_ch)), ((int32_t)(607LL)), ((uint8_t)(64LL))), (sp_int)0);
 #line 936 "spms1_patch.rb"
@@ -7858,7 +7858,7 @@ static void sp_spms1_write_default_patch(sp_int lv_midi_ch) {
 #line 996 "spms1_patch.rb"
   (set_midi_cc_value(((uint8_t)(lv_midi_ch)), ((uint8_t)(36LL)), ((uint8_t)(4LL))), (sp_int)0);
 #line 997 "spms1_patch.rb"
-  (set_midi_cc_value(((uint8_t)(lv_midi_ch)), ((uint8_t)(93LL)), ((uint8_t)(34LL))), (sp_int)0);
+  (set_midi_cc_value(((uint8_t)(lv_midi_ch)), ((uint8_t)(93LL)), ((uint8_t)(64LL))), (sp_int)0);
 #line 998 "spms1_patch.rb"
   (set_midi_cc_value(((uint8_t)(lv_midi_ch)), ((uint8_t)(58LL)), ((uint8_t)(64LL))), (sp_int)0);
 #line 999 "spms1_patch.rb"

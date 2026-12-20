@@ -383,7 +383,7 @@ static const uint16_t g_spms1_default_nrpn[][2] = {
   {603,   4},  // Amp 1 Distortion value
   {604,   4},  // Amp 1 Mod 1/2 Mix value
   {605, 124},  // Amp 1 Limiter Sw value
-  {606,  34},  // Chorus 1 Mix value
+  {606,  64},  // Chorus 1 Mix value
   {607,  64},  // Chorus 1 Rate value
   {608,  64},  // Chorus 1 Depth value
   {609,  34},  // Delay 1 Mix value
@@ -449,7 +449,7 @@ static const uint8_t g_spms1_default_cc[][2] = {
   {15,   46},  // Amp 1 Gain 2
   {95,    4},  // Amp 1 Distortion
   {36,    4},  // Amp 1 Mod 1/2 Mix
-  {93,   34},  // Chorus 1 Mix
+  {93,   64},  // Chorus 1 Mix
   {58,   64},  // Chorus 1 Rate
   {59,   64},  // Chorus 1 Depth
   {94,   34},  // Delay 1 Mix

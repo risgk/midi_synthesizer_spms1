@@ -5,6 +5,7 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
+    - The default patch: Chorus 1 Mix 64 (half and half; 34 before)
     - **The MIDI handled in Ruby on core 0**, by mruby/c (vendored in "spms1/src/mrubyc"): "spms1_control.rb",
       the handlers of "spms1_midi_state.h" written again (notes, CCs, NRPNs, the system entries, Program Change,
       Pitch Bend, the SysEx), while core 1 runs the synth Spinel made; the tables and the work on whole patches

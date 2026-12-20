@@ -1005,8 +1005,8 @@ number, a semitone a step, as LFO 1 Rate is: 0.015 Hz at value 4, 0.48 Hz at val
 value 124, the default divided and multiplied by 32. Depth is how far each tap swings either side of 5.33 ms, in a straight line from not at
 all at value 4, through 2.63 ms at value 64, to 5.25 ms at value 124. Mix is each tap's share of its side's
 crossfade: the dry input alone at value 4, half and half at value 64, and only the taps at value 124, a vibrato on each side, the two moving opposite ways.
-Rate and Depth power up at value 64, and Mix at value 34, 0.25, a light chorus. The halves of the crossfade are what hold the chorus to one unit, so
-at the default the dry signal is 2.5 dB down, and the sum with the tap makes up some of it.
+Rate and Depth power up at value 64, and Mix at value 64 too, 0.5, half and half. The halves of the crossfade are what hold the chorus to one unit, so
+at the default the dry signal is 6 dB down, and the sum with the tap makes up some of it.
 
 The three Delay 1 parameters are unipolar and move in steps of 1/120, as every unipolar dial
 does. Time runs in a straight line, 2.83 ms a step, from 0 at value 4 to 340 ms at value 124, and is
