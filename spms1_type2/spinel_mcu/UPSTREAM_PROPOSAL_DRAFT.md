@@ -329,3 +329,15 @@ C コンパイラがインライン展開できます。引数と戻り値は C 
 
 - `test/ffi_func_inline.rb`: `ffi_source` の `static inline` 関数 2 つと `<stdlib.h>` の `abs` を `inline: true` で
 - `test/ffi_*.rb`: master と同じ結果
+
+---
+
+# Candidate (held, no draft yet): Float#to_i's range test on the bits
+
+Fork risgk/spinel, branch `float-to-i-bits` (a5d8278, on acade68): `sp_float_to_i_checked` tests
+|f| < 2^(N-1) as one unsigned compare of the bits, lets -2^(N-1) through, and calls
+`sp_float_to_i_raise` (SP_NORETURN) only to raise. The same answers as master (every float bit
+pattern, 20 million double ones; the to_i tests and the promote ones). Measured: on the RP2350 the
+synth's load 1384 us against 1426 us with master's test (1375 unchecked); on x86 (Xeon, shared VM)
+a to_i loop 24.6% faster, a wavetable loop 11.4% faster, bm_ao_render the same. Not measured on
+aarch64. SPMS-1 takes it in spinel_mcu.patch (9a0ccf4).
