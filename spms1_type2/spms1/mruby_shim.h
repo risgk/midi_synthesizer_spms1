@@ -5,7 +5,7 @@
 #ifndef MRUBY_SHIM_H
 #define MRUBY_SHIM_H
 
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>

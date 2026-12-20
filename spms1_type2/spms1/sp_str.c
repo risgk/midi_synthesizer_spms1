@@ -14,7 +14,7 @@
  * sp_str_alloc and sp_str_byte_len stopped inlining into them. */
 #include <string.h>
 #include <stdlib.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <ctype.h>
 #include <stdint.h>
 #include "sp_str.h"
@@ -456,7 +456,7 @@ void sp_raise_frozen_str(const char*s){if(sp_str_is_locked(s))sp_raise_locked_st
    case links none of it (--gc-sections / -dead_strip). */
 typedef struct { uint32_t lo, hi; int32_t d; uint8_t step; } sp_uc_range;
 typedef struct { uint32_t cp; uint32_t to[3]; } sp_uc_special;
-#include "sp_unicase_map_inc.h"   /* for the MCU: sp_unicase_map.inc, as the Arduino build copies it */
+#include "sp_unicase_map_inc.h"
 /* cp's mapping by table t into *out: 1 when the table maps cp (perhaps to
    itself, a titlecase that is the letter), 0 when it does not */
 static int sp_uc_range_find(const sp_uc_range *t, int n, uint32_t cp, uint32_t *out) {

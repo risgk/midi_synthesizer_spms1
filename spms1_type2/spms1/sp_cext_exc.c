@@ -5,7 +5,7 @@
 #include "sp_setjmp.h"
 #include <stdarg.h>
 #include <stdlib.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <string.h>
 #include <errno.h>
 

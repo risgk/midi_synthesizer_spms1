@@ -1,7 +1,7 @@
 /* sp_gc.c -- the mark/sweep collector's non-inline machinery.
  * See sp_gc.h. The generated TU supplies sp_gc_mark_globals_hook. */
 #include <stdlib.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <string.h>
 #include <stdint.h>
 /* malloc_trim is glibc's (returns freed arena pages to the OS); no other libc
@@ -14,10 +14,10 @@
 #define malloc_trim(x) ((void)0)
 #endif
 #include <unistd.h>
-#include <time.h>
+#include "spnl/time.h"
 #include "sp_gc.h"
 #include "sp_alloc.h"  /* sp_str_hash_word_store (retirement publication) */
-#include <signal.h>
+#include "spnl/signal.h"
 #include <unistd.h>
 #include "sp_marshal.h"   /* sp_marshal_vt -- the instance lives here (always linked) */
 void sp_str_lcache_clear(void);   /* lib/sp_alloc.c: this thread's string-length cache */
@@ -46,7 +46,6 @@ int sp_gc_root_push_slow(void **p) {
   return 1;
 }
 SP_TLS int sp_gc_nroots = 0;
-int sp_gc_root_overflow = 0;   /* for the MCU: see sp_gc.h */
 #ifdef SP_THREADS
 sp_gc_wslot_t sp_gc_wslot[SP_MAX_WORKERS];   /* per-worker young head + flush delta, cache-line padded */
 #else

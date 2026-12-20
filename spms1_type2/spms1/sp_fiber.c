@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs <sys/mman.h> for the fiber stacks */
 /* sp_fiber.c -- Fiber runtime bodies (POSIX ucontext).
  * See sp_fiber.h. The collector roots, sp_gc_alloc, and sp_raise_cls live
  * in the generated TU and are reached by name; fiber-local storage is
@@ -16,14 +14,14 @@
 #include <pthread_np.h>
 #include <sys/sysctl.h>
 #endif
-#include <limits.h>
+#include "spnl/limits.h"
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
+#include "spnl/sys/mman.h"
+#include "spnl/sys/stat.h"
 #include <unistd.h>
-#include <signal.h>
+#include "spnl/signal.h"
 
 /* OpenBSD requires the stack a coroutine runs on to be MAP_STACK, else the
    first push faults. Linux defines MAP_STACK as a (currently) no-op; keep it
@@ -396,9 +394,9 @@ SP_TLS sp_Fiber *sp_fiber_current = &sp_fiber_root;    /* extern: read by the ge
    default just the same.
    Installed once, only when nothing else has claimed the signal (the GC
    verifier's fault reporter, for one). */
-#include <signal.h>
-#include <stdio.h>
-#include <sys/resource.h>
+#include "spnl/signal.h"
+#include "spnl/stdio.h"
+#include "spnl/sys/resource.h"
 #ifdef SP_THREADS
 #include <pthread.h>    /* only where the build has it: see sp_thread_stack_bounds */
 #if defined(__OpenBSD__)
@@ -1597,10 +1595,3 @@ sp_RbVal sp_Fiber_transfer_catch(sp_Fiber*f,sp_Fiber*at,sp_RbVal val,int*out_rai
   *out_raised=f->raised;if(f->raised){f->raised=0;*out_cls=f->raised_cls;*out_msg=f->raised_msg;*out_obj=f->raised_obj;f->raised_cls=NULL;f->raised_msg=NULL;f->raised_obj=NULL;}return r;}
 
 void sp_mark_fiber_root_storage(void){if(sp_fiber_root.storage)sp_gc_mark(sp_fiber_root.storage);if(sp_fiber_root.attrs)sp_gc_mark(sp_fiber_root.attrs);sp_re_slot_mark(sp_fiber_root.re_slot);}
-#else   /* for the MCU: no fibers and no fault handler, so nothing for these to do */
-#include "sp_fiber.h"
-void (*sp_stack_overflow_raise_fn)(void);
-void sp_sig_unblock(int a, int b) { (void)a; (void)b; }
-void sp_mark_fiber_root_storage(void) {}
-const char *sp_Fiber_inspect(sp_Fiber *f) { (void)f; return "#<Fiber>"; }
-#endif /* !SPINEL_BARE_METAL */

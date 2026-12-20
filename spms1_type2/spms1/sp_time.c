@@ -8,13 +8,13 @@
  */
 
 #include <ctype.h>
-#include <limits.h>
+#include "spnl/limits.h"
 #include "sp_core.h"
 #include <math.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
+#include "spnl/time.h"
 
 #include "sp_time.h"
 #include "sp_alloc.h"   /* sp_str_dup_external / sp_str_empty for the GC formatters */

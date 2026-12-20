@@ -182,3 +182,10 @@ Later, separately: `ffi_func` to a `static inline` of `ffi_source` (fails to lin
 Seen on master (793f9ca), not reported, and fixed by master since: `map` on a Hash subclass
 skipped its own `each` (rubyspec `each_pair_spec__008` passes on 7c3dca5, 2026-12-19). (`newlib-test` stopping at
 `lib/sp_net.c`'s `IFF_*`, since 7917d82, is fixed on master by 62a892c.)
+
+Spinel's newlib port (`lib/newlib`, branch spinel-newlib, on 7c3dca5), as the sketch builds it, needed:
+`clock_gettime` for a newlib that defines `_POSIX_TIMERS` as 0 (4.6, Arduino-Pico's pqt-gcc 5.0.0), whose
+<time.h> then declares it while its libc has none, and the shim's "time.h", testing `#ifndef _POSIX_TIMERS`,
+gives none (a candidate for the port: a weak definition in `sp_newlib.c`, not a `static inline`); and the page
+size from `sp_newlib.c`'s `sysconf`, which a build that links it as an object, not an archive after `-lc`
+(the Arduino build), puts in place of newlib's own (to mention in docs/newlib.md, at most).

@@ -45,7 +45,7 @@ sp_int sp_String_setbyte(sp_String *s, sp_int i, sp_int v);
 #include "sp_random.h"  /* shared Kernel-level PRNG stream (lib/sp_random.c) */
 #include "sp_dsend.h"   /* the run-time method table of a send by a run-time name (lib/sp_dsend.c) */
 
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -54,22 +54,22 @@ sp_int sp_String_setbyte(sp_String *s, sp_int i, sp_int v);
 #include <stdint.h>
 #include <ctype.h>
 #include <stdarg.h>
-#include <time.h>
+#include "spnl/time.h"
 #include "sp_setjmp.h"
 #include <errno.h>
-#include <sys/stat.h>
-#include <dirent.h>
+#include "spnl/sys/stat.h"
+#include "spnl/dirent.h"
 #include <pwd.h>
 #include <sys/times.h>   /* struct tms for Process.times */
 
 #include <unistd.h>
-#include <signal.h>
-#include <sys/resource.h>   /* PRIO_* selectors for Process.getpriority */
+#include "spnl/signal.h"
+#include "spnl/sys/resource.h"   /* PRIO_* selectors for Process.getpriority */
 #include <fcntl.h>
 #include <fnmatch.h>
 #include <sys/file.h>
-#include <sys/mman.h>
-#include <sys/wait.h>
+#include "spnl/sys/mman.h"
+#include "spnl/sys/wait.h"
 /* malloc_trim is glibc's: the collector (sp_gc.c) returns freed arena pages
    with it after a full cycle, and nowhere else defines it -- not Darwin, not
    the BSDs, not musl. Nothing here calls it; the no-op keeps any generated

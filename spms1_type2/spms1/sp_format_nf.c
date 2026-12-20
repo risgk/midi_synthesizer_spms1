@@ -22,4 +22,4 @@
 #define SP_FMT_LINKAGE
 #define SP_FMT_NO_FLOAT 1
 #define SP_FMT_FN sp_str_format_polyarr_nf
-#include "sp_format_polyarr_inc.h"   /* for the MCU: sp_format_polyarr.inc, as the Arduino build copies it */
+#include "sp_format_polyarr_inc.h"

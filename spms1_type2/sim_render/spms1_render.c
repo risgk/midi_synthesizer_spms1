@@ -18,7 +18,7 @@
  *
  * It also checks what the synth relies on to keep time on the device, and exits with 1 if either
  * fails: that nothing is allocated while it plays, which a collection would interrupt, and that
- * no GC root was dropped for want of room in sp_gc_roots (sized for the MCU in sp_gc.h).
+ * no GC root went past sp_gc_roots (sized for the MCU by the newlib port) onto the heap.
  */
 #include <ctype.h>
 #include <math.h>
@@ -64,6 +64,10 @@ char *crypt(const char *key, const char *salt) {
 
 /* The GC's counters and root stack, watched while the synth plays (see watch_gc) */
 #include "sp_gc.h"
+
+/* Set by the runtime when a root did not fit in sp_gc_roots: sp_gc.h declares it only under
+   SP_GC_ROOT_OVERFLOW_CHECK, which the runtime is built with here, so it is defined here. */
+int sp_gc_root_overflow;
 
 /* ---- The patch and the score ---- */
 
@@ -281,7 +285,7 @@ static bool report_gc(void) {
   }
   printf("; roots %d of %d at most (sampled)\n", g_gc_nroots_peak, SP_GC_STACK_MAX);
   if (sp_gc_root_overflow) {
-    printf("GC: FAILED: a root did not fit in sp_gc_roots and was dropped: raise SP_GC_STACK_MAX in sp_gc.h\n");
+    printf("GC: FAILED: a root did not fit in sp_gc_roots and went onto the heap: raise SP_GC_STACK_MAX (spnl/newlib/sp_newlib_config.h)\n");
     ok = false;
   }
   return ok;

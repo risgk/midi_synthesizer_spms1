@@ -27,7 +27,7 @@
 #include "sp_gc.h"      /* sp_RbVal, sp_gc_alloc, sp_gc_mark, sp_mark_string */
 #include "sp_alloc.h"   /* sp_box_nil/int, sp_str_empty, sp_raise_cls, sp_sprintf */
 #include "sp_builtin_classes.h"   /* SP_BCLS_*: the class ids an exception carries */
-#include <signal.h>     /* SIGINT for sp_exc_new's Interrupt#signo default */
+#include "spnl/signal.h"     /* SIGINT for sp_exc_new's Interrupt#signo default */
 
 typedef struct sp_Exception_s {
   const char *cls_name;

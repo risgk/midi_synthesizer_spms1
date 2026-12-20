@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs processes and rlimits */
 /* lib/sp_process.c -- Process.spawn and Process.waitpid2 (CRuby-compatible)
  *
  * Lives in its own TU because the codegen calls sp_process_spawn
@@ -59,24 +57,24 @@
  */
 
 #include <fcntl.h>
-#include <signal.h>
+#include "spnl/signal.h"
 #include <stdarg.h>
 #include <stddef.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <string.h>
-#include <sys/resource.h>
+#include "spnl/sys/resource.h"
 #include <sys/types.h>
-#include <sys/wait.h>
+#include "spnl/sys/wait.h"
 #include <unistd.h>
 #include <errno.h>
-#include <limits.h>
+#include "spnl/limits.h"
 
 #if defined(_WIN32)
 #include <spawn.h>
-#include <sys/stat.h>
+#include "spnl/sys/stat.h"
 #else
-#include <poll.h>
+#include "spnl/poll.h"
 #endif
 
 #include "sp_alloc.h"   /* sp_PolyArray, sp_RbVal, sp_box_*, sp_raise_cls */
@@ -1201,4 +1199,3 @@ sp_int sp_process_daemon(int nochdir, int noclose) {
   return 0;
 #endif
 }
-#endif /* !SPINEL_BARE_METAL */

@@ -4,9 +4,9 @@
 #include "sp_format.h"
 #include "sp_alloc.h"   /* sp_str_alloc_raw, sp_raise_cls, <math.h> for cos/sin/sqrt */
 #include "sp_dtoa.h"    /* sp_format_float (locale-independent %g) */
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <string.h>
-#include <limits.h>   /* INT_MAX: the exponent CRuby reads */
+#include "spnl/limits.h"   /* INT_MAX: the exponent CRuby reads */
 #include "sp_time.h"   /* sp_timev_inspect_v / sp_timev_to_s_v */
 #include "sp_range.h"  /* sp_range_inspect */
 

@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: the regexp engine (mruby-regexp, through its shim headers), which a synth does not use */
 /*
 ** re_compile.c - regexp pattern compiler
 **
@@ -10,9 +8,9 @@
 */
 
 #include "re_internal.h"
-#include <mruby/error.h>
-#include <mruby/internal.h>
-#include <mruby/string.h>
+#include "sprs/mruby/error.h"
+#include "sprs/mruby/internal.h"
+#include "sprs/mruby/string.h"
 #include <string.h>
 
 #ifdef RE_UNICODE_CTYPE
@@ -6922,4 +6920,3 @@ mrb_re_free(mrb_state *mrb, mrb_regexp_pattern *pat)
     mrb_free(mrb, pat);
   }
 }
-#endif /* !SPINEL_BARE_METAL */

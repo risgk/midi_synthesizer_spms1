@@ -37,11 +37,11 @@
                            salts, digests), so use the header byte length rather
                            than strlen, which truncates at the first NUL (#1779). */
 
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#include <time.h>
+#include "spnl/time.h"
 #if defined(__linux__)
 #include <unistd.h>       /* syscall */
 #include <sys/syscall.h>  /* SYS_getrandom (the CSPRNG's first choice) */

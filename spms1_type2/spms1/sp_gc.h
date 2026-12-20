@@ -84,12 +84,8 @@ typedef struct { int tag; int cls_id; union { sp_int i; const char *s; sp_float 
    string reached it, and the dropped roots were freed under the frames that
    still held them -- keeps every root; only the fast path's bound is this
    constant. */
-/* Lowered from Spinel's 65536 for the MCU, where sp_gc_roots costs 4 bytes a slot of SRAM whether
-   the slot is used or not: 65536 of them is 262KB. SPMS-1 allocates nothing per sample and
-   measures 21 roots in use, and the sketch prints the live and peak counts to the debug UART so
-   that stays visible. Raise this before adding anything that nests roots deeply. */
 #ifndef SP_GC_STACK_MAX
-#define SP_GC_STACK_MAX 1024
+#define SP_GC_STACK_MAX 65536
 #endif
 #define SP_GC_FULL_INTERVAL 8
 /* Per-worker root stack (SP_TLS): each OS worker carries the active roots of
@@ -97,13 +93,15 @@ typedef struct { int tag; int cls_id; union { sp_int i; const char *s; sp_float 
    switch. Plain globals in the single-threaded build. */
 extern SP_TLS void **sp_gc_roots[SP_GC_STACK_MAX];
 extern SP_TLS int sp_gc_nroots;
+#ifdef SP_GC_ROOT_OVERFLOW_CHECK
 /* For the MCU: set when a root did not fit in sp_gc_roots and went to the overflow segment, which
    allocates from the heap, as nothing may while the synth plays. Only with
-   SP_GC_ROOT_OVERFLOW_CHECK, which sim_render builds with and the sketch does not: the store, at
-   each of the pushes inlined into Spms1_main, would cost the synth core about 400 bytes of RAM. The
-   synth takes the same paths in sim_render as on the device, so the check there stands for the
-   device. */
+   SP_GC_ROOT_OVERFLOW_CHECK, which sim_render builds with (and defines this in its own file) and
+   the sketch does not: the store, at each of the pushes inlined into Spms1_main, would cost the
+   synth core RAM. The synth takes the same paths in sim_render as on the device, so the check
+   there stands for the device. */
 extern int sp_gc_root_overflow;
+#endif
 extern SP_TLS int sp_gc_in_sweeper;   /* set on a sweeper thread: finalizers skip the per-worker byte accounting */
 
 /* GC root tracking. SP_GC_ROOT registers a stack-resident root with a
@@ -281,11 +279,8 @@ static inline void sp_gc_pop_mark(sp_gc_root_mark *mark) { if (mark->value) --*m
    assignment inside a larger expression. The statement expression evaluates the
    object once, which a comma form would not. */
 #define SP_WBO(x) ({ __typeof__(x) _sp_wbo = (x); sp_gc_wb((void *)_sp_wbo); _sp_wbo; })
-/* Lowered from Spinel's 65536 for the MCU, where it is 4 bytes of SRAM a slot (256KB as shipped).
-   A full set is safe: the next collection marks the whole heap, and SPMS-1 allocates nothing per
-   sample, so collections are rare to begin with. */
 #ifndef SP_GC_REMEMBERED_MAX
-#define SP_GC_REMEMBERED_MAX 256
+#define SP_GC_REMEMBERED_MAX 65536
 #endif
 extern void *sp_gc_remembered[SP_GC_REMEMBERED_MAX];
 extern int sp_gc_nremembered;
@@ -328,10 +323,8 @@ static inline void sp_gc_pin_remembered(void *obj) {
   if (SP_EXPECT(sp_gc_minor_on, 1)) sp_gc_pin_remembered_slow(obj);
 #endif
 }
-/* Lowered from Spinel's 16384 for the MCU (64KB of SRAM as shipped). Overflow is safe in the same
-   way as the remembered set's. */
 #ifndef SP_GC_PINNED_MAX
-#define SP_GC_PINNED_MAX 256
+#define SP_GC_PINNED_MAX 16384
 #endif
 extern void *sp_gc_pinned[SP_GC_PINNED_MAX];
 extern int sp_gc_npinned;

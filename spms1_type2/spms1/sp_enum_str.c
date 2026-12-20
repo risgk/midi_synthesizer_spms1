@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include "sp_alloc.h"
 #include "sp_array.h"

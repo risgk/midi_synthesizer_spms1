@@ -10,6 +10,22 @@ revised.
       hash of a Float key, of a Float Range and of a Complex, the Float set of `Array#uniq`, `&` and `-`,
       `Random.new(Float)`), `pack` D/E/G of a Float Array copied as doubles, and `Float#round`, `floor` and
       `ceil` with digits scaled in double (`0.1.ceil(1)` was 0.2)
+    - (branch spinel-newlib) The runtime built **whole, with Spinel's own newlib port** (`lib/newlib`) in place of
+      the MCU's exclusions (`SPINEL_BARE_METAL`, the `#if 0`s and `sp_cold_bare_metal.c` are gone; `spinel_mcu.patch`
+      from 81 hunks to 9): what the board has not raises (`Errno::ENOSYS`) rather than being left out. The renders
+      the same, sample for sample, the load the same (estimated 1375 / 1377 us of 1333 us), the synth core in RAM
+      the same, the flash (.text + .rodata) about 35 KB more, the static RAM about 57 KB less (the port's smaller
+      tables)
+        - The sketch still needs no compiler flag: `spinel_mcu/update.sh` puts the port's headers in "spnl" and the
+          regexp engine's shim in "sprs", and writes the runtime's `#include <poll.h>` as `#include "spnl/poll.h"`,
+          which reads the port's header on the device and the computer's own in the simulators
+        - Two things the port needed here (`sp_newlib.c`): the page size, as its stand-in `sysconf` took the place
+          of newlib's own and every allocation failed, and a `clock_gettime` for Arduino-Pico's newlib, which
+          declares it without one (`_POSIX_TIMERS` 0)
+        - The simulators on Windows built with Spinel's own Windows port (`lib/win32`, copied in
+          "sim_spinel/win32" by `update.sh`), and no longer with `-flto`
+        - sim_render's GC check: a root past `sp_gc_roots` now goes onto the heap (Spinel's own overflow
+          segment) rather than being dropped, and is reported as before
     - (branch spinel-master, spinel-sp-float merged in) Built with **Spinel master** (7c3dca5, matz/spinel), which now has Float as
       float itself (`SP_USE_FLOAT32`, matz/spinel#16475): "sp_types.h" makes it 1 for the MCU, and the MCU's own
       float changes are gone from `spinel_mcu.patch` (from 154 hunks to 81) with "spinel_rt_mcu_libm.h" (Spinel's

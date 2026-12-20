@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs <poll.h> and threads */
 /* sp_sched.c -- cooperative M:N thread scheduler bodies, Phase 0 (N=1).
  * See sp_sched.h. Built on the sp_fiber context switch: the main thread runs on
  * the root fiber and pumps a run queue of green threads whenever it blocks. */
@@ -16,22 +14,22 @@
 #include "sp_re.h"      /* sp_re_switch: the match registers of a thread */
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <unistd.h>     /* sysconf (worker count) */
 #ifdef __linux__
 #include <sched.h>      /* sched_getaffinity (worker count) */
 #endif
-#include <time.h>       /* clock_gettime (Kernel#sleep) */
+#include "spnl/time.h"       /* clock_gettime (Kernel#sleep) */
 #include <errno.h>      /* EINTR (sleep fallback) */
 #ifdef __linux__
 #include <sys/prctl.h>  /* PR_SET_NAME (the sweeper threads' name) */
 #include <link.h>       /* dl_iterate_phdr (the static TLS size, for a thread's stack) */
 #endif
-#include <sys/wait.h>   /* waitpid (sp_sched_wait_child) */
-#include <signal.h>     /* preemption signal (SIGURG by default) */
+#include "spnl/sys/wait.h"   /* waitpid (sp_sched_wait_child) */
+#include "spnl/signal.h"     /* preemption signal (SIGURG by default) */
 #include <strings.h>    /* strcasecmp (SPINEL_PREEMPT_SIGNAL by name) */
 #include <stdint.h>     /* intptr_t (worker id passed via pthread arg) */
-#include <poll.h>       /* poll (scheduler-aware I/O) */
+#include "spnl/poll.h"       /* poll (scheduler-aware I/O) */
 #include <fcntl.h>      /* fcntl O_NONBLOCK (monitor wake pipe) */
 
 /* Which readiness backend this build has, decided BEFORE anything that tests
@@ -6763,14 +6761,3 @@ void sp_offload_call(void (*fn)(void *), void *arg) {
   sp_fiber_fire_inject_if_pending();
 }
 #endif
-#else   /* for the MCU: no Thread, Queue or Mutex, so none of these is ever asked of one */
-#include "sp_sched.h"
-#include "sp_alloc.h"
-const char *sp_Thread_inspect(sp_thread *t) { (void)t; return "#<Thread>"; }
-sp_int sp_Queue_size(sp_queue *q) { (void)q; return 0; }
-const char *sp_Mutex_class_name(sp_mutex *m) { (void)m; return "Thread::Mutex"; }
-const char *sp_Queue_class_name(sp_queue *q) { (void)q; return "Thread::Queue"; }
-sp_RbVal sp_Thread_tls_get(sp_thread *t, sp_sym k) { (void)t; (void)k; return sp_box_nil(); }
-sp_RbVal sp_Thread_tls_set(sp_thread *t, sp_sym k, sp_RbVal v) { (void)t; (void)k; return v; }
-sp_bool sp_Thread_tls_key(sp_thread *t, sp_sym k) { (void)t; (void)k; return 0; }
-#endif /* !SPINEL_BARE_METAL */

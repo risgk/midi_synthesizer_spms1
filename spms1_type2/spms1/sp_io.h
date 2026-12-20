@@ -10,9 +10,8 @@
 #define SP_IO_H
 
 #include <errno.h>
-#include <stdio.h>
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !defined(__APPLE__) && !defined(__GLIBC__) && !defined(__FreeBSD__) && !defined(__NetBSD__) && !SPINEL_BARE_METAL   /* for the MCU: no musl */
+#include "spnl/stdio.h"
+#if !defined(__APPLE__) && !defined(__GLIBC__) && !defined(__FreeBSD__) && !defined(__NetBSD__)
 #include <stdio_ext.h>  /* musl __freadahead: pending stdio read-buffer bytes */
 #endif
 #include "sp_types.h"   /* sp_int, sp_bool */
@@ -267,11 +266,7 @@ static inline size_t sp_io_fread(sp_File *f, void *buf, size_t n) {
 }
 static inline ssize_t sp_io_getdelim(sp_File *f, char **buf, size_t *cap, int delim) {
   sp_io_clear_stale(f->fp);
-#if SPINEL_BARE_METAL   /* for the MCU: no getdelim, and no File to read a line from */
-  ssize_t got = -1; (void)delim;
-#else
   ssize_t got = SP_SIG_BLOCKING(getdelim(buf, cap, delim, f->fp));
-#endif
   /* glibc returns a partial line with the error set */
   int e = sp_io_read_errno(f);
   if (e) {   /* the raise does not come back to free the caller's buffer */
@@ -349,8 +344,6 @@ static inline size_t sp_io_pending(sp_File *f) {
   const struct sp_sbuf *ub = (const struct sp_sbuf *)bsd->_ext._base;
   if (ub && ub->_base && bsd->_ur > 0) n += (size_t)bsd->_ur;
   return n;
-#elif SPINEL_BARE_METAL   /* for the MCU: no File to read */
-  return 0;
 #else
   return __freadahead(fp);   /* musl */
 #endif
@@ -590,11 +583,9 @@ void sp_pread_check(sp_File *f, sp_int len, sp_bool outbuf);
 void sp_file_path_nil(const char *path);
 void sp_file_path_check(const char *path);
 
-#if 0 /* Not on the MCU */
-#include <dirent.h>
-#endif
+#include "spnl/dirent.h"
 /* Dir handle (Dir.open / Dir.each_child ...): ops live in lib/sp_cold.c. */
-typedef struct { void *dp; const char *path; } sp_Dir;
+typedef struct { DIR *dp; const char *path; } sp_Dir;
 /* The Dir counterpart of SP_IO_OPEN: reading or positioning a closed handle
    is IOError "closed directory" in CRuby; #close, #path and #inspect work. */
 SP_NORETURN SP_COLD void sp_dir_raise_closed(void);

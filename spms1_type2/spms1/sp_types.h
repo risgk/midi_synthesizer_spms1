@@ -83,10 +83,23 @@ extern int sp_active_workers;        /* live worker count; sp_sched.c */
 #error "spinel: unsupported intptr_t width (need 32- or 64-bit)"
 #endif
 typedef intptr_t sp_int;
+/* For the MCU: Spinel's newlib port (docs/newlib.md), which a build would give with
+   -include lib/newlib/sp_newlib_config.h and -DSP_NO_DIRENT: its switches and table sizes for a
+   board, and no directory to open (the Pico toolchain's <dirent.h> does not compile). The Arduino
+   build has no flag for a sketch, so here; the simulators build the runtime the same way. */
+#include "spnl/newlib/sp_newlib_config.h"
+#ifndef SP_NO_DIRENT
+#define SP_NO_DIRENT 1
+#endif
 /* For the MCU: Float is float, as the RP2350's FPU has single precision only (SP_USE_FLOAT32 is 1
    here unless given). */
 #ifndef SP_USE_FLOAT32
 #define SP_USE_FLOAT32 1
+#endif
+/* For the MCU: one-String mode in every file of the runtime, as the generated code defines it and
+   as Spinel compiles its own runtime archive (-DSP_ONE_STRING), which a sketch has no flag for. */
+#ifndef SP_ONE_STRING
+#define SP_ONE_STRING 1
 #endif
 /* What a Float is: double, as in CRuby, or with SP_USE_FLOAT32 float, as mruby's MRB_USE_FLOAT32
    makes it, for a target whose FPU has single precision only. The runtime is written in sp_float,
@@ -127,27 +140,6 @@ typedef double sp_float;
 #define SP_FLT_PI M_PI
 #define SP_FLT_E M_E
 #define SP_FLT_BITS(dst, f) memcpy(&(dst), &(f), sizeof(dst))
-#endif
-/* For the MCU: no OS under the program, so the parts of the runtime that need POSIX are left out
-   where SPINEL_BARE_METAL is 1, which is the default here (Spinel's would be 0). The simulators
-   build the runtime the same way, as the device has it. */
-#ifndef SPINEL_BARE_METAL
-#define SPINEL_BARE_METAL 1
-#endif
-/* For the MCU: one-String mode in every file of the runtime, as the generated code defines it and
-   as Spinel compiles its own runtime archive (-DSP_ONE_STRING), which a sketch has no flag for. */
-#ifndef SP_ONE_STRING
-#define SP_ONE_STRING 1
-#endif
-/* For the MCU, as Spinel's own newlib build sets them (lib/newlib, docs/newlib.md): no signal
-   handler installed, and no tables for SPINEL_ALLOC_REPORT, which needs the environment. */
-#if SPINEL_BARE_METAL
-#ifndef SP_NO_SIGNALS
-#define SP_NO_SIGNALS 1
-#endif
-#ifndef SP_NO_ALLOC_REPORT
-#define SP_NO_ALLOC_REPORT 1
-#endif
 #endif
 typedef bool sp_bool;
 

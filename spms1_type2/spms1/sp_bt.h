@@ -18,7 +18,6 @@
    generated main() sets sp_bt_enabled (debug builds), so non-debug behaviour
    and cost are unchanged. execinfo is not quite POSIX-ish; it's absent on
    Windows and other platforms. */
-#if 0 /* Not on the MCU */
 #if defined(__has_include)
 #  if __has_include(<execinfo.h>)
 #    define HAVE_EXECINFO_H 1
@@ -37,9 +36,6 @@
 #define backtrace(buf, sz) 0
 #endif
 #define SP_BT_AVAILABLE 1
-#else
-#define SP_BT_AVAILABLE 0
-#endif
 extern int sp_bt_enabled;          /* set to 1 by debug-build main(); defined in lib/sp_cold.c */
 extern const char *sp_bt_srcfile;  /* toplevel .rb path, set by debug main() */
 extern const char *const *sp_bt_files;  /* debug main(): C symbol, .rb file pairs of the methods of a required file, 0 ends */

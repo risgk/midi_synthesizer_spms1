@@ -69,24 +69,11 @@
  * It is on by default whatever the process's malloc (it used to default off
  * under jemalloc; see sp_slab_jemalloc_present for why that changed). */
 #include <stdlib.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <string.h>
 #include <stdint.h>
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: no mmap, and the slab is off (sp_slab_on) */
-#include <sys/mman.h>
-#else   /* for the MCU: never reached, the slab being off from the start (sp_slab_on) */
-#define PROT_READ 1
-#define PROT_WRITE 2
-#define MAP_PRIVATE 2
-#define MAP_ANON 0x20
-#define MAP_FAILED ((void *)-1)
-#define MADV_DONTNEED 4
-static inline void *mmap(void *a, size_t n, int p, int f, int fd, long o) { (void)a; (void)n; (void)p; (void)f; (void)fd; (void)o; return MAP_FAILED; }
-static inline int munmap(void *a, size_t n) { (void)a; (void)n; return -1; }
-static inline int madvise(void *a, size_t n, int adv) { (void)a; (void)n; (void)adv; return -1; }
-#endif
-#include <time.h>
+#include "spnl/sys/mman.h"
+#include "spnl/time.h"
 #define SP_SLAB_IMPL   /* keeps the real sp_slab_on here under SP_NO_SLAB (sp_gc.h) */
 #include "sp_gc.h"
 #include "sp_alloc.h"   /* sp_gc_alloc is here: the collector's bookkeeping around the claim */
@@ -235,11 +222,7 @@ uintptr_t sp_slab_base = 0;  /* the reservation (read inline by sp_slab_owns) */
 static uintptr_t sp_slab_brk = 0;   /* how much of it is in use */
 size_t sp_slab_cap = 0;
 static sp_slab_chunk *sp_slab_empty = NULL;   /* chunks holding no class */
-#if SPINEL_BARE_METAL   /* for the MCU: off, every block a malloc; a slab is a 4 MB arena of 16 KB chunks */
-int sp_slab_on = 0;
-#else
 int sp_slab_on = -1;                          /* decided once from the environment */
-#endif
 /* The parity of the epoch new allocations join. The collector flips it under
    the barrier (sp_slab_epoch_flip), where no mutator runs. */
 unsigned sp_slab_epoch = 0;
@@ -1604,8 +1587,7 @@ static inline int sp_slab_chunk_empty(sp_slab_chunk *ch) {
    chunks handed back (each one an madvise), and the madvise time itself. */
 unsigned long long sp_slab_rel_calls = 0, sp_slab_rel_walked = 0, sp_slab_rel_madv = 0;
 double sp_slab_rel_madv_t = 0, sp_slab_rel_sort_t = 0;
-static double sp_slab_now(void) { struct timespec ts = {0}; //clock_gettime(CLOCK_MONOTONIC, &ts);   /* for the MCU: no clock (the slab is off) */
-  return ts.tv_sec + ts.tv_nsec * 1e-9; }
+static double sp_slab_now(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return ts.tv_sec + ts.tv_nsec * 1e-9; }
 /* One worker's lists, released by their OWNER (or, for a slot no worker
    runs, by the collector under the barrier), right after its own sweep: the
    walk, the sort and the madvise calls that the collector used to do for

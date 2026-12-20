@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: the regexp engine (mruby-regexp, through its shim headers), which a synth does not use */
 /*
 ** re_utf8.c - case folding, character types and word characters for regexp engine
 **
@@ -183,4 +181,3 @@ mrb_re_case_fold(uint32_t cp)
   return cp;
 #endif
 }
-#endif /* !SPINEL_BARE_METAL */

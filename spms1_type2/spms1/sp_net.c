@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs sockets and <poll.h> */
 /* sp_net.c -- POSIX TCP / poll / process / shell primitives.
  * See sp_net.h. Pure C, no spinel-runtime dependency; no OpenSSL.
  *
@@ -17,22 +15,22 @@
 #include "sp_alloc.h"   /* sp_ffi_bin_len: the binary-safe return contract */
 
 
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <poll.h>
-#include <netdb.h>
-#include <sys/socket.h>
+#include "spnl/poll.h"
+#include "spnl/netdb.h"
+#include "spnl/sys/socket.h"
 #include <sys/types.h>
-#include <sys/wait.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <arpa/inet.h>
-#include <signal.h>
-#include <sys/un.h>   /* UNIXSocket / UNIXServer */
+#include "spnl/sys/wait.h"
+#include "spnl/netinet/in.h"
+#include "spnl/netinet/tcp.h"
+#include "spnl/arpa/inet.h"
+#include "spnl/signal.h"
+#include "spnl/sys/un.h"   /* UNIXSocket / UNIXServer */
 /* (Windows, WASI and a bare newlib have no interface headers: an IPv6
    scope is then written as its index, and ip_address_list raises ENOSYS) */
 #if !defined(_WIN32) && !defined(__wasi__) && (!defined(__has_include) || __has_include(<net/if.h>))
@@ -54,8 +52,8 @@
 #endif
 #include <stddef.h>   /* offsetof (sockaddr_un packed length) */
 #include <stdint.h>   /* SIZE_MAX */
-#include <limits.h>   /* INT_MAX */
-#include <time.h>     /* clock_gettime: recv_some_timeout's deadline */
+#include "spnl/limits.h"   /* INT_MAX */
+#include "spnl/time.h"     /* clock_gettime: recv_some_timeout's deadline */
 #include "sp_sched.h"  /* sp_native_enter / sp_native_leave */
 
 #define SP_NET_BUFSIZE 65536
@@ -2003,4 +2001,3 @@ int sp_net_unpack_sockaddr_in(const void *sa, int salen, char *ipbuf, int cap) {
     }
     return -1;
 }
-#endif /* !SPINEL_BARE_METAL */

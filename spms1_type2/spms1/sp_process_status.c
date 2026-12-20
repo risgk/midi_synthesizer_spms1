@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs <sys/wait.h> and processes */
 /* sp_process_status.c -- Process::Status runtime.
  *
  * The runtime is deliberately tiny: a heap-allocated struct holding
@@ -14,9 +12,9 @@
  */
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <string.h>
-#include <sys/wait.h>
+#include "spnl/sys/wait.h"
 
 #include "sp_alloc.h"   /* sp_RbVal, sp_gc_alloc, sp_raise_cls */
 #include "sp_process_status.h"
@@ -220,4 +218,3 @@ const char *sp_process_status_str(sp_ProcessStatus *p, int is_inspect) {
   if (!p) return sp_str_dup_external(is_inspect ? "nil" : "");
   return sp_str_dup_external(sp_process_status_to_s(p->pid, p->status, is_inspect));
 }
-#endif /* !SPINEL_BARE_METAL */

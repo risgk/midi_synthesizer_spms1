@@ -5,14 +5,14 @@
 #include <stdarg.h>
 #include "sp_exc_ctx.h"
 #include <errno.h>
-#include <limits.h>
+#include "spnl/limits.h"
 #include <stdint.h>
 #include <string.h>
 #include <stddef.h>
 #include <unistd.h>   /* isatty: full_message highlights for a terminal */
 #include "sp_compat.h"
 #if defined(__NetBSD__)
-#include <ucontext.h>   /* _UC_CLRSTACK, for leaving the signal stack */
+#include "spnl/ucontext.h"   /* _UC_CLRSTACK, for leaving the signal stack */
 #endif
 
 /* (here, not in sp_poly_cold.c: the table is written on its first lookup,
@@ -1795,7 +1795,7 @@ void sp_exc_ctx_load(void *p) {            /* ctx -> current globals */
    installs its drain here (sp_at_exit_run_fn); the symbol interner is the
    TU's too (sp_json_sym_intern_fn, set by its sp_tu_init). */
 #include <ctype.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <string.h>
 #include "sp_bt.h"      /* the --debug backtrace a raise snapshots */
@@ -2057,9 +2057,7 @@ static void sp_exc_report_message(void *data) {
   report->text = sp_user_exc_message_fn(report->exception);
 }
 
-/* noinline for the MCU: flatten would otherwise put a copy of the raise at every call site in
-   Spms1_main, which is most of what Spms1_main holds in RAM. Raising is the cold path. */
-__attribute__((noinline)) SP_NORETURN SP_COLD void sp_raise_cls(const char *cls, const char *msg) {
+SP_NORETURN SP_COLD void sp_raise_cls(const char *cls, const char *msg) {
 #if defined(SP_EXC_ABORT) && !defined(SP_EXC_ABORT_REPORT)
   /* --exceptions=abort: nothing can rescue, so no exception object,
      hierarchy, backtrace or at_exit run. Report "Class: message" and trap

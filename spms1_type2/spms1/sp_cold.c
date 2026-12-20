@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs POSIX throughout (dirent, sockets, poll, ...) */
 /* Cold, out-of-line helpers extracted from spinel_rt.h.
  *
  * Functions that are large and not on any hot path were `static` in
@@ -15,12 +13,12 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE   /* statx / STATX_BTIME for File.birthtime on Linux */
 #endif
-#include <limits.h>
+#include "spnl/limits.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #include <strings.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <stdarg.h>   /* sp_sprintf */
 #include <unistd.h>
@@ -28,12 +26,12 @@
 #include "sp_alloc.h"   /* sp_str_alloc / sp_str_set_len / sp_raise_cls */
 #include "sp_array.h"   /* sp_StrArray for Dir.glob */
 #include "sp_hash.h"    /* sp_StrIntHash for Dir.glob(sort: false) */
-#include <dirent.h>
+#include "spnl/dirent.h"
 #if defined(_WIN32)
 #include <spawn.h>
 #endif
 #include <fnmatch.h>
-#include <sys/stat.h>
+#include "spnl/sys/stat.h"
 #include <sys/types.h>
 #if defined(__linux__)
 #include <sys/sysmacros.h> /* major/minor for File::Stat's device components */
@@ -41,7 +39,7 @@
 #if defined(__FreeBSD__)
 #include <sys/sysctl.h>   /* kern.ps_arg_cache_limit for Process.setproctitle */
 #endif
-#include <sys/resource.h>   /* getpriority for Process.getpriority */
+#include "spnl/sys/resource.h"   /* getpriority for Process.getpriority */
 #include <fcntl.h>      /* AT_FDCWD for statx */
 #include <errno.h>
 #include "sp_time.h"   /* sp_Time for File.mtime */
@@ -51,11 +49,11 @@
 #include "sp_system.h" /* sp_last_status for backtick */
 #include "sp_format.h" /* sp_float_to_rational for sp_float_denominator/numerator */
 #include <sys/select.h>  /* IO.select and the IO#wait_* readiness family */
-#include <poll.h>        /* POLLIN/POLLOUT for the scheduler park behind them */
+#include "spnl/poll.h"        /* POLLIN/POLLOUT for the scheduler park behind them */
 #if defined(__NetBSD__)
-#include <sys/ioctl.h>   /* FIONREAD for the FIFO open */
+#include "spnl/sys/ioctl.h"   /* FIONREAD for the FIFO open */
 #endif
-#include <sys/socket.h> /* SOCK_STREAM / SOCK_DGRAM for Addrinfo */
+#include "spnl/sys/socket.h" /* SOCK_STREAM / SOCK_DGRAM for Addrinfo */
 
 /* lib/sp_gc.c. Declared here rather than in sp_gc.h: that header is included
    by every generated TU, so adding to it recompiles the whole suite. */
@@ -3757,7 +3755,7 @@ sp_StrArray *sp_bt_format(void **buf, int n) {
 #include <fcntl.h>
 #include <sys/file.h>
 #include "sp_sched.h"   /* sp_native_enter / sp_native_leave for a waiting flock */
-#include <sys/wait.h>
+#include "spnl/sys/wait.h"
 
 /* ---- File / Dir surface ops moved from spinel_rt.h ----
    Path-level libc wrappers (stat family, Dir handle ops, FileTest
@@ -5383,7 +5381,7 @@ sp_StrArray *sp_dir_entries_enc(const char *path, int children, sp_RbVal enc) {S
    poly/hash/render helpers (sp_enum_items_from, sp_poly_each_elem, ...) stay
    `static` in the generated TU so -O1 still prunes them from programs that
    never use them -- de-externing those measurably bloats every test compile. */
-#include <signal.h>
+#include "spnl/signal.h"
 #include "sp_enum.h"
 #include "sp_exc_ctx.h"
 typedef struct sp_Proc sp_Proc;
@@ -11054,4 +11052,3 @@ void sp_mark_rt_roots(void) {
   if (_sp_proc_poly_wide) sp_gc_mark(_sp_proc_poly_wide);
 #undef SP_RT_PHASE
 }
-#endif /* !SPINEL_BARE_METAL */

@@ -1,6 +1,6 @@
 /* sp_random.c -- the shared Kernel-level PRNG stream and the Random
    instance methods (see sp_random.h). */
-#include <time.h>
+#include "spnl/time.h"
 #include <stdlib.h>
 #include <string.h>
 #include "sp_random.h"

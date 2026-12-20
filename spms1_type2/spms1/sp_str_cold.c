@@ -11,7 +11,7 @@
  * both files use. */
 #include <string.h>
 #include <stdlib.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <ctype.h>
 #include <stdint.h>
 #include "sp_str.h"

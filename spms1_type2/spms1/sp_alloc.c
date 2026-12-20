@@ -1,6 +1,6 @@
 /* Shared definitions backing sp_alloc.h for the runtime and generated unit. */
-#include <time.h>
-#include <signal.h>    /* SPINEL_ALLOC_REPORT_SIGNAL: dump without exiting */
+#include "spnl/time.h"
+#include "spnl/signal.h"    /* SPINEL_ALLOC_REPORT_SIGNAL: dump without exiting */
 #include <strings.h>   /* strcasecmp (that signal named rather than numbered) */
 #include <unistd.h>    /* write/read: the handler's only safe way to say "dump" */
 #include <fcntl.h>     /* the wake pipe's O_NONBLOCK and FD_CLOEXEC */
@@ -194,7 +194,7 @@ static void sp_gc_stats_report(void) {
     if (on) atexit(sp_gc_stats_emit);
   }
   if (!on) return;
-  struct timespec ts = {0}; //clock_gettime(CLOCK_MONOTONIC, &ts);
+  struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
   double now = (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
   if (now - last < 1.0) return;
   last = now;
@@ -204,7 +204,7 @@ static void sp_gc_stats_report(void) {
    below it. */
 static void sp_gc_stats_emit(void) {
   static double first = 0;
-  struct timespec ts = {0}; //clock_gettime(CLOCK_MONOTONIC, &ts);
+  struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
   double now = (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
   if (first == 0) first = now;
   double wall = now - first;
@@ -1134,13 +1134,11 @@ SP_CONSTRUCTOR static void sp_alloc_report_boot(void) {
 #endif
     /* SA_RESTART: asking for a report must not turn an in-flight read(2) into
        an EINTR the program never expected to handle. */
-#if 0 /* Not on the MCU */
     { struct sigaction sa; memset(&sa, 0, sizeof sa);
       sa.sa_handler = sp_alloc_report_handler;
       sigemptyset(&sa.sa_mask);
       sa.sa_flags = SA_RESTART;
       sigaction(sp_resolve_report_signal(), &sa, NULL); }
-#endif
     atexit(sp_alloc_report_dump);
   }
 }

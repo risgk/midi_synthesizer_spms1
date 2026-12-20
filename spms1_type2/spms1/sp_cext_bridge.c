@@ -6,7 +6,7 @@
 #include <ruby/encoding.h>
 #include <string.h>
 #include <strings.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdarg.h>

@@ -3,7 +3,7 @@
 ** (mruby_dtoa.inc).
 */
 
-#include "mruby_dtoa_inc.h"   /* for the MCU: mruby_dtoa.inc, as the Arduino build copies it */
+#include "mruby_dtoa_inc.h"
 
 #ifndef MRB_NO_FLOAT
 

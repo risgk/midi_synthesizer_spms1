@@ -13,7 +13,7 @@
 #include "sp_str.h"       /* sp_utf8_valid_len */
 #include "sp_range.h"     /* the three Range kinds, their boxes and constructors */
 #include "sp_exc.h"       /* sp_Exception: an exception's message and backtrace */
-#include <limits.h>
+#include "spnl/limits.h"
 #include <stdint.h>
 #include <string.h>
 #include <strings.h>   /* strcasecmp: an encoding name is matched ignoring case */

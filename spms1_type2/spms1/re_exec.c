@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: the regexp engine (mruby-regexp, through its shim headers), which a synth does not use */
 /*
 ** re_exec.c - NFA execution engine (Pike VM)
 **
@@ -2970,4 +2968,3 @@ mrb_re_rexec(mrb_state *mrb, const mrb_regexp_pattern *pat,
   }
   return last_n;
 }
-#endif /* !SPINEL_BARE_METAL */

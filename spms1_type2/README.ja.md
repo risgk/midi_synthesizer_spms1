@@ -445,6 +445,6 @@ DEALINGS IN THE SOFTWARE.
 ```
 
 - ベースリリース: 7c3dca54f51a8e8621e67de29ca46c02b22c98d2 <https://github.com/matz/spinel/tree/7c3dca54f51a8e8621e67de29ca46c02b22c98d2>
-- 対象ファイル: `spms1/spinel_rt*.h*`, `spms1/mruby_shim.h*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spinel_mcu/*`
+- 対象ファイル: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - 注: ランタイムの一部のファイルは、MCU 向けに ISGK Instruments (Ryo Ishigaki) が変更しています
 

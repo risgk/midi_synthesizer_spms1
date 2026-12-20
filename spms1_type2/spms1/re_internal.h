@@ -7,8 +7,8 @@
 #ifndef MRB_RE_INTERNAL_H
 #define MRB_RE_INTERNAL_H
 
-#include <mruby.h>
-#include <mruby/internal.h>
+#include "sprs/mruby.h"
+#include "sprs/mruby/internal.h"
 #include <stdint.h>
 
 MRB_BEGIN_DECL

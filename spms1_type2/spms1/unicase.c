@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: the regexp engine (mruby-regexp, through its shim headers), which a synth does not use */
 /*
 ** unicase.c - what case a Unicode character has
 **
@@ -11,11 +9,11 @@
 */
 
 #include <string.h>
-#include <mruby.h>
+#include "sprs/mruby.h"
 
 #if defined(MRB_UTF8_STRING) && !defined(MRB_USE_ASCII_CTYPE)
 
-#include <mruby/internal.h>
+#include "sprs/mruby/internal.h"
 #include "unicase.h"
 
 mrb_static_assert(UNI_CASE_MAX_BYTES <= MRB_UNI_CASE_MAX_BYTES,
@@ -423,4 +421,3 @@ mrb_uni_case_unfold_range(uint32_t lo, uint32_t hi,
 #endif  /* HAVE_MRUBY_REGEXP_GEM */
 
 #endif  /* MRB_UTF8_STRING && !MRB_USE_ASCII_CTYPE */
-#endif /* !SPINEL_BARE_METAL */

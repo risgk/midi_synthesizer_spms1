@@ -946,16 +946,12 @@ static const char *sp_poly_to_s_impl(sp_RbVal v, size_t *length)
         case SP_BUILTIN_DIR: return sp_Dir_to_s((sp_Dir *)v.v.p);
         /* Process::Status#to_s, as the typed arm renders it ("pid N exit 3"):
            a boxed one (an interpolation, String(), a join) fell through to "" */
-#if !SPINEL_BARE_METAL   /* for the MCU: no processes */
         case SP_BUILTIN_PROCESS_STATUS: return sp_process_status_str((sp_ProcessStatus *)v.v.p, 0);
-#endif
         /* Addrinfo#to_s is its packed sockaddr, as the typed arm answers */
-#if !SPINEL_BARE_METAL   /* for the MCU: no sockets */
         case SP_BUILTIN_ADDRINFO: {
           extern const char *sp_addrinfo_to_sockaddr(sp_Addrinfo *a);
           return sp_display_counted_bytes(sp_addrinfo_to_sockaddr((sp_Addrinfo *)v.v.p), length);
         }
-#endif
         /* Socket::Option#to_s is its data, as the typed arm answers */
         case SP_BUILTIN_SOCKOPT: {
           const char *d = ((sp_SockOpt *)v.v.p)->data;
@@ -1405,18 +1401,14 @@ const char *sp_poly_inspect(sp_RbVal v)
         case SP_BUILTIN_RANDOM: if (v.v.p) return sp_Random_inspect((sp_Random *)v.v.p); return SPL("#<Object>");
         /* Process::Status#inspect ("#<Process::Status: pid N exit 3>"): a boxed
            one (an element of an Array) showed the address below */
-#if !SPINEL_BARE_METAL   /* for the MCU: no processes */
         case SP_BUILTIN_PROCESS_STATUS: return sp_process_status_str((sp_ProcessStatus *)v.v.p, 1);
-#endif
         /* #<Addrinfo: 127.0.0.1:53 UDP>, as the typed inspect renders it: a
            boxed one (an element of recvfrom's pair) showed the address below */
-#if !SPINEL_BARE_METAL   /* for the MCU: no sockets */
         case SP_BUILTIN_ADDRINFO: return sp_addrinfo_inspect((sp_Addrinfo *)v.v.p);
         case SP_BUILTIN_SOCKOPT: {
           extern const char *sp_sockopt_inspect(sp_SockOpt *o);
           return sp_sockopt_inspect((sp_SockOpt *)v.v.p);
         }
-#endif
         default:
           /* a user object: the generated per-class ivar walk renders
              #<Name:0x... @a=..., ...> like CRuby's default inspect */
@@ -3296,7 +3288,7 @@ const char *sp_pm_len_msg(sp_RbVal arr, sp_int want, int at_least) {
 /* format(*args) with boxed arguments (spinel_rt.h) */
 #define SP_FMT_LINKAGE
 #define SP_FMT_FN sp_str_format_polyarr
-#include "sp_format_polyarr_inc.h"   /* for the MCU: sp_format_polyarr.inc, as the Arduino build copies it */
+#include "sp_format_polyarr_inc.h"
 #undef SP_FMT_FN
 #undef SP_FMT_LINKAGE
 
@@ -3422,7 +3414,6 @@ sp_RbVal sp_process_redirect_value(sp_RbVal opts, int slot, sp_bool *found, int 
 /* The open flags of a mode of a redirection to a file: an Integer as it
    is, or "r", "w", "a" with "+" and the "b" and "t" that change nothing
    here; -1 for another String. */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 static int sp_process_mode_flags(sp_RbVal mode) {
   if (mode.tag == SP_TAG_INT) return (int)mode.v.i;
   if (!sp_rbval_is_string(mode)) return -1;
@@ -3439,11 +3430,9 @@ static int sp_process_mode_flags(sp_RbVal mode) {
     default: return -1;
   }
 }
-#endif
 /* A standard stream sent to `[path]`, `[path, mode]` or `[path, mode,
    perm]`: the file opened as File.open reads them, with the default of the
    slot for no mode. The fd is this spawn's (owned[slot]). */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 int sp_process_open_redirect_array(sp_RbVal v, int slot, int *owned) {
   sp_int n = sp_poly_length(v);
   sp_RbVal path = sp_poly_arr_get(v, 0);
@@ -3453,7 +3442,6 @@ int sp_process_open_redirect_array(sp_RbVal v, int slot, int *owned) {
   if (n > 3 || flags < 0 || perm.tag != SP_TAG_INT) sp_process_spawn_fail(owned, "ArgumentError", "wrong exec redirect action");
   return sp_process_open_redirect_flags(sp_rbval_string_bytes(path), flags, (int)perm.v.i, slot, owned);
 }
-#endif
 static void sp_process_past_std_push(sp_PolyArray *a, int dst, int kind, sp_int src, sp_RbVal path, int flags, int perm) {
   sp_PolyArray_push(a, sp_box_int(dst));
   sp_PolyArray_push(a, sp_box_int(kind));
@@ -3474,7 +3462,6 @@ static void sp_process_past_std_push(sp_PolyArray *a, int dst, int kind, sp_int 
    open file: those after the first are dups of it in the child, of the
    standard stream of the group when it has one. nil when the options have
    no such key. */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 sp_RbVal sp_process_redirect_past_std(sp_RbVal opts) {
   SP_GC_ROOT_RBVAL(opts);
   if (sp_json_kind(opts) != 2) return sp_box_nil();
@@ -3540,7 +3527,6 @@ sp_RbVal sp_process_redirect_past_std(sp_RbVal opts) {
 #endif
   return a ? sp_box_poly_array(a) : sp_box_nil();
 }
-#endif
 
 /* What a user #to_int answered, reached through the generated bridge
    (sp_obj_to_int_sw) when its answer is not statically an Integer. CRuby's
@@ -9846,14 +9832,10 @@ sp_PolyArray *sp_sock_addr_rl(sp_File *f, int peer, int rl) {
 sp_int sp_process_clock_arg(sp_RbVal v, int res) {
   if (v.tag == SP_TAG_SYM) {
     const char *nm = sp_sym_to_s((sp_sym)v.v.i);
-#if !SPINEL_BARE_METAL   /* for the MCU: not a clock of its <time.h> */
     if (strcmp(nm, "CLOCK_MONOTONIC") == 0) return (sp_int)CLOCK_MONOTONIC;
-#endif
     if (strcmp(nm, "CLOCK_REALTIME") == 0) return (sp_int)CLOCK_REALTIME;
-#if !SPINEL_BARE_METAL   /* for the MCU: not a clock of its <time.h> */
     if (strcmp(nm, "CLOCK_PROCESS_CPUTIME_ID") == 0) return (sp_int)CLOCK_PROCESS_CPUTIME_ID;
     if (strcmp(nm, "CLOCK_THREAD_CPUTIME_ID") == 0) return (sp_int)CLOCK_THREAD_CPUTIME_ID;
-#endif
     sp_raise_cls("Errno::EINVAL", sp_sprintf("Invalid argument - %s(:%s)", res ? "clock_getres" : "clock_gettime", nm));
   }
   return sp_poly_arg_int_chk(v);
@@ -12618,7 +12600,6 @@ const char *sp_File_gets(sp_File *f) {
   return sp_File_gets_sep(f, sp_rs_set ? sp_rs : SPL("\n"), 0, 0);
 }
 
-#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 const char *sp_File_pread(sp_File *f, sp_int len, sp_int off) {
   SP_GC_ROOT(f);   /* `File.new(path).pread(n, off)` holds the handle nowhere else */
   sp_pread_check(f, len, 0);
@@ -12632,9 +12613,7 @@ const char *sp_File_pread(sp_File *f, sp_int len, sp_int off) {
   sp_str_mark_binary(buf);   /* pread answers ASCII-8BIT, as CRuby */
   return buf;
 }
-#endif
 
-#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 const char *sp_File_pread_or_nil(sp_File *f, sp_int len, sp_int off) {
   SP_GC_ROOT(f);   /* `File.new(path).pread(n, off, buf)` holds the handle nowhere else */
   sp_pread_check(f, len, 1);
@@ -12648,7 +12627,6 @@ const char *sp_File_pread_or_nil(sp_File *f, sp_int len, sp_int off) {
   sp_str_mark_binary(buf);
   return buf;
 }
-#endif
 
 const char *sp_File_read(sp_File *f) {
   SP_GC_ROOT(f);   /* `IO.for_fd(fd).read` holds the handle nowhere else */
@@ -16791,7 +16769,6 @@ int sp_sock_rl_flag(sp_RbVal v) {
   return -1;
 }
 
-#if !SPINEL_BARE_METAL   /* for the MCU: needs what the MCU lacks */
 sp_Tms sp_process_times(void) {
   sp_Tms t;
   struct tms b;
@@ -16804,7 +16781,6 @@ sp_Tms sp_process_times(void) {
   t.cstime = (sp_float)b.tms_cstime / hz;
   return t;
 }
-#endif
 
 sp_RbVal sp_poly_complex_soft_obj(sp_RbVal v) {
   sp_RbVal a;
@@ -22548,10 +22524,8 @@ sp_oint sp_poly_str_index_text(sp_RbVal recv, sp_RbVal sub, sp_int start, int fr
 sp_RbVal sp_poly_fiber_value(sp_RbVal v) {
   /* (nil has no value: CRuby's NoMethodError, where it answered nil) */
   if (v.tag == SP_TAG_NIL) sp_raise_nomethod(sp_nomethod_msg_args("value", v, 0, NULL));
-#if 0 /* Not on the MCU */
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_THREAD)
     return sp_Thread_value((sp_thread *)v.v.p);   /* a green thread carried in a poly slot */
-#endif
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_FIBER) {
     sp_Fiber *f = (sp_Fiber *)v.v.p;
     if (f->state == 3) return f->yielded_value;   /* already run: cached result, idempotent */

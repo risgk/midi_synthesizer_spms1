@@ -6,7 +6,7 @@
 #include "sp_alloc.h"
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 
 typedef struct sp_cext_handle {
     union {

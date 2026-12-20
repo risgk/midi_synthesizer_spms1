@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs <sys/mman.h> and the file descriptors (IO::Buffer) */
 /* sp_iobuffer.c -- IO::Buffer, CRuby 4.x semantics (see sp_iobuffer.h for
    the memory model). Bound through packages/io/io/buffer.rb; that file is
    spliced into any program referencing `IO::Buffer`, so this object is
@@ -15,13 +13,13 @@
 #include "sp_io.h"       /* the IO integration: sp_File, the readiness parks */
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <math.h>
 #include <unistd.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
+#include "spnl/sys/mman.h"
+#include "spnl/sys/stat.h"
 
 extern const char *sp_sprintf(const char *fmt, ...);
 extern const char *sp_poly_class_name(sp_RbVal v);
@@ -1418,4 +1416,3 @@ sp_IOBuffer *sp_IOBuffer_become_map(sp_IOBuffer *b, sp_RbVal io, sp_int size, sp
   b->data = (uint8_t *)m + (offset - page);
   return b;
 }
-#endif /* !SPINEL_BARE_METAL */

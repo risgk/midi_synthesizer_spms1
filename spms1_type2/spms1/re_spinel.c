@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: the regexp engine (mruby-regexp, through its shim headers), which a synth does not use */
 /*
 ** re_spinel.c - the regexp engine's entry points for spinel
 **
@@ -15,11 +13,11 @@
 ** read nothing through it.
 */
 #include <stdarg.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdbool.h>
 #include "re_spinel.h"
-#include <mruby/string.h>
-#include <mruby/error.h>
+#include "sprs/mruby/string.h"
+#include "sprs/mruby/error.h"
 
 #ifdef SP_THREADS
 # define RE_TLS _Thread_local
@@ -219,7 +217,7 @@ void mrb_re_flags_cat(mrb_state *mrb, mrb_value str, uint32_t flags) {
 
 /* ---- UTF-8 ---- */
 
-#include "re_spinel_utf8.inc"
+#include "re_spinel_utf8_inc.h"
 
 int re_utf8_charlen(const char *s, const char *end) {
   return (int)mrb_re_charlen(s, end, FALSE);
@@ -662,15 +660,3 @@ int sp_re_char_alnum(uint32_t cp) {
   return 0;
 #endif
 }
-#else   /* for the MCU: no regexp engine, so no pattern for these to be asked of */
-#include "sp_re.h"
-const char *sp_re_source(void *pat) { (void)pat; return ""; }
-uint32_t sp_re_source_len(void *pat) { (void)pat; return 0; }
-uint32_t sp_re_raw_flags(void *pat) { (void)pat; return 0; }
-int sp_re_encoding_kind(void *vpat) { (void)vpat; return 0; }
-bool sp_re_eq(void *a, void *b) { return a == b; }
-int re_exec_attempt(const mrb_regexp_pattern *pat, const char *str, int64_t len, int64_t start, int *captures, int captures_size, int binary, int *attempt) { (void)pat; (void)str; (void)len; (void)start; (void)captures; (void)captures_size; (void)binary; *attempt = -1; return 0; }
-int re_num_named(const mrb_regexp_pattern *pat) { (void)pat; return 0; }
-const char *re_named_name(const mrb_regexp_pattern *pat, int i, int *group_out) { (void)pat; (void)i; (void)group_out; return NULL; }
-const char *re_group_name(const mrb_regexp_pattern *pat, int group) { (void)pat; (void)group; return NULL; }
-#endif /* !SPINEL_BARE_METAL */

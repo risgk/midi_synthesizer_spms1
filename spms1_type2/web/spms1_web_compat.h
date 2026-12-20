@@ -1,5 +1,5 @@
 /* Force-included (-include) ahead of every Spinel translation unit in the WebAssembly build
-   (SPMS-1 Web), so that the vendored runtime, trimmed for the microcontrollers, compiles unmodified
+   (SPMS-1 Web), so that the vendored runtime, as the sketch has it, compiles unmodified
    with Emscripten. */
 #ifndef SPMS1_WEB_COMPAT_H
 #define SPMS1_WEB_COMPAT_H

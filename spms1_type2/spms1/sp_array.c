@@ -11,7 +11,7 @@
  * at the final link against the generated TU. */
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <math.h>
 #include <float.h>
 #include <stdint.h>

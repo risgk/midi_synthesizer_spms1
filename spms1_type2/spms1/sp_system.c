@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs fork and exec */
 /* sp_system.c -- system()/backtick support in libspinel_rt.a.
  * See sp_system.h.
  *
@@ -8,13 +6,13 @@
 #include "sp_system.h"
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <ctype.h>
 #include <errno.h>
 #include <unistd.h>
 #include <fcntl.h>
-#include <sys/wait.h>
-#include <signal.h>
+#include "spnl/sys/wait.h"
+#include "spnl/signal.h"
 #if defined(_WIN32)
 #include <spawn.h>
 #endif
@@ -255,4 +253,3 @@ static int sp_system_run(const char *prog, int argc, const char *const *argv, ch
   sp_sig_after_wait();   /* a signal recorded in the wait (lib/sp_cold.c) */
   return (WIFEXITED(status) && WEXITSTATUS(status) == 0) ? TRUE : FALSE;
 }
-#endif /* !SPINEL_BARE_METAL */

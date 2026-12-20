@@ -9,7 +9,7 @@
  * (ARGF's single-instance read cursor) follows the same pattern.
  */
 #include "sp_types.h"   /* sp_int */
-#include <stdio.h>      /* FILE */
+#include "spnl/stdio.h"      /* FILE */
 
 typedef struct{const char**data;sp_int len;}sp_Argv;
 extern sp_Argv sp_argv;               /* defined in the generated TU */

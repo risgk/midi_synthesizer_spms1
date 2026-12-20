@@ -8,7 +8,7 @@
 #include "sp_time.h"    /* sp_Time for sp_box_timev */
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>      /* snprintf for the int/float formatters below */
+#include "spnl/stdio.h"      /* snprintf for the int/float formatters below */
 #include <math.h>       /* HUGE_VAL / signbit for sp_float_to_s */
 
 const char *sp_sprintf(const char *fmt, ...) SP_PRINTF_FORMAT(1, 2);  /* defined in the generated TU */
@@ -1225,7 +1225,6 @@ sp_RbVal sp_float_numerator(sp_float f);
    NaN (which fails both tests), Infinity and an out-of-range value go to the
    raising body in sp_cold.c. The range is exactly the one that body checks. */
 sp_int sp_float_to_i_checked_slow(sp_float f);
-#if SPINEL_BARE_METAL
 /* For the MCU: Float#to_i, which the generated code calls every sample in a synth (index =
    pitch.to_i and the like), without the checks the released one makes (a NaN or an infinity raises
    FloatDomainError, a Float past the range of sp_int RangeError), as Integer arithmetic goes
@@ -1239,12 +1238,6 @@ sp_int sp_float_to_i_checked_slow(sp_float f);
 static inline sp_int sp_float_to_i_checked(sp_float f) {
   return (sp_int)f;
 }
-#else
-static inline sp_int sp_float_to_i_checked(sp_float f) {
-  if (SP_LIKELY(f >= (sp_float)INTPTR_MIN && f < -(sp_float)INTPTR_MIN)) return (sp_int)f;
-  return sp_float_to_i_checked_slow(f);
-}
-#endif
 
 /* Machine-integer arguments use NUM2LONG's RangeError, unlike Float#to_i. */
 SP_NORETURN SP_COLD void sp_float_arg_range_error(sp_float f);

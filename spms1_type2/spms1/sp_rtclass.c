@@ -4,7 +4,7 @@
  * time calls sp_rtclass_new, so only such a program links this file.
  */
 #include <stdint.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <string.h>
 #ifdef SP_THREADS

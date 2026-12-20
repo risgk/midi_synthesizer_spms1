@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs <sys/ioctl.h> and the file descriptors */
 /* sp_io.c -- File / IO handle ops in libspinel_rt.a.
  *
  * The allocation-free handle ops (open / pipe / fdopen / write / close /
@@ -25,15 +23,15 @@
 #include <string.h>
 #include <ctype.h>   /* isgraph for a UNIX path in an Errno message */
 #include <unistd.h>   /* pipe, isatty */
-#include <sys/stat.h> /* stat() for the File predicates */
-#include <sys/ioctl.h> /* TIOCGWINSZ for #winsize */
+#include "spnl/sys/stat.h" /* stat() for the File predicates */
+#include "spnl/sys/ioctl.h" /* TIOCGWINSZ for #winsize */
 #if !defined(__wasi__) && !defined(_WIN32)
-#include <termios.h>   /* io/console's IO#raw / IO#noecho */
+#include "spnl/termios.h"   /* io/console's IO#raw / IO#noecho */
 #endif
-#include <sys/socket.h> /* the Socket:: constants */
-#include <netinet/in.h>
-#include <arpa/inet.h>   /* inet_pton: Addrinfo.tcp of a numeric address */
-#include <netinet/tcp.h>
+#include "spnl/sys/socket.h" /* the Socket:: constants */
+#include "spnl/netinet/in.h"
+#include "spnl/arpa/inet.h"   /* inet_pton: Addrinfo.tcp of a numeric address */
+#include "spnl/netinet/tcp.h"
 /* (not every libc has these: Windows, WASI and a bare newlib have neither,
    and their constants are left out of the table where so) */
 #if !defined(_WIN32) && !defined(__wasi__) && (!defined(__has_include) || __has_include(<netinet/udp.h>))
@@ -60,11 +58,11 @@
 #if defined(__FreeBSD__) || defined(__NetBSD__)
 #include <netinet/tcp_fsm.h>   /* TCPS_CLOSED / TCPS_LISTEN for the socket read probe */
 #endif
-#include <sys/un.h>
-#include <netdb.h>  /* gai_strerror for Socket::ResolutionError */
+#include "spnl/sys/un.h"
+#include "spnl/netdb.h"  /* gai_strerror for Socket::ResolutionError */
 #include <sys/time.h> /* utimes() for File.utime */
 #include <errno.h>
-#include <limits.h>  /* INT_MAX for the socket int arguments */
+#include "spnl/limits.h"  /* INT_MAX for the socket int arguments */
 #ifndef PIPE_BUF
 #define PIPE_BUF 512   /* POSIX's least (_POSIX_PIPE_BUF), for a target whose headers name none (MinGW) */
 #endif
@@ -72,11 +70,11 @@
 #if !defined(_WIN32) && !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
 #include <stdio_ext.h> /* __fpurge, for the stream a #reopen moves */
 #endif
-#include <poll.h>    /* POLLIN for the socket read park */
+#include "spnl/poll.h"    /* POLLIN for the socket read park */
 #ifdef SP_THREADS
 #include <sched.h>   /* sched_yield, for a use that waits out a #reopen */
 #endif
-#include <time.h>
+#include "spnl/time.h"
 #if defined(__NetBSD__)
 /* NetBSD's fileno macro reads its argument twice: fileno(sp_io_use(f))
    would take two uses */
@@ -7246,9 +7244,3 @@ sp_File *sp_File_reopen(sp_File *f, const char *path, const char *mode) {SP_GC_R
   f->lineno = 0;
   return f;
 }
-#else   /* for the MCU: no File and no IO, so none of these is ever asked of one */
-#include "sp_io.h"
-const char *sp_File_inspect(sp_File *f) { (void)f; return "#<IO>"; }
-const char *sp_io_kind_name(sp_File *f) { (void)f; return "IO"; }
-sp_bool sp_io_is_a(sp_File *f, const char *cls) { (void)f; (void)cls; return 0; }
-#endif /* !SPINEL_BARE_METAL */

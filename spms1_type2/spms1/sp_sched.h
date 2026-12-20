@@ -18,10 +18,7 @@
 #ifndef SP_SCHED_H
 #define SP_SCHED_H
 
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: no poll (no threads) */
-#include <poll.h>
-#endif
+#include "spnl/poll.h"
 #include "sp_fiber.h"
 
 typedef enum { SP_TH_RUNNABLE, SP_TH_RUNNING, SP_TH_BLOCKED, SP_TH_DEAD } sp_thread_state;

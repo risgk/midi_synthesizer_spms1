@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include "sp_re.h"
 #include "sp_string.h"   /* sp_String builder */
 #include "sp_inspect.h"  /* sp_inspect_container (poly element render) */

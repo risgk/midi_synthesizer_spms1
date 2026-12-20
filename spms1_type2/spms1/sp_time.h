@@ -12,12 +12,9 @@
 #ifndef SP_TIME_H
 #define SP_TIME_H
 
-#define __int128 long long
-#define unsigned___int128 unsigned long long
-
 #include <stddef.h>
 #include <stdint.h>
-#include <time.h>
+#include "spnl/time.h"
 
 /* is_utc is a 3-state zone kind: 0 = host-local zone, 1 = UTC, 2 = a fixed
    utc_off-seconds offset (Time.new's 7th argument). utc_off is meaningful

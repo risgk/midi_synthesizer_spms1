@@ -2,7 +2,7 @@
  * libspinel_rt.a. See sp_core.h for the rationale. */
 #include "sp_core.h"
 #include <float.h>
-#include <limits.h>
+#include "spnl/limits.h"
 #include <string.h>
 #include "sp_alloc.h"   /* sp_str_byte_len: embedded-NUL detection in Integer()/Float() */
 #include "sp_dtoa.h"    /* sp_read_float: locale-independent String#to_f / Float() */

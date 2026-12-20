@@ -21,7 +21,7 @@
  * Counts:  `<spec>N` packs N items; `<spec>*` consumes all remaining.
  */
 
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>

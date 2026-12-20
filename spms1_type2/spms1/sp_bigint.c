@@ -15,7 +15,7 @@ extern char *sp_str_alloc_ext(size_t len);   /* string heap; sp_alloc.h cannot b
 extern __attribute__((noreturn)) void sp_oom_die(void);   /* sp_gc.h, same include constraint */
 const char *sp_sprintf(const char *fmt, ...);  /* defined in the generated TU */
 
-#include "mruby_bigint_inc.h"   /* for the MCU: mruby_bigint.inc, as the Arduino build copies it */
+#include "mruby_bigint_inc.h"
 
 /* ---- Spinel Bigint API ---- */
 /* A Bigint is immutable once built: every operation below computes into a
