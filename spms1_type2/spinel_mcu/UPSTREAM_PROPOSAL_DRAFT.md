@@ -341,3 +341,33 @@ pattern, 20 million double ones; the to_i tests and the promote ones). Measured:
 synth's load 1384 us against 1426 us with master's test (1375 unchecked); on x86 (Xeon, shared VM)
 a to_i loop 24.6% faster, a wavetable loop 11.4% faster, bm_ao_render the same. Not measured on
 aarch64. SPMS-1 takes it in spinel_mcu.patch (9a0ccf4).
+With the slow typed-Array read declared pure (next), the numbers are 1358 us against 1413 us with
+master's test (1337 unchecked).
+
+# Candidate (held, no draft yet): the slow typed-Array read declared pure
+
+69e47b261b ("Evict out-of-line and GC-callback statics from runtime headers", 2026-12-04) moved
+`sp_IntArray_oget_slow` and `sp_FloatArray_oget_slow` from `static` in lib/sp_array.h to
+lib/sp_array.c. A call gcc cannot see into may write any memory, so the typed reads around it
+(`a[i]` as an sp_ofloat / sp_oint) reload, or store first, what they hold in registers. The
+function only reads the array and returns (no store, no allocation, no raise), so
+`__attribute__((pure))` on the two declarations is exact. On the RP2350 (sim_load, the same .rb):
+1364 us -> 1326 us with the other two causes taken out (2026.11.29: 1321 us); in the synth as it
+is, 1384 us -> 1358 us. More vldr / ldr.w / str.w, and a frame 40 bytes larger, before it. Not
+measured on x86 yet (wanted for a PR: a loop of typed-Array reads beside stores to ivars).
+SPMS-1 takes it in spinel_mcu.patch (84952d5). A PR would add an SP_PURE beside SP_COLD in
+lib/sp_compat.h.
+
+# Candidate (held, no draft yet): `recv[i] = v`'s receiver held and rooted when nothing needs it
+
+lib codegen_stmt.c, the typed Array `[]=` arm: `ti` (and with it a temp for the receiver,
+rooted in a `_gcf.v` slot set before and cleared after the set) is taken whenever
+`op_order_of(c, id) != NULL`, i.e. whenever the operand-order record (order_plan.c, #11506) has a
+row for the call. A row is made as soon as the value runs code and an operand before it is not a
+scalar (rule 1's order_immutable takes only scalar variables), even when that operand's slot is
+OPA_INLINE: `audio_buffer_l[i] = signals[slot] * gain`, with `signals` an object whose `[]` is
+the program's, holds and roots `audio_buffer_l`, a local nothing in the value can rebind. About
+13 instructions a store; on the RP2350 2 stores a sample, about 11 us a buffer (1384 -> 1373).
+A fix would ask the receiver's and the index's slots (op_slot_of: HOLD or AHEAD) rather than the
+row's existence, and root the receiver's temp only when the index or the value may allocate.
+Not drafted; the gate's coverage of operand order (#11506's tests) would be what to run.
