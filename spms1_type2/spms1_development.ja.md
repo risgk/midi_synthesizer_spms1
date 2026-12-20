@@ -402,8 +402,9 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 - "spinel_mcu/spinel_mcu.patch": Spinel 自身のファイルへの変更 -- "sp_types.h" で、newlib ポートの設定
   ("spnl/newlib/sp_newlib_config.h"。Spinel のビルドでは `-include` で渡すもの) を読み込み、
   `SP_USE_FLOAT32` を 1 にすること。Float#to_i ("sp_alloc.h" の `sp_float_to_i_checked`) の範囲検査をビット列で
-  行い、例外を出す呼び出しを戻らないものにすること (結果は同じで、検査がバッファあたり約 50 us から約 9 us に
-  なります。そちらを参照)。"sp_gc.h" で、配列を超えた
+  行い、例外を出す呼び出しを戻らないものにすること (結果は同じで、検査がバッファあたり約 76 us から約 21 us に
+  なります。そちらを参照)。"sp_array.h" で、型付き Array の遅い読み出し (`*_oget_slow`) を、実際そうであるとおり pure と
+  宣言すること (その呼び出しの前後の読み出しが、レジスタに置いた値を読み直さずに済み、バッファあたり約 26 us 軽くなります)。"sp_gc.h" で、配列を超えた
   GC ルートの検査 (sim_render 用)。"sp_newlib.c" を実機 (`ARDUINO`) でだけビルドし、newlib の malloc が
   問い合わせるページサイズを返すこと (そうしないと代わりの `sysconf` が newlib 自身のものに取って代わり、
   確保がすべて失敗します) と、宣言だけあって実体のない newlib (`_POSIX_TIMERS` が 0。Arduino-Pico のもの)

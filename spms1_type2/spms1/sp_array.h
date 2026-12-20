@@ -204,7 +204,17 @@ static inline sp_bool sp_IntArray_elem_nil(sp_IntArray*a,sp_int i){return SP_UNL
    pair stays one load). A negative index, one past the end, a bitmap, a nil
    receiver take the cold call; gcc kept the whole read out of line at sites
    of a large function (optcarrot's CPU#run) once it grew those arms. */
-SP_NOINLINE SP_COLD sp_oint sp_IntArray_oget_slow(sp_IntArray *a, sp_int i);
+/* MCU: the slow read as pure, as it is (it reads the array and returns; no store, no raise). Out
+   of line in sp_array.c, unmarked, it is a call gcc must take to write any memory, and the typed
+   reads at every site of the synth core then reload, or store first, what they hold in registers
+   around it: about 26 us a buffer of 1333 (sim_load), most of what the core grew by when Spinel
+   moved it out of this header. */
+#if defined(__GNUC__)
+#define SP_OGET_SLOW_PURE __attribute__((pure))
+#else
+#define SP_OGET_SLOW_PURE
+#endif
+SP_NOINLINE SP_COLD SP_OGET_SLOW_PURE sp_oint sp_IntArray_oget_slow(sp_IntArray *a, sp_int i);
 static SP_INLINE sp_oint sp_IntArray_oget(sp_IntArray*a,sp_int i){if(SP_LIKELY(a&&(unsigned long long)i<(unsigned long long)a->len)){sp_int v=a->data[a->start+i];if(SP_LIKELY(!a->nilbits))return sp_oint_of(v);}return sp_IntArray_oget_slow(a,i);}
 void sp_IntArray_set_slow(sp_IntArray *a, sp_int i, sp_int v);
 SP_NOINLINE SP_COLD void sp_IntArray_set_cold(sp_IntArray *a, sp_int i, sp_int v);
@@ -358,7 +368,7 @@ static inline sp_bool sp_FloatArray_empty(sp_FloatArray*a){return a->len==0;}
 static inline sp_float sp_FloatArray_get(sp_FloatArray*a,sp_int i){if(!a)return 0.0;if((unsigned long long)i<(unsigned long long)a->len)return a->data[i];if(i<0&&i+a->len>=0)return a->data[i+a->len];return 0.0;}
 static inline sp_bool sp_FloatArray_elem_nil(sp_FloatArray*a,sp_int i){return SP_UNLIKELY(a->nilbits!=NULL)&&sp_nilbit_get(a->nilbits,i);}
 /* the Float twin of sp_IntArray_oget / _oget_slow */
-SP_NOINLINE SP_COLD sp_ofloat sp_FloatArray_oget_slow(sp_FloatArray *a, sp_int i);
+SP_NOINLINE SP_COLD SP_OGET_SLOW_PURE sp_ofloat sp_FloatArray_oget_slow(sp_FloatArray *a, sp_int i);
 static SP_INLINE sp_ofloat sp_FloatArray_oget(sp_FloatArray*a,sp_int i){if(SP_LIKELY(a&&(unsigned long long)i<(unsigned long long)a->len)){sp_float v=a->data[i];if(SP_LIKELY(!a->nilbits))return sp_ofloat_of(v);}return sp_FloatArray_oget_slow(a,i);}
 SP_NOINLINE SP_COLD sp_int sp_IntArray_get_ck_slow(sp_IntArray *a, sp_int i, const char *op);
 SP_NOINLINE SP_COLD sp_int sp_IntArray_get_arg_slow(sp_IntArray *a, sp_int i);

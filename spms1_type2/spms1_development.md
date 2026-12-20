@@ -433,7 +433,9 @@ which `spinel_mcu/update.sh` writes (see there), and the changes for the MCU kep
   newlib port's settings ("spnl/newlib/sp_newlib_config.h", which a Spinel build passes with
   `-include`) and `SP_USE_FLOAT32` made 1; Float#to_i (`sp_float_to_i_checked`, in "sp_alloc.h")
   with Spinel's test done on the bits and a raising call that does not return, the same answers
-  at about 9 us of a buffer rather than about 50 (see there); in
+  at about 21 us of a buffer rather than about 76 (see there); in "sp_array.h", the slow read of
+  a typed Array (`*_oget_slow`) declared pure, as it is, which keeps the reads around its call
+  from reloading what they hold in registers (about 26 us of a buffer); in
   "sp_gc.h", the check for GC roots past its array, for sim_render; and "sp_newlib.c" built for the
   device only (`ARDUINO`), with the page size newlib's malloc asks for (the stand-in `sysconf`
   would otherwise take the place of newlib's own, and every allocation fail) and a `clock_gettime`

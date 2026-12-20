@@ -1229,7 +1229,7 @@ sp_int sp_float_to_i_checked_slow(sp_float f);
    one that does not return. Float#to_i runs several times a sample in a synth (index =
    pitch.to_i and the like), and Spinel's two Float compares each move the FPU's flags to the
    core (VMRS on the Cortex-M33), while the call, which may return, keeps live values out of the
-   registers it may change: about 50 us a buffer of 1333 (sim_load), against about 9 like this.
+   registers it may change: about 76 us a buffer of 1333 (sim_load), against about 21 like this.
    |f| < 2^(N-1), N the bits of sp_int, is a biased exponent below BIAS + N - 1: one unsigned
    compare of the bits less the sign (NaN and the infinities have the largest exponent). Of the
    rest only -2^(N-1) is in the range, and the body raises for all the others. */
