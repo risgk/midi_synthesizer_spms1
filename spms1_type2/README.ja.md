@@ -72,6 +72,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
     - 情報: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
     - リリース: 7c3dca54f51a8e8621e67de29ca46c02b22c98d2 <https://github.com/matz/spinel/tree/7c3dca54f51a8e8621e67de29ca46c02b22c98d2>
+    - Spinel の master のコミットです。Spinel の次のリリースが出たら、そちらに更新します
     - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。Spinel で
       `--ext-init Spms1_main --ext-entry Spms1.process_buffer` を付けて生成します。`Spms1_main()` がシンセを
       準備し、`sp_Spms1_s_process_buffer()` が 1 バッファを作って戻ります。スケッチの `loop1()` がこれを、Spinel の

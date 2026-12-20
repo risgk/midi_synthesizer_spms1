@@ -74,6 +74,7 @@ Required Software for Modification
     - Info: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
     - Release: 7c3dca54f51a8e8621e67de29ca46c02b22c98d2 <https://github.com/matz/spinel/tree/7c3dca54f51a8e8621e67de29ca46c02b22c98d2>
+    - A commit of Spinel's master, until Spinel's next release, which this sketch will take
     - The Spinel output file "spms1_main.c" needs no editing. Spinel writes it with
       `--ext-init Spms1_main --ext-entry Spms1.process_buffer`: `Spms1_main()` sets the synth up, and
       `sp_Spms1_s_process_buffer()` makes a buffer and returns, which the sketch's `loop1()` calls

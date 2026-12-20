@@ -5,72 +5,32 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
-    - The runtime fixed where it took a Float for a double, found by running Spinel's Float tests with Float as
-      float on a PC (none of it is reached by the synth): a Float's bits read as 8 bytes of a 4-byte float (the
-      hash of a Float key, of a Float Range and of a Complex, the Float set of `Array#uniq`, `&` and `-`,
-      `Random.new(Float)`), `pack` D/E/G of a Float Array copied as doubles, and `Float#round`, `floor` and
-      `ceil` with digits scaled in double (`0.1.ceil(1)` was 0.2)
-    - (branch spinel-newlib) The runtime built **whole, with Spinel's own newlib port** (`lib/newlib`) in place of
-      the MCU's exclusions (`SPINEL_BARE_METAL`, the `#if 0`s and `sp_cold_bare_metal.c` are gone; `spinel_mcu.patch`
-      from 81 hunks to 9): what the board has not raises (`Errno::ENOSYS`) rather than being left out. The renders
-      the same, sample for sample, the load the same (estimated 1375 / 1377 us of 1333 us), the synth core in RAM
-      the same, the flash (.text + .rodata) about 35 KB more, the static RAM about 57 KB less (the port's smaller
-      tables)
-        - The sketch still needs no compiler flag: `spinel_mcu/update.sh` puts the port's headers in "spnl" and the
-          regexp engine's shim in "sprs", and writes the runtime's `#include <poll.h>` as `#include "spnl/poll.h"`,
-          which reads the port's header on the device and the computer's own in the simulators
+    - Built with **Spinel master** (7c3dca5, matz/spinel; 2026.10.25 before), until Spinel's next release: the
+      renders the same, sample for sample; the load about 4.4% more, 0.6% of it the S&H below (estimated 1375 / 1377 us
+      of 1333 us, 1317 / 1319 us before; min 1232 us, max 1238 us with I2S on the device with an earlier master,
+      about 93%, `underruns` 0); the static RAM about 70 KB less, the flash about 198 KB more
+        - Float is float by Spinel's own switch (`SP_USE_FLOAT32`, matz/spinel#16475, which came of this sketch):
+          `#define double float`, `single-precision-constant` and "spinel_rt_mcu_libm.h" are gone, and the
+          simulators built with clang render the same as with GCC (clang ignored `single-precision-constant`)
+        - The runtime built **whole, with Spinel's own newlib port** (`lib/newlib`) in place of the MCU's
+          exclusions (`SPINEL_BARE_METAL`, the `#if 0`s and `sp_cold_bare_metal.c` are gone, and
+          `spinel_mcu.patch` is down to 9 hunks): what the board has not raises (`Errno::ENOSYS`) rather than
+          being left out; the port's settings size the GC's tables for SRAM and leave out signal handlers
+        - The sketch still needs no compiler flag: `spinel_mcu/update.sh` puts the port's headers in "spnl" and
+          the regexp engine's shim in "sprs", writes the runtime's `#include <poll.h>` as
+          `#include "spnl/poll.h"`, which reads the port's header on the device and the computer's own in the
+          simulators, and every `NAME.inc` as `NAME_inc.h` (the Arduino build leaves .inc files behind)
         - Two things the port needed here (`sp_newlib.c`): the page size, as its stand-in `sysconf` took the place
           of newlib's own and every allocation failed, and a `clock_gettime` for Arduino-Pico's newlib, which
           declares it without one (`_POSIX_TIMERS` 0)
         - The simulators on Windows built with Spinel's own Windows port (`lib/win32`, copied in
-          "sim_spinel/win32" by `update.sh`), and no longer with `-flto`
-        - sim_render's GC check: a root past `sp_gc_roots` now goes onto the heap (Spinel's own overflow
-          segment) rather than being dropped, and is reported as before
-    - (branch spinel-master, spinel-sp-float merged in) Built with **Spinel master** (7c3dca5, matz/spinel), which now has Float as
-      float itself (`SP_USE_FLOAT32`, matz/spinel#16475): "sp_types.h" makes it 1 for the MCU, and the MCU's own
-      float changes are gone from `spinel_mcu.patch` (from 154 hunks to 81) with "spinel_rt_mcu_libm.h" (Spinel's
-      "sp_float32_math.h" calls the float versions of the math functions); the renders the same, sample for
-      sample, the load the same (estimated 1375 / 1377 us of 1333 us), the flash about 10 KB more (Spinel's
-      own growth)
-    - (branch spinel-sp-float, before the merge) Built with **Spinel master and a change of its code generation** (risgk/spinel,
-      branch sp-float-codegen, 37eff17, on 9a72329): the generated code spells a Float `sp_float`, its literals
-      `SP_FLT(0.5)` and the constants of Float and Math `SP_FLT_EPSILON`, `SP_FLT_PI` and the like, which the
-      runtime defines (with double, the C compiles to the same machine code as before); `sp_types.h` defines them
-      as float for the MCU, so `#define double float` and `single-precision-constant` are gone; the synth core
-      the same machine code as with Spinel master, the renders the same, sample for sample, the flash 88 bytes
-      more (two range checks of the runtime's cold code now in double)
-        - The simulators built with clang render the same as with GCC now (clang ignored `single-precision-constant`)
-        - `sp_poly_cold.c`: its `double` spelled `sp_float` (35 lines), as the #define made them before
-        - `spinel_mcu/update.sh update --repo OWNER/NAME` takes Spinel from a fork; the README links to it, and
-          `check` and the workflow clone from there
-    - (branch spinel-master) Built with **Spinel master** (9a72329, after 2026.11.29): the runtime taken in with
-      the MCU's patch carried over; the renders the same, sample for sample; about 3% more of the load (min 1232 us, max 1238 us with I2S on the
-      device, about 93%, 1197 / 1200 us with 2026.11.29; `underruns` 0; estimated over the budget: 1375 / 1377 us of
-      1333 us, 1321 / 1323 us with 2026.11.29, the device about 0.9 times the estimate), as the generated code now roots an Array that takes a store across the
-      store's value, each sample, and orders the arguments of a call in a block of its own;
-      the RAM about 19 KB more (the cache of one-character strings, 16 KB), the flash about 114 KB more
-        - On the MCU: no signal handler and no allocation report tables, with Spinel's own knobs for newlib
-          (`SP_NO_SIGNALS`, `SP_NO_ALLOC_REPORT`); what master adds that needs POSIX left out with
-          `SPINEL_BARE_METAL`, as the rest; regexp, Thread and IO comparisons that master calls stubbed
-        - Every `NAME.inc` of the runtime built as `NAME_inc.h` by `spinel_mcu/update.sh` (one derived file
-          before), and `spinel_rt_*.h` taken in too
-        - `spinel_mcu/update.sh` and the workflows take a commit of Spinel as well as a release tag; `update.sh`
-          makes `spinel_rt_responds_generated.h` in its clone, as Spinel's make does (not in Spinel's git)
-        - The simulators on Windows: a `memmem` of their own (MinGW has none)
+          "sim_spinel/win32" by `update.sh`)
+        - `spinel_mcu/update.sh` and the workflows take a commit of Spinel as well as a release tag, and
+          `update.sh update --repo OWNER/NAME` a fork (the README then links to it)
+        - sim_render: watches the heap's bytes and the collections while the synth plays (the strings are in the
+          heap of the objects now), and reports a GC root past `sp_gc_roots`, which now goes onto the heap
         - patch_gen: `sp_spms1_apply_parameters` returns void, as Spinel master declares a method whose value is
           unused
-    - Built with **Spinel 2026.11.29** (2026.10.25 before): the runtime taken in with the MCU's patch carried over;
-      the renders the same, sample for sample; about 1.5% less of the load (estimated: 1321 / 1323 us, 1341 / 1344 us
-      before; min 1197 us, max 1200 us with I2S on the device, about 90%; `underruns` 0)
-        - On the MCU: what the release adds that needs POSIX (more of Dir.glob, rlimits, IO polling, FIFOs, a
-          spawn's redirects, the native backtrace) left out with `SPINEL_BARE_METAL`, as the rest
-        - On the MCU: the depth of the exception handler stack 64 (1024 in the release, 64 before it), and of the
-          catch stack 4 (the synth has no catch), as the stacks are linked whether used or not now: the RAM about
-          2 KB less than before, the flash about 10 KB more
-        - `spinel_mcu/update.sh` takes the `.inc` files of Spinel's lib too (the release has its first);
-          `sp_unicase_map.inc` built as `sp_unicase_map_inc.h`, a derived file, as the Arduino build leaves .inc files behind
-        - sim_render: the strings in the heap of the objects now (no string heap of their own), so it watches the
-          heap's bytes and the collections while the synth plays
     - LFO 1: **S&H In and Out S&H added**, a sample and hold: S&H In held at the start of each cycle and at a reset, put out
       times Level (e.g. Noise 1 White on it for random steps at the rate); nothing on S&H In in the default patch
         - Not compatible: a patch saved in the flash (NRPN Save) is not loaded, the numbers of the patch being more (the default
