@@ -7,7 +7,7 @@ revised.
 - v0.14.1 (2026-??-??):
     - Built with **Spinel master** (7c3dca5, matz/spinel; 2026.10.25 before), until Spinel's next release: the
       renders the same, sample for sample; the load about 3.1% more, 0.6% of it the S&H below and 1.6% Float#to_i's
-      checks (estimated 1358 / 1360 us of 1333 us, 1317 / 1319 us before; min 1232 us, max 1238 us with I2S on the device with an earlier master,
+      checks (estimated 1358 / 1360 us of 1333 us, 1317 / 1319 us before; min 1228 us, max 1234 us with I2S on the device,
       about 93%, `underruns` 0); the static RAM about 70 KB less, the flash about 198 KB more
         - **Float#to_i raises as Ruby says again** (FloatDomainError for a NaN or an infinity, RangeError past the
           range of Integer; the MCU left the checks out before): Spinel's range test done on the bits, and the
