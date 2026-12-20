@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs processes and rlimits */
 /* lib/sp_process.c -- Process.spawn and Process.waitpid2 (CRuby-compatible)
  *
  * Lives in its own TU because the codegen calls sp_process_spawn
@@ -59,29 +57,83 @@
  */
 
 #include <fcntl.h>
-#include <signal.h>
+#include "spnl/signal.h"
 #include <stdarg.h>
 #include <stddef.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <string.h>
-#include <sys/resource.h>
+#include "spnl/sys/resource.h"
 #include <sys/types.h>
-#include <sys/wait.h>
+#include "spnl/sys/wait.h"
 #include <unistd.h>
 #include <errno.h>
-#include <limits.h>
+#include "spnl/limits.h"
 
 #if defined(_WIN32)
 #include <spawn.h>
-#include <sys/stat.h>
+#include "spnl/sys/stat.h"
 #else
-#include <poll.h>
+#include "spnl/poll.h"
 #endif
 
 #include "sp_alloc.h"   /* sp_PolyArray, sp_RbVal, sp_box_*, sp_raise_cls */
 #include "sp_process_status.h"   /* sp_ProcessStatus, sp_box_process_status */
 #include "sp_system.h"   /* sp_last_status: $? */
+#include "sp_io.h"       /* sp_File: the File a $stdout the program assigns holds */
+
+/* The program's buffered output, ahead of a child's: stdout and stderr, the two
+   CRuby flushes. fflush(NULL) takes every stream's lock, and on macOS it could
+   wait for good on one, with Files opened and closed on other threads. A thread
+   parked for a collection, or a fiber switched out while its worker held one,
+   may hold such a lock, and the
+   collection would wait for this thread while it waits for the lock. So the
+   flush is done out of the world, as a blocking native call is: the flush
+   touches no Ruby object. */
+#ifdef SP_THREADS
+extern void sp_native_enter(void);   /* lib/sp_sched.c; see the note at the top on this TU's includes */
+extern void sp_native_leave(void);
+#endif
+/* A program that assigns $stdout or $stderr gives the address of its global
+   here at start, with whether the global is boxed (it may hold a StringIO):
+   the File it holds is what CRuby flushes. The File is read, and a use of its
+   stream taken, in the world, before the flush leaves it: out of the world
+   this worker's roots are only what it published on the way out, and another
+   thread may reassign the global and close the File meanwhile. So the File
+   is rooted here before the way out publishes the roots, and the use keeps a
+   close from releasing the FILE under the flush; it is dropped back in the
+   world. */
+void *sp_std_out_slot = NULL, *sp_std_err_slot = NULL;
+int sp_std_out_boxed = 0, sp_std_err_boxed = 0;
+static sp_File *sp_std_slot_file(void *slot, int boxed) {
+  if (!slot) return NULL;
+  if (boxed) {
+    sp_RbVal v = *(sp_RbVal *)slot;
+    return (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_IO) ? (sp_File *)v.v.p : NULL;
+  }
+  return *(sp_File **)slot;
+}
+static void sp_flush_std_now(FILE *out, FILE *err) {
+  if (out) fflush(out);
+  if (err) fflush(err);
+  fflush(stdout);
+  fflush(stderr);
+}
+void sp_flush_std_streams(void) {
+  sp_File *fo = sp_std_slot_file(sp_std_out_slot, sp_std_out_boxed);
+  sp_File *fe = sp_std_slot_file(sp_std_err_slot, sp_std_err_boxed);
+  SP_GC_ROOT(fo); SP_GC_ROOT(fe);
+  FILE *out = sp_io_hold(fo), *err = sp_io_hold(fe);
+#ifdef SP_THREADS
+  sp_native_enter();
+  sp_flush_std_now(out, err);
+  sp_native_leave();
+#else
+  sp_flush_std_now(out, err);
+#endif
+  if (out) sp_io_release(fo);
+  if (err) sp_io_release(fe);
+}
 
 #if !defined(_WIN32)
 extern char **environ;
@@ -156,16 +208,20 @@ static void close_redirect_srcs(int in_fd, int out_fd, int err_fd) {
 static void give_blocking(int in_fd, int out_fd, int err_fd) {
   int fds[3] = { in_fd, out_fd, err_fd };
   int given = 0;
+  /* sp_io_nb_lock (all stripes of sp_io_nb_stripes): a clear between another
+     thread's set of the flag and its read(2) or write(2) would leave that
+     call waiting (sp_io.c) */
+  extern void sp_io_nb_lock(void), sp_io_nb_unlock(void);
+  extern void sp_io_child_fds_given(void);
+  sp_io_nb_lock();
   for (int i = 0; i < 3; i++) {
     if (fds[i] < 0) continue;
     given = 1;
     int fl = fcntl(fds[i], F_GETFL);
     if (fl >= 0 && (fl & O_NONBLOCK)) fcntl(fds[i], F_SETFL, fl & ~O_NONBLOCK);
   }
-  if (given) {
-    extern void sp_io_child_fds_given(void);
-    sp_io_child_fds_given();
-  }
+  if (given) sp_io_child_fds_given();
+  sp_io_nb_unlock();
 }
 
 /* The fds this spawn opened itself, one slot each for in/out/err and -1
@@ -205,6 +261,13 @@ int sp_process_open_redirect(const char *path, int slot, int *owned) {
 /* The same for `[path, mode]` and `[path, mode, perm]`, with the flags and
    the permission the caller read from them (sp_process_open_redirect_array,
    lib/sp_poly_cold.c). */
+int sp_process_dup_std(int fd, int slot, int *owned) {
+  int n = fcntl(fd, F_DUPFD_CLOEXEC, 3);
+  if (n < 0) sp_process_spawn_fail(owned, "Errno::EBADF", "Bad file descriptor");
+  if (owned[slot] >= 0) close(owned[slot]);
+  owned[slot] = n;
+  return n;
+}
 int sp_process_open_redirect_flags(const char *path, int flags, int perm, int slot, int *owned) {
   int fd = open(path, flags, (mode_t)perm);
   if (fd < 0) {
@@ -278,7 +341,12 @@ static char **sp_spawn_envp(sp_RbVal env, int unsetenv_others) {
     sp_json_hpair_fn(env, i, &key, &val);
     if (!sp_rbval_is_string(val)) continue;
     envp[at++] = entry;
-    entry += sprintf(entry, "%s=%s", sp_rbval_string_bytes(key), sp_rbval_string_bytes(val)) + 1;
+    const char *k = sp_rbval_string_bytes(key), *v = sp_rbval_string_bytes(val);
+    size_t kl = strlen(k), vl = strlen(v);
+    memcpy(entry, k, kl);
+    entry[kl] = '=';
+    memcpy(entry + kl + 1, v, vl + 1);
+    entry += kl + vl + 2;
   }
   envp[at] = NULL;
   return envp;
@@ -600,6 +668,120 @@ static void exec_prog(const char *prog, char **argv, const char *search_path) {
   execvp(prog, argv);
 }
 
+static const char *spawn_errno_class(int e) {
+  if (e == ENOENT)  return "Errno::ENOENT";
+  if (e == EACCES)  return "Errno::EACCES";
+  if (e == ENOTDIR) return "Errno::ENOTDIR";
+  return "SystemCallError";
+}
+
+typedef struct {
+  const char *prog;
+  const char *target;
+  char **argv;
+  char **envp;
+  const char *search_path;
+  /* The program name of a split command line, kept past free(argv) for the
+     error an exec failure reports (words[0] points inside argv). */
+  char prog_copy[4096];
+} sp_spawn_cmd;
+
+/* Resolve cmd + args + env into argv/envp/target/search_path for both
+   sp_process_spawn and sp_process_exec. Validates every argument before
+   allocating argv so an error cannot leak argv. */
+static void spawn_prepare_cmd_env(sp_RbVal cmd, sp_RbVal args_box,
+                                  const sp_spawn_opts *o, int owned[3],
+                                  sp_spawn_cmd *out) {
+  out->prog = NULL;
+  out->target = NULL;
+  out->argv = NULL;
+  out->envp = NULL;
+  out->search_path = NULL;
+
+  sp_PolyArray *args = NULL;
+  if (args_box.tag == SP_TAG_OBJ && args_box.cls_id == SP_BUILTIN_POLY_ARRAY) {
+    args = (sp_PolyArray *)args_box.v.p;
+  } else if (args_box.tag != SP_TAG_NIL) {
+    sp_process_spawn_fail(owned, "TypeError", "args must be a PolyArray of extra args");
+  }
+
+  sp_int na = args ? args->len : 0;
+  const char *prog = NULL, *argv0 = NULL;
+  if (sp_rbval_is_string(cmd)) {
+    prog = argv0 = sp_rbval_string_bytes(cmd);
+  } else if (cmd.tag == SP_TAG_OBJ && cmd.cls_id == SP_BUILTIN_POLY_ARRAY) {
+    /* [program, argv0]: run program with argv0 as its argv[0], exactly two
+       Strings, as CRuby takes them */
+    sp_PolyArray *pa = (sp_PolyArray *)cmd.v.p;
+    if (pa->len != 2) sp_process_spawn_fail(owned, "ArgumentError", "wrong first argument");
+    for (int i = 0; i < 2; i++)
+      if (!sp_rbval_is_string(pa->data[i]))
+        sp_process_spawn_fail(owned, "TypeError", sp_errf_conv(pa->data[i]));
+    prog = sp_rbval_string_bytes(pa->data[0]);
+    argv0 = sp_rbval_string_bytes(pa->data[1]);
+  } else {
+    sp_process_spawn_fail(owned, "TypeError",
+                          "wrong first argument type (expected String or Array)");
+  }
+  for (sp_int i = 0; i < na; i++)
+    if (!sp_rbval_is_string(args->data[i]))
+      sp_process_spawn_fail(owned, "TypeError", sp_errf_conv(args->data[i]));
+
+  /* One string and no arguments is a command LINE, as for Kernel#system:
+     CRuby hands it to the shell when it carries a shell character (or
+     starts with a word the shell answers) and splits it into words
+     otherwise, exec'd with no shell -- so a missing program is ENOENT,
+     not the shell's exit 127 (sp_cmdline_shell_p). */
+  int line = sp_rbval_is_string(cmd) && na == 0;
+  int via_shell = line && sp_cmdline_shell_p(prog);
+  const char *target = prog;
+  char **argv;
+  if (line && !via_shell) {
+    int wn = 0;
+    if (!(argv = sp_cmdline_words(prog, &wn)))
+      sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
+    if (wn == 0) {
+      free(argv);
+      sp_process_spawn_fail(owned, "Errno::ENOENT", sp_errf_path(ENOENT, prog));
+    }
+    target = argv[0];
+    size_t pl = strlen(target);
+    if (pl >= sizeof out->prog_copy) pl = sizeof out->prog_copy - 1;
+    memcpy(out->prog_copy, target, pl);
+    out->prog_copy[pl] = '\0';
+    prog = out->prog_copy;
+  } else {
+    if (na < 0 || (uint64_t)na > SIZE_MAX / sizeof(char *) - 4)
+      sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
+    argv = (char **)malloc(sizeof(char *) * ((size_t)na + 4));
+    if (!argv) sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
+    sp_int ai = 0;
+    if (via_shell) { argv[ai++] = (char *)"/bin/sh"; argv[ai++] = (char *)"-c"; }
+    argv[ai++] = (char *)argv0;
+    for (sp_int i = 0; i < na; i++) argv[ai++] = (char *)sp_rbval_string_bytes(args->data[i]);
+    argv[ai] = NULL;
+  }
+
+  char **envp = NULL;
+  if ((o->env.tag != SP_TAG_NIL || o->unsetenv_others) &&
+      !(envp = sp_spawn_envp(o->env, o->unsetenv_others))) {
+    free(argv);
+    sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
+  }
+  /* A missing child PATH still uses the parent's for command lookup. */
+  const char *search_path = o->unsetenv_others ? getenv("PATH") : NULL;
+  if (o->unsetenv_others) {
+    for (char **e = envp; *e; e++)
+      if (strncmp(*e, "PATH=", 5) == 0) search_path = NULL;
+  }
+  out->prog = prog;
+  /* (the error of a failed exec names the command line, not the shell) */
+  out->target = via_shell ? "/bin/sh" : target;
+  out->argv = argv;
+  out->envp = envp;
+  out->search_path = search_path;
+}
+
 sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
                         sp_RbVal opts_box) {
   SP_GC_ROOT_RBVAL(cmd);
@@ -610,103 +792,10 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
   sp_spawn_opts o;
   spawn_opts_read(opts_box, &o, owned);
   int in_fd = o.in_fd, out_fd = o.out_fd, err_fd = o.err_fd;
-  int pgroup = o.pgroup;
-  int rlimit_cpu_set = o.rlimit_cpu_set, rlimit_as_set = o.rlimit_as_set;
-  rlim_t rlimit_cpu_val = o.rlimit_cpu_val, rlimit_as_val = o.rlimit_as_val;
   const char *chdir_to = o.chdir_to;
-  sp_RbVal env = o.env;
-  int unsetenv_others = o.unsetenv_others;
 
-  /* Resolve cmd + args into argv. */
-  const char *prog = NULL;
-  /* the program name of a split command line, kept past free(argv) for the
-     error an exec failure reports (prog points into the split words) */
-  char prog_copy[4096];
-  char **argv = NULL;
-  sp_PolyArray *cmd_arr = NULL;
-  sp_PolyArray *args_arr = NULL;
-  int extra_from_cmd = 0;
-  int extra_from_args = 0;
-
-  int via_shell = 0;
-  char **words = NULL;   /* a command line's own words, when no shell runs it */
-  if (sp_rbval_is_string(cmd)) {
-    prog = sp_rbval_string_bytes(cmd);
-    if (args_box.tag == SP_TAG_OBJ &&
-        args_box.cls_id == SP_BUILTIN_POLY_ARRAY) {
-      args_arr = (sp_PolyArray *)args_box.v.p;
-    }
-    else if (args_box.tag != SP_TAG_NIL) {
-      sp_process_spawn_fail(owned, "TypeError", "args must be a PolyArray of extra args");
-    }
-    /* One string and no arguments is a command LINE, as for Kernel#system:
-       CRuby hands it to the shell when it carries a shell character (or
-       starts with a word the shell answers) and splits it into words
-       otherwise, exec'd with no shell -- so a missing program is ENOENT,
-       not the shell's exit 127 (sp_cmdline_shell_p). */
-    if (!args_arr || args_arr->len == 0) {
-      via_shell = sp_cmdline_shell_p(prog);
-      if (!via_shell) {
-        int wn = 0;
-        if (!(words = sp_cmdline_words(prog, &wn)))
-          sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
-        if (wn == 0) { free(words); sp_process_spawn_fail(owned, "Errno::ENOENT", sp_errf_path(ENOENT, prog)); }
-        prog = words[0];
-        if (strlen(prog) < sizeof prog_copy) prog = strcpy(prog_copy, prog);
-      }
-    }
-  }
-  else if (cmd.tag == SP_TAG_OBJ &&
-             cmd.cls_id == SP_BUILTIN_POLY_ARRAY) {
-    /* [program, argv0]: run program with argv0 as its argv[0], exactly two
-       Strings, as CRuby takes them */
-    cmd_arr = (sp_PolyArray *)cmd.v.p;
-    if (cmd_arr->len != 2) sp_process_spawn_fail(owned, "ArgumentError", "wrong first argument");
-    for (int i = 0; i < 2; i++)
-      if (!sp_rbval_is_string(cmd_arr->data[i]))
-        sp_process_spawn_fail(owned, "TypeError", sp_errf_conv(cmd_arr->data[i]));
-    prog = sp_rbval_string_bytes(cmd_arr->data[0]);
-    if (args_box.tag == SP_TAG_OBJ &&
-        args_box.cls_id == SP_BUILTIN_POLY_ARRAY) {
-      args_arr = (sp_PolyArray *)args_box.v.p;
-    }
-  }
-  else {
-    sp_process_spawn_fail(owned, "TypeError",
-                          "wrong first argument type (expected String or Array)");
-  }
-  if (args_arr) extra_from_args = (int)args_arr->len;
-
-  if (words) argv = words;   /* one block: the free(argv)s below free it */
-  else {
-    int total = 1 + extra_from_cmd + extra_from_args + (via_shell ? 2 : 0);
-    argv = (char **)malloc(sizeof(char *) * (size_t)(total + 1));
-    if (!argv) sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
-    int ai = 0;
-    if (via_shell) { argv[ai++] = (char *)"/bin/sh"; argv[ai++] = (char *)"-c"; }
-    argv[ai++] = cmd_arr ? (char *)sp_rbval_string_bytes(cmd_arr->data[1]) : (char *)prog;
-    if (via_shell) prog = "/bin/sh";
-    if (args_arr) {
-      for (int i = 0; i < args_arr->len; i++) {
-        if (!sp_rbval_is_string(args_arr->data[i]))
-          sp_process_spawn_fail(owned, "ArgumentError", "spawn args must be Strings");
-        argv[ai++] = (char *)sp_rbval_string_bytes(args_arr->data[i]);
-      }
-    }
-    argv[ai] = NULL;
-  }
-
-  char **envp = NULL;
-  if ((env.tag != SP_TAG_NIL || unsetenv_others) && !(envp = sp_spawn_envp(env, unsetenv_others))) {
-    free(argv);
-    sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
-  }
-#if !defined(_WIN32)
-  /* A missing child PATH still uses the parent's for command lookup. */
-  const char *search_path = unsetenv_others ? getenv("PATH") : NULL;
-  if (unsetenv_others) for (char **e = envp; *e; e++)
-    if (strncmp(*e, "PATH=", 5) == 0) search_path = NULL;
-#endif
+  sp_spawn_cmd c;
+  spawn_prepare_cmd_env(cmd, args_box, &o, owned, &c);
 
 #if defined(_WIN32)
   /* posix_spawn, where there is no fork (lib/win32 answers it over
@@ -719,11 +808,10 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
   {
     posix_spawn_file_actions_t fa;
     posix_spawnattr_t at;
-    (void)rlimit_cpu_set; (void)rlimit_cpu_val; (void)rlimit_as_set; (void)rlimit_as_val;
     /* (CreateProcess hands a child the three standard handles only) */
     if (o.nx > 0) {
-      free(argv);
-      free(envp);
+      free(c.argv);
+      free(c.envp);
       sp_process_spawn_fail(owned, "NotImplementedError", "a redirection of a descriptor past 2 is unimplemented on this machine");
     }
     if (chdir_to) {
@@ -731,12 +819,11 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
       int sr = stat(chdir_to, &cst);
       if (sr != 0 || !S_ISDIR(cst.st_mode)) {
         int e = sr != 0 ? errno : ENOTDIR;
-        free(argv);
-        free(envp);
+        free(c.argv);
+        free(c.envp);
         sp_last_status = 127 << 8;   /* as after the fork path's child fails its chdir */
         errno = e;
-        sp_process_spawn_fail(owned, e == ENOENT ? "Errno::ENOENT" : e == ENOTDIR ? "Errno::ENOTDIR" :
-                              e == EACCES ? "Errno::EACCES" : "SystemCallError", sp_errf_path(e, chdir_to));
+        sp_process_spawn_fail(owned, spawn_errno_class(e), sp_errf_path(e, chdir_to));
       }
     }
     posix_spawn_file_actions_init(&fa);
@@ -755,24 +842,23 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
         for (int j = 0; j < i; j++) if (srcs[j] == srcs[i]) dup = 1;
         if (!dup) posix_spawn_file_actions_addclose(&fa, srcs[i]);
       } }
-    if (pgroup) {
+    if (o.pgroup) {
       posix_spawnattr_setflags(&at, POSIX_SPAWN_SETPGROUP);
-      posix_spawnattr_setpgroup(&at, pgroup == 1 ? 0 : (pid_t)pgroup);
+      posix_spawnattr_setpgroup(&at, o.pgroup == 1 ? 0 : (pid_t)o.pgroup);
     }
-    fflush(NULL);
+    sp_flush_std_streams();
     pid_t pid = 0;
-    int rc = posix_spawnp(&pid, prog, &fa, &at, argv, envp ? envp : environ);
+    int rc = posix_spawnp(&pid, c.target, &fa, &at, c.argv, c.envp ? c.envp : environ);
     posix_spawn_file_actions_destroy(&fa);
     posix_spawnattr_destroy(&at);
     close_owned(owned);
-    free(argv);
-    free(envp);
+    free(c.argv);
+    free(c.envp);
     if (rc != 0) {
       /* $? reads the 127 a failed exec exits with under the fork path */
       sp_last_status = 127 << 8;
       errno = rc;
-      sp_raise_cls(rc == ENOENT ? "Errno::ENOENT" : rc == EACCES ? "Errno::EACCES" : "SystemCallError",
-                   sp_errf_path(rc, prog));
+      sp_raise_cls(spawn_errno_class(rc), sp_errf_path(rc, c.prog));
     }
     return (sp_int)pid;
   }
@@ -787,14 +873,16 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
   extern void sp_fork_exec_lock(void), sp_fork_exec_unlock(void), sp_io_wait_fd_readable(int fd);
   int err_pipe[2];
   if (sp_io_make_pipe(err_pipe) < 0) {
-    free(argv);
-    free(envp);
-    sp_process_spawn_fail(owned, "SystemCallError", sp_errf_errno("pipe failed", errno));
+    int pipe_err = errno;
+    free(c.argv);
+    free(c.envp);
+    errno = pipe_err;
+    sp_process_spawn_fail(owned, "SystemCallError", sp_errf_errno("pipe failed", pipe_err));
   }
 
   /* what the parent has buffered for its streams is written before the
      child can write to the same descriptors, as CRuby flushes them */
-  fflush(NULL);
+  sp_flush_std_streams();
   give_blocking(in_fd, out_fd, err_fd);
   /* (test/process_spawn_raise_in_exec_wait.rb: the child reads a byte from
      this fd before it execs, so a test can act while the parent waits) */
@@ -806,11 +894,15 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
   sp_sig_hold_begin();
   sp_fork_exec_lock();
   pid_t pid = fork();
-  if (pid != 0) { sp_fork_exec_unlock(); free(envp); }
+  int fork_err = pid < 0 ? errno : 0;
+  if (pid != 0) { sp_fork_exec_unlock(); free(c.envp); }
   if (pid < 0) {
+    close(err_pipe[0]);
+    close(err_pipe[1]);
     sp_sig_hold_end();
-    free(argv);
-    sp_process_spawn_fail(owned, "SystemCallError", sp_errf_errno("fork failed", errno));
+    free(c.argv);
+    errno = fork_err;
+    sp_process_spawn_fail(owned, "SystemCallError", sp_errf_errno("fork failed", fork_err));
   }
   if (pid == 0) {
     /* CHILD. If chdir or execve fails, write the errno and which of
@@ -821,9 +913,14 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
        because the exit code is the same regardless of exec failure
        reason. */
     close(err_pipe[0]);
+    /* the child starts with SIGPIPE at its default, though the parent
+       started with it ignored, as CRuby's spawn child does */
+#ifdef SIGPIPE
+    signal(SIGPIPE, SIG_DFL);
+#endif
     /* (IO.pipe's read end is O_NONBLOCK: on EAGAIN, poll and read again) */
-    if (hold_fd >= 0) for (char c;;) {
-      if (read(hold_fd, &c, 1) >= 0) break;
+    if (hold_fd >= 0) for (char ch;;) {
+      if (read(hold_fd, &ch, 1) >= 0) break;
       if (errno == EINTR) continue;
       if (errno != EAGAIN && errno != EWOULDBLOCK) break;
       struct pollfd hp; hp.fd = hold_fd; hp.events = POLLIN; hp.revents = 0;
@@ -850,8 +947,8 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
         (void)!write(err_pipe[1], fail, sizeof fail);
         _exit(127);
       } }
-    if (envp) environ = envp;
-    exec_prog(prog, argv, search_path);
+    if (c.envp) environ = c.envp;
+    exec_prog(c.target, c.argv, c.search_path);
     /* exec returned: failure. Send the errno to the parent. */
     int fail[2] = { errno, 0 };
     (void)!write(err_pipe[1], fail, sizeof fail);
@@ -881,7 +978,7 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
   do { got = SP_SIG_BLOCKING(read(err_pipe[0], fail, sizeof fail)); } while (got < 0 && errno == EINTR);
   sp_fiber_undefer_inject();
   close(err_pipe[0]);
-  free(argv);
+  free(c.argv);
   if (got > 0) {
     /* The child failed to exec: it wrote its errno and is exiting 127.
        It is reaped here before the raise, as CRuby does, so a failed
@@ -902,11 +999,9 @@ sp_int sp_process_spawn(sp_RbVal cmd, sp_RbVal args_box,
       if (r == pid && fail[1] < 2) { sp_last_status = st; sp_last_pid = (int)pid; } }
     sp_sig_hold_end();
     errno = fail[0];
-    sp_raise_cls(errno == ENOENT ? "Errno::ENOENT" :
-                 errno == EACCES ? "Errno::EACCES" :
-                 "SystemCallError",
+    sp_raise_cls(spawn_errno_class(errno),
                  sp_errf_path(errno, fail[1] == 1 && chdir_to ? chdir_to :
-                                     fail[1] >= 2 && fail[1] - 2 < o.nx && o.xpath[fail[1] - 2] ? o.xpath[fail[1] - 2] : prog));
+                                     fail[1] >= 2 && fail[1] - 2 < o.nx && o.xpath[fail[1] - 2] ? o.xpath[fail[1] - 2] : c.prog));
   }
   sp_sig_hold_end();
   return (sp_int)pid;
@@ -935,71 +1030,24 @@ void sp_process_exec(sp_RbVal cmd, sp_RbVal args_box, sp_RbVal opts_box) {
   if (o.nx > 0)
     sp_process_spawn_fail(owned, "NotImplementedError", "a redirection of a descriptor past 2 is unimplemented on this machine");
 #endif
-  sp_PolyArray *args = (args_box.tag == SP_TAG_OBJ && args_box.cls_id == SP_BUILTIN_POLY_ARRAY)
-                       ? (sp_PolyArray *)args_box.v.p : NULL;
-  int na = args ? (int)args->len : 0;
-  const char *prog = NULL, *argv0 = NULL;
-  char prog_copy[4096];   /* as in sp_process_spawn: prog past free(argv) */
-  if (sp_rbval_is_string(cmd)) prog = argv0 = sp_rbval_string_bytes(cmd);
-  else if (cmd.tag == SP_TAG_OBJ && cmd.cls_id == SP_BUILTIN_POLY_ARRAY) {
-    sp_PolyArray *pa = (sp_PolyArray *)cmd.v.p;
-    if (pa->len != 2) sp_process_spawn_fail(owned, "ArgumentError", "wrong first argument");
-    for (int i = 0; i < 2; i++)
-      if (!sp_rbval_is_string(pa->data[i])) sp_process_spawn_fail(owned, "TypeError", sp_errf_conv(pa->data[i]));
-    prog = sp_rbval_string_bytes(pa->data[0]); argv0 = sp_rbval_string_bytes(pa->data[1]);
-  }
-  else sp_process_spawn_fail(owned, "TypeError", "wrong first argument type (expected String or Array)");
-  for (int i = 0; i < na; i++)
-    if (!sp_rbval_is_string(args->data[i])) sp_process_spawn_fail(owned, "TypeError", sp_errf_conv(args->data[i]));
-  /* a command line as Process.spawn reads one (sp_cmdline_shell_p) */
-  int line = sp_rbval_is_string(cmd) && na == 0;
-  int via_shell = line && sp_cmdline_shell_p(prog);
-  char **argv;
-  if (line && !via_shell) {
-    int wn = 0;
-    if (!(argv = sp_cmdline_words(prog, &wn))) sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
-    if (wn == 0) { free(argv); sp_process_spawn_fail(owned, "Errno::ENOENT", sp_errf_path(ENOENT, prog)); }
-    prog = argv[0];
-    if (strlen(prog) < sizeof prog_copy) prog = strcpy(prog_copy, prog);
-  }
-  else {
-    argv = (char **)malloc(sizeof(char *) * (size_t)(na + 4));
-    if (!argv) sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
-    int ai = 0;
-    if (via_shell) { argv[ai++] = (char *)"/bin/sh"; argv[ai++] = (char *)"-c"; }
-    argv[ai++] = (char *)argv0;
-    for (int i = 0; i < na; i++) argv[ai++] = (char *)sp_rbval_string_bytes(args->data[i]);
-    argv[ai] = NULL;
-  }
-  /* (the error of a failed exec names the command line, not the shell) */
-  const char *target = via_shell ? "/bin/sh" : prog;
-  char **envp = NULL;
-  if ((o.env.tag != SP_TAG_NIL || o.unsetenv_others) && !(envp = sp_spawn_envp(o.env, o.unsetenv_others))) {
-    free(argv);
-    sp_process_spawn_fail(owned, "NoMemoryError", "out of memory");
-  }
-  /* a missing PATH of the command's environment still has the parent's for
-     the lookup, as in a spawn */
-  const char *search_path = o.unsetenv_others ? getenv("PATH") : NULL;
-  if (o.unsetenv_others) for (char **e = envp; *e; e++)
-    if (strncmp(*e, "PATH=", 5) == 0) search_path = NULL;
+  sp_spawn_cmd c;
+  spawn_prepare_cmd_env(cmd, args_box, &o, owned, &c);
   char **env_was = environ;   /* (a failure gives the environment back) */
   give_blocking(o.in_fd, o.out_fd, o.err_fd);
   int which = 0;
   int applied = spawn_opts_apply(&o, 1, &which);
   if (applied == 0) {
-    if (envp) environ = envp;
-    exec_prog(target, argv, search_path);
+    if (c.envp) environ = c.envp;
+    exec_prog(c.target, c.argv, c.search_path);
   }
   int e = errno;
   environ = env_was;
   const char *at = applied != 0 && which == 1 ? o.chdir_to :
-                   applied != 0 && which >= 2 && o.xpath[which - 2] ? o.xpath[which - 2] : prog;
-  free(argv);
-  free(envp);
+                   applied != 0 && which >= 2 && o.xpath[which - 2] ? o.xpath[which - 2] : c.prog;
+  free(c.argv);
+  free(c.envp);
   errno = e;
-  sp_process_spawn_fail(owned, e == ENOENT ? "Errno::ENOENT" : e == EACCES ? "Errno::EACCES" :
-                        e == ENOTDIR ? "Errno::ENOTDIR" : "SystemCallError", sp_errf_path(e, at));
+  sp_process_spawn_fail(owned, spawn_errno_class(e), sp_errf_path(e, at));
 }
 
 /* The wait itself lives in the scheduler (sp_sched_wait_child): a blocking
@@ -1066,6 +1114,30 @@ sp_PolyArray *sp_process_waitpid2(sp_int pid) {
   return process_wait_pair(r, status);
 }
 
+/* Process.waitall: waits for every child, answering [[pid, status], ...]
+   in the order they are reaped ([] with none); $? is the last one's. */
+sp_PolyArray *sp_process_waitall(void) {
+  extern int sp_sched_wait_child_flags(int pid, int *status, int flags);
+  extern void sp_sig_after_wait(void);
+  sp_PolyArray *all = sp_PolyArray_new(); SP_GC_ROOT(all);
+  /* $? is nil until a child is reaped, so a call that finds none leaves it
+     nil, as CRuby's does */
+  sp_last_pid = 0; sp_last_status = 0;
+  for (;;) {
+    int status = 0;
+    pid_t r = (pid_t)sp_sched_wait_child_flags(-1, &status, 0);
+    if (r < 0) {
+      if (errno == ECHILD) break;
+      sp_raise_cls("SystemCallError", sp_errf_errno("waitpid failed", errno));
+    }
+    sp_last_status = status;
+    sp_last_pid = (int)r;
+    sp_sig_after_wait();
+    sp_PolyArray_push(all, sp_box_poly_array(process_wait_pair(r, status)));
+  }
+  return all;
+}
+
 /* Process.daemon(nochdir, noclose): the process carries on as a child of
    itself in a session of its own, detached from the terminal, as CRuby's
    daemon(3) does. The parent leaves at once with status 0 and runs none of
@@ -1127,4 +1199,3 @@ sp_int sp_process_daemon(int nochdir, int noclose) {
   return 0;
 #endif
 }
-#endif /* !SPINEL_BARE_METAL */

@@ -25,7 +25,9 @@
    <ucontext.h> include (sp_fiber_ctx.h's non-asm fallback) is never compiled
    there, and PR #1563 removed the stale unconditional include from
    spinel_rt.h. */
-#define _DARWIN_C_SOURCE
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
 #endif
 
 #include "sp_compat.h"   /* the GNU extensions behind macros; first, it sets them all */
@@ -81,26 +83,63 @@ extern int sp_active_workers;        /* live worker count; sp_sched.c */
 #error "spinel: unsupported intptr_t width (need 32- or 64-bit)"
 #endif
 typedef intptr_t sp_int;
-/* For the MCU: Float is float where SPINEL_FLOAT32 is 1, which is the default here (Spinel's
-   would be 0, double). The runtime is written in sp_float, so this is the one place that decides. */
-#ifndef SPINEL_FLOAT32
-#define SPINEL_FLOAT32 1
+/* For the MCU: Spinel's newlib port (docs/newlib.md), which a build would give with
+   -include lib/newlib/sp_newlib_config.h and -DSP_NO_DIRENT: its switches and table sizes for a
+   board, and no directory to open (the Pico toolchain's <dirent.h> does not compile). The Arduino
+   build has no flag for a sketch, so here; the simulators build the runtime the same way. */
+#include "spnl/newlib/sp_newlib_config.h"
+#ifndef SP_NO_DIRENT
+#define SP_NO_DIRENT 1
 #endif
-#if SPINEL_FLOAT32
-typedef float sp_float;
-#else
-typedef double sp_float;
-#endif
-/* For the MCU: no OS under the program, so the parts of the runtime that need POSIX are left out
-   where SPINEL_BARE_METAL is 1, which is the default here (Spinel's would be 0). The simulators
-   build the runtime the same way, as the device has it. */
-#ifndef SPINEL_BARE_METAL
-#define SPINEL_BARE_METAL 1
+/* For the MCU: Float is float, as the RP2350's FPU has single precision only (SP_USE_FLOAT32 is 1
+   here unless given). */
+#ifndef SP_USE_FLOAT32
+#define SP_USE_FLOAT32 1
 #endif
 /* For the MCU: one-String mode in every file of the runtime, as the generated code defines it and
    as Spinel compiles its own runtime archive (-DSP_ONE_STRING), which a sketch has no flag for. */
 #ifndef SP_ONE_STRING
 #define SP_ONE_STRING 1
+#endif
+/* What a Float is: double, as in CRuby, or with SP_USE_FLOAT32 float, as mruby's MRB_USE_FLOAT32
+   makes it, for a target whose FPU has single precision only. The runtime is written in sp_float,
+   and the generated code spells a Float literal (SP_FLT(0.5)) and the constants of Float and Math
+   as below, so that this is the one place that decides. With double they are the literal itself
+   and the C constants of double, and the C is as it was. (The C constants are read where they are
+   used, after <float.h> and <math.h>.) */
+#if SP_USE_FLOAT32
+typedef float sp_float;
+#define SP_FLT(x) x##f
+#define SP_FLT_MAX FLT_MAX
+#define SP_FLT_MIN FLT_MIN
+#define SP_FLT_EPSILON FLT_EPSILON
+#define SP_FLT_INFINITY (1.0f/0.0f)
+#define SP_FLT_DIG FLT_DIG
+#define SP_FLT_MANT_DIG FLT_MANT_DIG
+#define SP_FLT_MAX_EXP FLT_MAX_EXP
+#define SP_FLT_MIN_EXP FLT_MIN_EXP
+#define SP_FLT_MAX_10_EXP FLT_MAX_10_EXP
+#define SP_FLT_MIN_10_EXP FLT_MIN_10_EXP
+#define SP_FLT_PI ((float)M_PI)
+#define SP_FLT_E ((float)M_E)
+/* a Float's bits in a uint64_t, for a hash: the float's 4 bytes, zero above them */
+#define SP_FLT_BITS(dst, f) do { (dst) = 0; memcpy(&(dst), &(f), sizeof(f)); } while (0)
+#else
+typedef double sp_float;
+#define SP_FLT(x) x
+#define SP_FLT_MAX DBL_MAX
+#define SP_FLT_MIN DBL_MIN
+#define SP_FLT_EPSILON DBL_EPSILON
+#define SP_FLT_INFINITY (1.0/0.0)
+#define SP_FLT_DIG DBL_DIG
+#define SP_FLT_MANT_DIG DBL_MANT_DIG
+#define SP_FLT_MAX_EXP DBL_MAX_EXP
+#define SP_FLT_MIN_EXP DBL_MIN_EXP
+#define SP_FLT_MAX_10_EXP DBL_MAX_10_EXP
+#define SP_FLT_MIN_10_EXP DBL_MIN_10_EXP
+#define SP_FLT_PI M_PI
+#define SP_FLT_E M_E
+#define SP_FLT_BITS(dst, f) memcpy(&(dst), &(f), sizeof(dst))
 #endif
 typedef bool sp_bool;
 
@@ -240,6 +279,13 @@ typedef struct{sp_int cls_id;const char *name;}sp_Class;
 typedef struct{sp_float re;sp_float im;unsigned char fl;}sp_Complex;
 #define SP_CPLX_RE_F 1
 #define SP_CPLX_IM_F 2
+/* Build a Complex and read its parts through these: the parts' storage
+   belongs to the Complex arithmetic in lib/sp_format.c. */
+static inline sp_Complex sp_complex_new(sp_float re, sp_float im, unsigned fl) { sp_Complex c; c.re = re; c.im = im; c.fl = (unsigned char)fl; return c; }
+static inline sp_float sp_complex_re_f(sp_Complex c) { return c.re; }
+static inline sp_float sp_complex_im_f(sp_Complex c) { return c.im; }
+static inline int sp_complex_re_is_f(sp_Complex c) { return (c.fl & SP_CPLX_RE_F) != 0; }
+static inline int sp_complex_im_is_f(sp_Complex c) { return (c.fl & SP_CPLX_IM_F) != 0; }
 typedef struct{sp_int num;sp_int den;}sp_Rational;
 typedef struct{const char *name;}sp_Encoding;
 
@@ -286,6 +332,18 @@ typedef struct sp_str_hdr { struct sp_str_hdr *next; uint32_t size; uint32_t len
 
 /* ---- Typed arrays ---- */
 #define SP_STRARR_INLINE 4
+/* The table an empty Hash ({}, Hash.new) and the buffer an empty Integer or
+   Float Array starts with, before its first growth. A power of two, at
+   least 4 (the smallest table sp_hash_cap_for sizes). MCU presets set 4: an
+   empty {} was ~490 B on a 32-bit part. */
+#ifndef SP_HASH_INIT_CAP
+#define SP_HASH_INIT_CAP 16
+#endif
+#ifndef SP_ARRAY_INIT_CAP
+#define SP_ARRAY_INIT_CAP 16
+#endif
+_Static_assert(SP_HASH_INIT_CAP >= 4 && (SP_HASH_INIT_CAP & (SP_HASH_INIT_CAP - 1)) == 0, "SP_HASH_INIT_CAP: a power of two, at least 4");
+_Static_assert(SP_ARRAY_INIT_CAP >= 1, "SP_ARRAY_INIT_CAP: at least 1");
 /* nilbits: which elements are nil, one bit per PHYSICAL slot of `data` (bit
    start+i for element i of an IntArray, bit i of a FloatArray), NULL until
    the first nil is stored. When non-NULL it spans `cap` bits (the slot
@@ -299,6 +357,18 @@ typedef struct sp_str_hdr { struct sp_str_hdr *next; uint32_t size; uint32_t len
    NULL test. compact!, delete(nil), clear and replace drop it. It follows
    `frozen`, which the push / [] / []= paths read, in the same word the
    may_nil flag used, so the IntArray block stays in its slab class. */
+/* A typed array that became a general one. A store of another kind that
+   reaches a typed array through a box makes a general Array of its
+   elements (an sp_PolyArray), stores there and records it as what the
+   typed array forwards to: every boxed reader follows that (sp_arr_res,
+   sp_alloc.h), so each holder of the box sees the one Array CRuby has. The
+   typed payload stays as it was at that moment, which is what a holder of
+   the typed pointer goes on reading.
+   The header has no word for it (an Integer and a Float array's block keeps
+   its slab class, below): the general Array is in a table beside
+   (sp_typed_fwd_get, lib/sp_array.c), and the mark of an array that
+   forwards is its GC scanner, sp_typed_fwd_scan, which no other object
+   has. */
 /* frozen is a flag (32 bits); nil_lo shares its word: the lowest physical
    slot that can hold a nil while nilbits is set (SP_NILBITS_NEW_A, sp_array.h) */
 typedef struct{sp_int*data;sp_int start;sp_int len;sp_int cap;int32_t frozen;uint32_t nil_lo;uint64_t*nilbits;}sp_IntArray;
@@ -357,6 +427,7 @@ struct sp_String_s {
   unsigned binary;
   unsigned temporarily_locked : 1;
   unsigned copy_on_intern : 1; /* the frozen Symbol conversion keeps its own identity */
+  unsigned ascii_name : 1; /* US-ASCII name in the frozen String table */
 };
 /* A frozen literal is one static String object: a GC header and the handle,
    beside its static bytes ([sp_str_hdr][0xf1][bytes][NUL]), whose header
@@ -380,7 +451,7 @@ typedef struct sp_StringLiteral { sp_gc_hdr g; struct sp_String_s s; } sp_String
 /* The constant initializer of literal object `o` over its bytes `d`, `len`
    bytes long: a static's initializer cannot be a function's answer. */
 #define SP_STRING_LITERAL_INIT(o, d, len) \
-  { { .next = &(o).g, .frozen = 1, .pinned = 1, .old = 1 }, { (char *)(d), (len), (len) + 1, 0, 0, 0 } }
+  { { .next = &(o).g, .frozen = 1, .pinned = 1, .old = 1 }, { (char *)(d), (len), (len) + 1, 0, 0, 0, 0 } }
 typedef struct sp_String_s *sp_strelem;
 /* head: the slots a shift stepped past (SP_ARR_BUF, above) */
 typedef struct{sp_strelem*data;sp_int len;sp_int cap;int32_t frozen;int32_t head;sp_strelem inline_data[SP_STRARR_INLINE];}sp_StrArray;
@@ -410,10 +481,93 @@ typedef struct{sp_strelem*data;sp_int len;sp_int cap;int32_t frozen;int32_t head
    one is poly). A nil VALUE is a bit in `vnil`, one per slot (the
    open-addressing index), NULL until the first nil value is stored; the
    slot's vals word is 0 then (DESIGN.md D3b-ii). */
-typedef struct{const char**keys;sp_int*vals;const char**order;sp_int len;sp_int cap;sp_int mask;sp_int default_v;sp_bool default_nil;uint64_t*vnil;}sp_StrIntHash;
-typedef struct{const char**keys;sp_strelem*vals;const char**order;sp_int len;sp_int cap;sp_int mask;sp_strelem default_v;}sp_StrStrHash;
-typedef struct{sp_int*keys;sp_strelem*vals;sp_int*order;sp_bool*used;sp_int len;sp_int cap;sp_int mask;sp_strelem default_v;}sp_IntStrHash;
-typedef struct{sp_int*keys;sp_int*vals;sp_int*order;sp_bool*used;sp_int len;sp_int cap;sp_int mask;sp_int default_v;sp_bool default_nil;uint64_t*vnil;}sp_IntIntHash;
+/* A Hash's insertion order (`order`, `len` entries) keeps the place of an
+   entry a delete takes out as a tombstone, so the entries after it do not
+   move: the order runs over len + ndead places, odead has a bit up for each
+   tombstone (NULL while there is none), and ohead is the first live place.
+   opos is the place of each table slot's entry, for opos_cap slots; a delete
+   takes it only once it checks out (the place is live and holds the entry),
+   so a path that moves entries without telling opos costs a rebuild, never
+   a wrong answer. A walk over the order takes it without tombstones first
+   (SP_HDENSE, or SP_HLEN as the loop bound, which runs again after the body
+   when the body may delete); the head (first, shift) reads order[ohead]. */
+typedef struct{sp_int ndead;sp_int ohead;sp_int*opos;sp_int opos_cap;uint64_t*odead;}sp_HOrd;
+#ifdef SP_THREADS
+void sp_hord_shift_cursors(const void *owner, sp_int pos);
+/* Keep the order dense on deletion so concurrent readers never write to it. */
+#define SP_HDENSE(h) ((void)0)
+#define SP_HOLEN(h) ((h)->len)
+#define SP_HHEAD(h) ((sp_int)0)
+#define SP_HNEXT(h, i) (i)
+#define SP_HORD_APPEND(h, idx, ent) do { (h)->order[(h)->len] = (ent); (h)->len++; } while (0)
+#define SP_HORD_DROP(h, idx, ent, FIND) do { \
+    sp_int _op = 0; \
+    while (_op < (h)->len && (h)->order[_op] != (ent)) _op++; \
+    sp_hord_shift_cursors((h), _op); \
+    if ((h)->len - 1 - _op > 16) \
+      memmove((h)->order + _op, (h)->order + _op + 1, sizeof *(h)->order * (size_t)((h)->len - 1 - _op)); \
+    else for (; _op + 1 < (h)->len; _op++) (h)->order[_op] = (h)->order[_op + 1]; \
+  } while (0)
+#define SP_HORD_MOVED(h, i, j) ((void)0)
+#define SP_HORD_TRIM(h) ((void)0)
+#define sp_hord_free(owner, t, cap) ((void)0)
+#else
+void sp_hord_free(void *owner, sp_HOrd *t, sp_int cap);
+void sp_hord_compact(void *owner, void *order, size_t esz, sp_int len, sp_HOrd *t, sp_int cap);
+void sp_hord_kill(void *owner, sp_HOrd *t, sp_int pos, sp_int olen, sp_int cap);
+sp_int sp_hord_next(const sp_HOrd *t, sp_int i, sp_int olen);
+void sp_hord_resize_opos(void *owner, sp_HOrd *t, sp_int cap);
+#define SP_HDENSE(h) ((void)(SP_UNLIKELY((h)->ho.ndead != 0) ? sp_hord_compact((h), (h)->order, sizeof *(h)->order, (h)->len, &(h)->ho, (h)->cap) : (void)0))
+#define SP_HOLEN(h) ((h)->len + (h)->ho.ndead)
+#define SP_HHEAD(h) ((h)->ho.ohead)
+#define SP_HNEXT(h, i) ((h)->ho.ndead ? sp_hord_next(&(h)->ho, (i), SP_HOLEN(h)) : (i))
+/* whether the slot's entry is at a live place p of the order, which holds
+   `ent` for it (the key, or the slot of a PolyPolyHash) */
+#define SP_HOPOS_OK(h, p, ent) ((p) >= 0 && (p) < SP_HOLEN(h) && \
+                                !((h)->ho.odead && sp_nilbit_get((h)->ho.odead, (p))) && (h)->order[p] == (ent))
+/* An entry of slot idx goes on at the end of h's order: `ent` is what the
+   order holds for it. An order out of places (its tombstones fill it) drops
+   them first. */
+#define SP_HORD_APPEND(h, idx, ent) do { \
+    sp_int _op = SP_HOLEN(h); \
+    if (SP_UNLIKELY(_op == (h)->cap)) { SP_HDENSE(h); _op = (h)->len; } \
+    (h)->order[_op] = (ent); \
+    if ((h)->ho.opos_cap == (h)->cap) (h)->ho.opos[idx] = _op; \
+    (h)->len++; \
+  } while (0)
+/* The entry of slot idx (`ent` in the order) leaves h's order: its place
+   becomes a tombstone, found through opos (built again, through FIND, when it
+   does not check out). The caller then takes len down. */
+#define SP_HORD_DROP(h, idx, ent, FIND) do { \
+    sp_int _op = (h)->ho.opos_cap == (h)->cap ? (h)->ho.opos[idx] : -1; \
+    if (!SP_HOPOS_OK(h, _op, ent)) { SP_HORD_BUILD(h, FIND); _op = (h)->ho.opos[idx]; } \
+    sp_hord_kill((h), &(h)->ho, _op, SP_HOLEN(h), (h)->cap); \
+  } while (0)
+/* opos built from the order: FIND(h, ent) is the slot of the entry the order
+   holds as ent (-1 for none). */
+#define SP_HORD_BUILD(h, FIND) do { \
+    if ((h)->ho.opos_cap != (h)->cap) sp_hord_resize_opos((h), &(h)->ho, (h)->cap); \
+    sp_int _ol = SP_HOLEN(h); \
+    for (sp_int _i = SP_HNEXT(h, 0); _i < _ol; _i = SP_HNEXT(h, _i + 1)) { \
+      sp_int _s = FIND(h, (h)->order[_i]); \
+      if (_s >= 0) (h)->ho.opos[_s] = _i; \
+    } \
+  } while (0)
+/* A backward shift moved slot j's entry to slot i. */
+#define SP_HORD_MOVED(h, i, j) do { if ((h)->ho.opos_cap == (h)->cap) (h)->ho.opos[i] = (h)->ho.opos[j]; } while (0)
+/* After a delete: the order drops its tombstones once they outnumber the
+   entries, so a walk or a dead key's memory waits on at most as many. */
+#define SP_HORD_TRIM(h) do { if (SP_UNLIKELY((h)->ho.ndead > (h)->len)) SP_HDENSE(h); } while (0)
+#endif
+#define SP_HLEN(h) (SP_HDENSE(h), (h)->len)
+/* The place of the i-th entry for a reader that takes the entries by their
+   index: the head for the first, else the order without tombstones. */
+#define SP_HPOS(h, i) ((i) == 0 ? SP_HHEAD(h) : (SP_HDENSE(h), (i)))
+
+typedef struct{const char**keys;sp_int*vals;const char**order;sp_int len;sp_int cap;sp_int mask;sp_int default_v;sp_bool default_nil;uint64_t*vnil;sp_HOrd ho;}sp_StrIntHash;
+typedef struct{const char**keys;sp_strelem*vals;const char**order;sp_int len;sp_int cap;sp_int mask;sp_strelem default_v;sp_HOrd ho;}sp_StrStrHash;
+typedef struct{sp_int*keys;sp_strelem*vals;sp_int*order;sp_bool*used;sp_int len;sp_int cap;sp_int mask;sp_strelem default_v;sp_HOrd ho;}sp_IntStrHash;
+typedef struct{sp_int*keys;sp_int*vals;sp_int*order;sp_bool*used;sp_int len;sp_int cap;sp_int mask;sp_int default_v;sp_bool default_nil;uint64_t*vnil;sp_HOrd ho;}sp_IntIntHash;
 
 /* Signal table bound (0..64): shared by the trap state in the generated TU
    and the trap machinery in lib/sp_cold.c. */
@@ -435,5 +589,18 @@ void sp_sig_blocking_raise(void);
 #define SP_SIG_BLOCKING(expr) \
   __extension__ ({ sp_sig_async_ok++; if (sp_sig_default_pending[0] | sp_sig_default_pending[1]) sp_sig_blocking_raise(); \
                    __typeof__(expr) _sp_sb_r = (expr); sp_sig_async_ok--; _sp_sb_r; })
+/* SP_SIG_BLOCKING for a bare system call that SA_RESTART resumes and that
+   moves no bytes (open(2) of a FIFO, flock(2)), at a site whose collectable
+   values are all rooted: in a program with no trap thread a trap proc runs
+   from the handler while the call waits, as CRuby's runs on the EINTR its
+   handler gives the call, and the call goes on after it. A delivery
+   recorded before the call runs as it begins. Not for a C library call
+   that may allocate or hold a lock around the wait (fopen, stdio reads,
+   getaddrinfo): the proc would run inside it. (lib/sp_cold.c) */
+extern volatile int sp_sig_trap_inline;
+void sp_sig_trap_inline_begin(void);
+#define SP_SIG_TRAPWAIT(expr) \
+  __extension__ ({ sp_sig_trap_inline_begin(); \
+                   __typeof__(expr) _sp_tw_r = SP_SIG_BLOCKING(expr); sp_sig_trap_inline--; _sp_tw_r; })
 
 #endif

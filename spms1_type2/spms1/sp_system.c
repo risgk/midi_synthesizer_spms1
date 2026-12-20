@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs fork and exec */
 /* sp_system.c -- system()/backtick support in libspinel_rt.a.
  * See sp_system.h.
  *
@@ -8,12 +6,13 @@
 #include "sp_system.h"
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <ctype.h>
 #include <errno.h>
 #include <unistd.h>
 #include <fcntl.h>
-#include <sys/wait.h>
+#include "spnl/sys/wait.h"
+#include "spnl/signal.h"
 #if defined(_WIN32)
 #include <spawn.h>
 #endif
@@ -162,6 +161,11 @@ int sp_system_start(const char *line, const char *prog, char *const *argv, char 
   }
   if (pid == 0) {
     close(err_pipe[0]);
+    /* SIGPIPE at its default, though the parent started with it ignored,
+       as CRuby's child of system, popen and ` does */
+#ifdef SIGPIPE
+    signal(SIGPIPE, SIG_DFL);
+#endif
     /* (the pipe took a standard number when the parent had one closed, and
        the dup of the output below would take it: it moves above 2 first) */
     if (err_pipe[1] <= 2) {
@@ -227,7 +231,7 @@ static int sp_system_run(const char *prog, int argc, const char *const *argv, ch
       argv = (const char *const *)words;
     }
   }
-  fflush(NULL);
+  sp_flush_std_streams();
   int exec_errno = 0;
   int pid = sp_system_start(via_shell ? argv[0] : NULL, prog ? prog : argv[0],
                             (char *const *)argv, envp, -1, -1, &exec_errno);
@@ -249,4 +253,3 @@ static int sp_system_run(const char *prog, int argc, const char *const *argv, ch
   sp_sig_after_wait();   /* a signal recorded in the wait (lib/sp_cold.c) */
   return (WIFEXITED(status) && WEXITSTATUS(status) == 0) ? TRUE : FALSE;
 }
-#endif /* !SPINEL_BARE_METAL */

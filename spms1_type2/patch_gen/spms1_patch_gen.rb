@@ -655,8 +655,9 @@ end
 
 # spms1_parameters.h: the declaration of spms1_apply_parameters as Spinel emits it, with what keeps
 # it out of Spms1_main. Spinel names a class's struct sp_<class>_s and its typedef sp_<class>, and
-# the function sp_ and its Ruby name, with one parameter per argument and sp_float for the 0.0 it
-# returns; a declaration that did not match the one Spinel writes would stop the build.
+# the function sp_ and its Ruby name, with one parameter per argument, and void, as the value it
+# returns is never used (Spinel after 2026.11.29; sp_float, for the 0.0, before); a declaration
+# that did not match the one Spinel writes would stop the build.
 def parameters_h
   s = SPEC
   classes = s.modules.map { |m| m.fetch('class') }.uniq
@@ -668,7 +669,7 @@ def parameters_h
   out << "   flattened itself. spinel_rt_mcu_cold.h includes this, at the end of spinel_rt.h. */\n"
   out << "#ifndef SPMS1_PARAMETERS_H\n#define SPMS1_PARAMETERS_H\n\n"
   (['SignalBus'] + classes).each { |c| out << "struct sp_#{c}_s;\n" }
-  out << "static sp_float sp_spms1_apply_parameters(#{params.join(', ')})\n"
+  out << "static void sp_spms1_apply_parameters(#{params.join(', ')})\n"
   out << "  __attribute__((noinline, flatten, section(\".time_critical\")));\n\n"
   out << "#endif /* SPMS1_PARAMETERS_H */\n"
   out

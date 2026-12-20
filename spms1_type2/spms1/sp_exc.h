@@ -27,7 +27,7 @@
 #include "sp_gc.h"      /* sp_RbVal, sp_gc_alloc, sp_gc_mark, sp_mark_string */
 #include "sp_alloc.h"   /* sp_box_nil/int, sp_str_empty, sp_raise_cls, sp_sprintf */
 #include "sp_builtin_classes.h"   /* SP_BCLS_*: the class ids an exception carries */
-#include <signal.h>     /* SIGINT for sp_exc_new's Interrupt#signo default */
+#include "spnl/signal.h"     /* SIGINT for sp_exc_new's Interrupt#signo default */
 
 typedef struct sp_Exception_s {
   const char *cls_name;
@@ -56,11 +56,29 @@ typedef struct sp_Exception_s {
                                  nil for the unset case). The GC mark visits it
                                  alongside the boxed fields. */
   void *msg_h;                /* the message as a shared String handle (an
-                                 sp_String *), or NULL: a program built
-                                 --share-strings raises with the String it
+                                 sp_String *), or NULL: raises with the
+                                 String it
                                  was given, which #message answers itself
                                  (sp_exc_attach_msg). Read the message
                                  through sp_exc_message / sp_exc_msg_text. */
+  const struct sp_raise_site_s *raise_site;
+                              /* a release build's rescued exception: the frame
+                                 of its raise point (sp_raise_site_t, static
+                                 data), which its backtrace is made of when it is
+                                 first read (sp_exc_backtrace), and kept after,
+                                 as the mark of a backtrace a raise made
+                                 (sp_exc_bt_from_raise); NULL for one never
+                                 rescued, or given its backtrace by
+                                 #set_backtrace */
+  sp_RbVal bt_locs;           /* #backtrace_locations' Array, made on the first
+                                 call and answered again by the next, as CRuby
+                                 keeps it (packages/backtrace_locations);
+                                 valid when has_bt_locs */
+  sp_bool has_bt_locs;
+  void *bt_frames;            /* a debug build's rescued exception: the return
+                                 addresses of its raise (an sp_IntArray), which
+                                 its backtrace is made of when it is first
+                                 read (sp_exc_backtrace); NULL otherwise */
 } sp_Exception;
 /* The message of a class method's super that finds no method
    (sp_raise_super_nomethod): CRuby builds its text from the receiving class
@@ -90,11 +108,17 @@ extern void (*sp_user_exc_ivinit_fn)(void *);
 /* Copies the ivars the runtime's map holds for one exception onto another
    (Exception#exception(msg) is a copy), once the program can write one. */
 extern void (*sp_exc_bivar_copy_fn)(void *from, void *to);
+/* The ivar named ivar (with its @) of an exception, where the program can
+   set it: a field of its class of the program's, or the runtime's map
+   (instance_variable_set). 1 with its value in *out, 0 where it is not
+   set. LoadError#path reads @path through it. */
+extern int (*sp_exc_ivar_get_fn)(void *e, const char *ivar, sp_RbVal *out);
 /* The modules a class includes, NULL-terminated, or NULL for none. Ruby's type
    hierarchy is not a chain -- `rescue IO::WaitReadable` and `e.is_a?(Retryable)`
    both ask about a MODULE, which a single-parent walk cannot answer. Same shape
    as the parent hook: a builtin table plus a per-program hook. */
 extern const char *const *(*sp_user_exc_modules_fn)(const char *);
+extern int (*sp_user_exc_mod_match_fn)(const char *, const char *);
 const char *const *sp_exc_modules_of_name(const char *cls);
 /* CRuby aliases some exception classes to one object (Errno::EWOULDBLOCK IS
    Errno::EAGAIN). Names cannot express identity, so both sides of a match are
@@ -103,6 +127,8 @@ const char *sp_exc_canonical_name(const char *cls);
 extern SP_TLS sp_RbVal sp_pending_exc_recv, sp_pending_exc_key, sp_pending_exc_val;
 extern SP_TLS unsigned char sp_pending_exc_flags;
 extern SP_TLS const char *sp_pending_exc_name;
+extern sp_RbVal (*sp_missing_name_fn)(sp_int);
+void sp_exc_stage_name_id(sp_int id);
 
 int sp_exc_cls_matches(const char *raised, const char *target);
 /* Does the builtin exception class `cid` descend from the builtin exception
@@ -120,6 +146,7 @@ static inline int sp_exc_is_cls(const sp_Exception *e, int tid, const char *name
   }
   return sp_exc_cls_matches(e->cls_name, name);
 }
+sp_bool sp_exc_acc_gated_name(const char *acc);
 sp_bool sp_exc_has_acc(sp_Exception *e, const char *acc);   /* has the class-gated accessor */
 int sp_exc_nearest_cls(const char *raised, const char *const *targets, int n);
 SP_COLD void sp_exc_acc_gate_slow(sp_Exception *e, int tid, const char *cls, const char *acc);
@@ -155,7 +182,9 @@ const char *sp_exc_msg_counted(const char *m, size_t n);   /* lib/sp_exc.c */
 const char *sp_exc_msg_counted_frozen(const char *m, size_t n);   /* the same, for a frozen String */
 const char *sp_exc_msg_plain(const char *m);   /* a frozen counted message as frozen text */
 const char *sp_exc_cat(int n, ...);   /* parts joined by byte length, NULs kept */
-const char *sp_exc_full_text(volatile sp_Exception *e, const char *msg);       /* "Class: msg" */
+const char *sp_exc_full_text(volatile sp_Exception *e, const char *msg);       /* the report, no call site, default options */
+const char *sp_exc_full_render(volatile sp_Exception *e, const char *msg,
+                               const struct sp_raise_site_s *site, int highlight, int bottom);
 const char *sp_exc_detailed_text(volatile sp_Exception *e, const char *msg);   /* "msg (Class)" */
 const char *sp_exc_detailed_highlight(volatile sp_Exception *e, const char *msg);
 /* m is a Spinel String here (the generated code gives only those), so its header's
@@ -179,6 +208,16 @@ sp_bool sp_exc_eq(sp_Exception *a, sp_Exception *b);
  * and is updated in place. Returns the boxed value so chained assignments
  * (`e = e.set_backtrace(bt)`) work. */
 sp_RbVal sp_Exception_set_backtrace(sp_Exception *e, sp_StrArray *bt);
+/* A release build's backtrace of the last raise: its raise point's frame
+   (sp_raise_site_t, sp_alloc.h), or an empty Array for a point that stored
+   none */
+sp_StrArray *sp_raise_site_trace(void);
+/* Exception#backtrace: the stored one, made from the raise point's frame on
+   the first read (sp_Exception.raise_site), or NULL for none */
+sp_StrArray *sp_exc_backtrace(sp_Exception *e);
+/* set by sp_exc_backtrace_arg for an Array of Thread::Backtrace::Location,
+   taken by the #set_backtrace it is given to */
+extern SP_TLS int sp_exc_bt_arg_locations;
 
 /* --debug: each line of block code, by the C function it was compiled into,
    with how many blocks deep it is, so a backtrace frame there reads
@@ -218,6 +257,13 @@ extern const char *(*sp_user_exc_message_fn)(sp_Exception *);
    raise (or NULL); answers the object whose initialize ran, or NULL when no
    reopening applies to the class. NULL when the program has none. */
 extern void *(*sp_user_exc_reinit_fn)(const char *cls, const char *msg, void *obj);
+/* The same reopenings for `k.new(...)` on a Class value that holds a builtin
+   exception class (sp_class_value_new_fallback): the exception of the class
+   named cls, built through the initialize of the nearest reopening up its
+   ancestry that defines one, which takes the call's argc arguments av
+   (sp_user_exc_new). NULL when none runs for the class, and the runtime's own
+   construction stands. NULL when the program has none. */
+extern void *(*sp_user_exc_new_fn)(const char *cls, sp_int argc, const sp_RbVal *av);
 extern SP_TLS int sp_exc_user_raise;   /* set by the raise a program wrote (sp_raise_cls_u / sp_raise_u) */
 const char *sp_exc_to_s_fallback(sp_Exception *e);
 const char *sp_exc_to_s_text(sp_Exception *e);
@@ -226,11 +272,24 @@ sp_Exception *sp_exc_cause(volatile sp_Exception *ve);
 sp_RbVal sp_exc_result(volatile sp_Exception *ve);
 sp_RbVal sp_exc_result_acc(sp_Exception *e);   /* StopIteration#result, gated on the class */
 const char *sp_errno_class_name(int e);   /* "Errno::ENOENT" for ENOENT; the parent for an unlisted one */
+const char *sp_errno_const_name(int i);   /* "E2BIG" ...; NULL past the last (Errno.constants) */
 sp_RbVal sp_exc_errno_acc(sp_Exception *e);   /* SystemCallError#errno */
 sp_RbVal sp_exc_error_code_acc(sp_Exception *e);   /* Socket::ResolutionError#error_code */
+/* The name is a static method name from the generated program. */
+SP_NORETURN void sp_raise_undef_absent(sp_RbVal recv, const char *name, const char *kind, const char *owner);
 SP_NORETURN void sp_raise_resolution_error(int code, const char *msg);
 sp_RbVal sp_exc_parse_line_acc(sp_Exception *e);     /* JSON::ParserError#line */
 sp_RbVal sp_exc_parse_column_acc(sp_Exception *e);   /* JSON::ParserError#column */
+sp_RbVal sp_exc_enc_acc(sp_Exception *e, int which);   /* the readers of the Encoding conversion errors */
+sp_RbVal sp_exc_enc_src_name_acc(sp_Exception *e);
+sp_RbVal sp_exc_enc_dst_name_acc(sp_Exception *e);
+sp_RbVal sp_exc_enc_src_acc(sp_Exception *e);
+sp_RbVal sp_exc_enc_dst_acc(sp_Exception *e);
+sp_RbVal sp_exc_enc_char_acc(sp_Exception *e);
+sp_RbVal sp_exc_enc_bytes_acc(sp_Exception *e);
+sp_RbVal sp_exc_enc_readagain_acc(sp_Exception *e);
+sp_RbVal sp_exc_enc_incomplete_acc(sp_Exception *e);
+
 enum { SP_SYSERR_NONE, SP_SYSERR_NUM, SP_SYSERR_BASE, SP_SYSERR_BARE };
 int sp_syserr_kind(const char *cls, sp_int *num);   /* where cls stands in the SystemCallError family */
 const char *sp_syserr_text(int has_num, sp_int num, const char *func, const char *msg);
@@ -250,20 +309,19 @@ int sp_exc_name_slot(const char *n, const char *const *keys, int stride,
 sp_RbVal sp_exc_name_acc(sp_Exception *e);
 sp_RbVal sp_exc_key_acc(sp_Exception *e);
 sp_RbVal sp_exc_receiver_acc(sp_Exception *e);
+sp_RbVal sp_exc_matchee_acc(sp_Exception *e);
 sp_RbVal sp_exc_args_acc(sp_Exception *e);
 sp_RbVal sp_exc_path_acc(sp_Exception *e);   /* LoadError#path */
 sp_bool sp_exc_private_call_acc(sp_Exception *e);
 sp_RbVal sp_exc_exit_value_acc(sp_Exception *e);
 sp_RbVal sp_exc_throw_value_acc(sp_Exception *e);
-sp_int sp_exc_status_acc(sp_Exception *e);
+sp_RbVal sp_exc_status_acc(sp_Exception *e);
 sp_bool sp_exc_success_acc(sp_Exception *e);
 sp_int sp_exc_signo_acc(sp_Exception *e);
 const char *sp_exc_signm_acc(sp_Exception *e);
 
-/* ---- Signal/Interrupt exception constructors: relocated from
-   spinel_rt.h (0 optcarrot uses). sp_signal_resolve/sp_signal_signame
-   are already non-static (resolved at the final link). ---- */
-int sp_signal_resolve(sp_RbVal sig);
+/* Signal name lookup (sp_poly_cold.c) and exception constructors (sp_cold.c). */
+SP_COLD int sp_signal_resolve(sp_RbVal sig);
 const char *sp_signal_signame(sp_int no);
 sp_Exception *sp_signal_exc_new_m(sp_RbVal sig, const char *msg);
 sp_Exception *sp_signal_exc_new(sp_RbVal sig);

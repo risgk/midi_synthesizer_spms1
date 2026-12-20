@@ -6,9 +6,9 @@
 #include <ruby/thread.h>
 #include <stdlib.h>
 #include <string.h>
-#include <poll.h>
+#include "spnl/poll.h"
 #include <errno.h>
-#include <time.h>
+#include "spnl/time.h"
 void rb_fd_init(rb_fdset_t *set) { set->bits=NULL;set->capacity=0; }
 void rb_fd_term(rb_fdset_t *set) { free(set->bits);rb_fd_init(set); }
 void rb_fd_set(int fd,rb_fdset_t *set) {
@@ -80,7 +80,7 @@ int rb_thread_fd_select(int max,rb_fdset_t *read,rb_fdset_t *write,rb_fdset_t *e
 }
 #ifdef SP_THREADS
 #include <pthread.h>
-#include <signal.h>
+#include "spnl/signal.h"
 static pthread_once_t io_signal_once=PTHREAD_ONCE_INIT;
 static int io_signal_error;
 static void io_signal_handler(int signal) { (void)signal; }

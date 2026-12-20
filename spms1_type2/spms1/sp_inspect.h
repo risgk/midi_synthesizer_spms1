@@ -38,7 +38,7 @@ const char *sp_inspect_container(sp_RbVal v);
    nil, false and 0 all hash to 0 and a Struct holding itself must not hash like
    one holding nil. */
 #define SP_POLY_RECUR_HASH_VALUE ((sp_int)0x3f5b9d7e2c1a4d05LL)
-typedef struct { const void *a, *b; int kind; } sp_poly_recur_frame;
+typedef struct { const void *a, *b; int kind; sp_int hash_next; } sp_poly_recur_frame;
 /* How many times a #hash walk has met a container it was already inside
    (sp_rbval_hash_member compares it before and after a member). It only
    counts up, per worker. */
@@ -86,6 +86,7 @@ static inline int sp_poly_recur_push(int kind, const void *a, const void *b) {
   sp_poly_recur_stack[mark].a = a;
   sp_poly_recur_stack[mark].b = b;
   sp_poly_recur_stack[mark].kind = kind;
+  sp_poly_recur_stack[mark].hash_next = 0;
   sp_poly_recur_top = mark + 1;
   if (SP_UNLIKELY(mark >= SP_POLY_RECUR_SCAN)) sp_poly_recur_index();
   return mark;
@@ -121,8 +122,34 @@ static inline void sp_poly_recur_drop_kind(int kind) {
 #define SP_POLY_RECUR_SET_INSPECT 7
 #define SP_POLY_RECUR_SET_EQ      8
 #define SP_POLY_RECUR_SET_FLATTEN 9
+#define SP_POLY_RECUR_SET_HASH    10
+/* warn(uplevel:)'s frames (sp_upl_call, lib/sp_poly_cold.c): never looked
+   up, only walked */
+#define SP_POLY_RECUR_UPL_CALL    11
+#define SP_POLY_RECUR_UPL_FRAME   12
+/* a Hash an each / select! loop is walking (sp_hash_iter_check_add,
+   lib/sp_hash.h): a new key stored into it raises before it is stored */
+#define SP_POLY_RECUR_HASH_ITER   13
+/* a reopened builtin operator hook (Time, Range, MatchData) in flight:
+   stored on the unwind-restored walk stack so a raise, throw, break or
+   non-local return restores it automatically */
+#define SP_POLY_RECUR_BHOOK       14
+#define SP_POLY_RECUR_FROZEN      15
+static inline const void *sp_bhook_cls_key(int cls_id) {
+  return (const void *)(uintptr_t)((unsigned)cls_id << 4);
+}
+static inline const void *sp_bhook_op_key(const char *op) {
+  if (!op || !op[0]) return NULL;
+  uintptr_t k = (unsigned char)op[0];
+  if (op[1]) {
+    k |= (uintptr_t)(unsigned char)op[1] << 8;
+    if (op[2]) k |= (uintptr_t)(unsigned char)op[2] << 16;
+  }
+  return (const void *)(k << 4);
+}
 sp_int sp_poly_recur_enter_inspect(sp_RbVal set);
 sp_int sp_poly_recur_enter_eq(sp_RbVal set, sp_RbVal other);
 sp_int sp_poly_recur_enter_flatten(sp_RbVal set);
+sp_int sp_poly_recur_enter_hash(sp_RbVal set);
 void   sp_poly_recur_leave(sp_int mark);
 #endif /* SP_INSPECT_H */

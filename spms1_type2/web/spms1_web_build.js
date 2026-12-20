@@ -33,7 +33,7 @@ const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "spms1-web-"));
 const linkedPath = path.join(workDir, "spms1-web-linked.wasm");
 const wasmPath = path.join(workDir, "spms1-web.wasm");
 const runtimeSources = fs.readdirSync(SKETCH)
-  .filter((f) => /^(sp|re)_.*\.c$/.test(f))
+  .filter((f) => /^((sp|re)_.*|unicase)\.c$/.test(f))
   .sort()
   .map((f) => path.join(SKETCH, f));
 const sources = [

@@ -106,13 +106,12 @@ plugin for the audio).
       e.g. `1.5 80 3C 40`. Without it, note 60 is held from 0 s to 1 s
     - `--seconds N` (default 4) and `--out FILE` (default "spms1_render.wav")
     - It prints the peaks and a hash of the samples, so two renders can be told apart at a glance:
-      the editor's "Init" patch renders to the same hash as no patch at all. Compare hashes from the
-      same compiler only: clang ignores the `single-precision-constant` of "spinel_rt_mcu_head.h", which GCC (as
-      on the device) honors, so the last bits differ between them
+      the editor's "Init" patch renders to the same hash as no patch at all. GCC and clang render the
+      same, the Float literals being float in the C itself (`SP_FLT`)
     - It also checks the GC, and exits with 1 (failing "compare_with_cruby.sh" and the GitHub Actions
       workflow) unless both hold: that nothing is allocated while the synth plays,
-      as a collection would interrupt the audio on the device, and that no GC root is dropped for want
-      of room in `sp_gc_roots`, which "sp_gc.h" sizes for the MCU (`SP_GC_STACK_MAX`). A Spinel
+      as a collection would interrupt the audio on the device, and that no GC root goes past
+      `sp_gc_roots`, which the newlib port sizes for the MCU (`SP_GC_STACK_MAX`), onto the heap. A Spinel
       release that boxes a value the previous one kept unboxed fails the first; the second is checked
       only here, with `SP_GC_ROOT_OVERFLOW_CHECK`, so as to cost the device nothing
     - The build regenerates "spms1_main.c" with Spinel first, as "sim_spinel" does (`--no-spinel` to skip)
@@ -354,7 +353,7 @@ that one's too, to compare.
   "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"). On Linux it also checks that every function and variable of the
   runtime has the same type wherever it is declared ("spinel_mcu/lto_type_check.sh"): a function
   declared with float on one side and double on the other goes unnoticed otherwise, which the
-  runtime is prone to, made float for the MCU with `#define double float`
+  runtime is prone to, made float for the MCU through `sp_float`
 - Spinel: builds the release the README names ("Release:" under Spinel) and checks that "spms1_main.c" is what it makes of the .rb files,
   and that the runtime files are the release with "spinel_mcu/spinel_mcu.patch" applied (see below)
 - With "commit_package" checked, and when all of the above pass, the UF2 files ("bin") and
@@ -404,67 +403,70 @@ Each of these is made in one place and named there, and no other change to Spine
 alters what a program does:
 
 - Float is a 32-bit float, not a double, the RP2350 having a single-precision FPU only:
-  `SPINEL_FLOAT32` in "sp_types.h" (through "spinel_mcu/spinel_mcu.patch"), with the Float
-  literals of the generated code taken as float ("spinel_rt_mcu_head.h") and its `double` spelled
-  `float` ("spinel_rt_mcu_cold.h"). Results differ from CRuby's by the precision; sim_cruby's
+  Spinel's `SP_USE_FLOAT32`, which "sp_types.h" makes 1 here (through
+  "spinel_mcu/spinel_mcu.patch"). Results differ from CRuby's by the precision; sim_cruby's
   comparison allows for that. Without it, every Float operation would be done in software
 - Integer `+ - *` wrap at the width of a pointer, 32 bits on the RP2350, rather than growing into a
   Bignum, as `spinel --int-overflow=wrap` builds them (`SP_INT_OVERFLOW_MODE_WRAP` in
   "spinel_rt_mcu_head.h"). The synth's integers are indices and counters far inside 32 bits.
   Without it, the checks are about 8% of the instructions of the per-sample code
-- What needs an OS is not there (files, processes, sockets, fibers, threads; see `SPINEL_BARE_METAL`
-  below), and the GC's buffers are sized for SRAM, so a program that nests more than 1024 GC roots
-  loses the rest, which sim_render reports (see "sp_gc.h")
+- Float#to_i goes without its checks (`sp_float_to_i_checked`, in "sp_alloc.h", through
+  "spinel_mcu/spinel_mcu.patch"), as Integer arithmetic goes without its overflow check: a NaN, an
+  infinity or a Float past the range of Integer does not raise but comes out as the processor
+  converts it. The synth converts only Floats far inside that range
+- What needs an OS fails as on a system without one: Spinel's newlib port (below) answers the
+  calls the board leaves out (files, processes, sockets, ...) with ENOSYS, so that `File.open`
+  raises `Errno::ENOSYS`, and builds the runtime without signals. Its tables are sized for SRAM:
+  past 256 GC roots, the rest are kept on the heap, which nothing may allocate from while the synth
+  plays; sim_render reports it (see "sp_gc.h")
 
 
 ## Updating Spinel
 
 The runtime files in "spms1" are all of Spinel's `lib` (and `lib/regexp`) of the release the
-README names, with the changes for the MCU kept in two places:
+README names, with Spinel's newlib port for the device (below), in the form the Arduino build takes,
+which `spinel_mcu/update.sh` writes (see there), and the changes for the MCU kept in two places:
 
-- "spinel_rt_mcu_head.h", "spinel_rt_mcu_libm.h" and "spinel_rt_mcu_cold.h": what the MCU adds -- the
+- "spinel_rt_mcu_head.h" and "spinel_rt_mcu_cold.h": what the MCU adds -- the
   section and the pragmas of the synth core, Integer arithmetic without the overflow check
-  (`SP_INT_OVERFLOW_MODE_WRAP`, as `spinel --int-overflow=wrap` builds it), the float versions of
-  the math functions, and, at
-  the end of "spinel_rt.h", what binds the generated code to a float runtime (below) and the
+  (`SP_INT_OVERFLOW_MODE_WRAP`, as `spinel --int-overflow=wrap` builds it), and, at
+  the end of "spinel_rt.h", what binds the generated code to the runtime and the
   sketch's "spms1_bus.h", "spms1_dsp.h", "spms1_midi_read.h" and "spms1_parameters.h".
   "spinel_rt.h" carries only an `#include` line for each
-- "spinel_mcu/spinel_mcu.patch": what is changed in Spinel's own files -- the runtime written in
-  `sp_float` where it said `double` for a Float, the POSIX parts left out with `#if 0` (a release
-  changing what is inside them seldom stops the patch from applying), the files that need POSIX
-  throughout left out whole with `SPINEL_BARE_METAL` (below), the GC's buffers made to fit
-  SRAM, and the in-range path of an Array read or write (`sp_FloatArray_get`/`set`,
-  `sp_IntArray_get`) put ahead of the other checks, which go out of line unchanged, so that what
-  an access does is the same and only its cost moves, and Float#to_i (`sp_float_to_i_checked`, in
-  "sp_alloc.h") inline and without its checks, as Integer arithmetic goes without its overflow
-  check: a NaN, an infinity or a Float past the range of Integer no longer raises (a raise stops
-  the sound on the MCU all the same) but comes out as the processor converts it, and the checks no
-  longer take their 31 us of a buffer. Each file it
-  changes sits next to its released copy, "NAME.orig"
-- "sp_cold_bare_metal.c" and "spinel_mcu/sp_cold_bare_metal.patch": "sp_cold.c" for a bare-metal
-  build (below), kept apart from the released one, which stays as it is but for its being left
-  out whole
-- "sp_unicase_map_inc.h" and "spinel_mcu/sp_unicase_map_inc.patch": the released
-  "sp_unicase_map.inc" (the case mapping tables "sp_str.c" includes) under a name the Arduino
-  build copies with the sketch, as it leaves .inc files behind
+- "spinel_mcu/spinel_mcu.patch": what is changed in Spinel's own files -- in "sp_types.h", the
+  newlib port's settings ("spnl/newlib/sp_newlib_config.h", which a Spinel build passes with
+  `-include`) and `SP_USE_FLOAT32` made 1; Float#to_i (`sp_float_to_i_checked`, in "sp_alloc.h")
+  inline and without its checks (see above), which no longer take their 31 us of a buffer; in
+  "sp_gc.h", the check for GC roots past its array, for sim_render; and "sp_newlib.c" built for the
+  device only (`ARDUINO`), with the page size newlib's malloc asks for (the stand-in `sysconf`
+  would otherwise take the place of newlib's own, and every allocation fail) and a `clock_gettime`
+  for a newlib that declares it but has none (`_POSIX_TIMERS` 0, as Arduino-Pico's has). Each file
+  it changes sits next to its released copy, "NAME.orig"
+- "NAME_inc.h" for each "NAME.inc" (the tables and code the runtime includes, such as
+  "sp_unicase_map.inc"): the same, under a name the Arduino build copies with the sketch, as it
+  leaves .inc files behind. `spinel_mcu/update.sh` writes them, and the patch makes the runtime
+  include them
 
-Float is float, the RP2350 having a single-precision FPU only. `SPINEL_FLOAT32` in "sp_types.h"
-decides it for the whole runtime: 1 here, and 0 gives double, as Spinel has it, with the same
-results as CRuby. The generated code still spells `double` in casts and temporaries and uses
-`DBL_EPSILON` and the like for the Float constants, so "spinel_rt_mcu_cold.h" ends with
-`#define double float` and `FLT_*` for `DBL_*`, which reach the generated code only. `Float#to_s`
+Float is float, the RP2350 having a single-precision FPU only. Spinel's own switch
+`SP_USE_FLOAT32` decides it for the whole runtime and the generated code: "sp_types.h" makes it 1
+here, and 0 gives double, as Spinel has it by default, with the same results as CRuby. Spinel
+spells a Float `sp_float`, its literals `SP_FLT(0.5)` and the constants of Float and Math
+`SP_FLT_EPSILON`, `SP_FLT_PI` and the like, which are float with the switch (`0.5f`,
+`FLT_EPSILON`), and "sp_float32_math.h" calls the float versions of the math functions (`sinf`), so
+no `#define double float` and no `single-precision-constant` are needed. Spinel's
+"docs/float32.md" lists what float changes beyond the precision. `Float#to_s`
 prints the shortest digits that read back as the same float (`0.1`, `0.33333334`).
 
-There is no OS under the synth. `SPINEL_BARE_METAL` in "sp_types.h", 1 here, leaves out what in the
-runtime needs more than the C library: whole, the files that need POSIX throughout ("sp_cold.c",
-"sp_fiber.c", "sp_io.c", "sp_net.c", "sp_process.c", "sp_process_status.c", "sp_sched.c" and
-"sp_system.c"). "sp_cold.c" is built instead as "sp_cold_bare_metal.c", which is "sp_cold.c" with
-the functions that need more than the C library left out (files, directories, processes,
-sockets, and what uses the files left out), made from it by "spinel_mcu/sp_cold_bare_metal.patch"
-when a release is taken. `Float#to_i`, which a synth calls every sample, is inline in
-"sp_alloc.h" there, so that it is inlined into the synth core rather than called from flash. The
-rest is built as it is; the linker drops what the synth does not use. The simulators and SPMS-1
-Web build the runtime the same way.
+There is no OS under the synth. Its C library is newlib, and Spinel's own newlib port (`lib/newlib`,
+see Spinel's "docs/newlib.md") gives what newlib leaves out of POSIX: headers, in "spnl/newlib"
+(which the runtime reaches through "spnl/NAME.h": on the device, where `ARDUINO` is defined, the
+port's, and in the simulators the computer's own), and in "sp_newlib.c" stand-ins for the calls a
+board does not have, which fail with ENOSYS. So the whole runtime is built as it is, and the linker
+drops what the synth does not use. `Float#to_i`, which a synth calls every sample, is inline in
+"sp_alloc.h", so that it is inlined into the synth core rather than called from flash. The
+simulators and SPMS-1 Web build the same runtime with the computer's C library, and on Windows with
+Spinel's Windows port (`lib/win32`, see Spinel's "docs/windows.md"), which update.sh copies into
+"sim_spinel/win32" as released.
 
 A new release is taken on GitHub Actions, so it needs no particular OS:
 
@@ -480,10 +482,8 @@ A new release is taken on GitHub Actions, so it needs no particular OS:
    the synth core in RAM (`Spms1_main`), the RAM and the flash grew, with a warning above 2%. A
    larger core runs more instructions a sample, which neither the sound nor the simulators show.
    Files the release adds to its `lib` (with the .inc files they include) are listed there too,
-   copied in like the rest: one that needs POSIX does not build, and is to be left out with
-   `SPINEL_BARE_METAL` as the others are
-   (copy it to "NAME.orig", put its text between `#include "sp_types.h"` `#if !SPINEL_BARE_METAL`
-   and `#endif`, and `sh spinel_mcu/update.sh save`)
+   copied in like the rest. The newlib port is there to make them build on the device; one that
+   needs what the port does not give fails the UF2 build
 3. Apply "spinel-TAG.diff" from the artifact at the top of the repository (`git apply
    spinel-TAG.diff`), commit it, and run the build workflow, whose Spinel job checks the result
    (`sh spinel_mcu/update.sh check`)
@@ -491,10 +491,8 @@ A new release is taken on GitHub Actions, so it needs no particular OS:
    everything else. Make the change by hand after applying the diff, and write the patch again with
    `sh spinel_mcu/update.sh save`, which needs only diff (Git Bash has it on Windows). Then run
    step 1 again on the branch
-   - The simulators build the runtime as the device does (`SPINEL_BARE_METAL`), so
-     `sh sim_render/build.sh` with the release's Spinel on PATH shows locally what still needs
-     POSIX: a function the release added that does not build is left out with
-     `#if !SPINEL_BARE_METAL` and `#endif`, as the others around it are
+   - Only the device build shows what the newlib port does not give: the simulators build the
+     runtime with the computer's C library
 
 The workflow can be run only once it is on the default branch, as GitHub runs a manual workflow
 from there; it then runs on whichever branch is chosen.
@@ -509,8 +507,7 @@ cloning it), and `sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (the .elf t
 size_report.sh the tools of the Arduino-Pico core. They are tested on Linux only; on Windows,
 Git Bash has all of them, and on macOS, `brew install gpatch` adds GNU patch.
 
-Most of the patch would go away with a few build options in Spinel itself.
-"spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" is a **draft** of an issue proposing them, **not filed**.
+"spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" holds notes on what has been, or could be, proposed to Spinel.
 
 
 ## Checking the Generated Code

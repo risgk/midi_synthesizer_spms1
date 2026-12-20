@@ -19,18 +19,22 @@ for arg in "$@"; do
   esac
 done
 
-# On Windows (MSYS2 names its shells MINGW64_NT-..., UCRT64_NT-..., ...) the runtime is built and
-# linked with -flto. --gc-sections drops nothing there: the unwind table (.pdata) names every
-# function, and with them the linker kept the calls of the parts SPINEL_BARE_METAL leaves out,
-# which LTO drops before any code is made.
+# On Windows (MSYS2 names its shells MINGW64_NT-..., UCRT64_NT-..., ...) the runtime is built
+# with Spinel's own Windows port (sim_spinel/win32, see spinel_mcu/update.sh), the flags Spinel
+# builds it with (its win32.mk), and the port's code.
 runtime_flags=
-link_flags=
+win32_sources=
+libs=
 case "$(uname -s)" in
-  *_NT*) runtime_flags="-flto"; link_flags="-flto -O2" ;;
+  *_NT*)
+    runtime_flags="-Isim_spinel/win32 -D_FILE_OFFSET_BITS=64 -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00"
+    win32_sources=$(ls sim_spinel/win32/*.c)
+    ;;
 esac
 case "$(uname -s)" in
   MINGW*|MSYS*)
     exe=build/sim_render/spms1_render.exe
+    libs="-lws2_32 -lbcrypt -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic"
     strip_unused="-Wl,--gc-sections"
     ;;
   Darwin)
@@ -63,11 +67,11 @@ cc=${CC:-cc}
 command -v "$cc" > /dev/null || cc=gcc
 
 # The runtime is built as the sketch has it, warnings included, so they are not shown, with the
-# same compatibility header as the PC simulator, and with the check for dropped GC roots (see
+# same compatibility header as the PC simulator, and with the check for GC roots past sp_gc_roots (see
 # sp_gc.h), which the sketch leaves out. Its objects are rebuilt only when their source or
 # any header is newer; spms1_main.c always is.
 newest_header=$(ls -t spms1/*.h sim_spinel/host_compat.h | head -n 1)
-for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c; do
+for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c spms1/unicase.c $win32_sources; do
   obj="build/sim_render/$(basename "$src" .c).o"
   if [ "$src" = spms1/spms1_main.c ] || [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ "$newest_header" -nt "$obj" ]; then
     "$cc" -O2 -w -ffunction-sections -fdata-sections $runtime_flags -include sim_spinel/host_compat.h -Ispms1 \
@@ -75,6 +79,6 @@ for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c; do
   fi
 done
 "$cc" -O2 -Wall -Ispms1 -c sim_render/spms1_render.c -o build/sim_render/spms1_render_host.o
-"$cc" $link_flags -o "$exe" build/sim_render/*.o -lm $strip_unused
+"$cc" -o "$exe" build/sim_render/*.o $libs -lm $strip_unused
 
 echo "Built $exe"

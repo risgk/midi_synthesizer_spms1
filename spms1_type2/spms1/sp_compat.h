@@ -81,10 +81,26 @@
 # define SP_COLD
 #endif
 
+/* On a header function the program may not call. gcc at -O0 writes out
+   every static function a unit defines, called or not, and only an inline
+   one waits for a caller: hello world compiled 1,153 functions.
+   clang, and gcc when optimizing, leave an uncalled one out by themselves,
+   and there `inline` would move what gets inlined, so the word is given to
+   gcc at -O0 alone. That gcc inlines nothing it is not forced to, so
+   noinline asks it for nothing, and it warns where a function is both. */
+#if defined(__GNUC__) && !defined(__clang__) && !defined(__OPTIMIZE__)
+# define SP_O0_INLINE inline
+# define SP_NOINLINE
+#else
+# define SP_O0_INLINE
+#endif
+
+#ifndef SP_NOINLINE
 #if SP_HAS_ATTRIBUTE(noinline) || (!defined(SP_PORTABLE) && SP_GNUC_PREREQ(3, 1))
 # define SP_NOINLINE __attribute__((noinline))
 #else
 # define SP_NOINLINE
+#endif
 #endif
 
 /* `inline` stays: only the forcing is a hint. The generated C spells it
@@ -344,6 +360,17 @@ static inline int sp_popcount64_fallback(uint64_t x) {
 # define SP_POPCOUNT64(x) sp_popcount64_fallback((uint64_t)(x))
 #endif
 
+#if SP_HAS_BUILTIN(__builtin_bswap64) || (!defined(SP_PORTABLE) && SP_GNUC_PREREQ(4, 3))
+# define SP_BSWAP64(x) __builtin_bswap64((uint64_t)(x))
+#else
+static inline uint64_t sp_bswap64_fallback(uint64_t x) {
+  x = ((x & 0x00000000FFFFFFFFULL) << 32) | ((x & 0xFFFFFFFF00000000ULL) >> 32);
+  x = ((x & 0x0000FFFF0000FFFFULL) << 16) | ((x & 0xFFFF0000FFFF0000ULL) >> 16);
+  return ((x & 0x00FF00FF00FF00FFULL) << 8) | ((x & 0xFF00FF00FF00FF00ULL) >> 8);
+}
+# define SP_BSWAP64(x) sp_bswap64_fallback((uint64_t)(x))
+#endif
+
 /* ---- 128-bit integers ---- */
 
 #if !defined(SP_PORTABLE) && defined(__SIZEOF_INT128__)
@@ -363,7 +390,7 @@ __extension__ typedef unsigned __int128 sp_uint128;
 
 /* The threaded runtime needs them for its correctness, not its speed, so
    SP_PORTABLE keeps them there: its fallback is the single-threaded one. */
-#if defined(SP_PORTABLE) && !defined(SP_THREADS)
+#if (defined(SP_PORTABLE) || defined(SP_NO_SIGNALS)) && !defined(SP_THREADS)
 # define SP_ATOMICS_BUILTIN 0
 #elif SP_HAS_BUILTIN(__atomic_load_n) || SP_GNUC_PREREQ(4, 7) || defined(__clang__) || \
       (defined(SP_THREADS) && defined(__GNUC__))

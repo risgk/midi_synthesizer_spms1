@@ -36,8 +36,9 @@ static void sp_String_splice_in(sp_String *s, size_t b, size_t e, const char *v,
   }
   size_t bl = (size_t)s->len, nl = bl - (e - b) + vl;
   const unsigned char *o = (const unsigned char *)s->data;
-  int ascii7 = sp_str_is_ascii7(s->data) && sp_bytes_ascii(v, vl) && sp_bytes_ascii(s->data + b, e - b) &&
-               (b == 0 || o[b - 1] < 0x80) && (e == bl || o[e] < 0x80);
+  int ascii7 = nl == 0 ||
+               (sp_str_is_ascii7(s->data) && sp_bytes_ascii(v, vl) && sp_bytes_ascii(s->data + b, e - b) &&
+                (b == 0 || o[b - 1] < 0x80) && (e == bl || o[e] < 0x80));
   if (!sp_fd_grow(s, (int64_t)nl)) { free(own); return; }
   char *d = s->data;
   memmove(d + b + vl, d + e, bl - e);
@@ -188,9 +189,101 @@ const char*sp_sym_to_s_frozen(sp_sym id){
 const char *sp_str_keep_copy(const char *s) { return sp_str_concat(s, sp_str_empty); }
 /* A Hash's String key made from `len` bytes at `data`: a frozen handle over
    a copy, whose payload is the key (sp_hash_key_str, sp_hash_key_from_bytes) */
+/* The raw-byte entry (package ABI): data may be any C buffer, with no
+   Spinel header or marker byte before it, so nothing here reads data[-1]
+   or roots data as a String. sp_hash_key_from_str is the marked-String
+   entry, which roots its source and carries a verified cached hash. */
 const char *sp_hash_key_from_bytes(const char *data, size_t len, int bin) {
   sp_String *h = sp_String_new_inline_len(data, (int64_t)len);
-  if (bin) { h->binary = 1; sp_fd_publish(h); }
+  if (bin) { h->binary = 1; sp_fd_publish(h); if (len == 0) sp_fd_mark_ascii7(h); }
   sp_String_freeze(h);
   return h->data;
+}
+const char *sp_hash_key_from_str(const char *data) {
+  size_t len = sp_str_byte_len(data);
+  int bin = sp_str_is_binary(data);
+  /* the source is read again after the copy allocates, so root it here:
+     a caller may hold only the handle, whose payload another thread's
+     growth can retire under the allocation's collection */
+  SP_GC_ROOT_STR(data);
+  /* The probe that led here already hashed the source; hand that hash to
+     the frozen copy so its first grow/delete probe does not walk the
+     bytes again. The source state is snapshotted before the copy and
+     re-read after it: the hash is carried only when the marker, length,
+     encoding tag and (for a 0xfd payload) write generation all stand
+     unchanged across a byte comparison, and the hash word reads the
+     same nonzero value on both sides of it. Any write in between moves
+     at least one of those (a 0xfd write bumps the generation; a 0xfe
+     write zeroes the hash word), so a carried hash is the hash of the
+     bytes copied. A mutable 0xfd payload in the threaded build keeps
+     no hash (sp_str_fd_hash_kept) and carries none; a retired view
+     keeps its mark generation in the hash word, never a hash. */
+  const sp_str_hdr *sh = NULL;
+  unsigned char m = 0;
+  uint32_t gen1 = 0;
+  if (data && sp_str_has_hdr(data)) {
+    m = sp_str_marker_load(data);
+    if (m != 0xf9 && (m != 0xfd || sp_str_fd_hash_kept(data))) {
+      sh = ((const sp_str_hdr *)(data - 1)) - 1;
+      if (m == 0xfd) gen1 = sp_str_fd_gen(sh);
+#ifdef SP_THREADS
+      /* a 0xfe source has no generation counter and its writers update
+         the size/length before zeroing the hash, so no stability check
+         can tell a raced carry from a clean one: carry only from
+         markers that cannot be written (0xf1/0xfa/0xfb, frozen 0xfd) */
+      if (m == 0xfe) sh = NULL;
+#endif
+    }
+  }
+  sp_String *h = sp_String_new_inline_len(data, (int64_t)len);
+  if (bin) { h->binary = 1; sp_fd_publish(h); if (len == 0) sp_fd_mark_ascii7(h); }
+  sp_String_freeze(h);
+  if (sh && sp_str_marker_load(data) == m && sh->len == len &&
+      sp_str_is_binary(data) == bin && (m != 0xfd || sp_str_fd_gen(sh) == gen1)) {
+    if (len == 0 || sp_str_is_ascii7(data)) sp_fd_mark_ascii7(h);
+    if (sp_str_fd_hash_kept(h->data)) {
+      uint64_t hv1 = sp_str_hash_word_load(sh);
+      if (hv1 && memcmp(data, h->data, len) == 0 &&
+          sp_str_hash_word_load(sh) == hv1 && sh->len == len &&
+          sp_str_is_binary(data) == bin && (m != 0xfd || sp_str_fd_gen(sh) == gen1) &&
+          sp_str_marker_load(data) == m)
+        sp_str_hash_word_store((sp_str_hdr *)sp_fd_base(h->data), hv1);
+    }
+  }
+  return h->data;
+}
+
+void sp_String_fin(void *p) {
+  sp_str_lcache_drop(((sp_String *)p)->data);
+  free(sp_fd_base(((sp_String *)p)->data));
+}
+
+SP_NOINLINE sp_String *sp_String_new_static1(unsigned char c) {
+  enum { CAP = 1 * 2 + 16 };
+  sp_String *r = (sp_String *)sp_gc_alloc_sized(sizeof(sp_String) + SP_FD_OVH + CAP, NULL);
+  sp_str_hdr *h = (sp_str_hdr *)(void *)(r + 1);
+  char *data = (char *)(h + 1) + 1;
+  h->next = (sp_str_hdr *)(void *)r; h->len = c != 0;
+  data[-1] = (char)0xfd; data[0] = (char)c;
+  r->data = data; r->len = c != 0; r->cap = CAP;
+  if (c < 0x80) h->size = SP_STR_SIZE_ASCII7;
+  else sp_str_lcache_drop(data);
+  return r;
+}
+
+SP_NOINLINE sp_String *sp_String_new_shared_make(const char *s) {
+  if (!s) return NULL;
+  if (((const unsigned char *)s)[-1] == 0xfd) {
+    sp_String *o = (sp_String *)(void *)((sp_str_hdr *)sp_fd_base(s))->next;
+    if (o) return o;
+  }
+  int bin = sp_str_is_binary(s);
+  int frozen = sp_str_is_frozen_val(s);
+  int64_t len = (int64_t)sp_str_byte_len(s);
+  int a7 = (len == 0) || sp_str_is_ascii7(s);
+  sp_String *r = sp_String_new_inline_len(s, len);
+  if (bin) { r->binary = 1; sp_fd_publish(r); }
+  if (a7) sp_fd_mark_ascii7(r);
+  if (frozen) { sp_gc_hdr *h = (sp_gc_hdr *)((char *)r - sizeof(sp_gc_hdr)); h->frozen = 1; }
+  return r;
 }

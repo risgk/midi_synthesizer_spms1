@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: the regexp engine (mruby-regexp, through its shim headers), which a synth does not use */
 /*
 ** unicase.c - what case a Unicode character has
 **
@@ -11,11 +9,11 @@
 */
 
 #include <string.h>
-#include <mruby.h>
+#include "sprs/mruby.h"
 
 #if defined(MRB_UTF8_STRING) && !defined(MRB_USE_ASCII_CTYPE)
 
-#include <mruby/internal.h>
+#include "sprs/mruby/internal.h"
 #include "unicase.h"
 
 mrb_static_assert(UNI_CASE_MAX_BYTES <= MRB_UNI_CASE_MAX_BYTES,
@@ -245,6 +243,30 @@ unfold_from(const struct case_table *t, uint32_t cp, uint32_t folded,
   return n;
 }
 
+/* The sources whose full folding spells several characters, one per call:
+   entry i writes the source into *src and its folding into buf, answering
+   the byte count, 0 for an entry that is not one (a lowercase mapping that
+   the folding difference overrides), and -1 past the last. The folding
+   difference's multi table comes first, then the lowercase mapping's, whose
+   entries fold the way they lower case where the difference says nothing. */
+mrb_int
+mrb_uni_case_fold_multi(size_t i, uint32_t *src, char *buf)
+{
+  const struct case_table *t = &case_tables[MRB_CASE_KIND_FOLD];
+  if (i >= t->multi_count) {
+    i -= t->multi_count;
+    t = &case_tables[MRB_CASE_KIND_LOWER];
+    if (i >= t->multi_count) return -1;
+  }
+  uint64_t v = case_bits(t->multi + i * UNI_CASE_MULTI_BYTES, UNI_CASE_MULTI_BYTES);
+  uint32_t cp = (uint32_t)(v & 0x1FFFFF);
+  if (t != &case_tables[MRB_CASE_KIND_FOLD] && case_map_one(MRB_CASE_KIND_FOLD, cp, buf) >= 0) return 0;
+  uint32_t off = (uint32_t)((v >> 21) & 0xFFF), len = (uint32_t)((v >> 33) & 7);
+  *src = cp;
+  memcpy(buf, uni_case_pool + off, len);
+  return (mrb_int)len;
+}
+
 int
 mrb_uni_case_unfold(uint32_t cp, uint32_t *out, int max)
 {
@@ -399,4 +421,3 @@ mrb_uni_case_unfold_range(uint32_t lo, uint32_t hi,
 #endif  /* HAVE_MRUBY_REGEXP_GEM */
 
 #endif  /* MRB_UTF8_STRING && !MRB_USE_ASCII_CTYPE */
-#endif /* !SPINEL_BARE_METAL */

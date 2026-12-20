@@ -102,13 +102,12 @@ C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケ
       (例: `1.5 80 3C 40`)。省略すると、ノート 60 を 0 秒から 1 秒まで鳴らします
     - `--seconds N` (デフォルト 4) と `--out FILE` (デフォルト "spms1_render.wav")
     - ピークとサンプルのハッシュを表示するので、2 つのレンダリングの違いがすぐ分かります。
-      エディタの "Init" パッチは、パッチなしと同じハッシュになります。ハッシュは同じコンパイラ同士で
-      比べてください: "spinel_rt_mcu_head.h" の `single-precision-constant` を GCC は (実機と同じく) 守り、
-      clang は無視するので、両者では下位のビットが変わります
+      エディタの "Init" パッチは、パッチなしと同じハッシュになります。GCC と clang は同じ結果になります
+      (Float のリテラルが C の中で float になっているため: `SP_FLT`)
     - GC も確認し、次のどちらかに反すると終了コード 1 で終わります ("compare_with_cruby.sh" と
       GitHub Actions のワークフローも失敗します): シンセが鳴っている間に何も確保しないこと
-      (実機では GC が音を途切れさせます)、"sp_gc.h" が MCU 向けに決めた `sp_gc_roots` の大きさ
-      (`SP_GC_STACK_MAX`) が足りずに GC ルートが落とされないこと。前のリリースがボックス化しなかった値を
+      (実機では GC が音を途切れさせます)、newlib ポートが MCU 向けに決めた `sp_gc_roots` の
+      大きさ (`SP_GC_STACK_MAX`) を超えて GC ルートがヒープに置かれないこと。前のリリースがボックス化しなかった値を
       ボックス化するリリースは前者で分かります。後者は実機に負担をかけないよう、ここでだけ
       `SP_GC_ROOT_OVERFLOW_CHECK` 付きで確認します
     - ビルドは "sim_spinel" と同じく、先に Spinel で "spms1_main.c" を再生成します (`--no-spinel` で省略)
@@ -331,7 +330,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
   プログラムへのもの、連続したもの、クリアしたプログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
   ファイルが最新かを確認します ("patch_gen/spms1_patch_gen.rb --check")。また、ランタイムの関数と変数がどこで宣言されても
   同じ型かも確認します ("spinel_mcu/lto_type_check.sh")。片側で float、もう片側で double と宣言された関数は、
-  ほかでは気づけません (MCU 向けに `#define double float` でランタイムを float にしているため、起こりやすい誤りです)
+  ほかでは気づけません (MCU 向けに `sp_float` でランタイムを float にしているため、起こりやすい誤りです)
 - Spinel: README が指定するリリース (Spinel の "Release:") をビルドし、"spms1_main.c" が .rb ファイルから作られるものと一致するかを確認します。
   また、ランタイムのファイルがそのリリースに "spinel_mcu/spinel_mcu.patch" を当てたものかを確認します (下記参照)
 - "commit_package" を選び、上記がすべて通ると、UF2 ファイル ("bin") と "spms1_web_synth.js" を選んだブランチに
@@ -376,60 +375,63 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 プログラムの動きを変えません:
 
 - Float は double でなく 32 ビットの float です。RP2350 の FPU は単精度だけなので。"sp_types.h" の
-  `SPINEL_FLOAT32` ("spinel_mcu/spinel_mcu.patch" による) が決め、生成コードの Float リテラルを float に
-  し ("spinel_rt_mcu_head.h")、生成コードの `double` を `float` と読み替えます ("spinel_rt_mcu_cold.h")。
+  `SP_USE_FLOAT32` (Spinel のスイッチ。"spinel_mcu/spinel_mcu.patch" でここでは 1) が決めます。
   結果は CRuby とは精度のぶん違い、sim_cruby の比較はそれを見込んでいます。これがないと、Float の
   演算はすべてソフトウェアになります
 - Integer の `+ - *` は Bignum に広がらず、ポインタ幅 (RP2350 では 32 ビット) で桁あふれのまま回ります。
   `spinel --int-overflow=wrap` と同じです ("spinel_rt_mcu_head.h" の `SP_INT_OVERFLOW_MODE_WRAP`)。シンセの
   整数は 32 ビットに遠く届かない添字やカウンタです。これがないと、検査が毎サンプルのコードの命令の
   約 8% になります
-- OS が要るもの (ファイル、プロセス、ソケット、Fiber、スレッド。下記の `SPINEL_BARE_METAL` 参照) は
-  ありません。GC のバッファは SRAM に合わせてあり、GC ルートを 1024 より深く重ねるプログラムは
-  残りを失います。sim_render はそれを報告します ("sp_gc.h" 参照)
+- Float#to_i は検査なしです ("sp_alloc.h" の `sp_float_to_i_checked`。"spinel_mcu/spinel_mcu.patch" で)。
+  整数演算のオーバーフロー検査と同じで、NaN、無限大、Integer の範囲を超える Float でも例外を出さず、
+  プロセッサの変換結果になります。シンセが変換するのは、その範囲に遠く届かない Float だけです
+- OS が要るものは、OS のないシステムと同じく失敗します: Spinel の newlib ポート (下記) が、ボードにない
+  呼び出し (ファイル、プロセス、ソケットなど) に ENOSYS を返すので、`File.open` は `Errno::ENOSYS` を
+  出します。ランタイムはシグナルなしでビルドされます。表は SRAM に合わせてあり、GC ルートが 256 を超えると
+  残りはヒープに置かれます。シンセが鳴っている間は何もヒープから確保してはいけないので、sim_render は
+  それを報告します ("sp_gc.h" 参照)
 
 
 ## Spinel の更新
 
-"spms1" のランタイムのファイルは、README が指定するリリースの Spinel の `lib` (と `lib/regexp`) のすべてです。
-MCU 向けの変更は 2 か所にまとめてあります:
+"spms1" のランタイムのファイルは、README が指定するリリースの Spinel の `lib` (と `lib/regexp`) のすべてと、
+実機向けの Spinel の newlib ポート (下記) を、Arduino のビルドが受け付ける形にしたものです
+(`spinel_mcu/update.sh` が書き出します。そちらを参照)。MCU 向けの変更は 2 か所にまとめてあります:
 
-- "spinel_rt_mcu_head.h"、"spinel_rt_mcu_libm.h"、"spinel_rt_mcu_cold.h": MCU 向けに足すもの --
+- "spinel_rt_mcu_head.h"、"spinel_rt_mcu_cold.h": MCU 向けに足すもの --
   シンセ本体のセクションと pragma、オーバーフロー検査なしの Integer 演算 (`SP_INT_OVERFLOW_MODE_WRAP`。
-  `spinel --int-overflow=wrap` と同じ)、数学関数の float 版、そして "spinel_rt.h" の最後で生成コードを
-  float のランタイムにつなぐもの (下記) とスケッチの "spms1_bus.h"、"spms1_dsp.h"、"spms1_midi_read.h"、"spms1_parameters.h"。"spinel_rt.h" にはそれぞれの `#include` 行だけがあります
-- "spinel_mcu/spinel_mcu.patch": Spinel 自身のファイルへの変更 -- Float を表す `double` を `sp_float`
-  で書いたランタイム、POSIX 部分の `#if 0` による除外 (中身がリリースで変わってもパッチが
-  当たりやすいように)、全体が POSIX 前提のファイルの `SPINEL_BARE_METAL` による除外 (下記)、
-  SRAM に収まる GC のバッファ、配列の読み書き (`sp_FloatArray_get`/`set`、`sp_IntArray_get`) で範囲内の
-  場合を他の検査より先に置くこと (残りの検査はそのまま関数の外へ。アクセスの動きは同じで、コストだけが
-  変わります)、Float#to_i ("sp_alloc.h" の `sp_float_to_i_checked`) をインラインにし、整数演算のオーバー
-  フロー検査と同じく検査を外すこと (NaN、無限大、Integer の範囲を超える Float でも例外を出さず、プロセッサの
-  変換結果になります。マイコンでは例外でも音が止まるだけなので同じことで、検査が使っていたバッファあたり
-  31 us がなくなります)。変更するファイルの隣には、
-  リリースのままのコピー "NAME.orig" があります
-- "sp_cold_bare_metal.c" と "spinel_mcu/sp_cold_bare_metal.patch": ベアメタル向けの "sp_cold.c" (下記)。
-  リリースの "sp_cold.c" とは分けてあり、そちらは丸ごと外すこと以外は元のままです
-- "sp_unicase_map_inc.h" と "spinel_mcu/sp_unicase_map_inc.patch": リリースの "sp_unicase_map.inc"
-  ("sp_str.c" が読み込む大文字・小文字の対応表) を、Arduino のビルドがスケッチと一緒にコピーする名前に
-  したもの (.inc ファイルはコピーされないため)
+  `spinel --int-overflow=wrap` と同じ)、そして "spinel_rt.h" の最後で生成コードを
+  ランタイムにつなぐものとスケッチの "spms1_bus.h"、"spms1_dsp.h"、"spms1_midi_read.h"、"spms1_parameters.h"。"spinel_rt.h" にはそれぞれの `#include` 行だけがあります
+- "spinel_mcu/spinel_mcu.patch": Spinel 自身のファイルへの変更 -- "sp_types.h" で、newlib ポートの設定
+  ("spnl/newlib/sp_newlib_config.h"。Spinel のビルドでは `-include` で渡すもの) を読み込み、
+  `SP_USE_FLOAT32` を 1 にすること。Float#to_i ("sp_alloc.h" の `sp_float_to_i_checked`) をインラインにし、
+  検査を外すこと (上記。検査が使っていたバッファあたり 31 us がなくなります)。"sp_gc.h" で、配列を超えた
+  GC ルートの検査 (sim_render 用)。"sp_newlib.c" を実機 (`ARDUINO`) でだけビルドし、newlib の malloc が
+  問い合わせるページサイズを返すこと (そうしないと代わりの `sysconf` が newlib 自身のものに取って代わり、
+  確保がすべて失敗します) と、宣言だけあって実体のない newlib (`_POSIX_TIMERS` が 0。Arduino-Pico のもの)
+  向けの `clock_gettime`。変更するファイルの隣には、リリースのままのコピー "NAME.orig" があります
+- "NAME.inc" ごとの "NAME_inc.h" ("sp_unicase_map.inc" など、ランタイムが読み込む表やコード): 中身は
+  同じで、Arduino のビルドがスケッチと一緒にコピーする名前にしたもの (.inc ファイルはコピーされないため)。
+  `spinel_mcu/update.sh` が書き出し、パッチでランタイムがこちらを読み込むようにしています
 
-RP2350 の FPU は単精度だけなので、Float は float です。ランタイム全体を "sp_types.h" の
-`SPINEL_FLOAT32` が決めます: ここでは 1 で、0 にすると Spinel のとおり double になり、結果は CRuby と
-同じです。生成コードはキャストや一時変数でまだ `double` と書き、Float の定数に `DBL_EPSILON` などを
-使うので、"spinel_rt_mcu_cold.h" の最後に `#define double float` と `DBL_*` の代わりの `FLT_*` があり、
-これは生成コードにだけ効きます。`Float#to_s` は、同じ float に読み戻せる最短の桁を出します
+RP2350 の FPU は単精度だけなので、Float は float です。ランタイム全体と生成コードを Spinel 自身の
+スイッチ `SP_USE_FLOAT32` が決めます: "sp_types.h" でここでは 1 にしていて、0 にすると Spinel の既定の
+とおり double になり、結果は CRuby と同じです。Spinel は Float を `sp_float`、リテラルを `SP_FLT(0.5)`、
+Float と Math の定数を `SP_FLT_EPSILON` や `SP_FLT_PI` などと書き、スイッチがあるとそれらは float
+(`0.5f`、`FLT_EPSILON`) になり、"sp_float32_math.h" が数学関数の float 版 (`sinf`) を呼ぶので、
+`#define double float` も `single-precision-constant` も要りません。精度以外に float で変わる点は
+Spinel の "docs/float32.md" にあります。`Float#to_s` は、同じ float に読み戻せる最短の桁を出します
 (`0.1`、`0.33333334`)。
 
-シンセの下に OS はありません。"sp_types.h" の `SPINEL_BARE_METAL` (ここでは 1) が、ランタイムのうち
-C ライブラリより多くを必要とするものを外します: POSIX が全体の前提のファイル ("sp_cold.c"、"sp_fiber.c"、
-"sp_io.c"、"sp_net.c"、"sp_process.c"、"sp_process_status.c"、"sp_sched.c"、"sp_system.c") を丸ごと。
-"sp_cold.c" の代わりには "sp_cold_bare_metal.c" をビルドします。これは "sp_cold.c" から、C ライブラリより
-多くを必要とする関数 (ファイル、ディレクトリ、プロセス、ソケット、外したファイルを使うもの) を外したもので、
-リリースを取り込むときに "spinel_mcu/sp_cold_bare_metal.patch" で作られます。シンセが毎サンプル呼ぶ
-`Float#to_i` は、そこで "sp_alloc.h" のインライン関数にしてあり、flash から呼ばれずにシンセ本体へ
-展開されます。残りはそのままビルドし、シンセが使わないものはリンカが捨てます。シミュレーターと
-SPMS-1 Web も同じようにランタイムをビルドします。
+シンセの下に OS はありません。C ライブラリは newlib で、Spinel 自身の newlib ポート (`lib/newlib`。Spinel の
+"docs/newlib.md" 参照) が、newlib にない POSIX の部分を補います: ヘッダーは "spnl/newlib" にあり
+(ランタイムは "spnl/NAME.h" を通して読みます。`ARDUINO` が定義される実機ではポートのもの、シミュレーター
+ではコンピューター自身のもの)、ボードにない呼び出しの代わりは "sp_newlib.c" にあって ENOSYS で失敗します。
+そのため、ランタイムはすべてそのままビルドし、シンセが使わないものはリンカが捨てます。シンセが毎サンプル
+呼ぶ `Float#to_i` は "sp_alloc.h" のインライン関数にしてあり、flash から呼ばれずにシンセ本体へ展開されます。
+シミュレーターと SPMS-1 Web は同じランタイムをコンピューターの C ライブラリでビルドし、Windows では
+Spinel の Windows ポート (`lib/win32`。Spinel の "docs/windows.md" 参照) も使います。update.sh が
+リリースのまま "sim_spinel/win32" にコピーします。
 
 新しいリリースは GitHub Actions で取り込むので、特定の OS は要りません:
 
@@ -444,9 +446,9 @@ SPMS-1 Web も同じようにランタイムをビルドします。
 2. 実行結果のまとめを見ます。"spinel_mcu/size_report.sh" が 2 つのビルドを比べ、RAM 上のシンセ本体
    (`Spms1_main`)、RAM、flash がどれだけ増えたかを表示し、2% を超えると警告します。本体が大きく
    なると 1 サンプルあたりの命令が増えますが、音にもシミュレーターにも表れません。リリースが
-   `lib` に足したファイル (それらが読み込む .inc ファイルも) もここに出ます (ほかと同じくコピーされます): POSIX を必要とするものは
-   ビルドできないので、ほかと同じく `SPINEL_BARE_METAL` で外します ("NAME.orig" にコピーし、中身を
-   `#include "sp_types.h"` `#if !SPINEL_BARE_METAL` と `#endif` で囲み、`sh spinel_mcu/update.sh save`)
+   `lib` に足したファイル (それらが読み込む .inc ファイルも) もここに出ます (ほかと同じくコピーされます)。
+   newlib ポートはそれらを実機でビルドできるようにするためのもので、ポートが補わないものが要るファイルは
+   UF2 のビルドで失敗します
 3. 成果物の "spinel-TAG.diff" をリポジトリの最上位で当て (`git apply spinel-TAG.diff`)、
    コミットして、ビルド用のワークフローを実行します。その Spinel ジョブが結果を確認します
    (`sh spinel_mcu/update.sh check`)
@@ -454,10 +456,8 @@ SPMS-1 Web も同じようにランタイムをビルドします。
    入っています。diff を当てた後で手で変更し、`sh spinel_mcu/update.sh save` でパッチを書き直します
    (diff だけで動きます。Windows では Git Bash にあります)。そのうえで、ブランチで手順 1 を
    もう一度実行します
-   - シミュレーターはランタイムを実機と同じく (`SPINEL_BARE_METAL` で) ビルドするので、リリースの
-     Spinel を PATH に入れて `sh sim_render/build.sh` を実行すると、まだ POSIX が必要なところが
-     手元でわかります: リリースが足した関数でビルドできないものは、周りと同じく
-     `#if !SPINEL_BARE_METAL` と `#endif` で外します
+   - newlib ポートが補わないものは、実機のビルドでだけわかります: シミュレーターはランタイムを
+     コンピューターの C ライブラリでビルドします
 
 手動実行のワークフローは GitHub がデフォルトブランチのものを使うので、デフォルトブランチに
 入ってから実行できます。実行するブランチはそのとき選べます。
@@ -472,8 +472,7 @@ Spinel を使います)、`sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (`
 Arduino-Pico コアのツールが必要です。動作を確認しているのは Linux だけです。Windows では Git Bash に
 すべてあり、macOS では `brew install gpatch` で GNU patch が入ります。
 
-パッチの大半は、Spinel 自体にいくつかのビルドオプションがあれば不要になります。それを提案する Issue の
-**下書き** が "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります (**未投稿**)。
+Spinel に提案したもの、提案できそうなもののメモが "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります。
 
 
 ## 生成コードの確認

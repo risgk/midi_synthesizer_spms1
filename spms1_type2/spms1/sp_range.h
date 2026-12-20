@@ -47,12 +47,21 @@ static inline sp_Range sp_range_new_o(sp_oint f,sp_oint l,sp_int e){sp_Range r=s
 /* the bounds as nullable Integers (nil for an open side) */
 static inline sp_oint sp_range_begin_o(sp_Range r){return r.nobeg?sp_oint_nil():sp_oint_of(r.first);}
 static inline sp_oint sp_range_end_o(sp_Range r){return r.noend?sp_oint_nil():sp_oint_of(r.last);}
-/* (1..2.5) / (1...2.5): an Integer begin with a finite Float end. The walk
-   stops at the last Integer the end admits -- floor(end), or end - 1 for an
-   excluded integral end -- and the end itself is kept for the readers that
-   answer it (sp_types.h). An end past sp_int's reach walks without end, as
-   an endless range does. */
+/* An Integer begin with a Float end. A finite end bounds the walk at
+   floor(end), or end - 1 for an excluded integral end. Positive infinity
+   sets noend for the walk. In both cases fe and fend retain the original
+   endpoint for the readers (sp_types.h). */
 sp_Range sp_range_new_fend(sp_int f, sp_float e, sp_int x);
+static inline sp_Range sp_range_new_fend_o(sp_oint f, sp_float e, sp_int x) {
+  if (f.nil && e != e) {
+    sp_Range r = sp_range_new(SP_RANGE_NO_BEGIN, SP_RANGE_NO_BEGIN, 1);
+    r.fend = e; r.fe = x ? 2 : 1; r.nobeg = 1;
+    return r;
+  }
+  sp_Range r = sp_range_new_fend(f.nil ? SP_RANGE_NO_BEGIN : f.v, e, x);
+  r.nobeg = f.nil;
+  return r;
+}
 /* A use that answers in Integers what CRuby answers with the Float end
    (bsearch, step, rand, a clamp to the end): say so for such a Range. */
 void sp_range_fend_unsupported(const char *m);
@@ -63,8 +72,8 @@ static inline void sp_range_int_only(sp_Range r, const char *m){if(r.fe)sp_range
    where the walk bounds floor it and fold the exclusivity in. */
 static inline sp_Range sp_range_ix(sp_Range r){
   if(!r.fe)return r;
-  sp_float t=r.fend!=r.fend?0.0:r.fend>9.2e18?9.2e18:r.fend<-9.2e18?-9.2e18:r.fend;
-  sp_Range x=sp_range_new(r.first,(sp_int)t,r.fe==2);
+  sp_Range x=sp_range_new(r.first,sp_float_arg_i(r.fend),r.fe==2);
+  x.nobeg=r.nobeg;
   return x;
 }
 /* ...and a Float Range as one: each written end through to_int, an absent
@@ -77,6 +86,16 @@ static inline sp_Range sp_frange_ix(sp_FloatRange f){
 /* The end as a number for comparisons, and whether it was excluded as written. */
 static inline sp_float sp_range_end_num(sp_Range r){return r.fe?r.fend:(sp_float)r.last;}
 static inline sp_bool sp_range_excl_end(sp_Range r){return r.fe?r.fe==2:r.excl!=0;}
+/* The Integer range as the Float range CRuby's ruby_float_step walks when a
+   step is a Float or the end is one (1..2.5, 1..-Float::INFINITY): an end
+   past the word is kept as written, where first / last / excl hold only
+   the bounds of a walk up. An open side stays open. */
+static inline sp_FloatRange sp_range_frange(sp_Range r){
+  sp_FloatRange f={0};
+  f.first=(sp_float)r.first; f.excl=sp_range_excl_end(r);
+  f.last=r.fe?r.fend:r.noend?HUGE_VAL:(sp_float)r.last;
+  f.omitted=(r.nobeg?SP_FRANGE_NO_BEGIN:0)|(r.noend&&!r.fe?SP_FRANGE_NO_END:0);
+  return f;}
 /* The effective stride: a literal `a..b` range stores 0, which iterates by +1. */
 static inline sp_int sp_range_step(sp_Range r){return r.step==0?1:r.step;}
 /* Whether the range enumerates nothing in its step's direction, and if not,
@@ -85,19 +104,79 @@ static inline sp_int sp_range_step(sp_Range r){return r.step==0?1:r.step;}
    non-empty range however far apart its ends, where the signed difference of
    two far ends (a range wider than 2**63) overflowed. */
 static inline sp_bool sp_range_none(sp_Range r, sp_int s){
+  if(r.noend&&s>0)return 0;
   return s>0?(r.last<r.first||(r.excl&&r.last==r.first)):(r.last>r.first||(r.excl&&r.last==r.first));
+}
+/* Inclusive walk limit for a non-empty Range (avoids INTPTR_MIN - 1 /
+   INTPTR_MAX + 1 signed overflow when callers guard with !sp_range_none). */
+static inline sp_int sp_range_walk_lim(sp_Range r, sp_int s){
+  if(r.noend&&s>0)return INTPTR_MAX;
+  if(!r.excl)return r.last;
+  if(s>0)return r.last==INTPTR_MIN?INTPTR_MIN:r.last-1;
+  return r.last==INTPTR_MAX?INTPTR_MAX:r.last+1;
 }
 static inline uintptr_t sp_range_span(sp_Range r, sp_int s){
   return s>0?(uintptr_t)r.last-(uintptr_t)r.first-(r.excl?1:0):(uintptr_t)r.first-(uintptr_t)r.last-(r.excl?1:0);
 }
 static inline uintptr_t sp_range_ustep(sp_int s){return s>0?(uintptr_t)s:(uintptr_t)0-(uintptr_t)s;}
+/* Whether a walk from first by s (not 0) up to last, or short of it when
+   excl, yields no value (_none); for one that does, the number of values
+   it yields less one, which the word always holds (_q) */
+static inline sp_bool sp_range_walk_none(sp_int first, sp_int last, int excl, sp_int s){
+  return s>0?(last<first||(excl&&last==first)):(last>first||(excl&&last==first));
+}
+static inline uintptr_t sp_range_walk_q(sp_int first, sp_int last, int excl, sp_int s){
+  return ((s>0?(uintptr_t)last-(uintptr_t)first:(uintptr_t)first-(uintptr_t)last)-(excl?1:0))/sp_range_ustep(s);
+}
+/* Number of values such a walk yields (0 for none). A count past
+   INTPTR_MAX (2**63-1 on a 64-bit word) saturates there. A counted walk (emit_int_count_walk_head) runs its
+   counter from sp_range_walk_from up to short of it, a pass per value. */
+static inline sp_int sp_range_walk_count(sp_int first, sp_int last, int excl, sp_int s){
+  if(sp_range_walk_none(first,last,excl,s))return 0;
+  uintptr_t q=sp_range_walk_q(first,last,excl,s);
+  return q>=(uintptr_t)INTPTR_MAX?INTPTR_MAX:(sp_int)q+1;
+}
+/* ...and where that counter starts: 0, unless the walk has more passes than
+   the count holds. With a 64-bit word such a walk would take centuries to
+   reach the passes it left out; with a 32-bit one 2**31 passes take seconds,
+   so the counter starts below 0, as far as the passes past the count (a
+   walk of all 2**32 values still leaves out its last: the counter's word
+   holds one count fewer). */
+static inline sp_int sp_range_walk_from(sp_int first, sp_int last, int excl, sp_int s){
+#if UINTPTR_MAX > 0xFFFFFFFFu
+  (void)first; (void)last; (void)excl; (void)s;
+  return 0;
+#else
+  if(sp_range_walk_none(first,last,excl,s))return 0;
+  uintptr_t q=sp_range_walk_q(first,last,excl,s);
+  if(q<(uintptr_t)INTPTR_MAX)return 0;
+  return q==UINTPTR_MAX?INTPTR_MIN:(sp_int)((uintptr_t)INTPTR_MAX-1-q);
+#endif
+}
 /* Number of elements the range enumerates (0 for an empty one), honoring step.
    A count past 2**63-1 saturates there. */
 static inline sp_int sp_range_count(sp_Range r){
+  return sp_range_walk_count(r.first,r.last,r.excl,sp_range_step(r));
+}
+/* ...and the counter's start for a counted walk of it (sp_range_walk_from) */
+static inline sp_int sp_range_count_from(sp_Range r){
+  return sp_range_walk_from(r.first,r.last,r.excl,sp_range_step(r));
+}
+/* The end a Range's step(s) walks to, and whether it stops short of it. An
+   endless Range (an Integer end that held nil) has the word's top for its
+   end, which a walk down from its begin never reaches: stepping down it
+   walks to the word's bottom, as the guarded walk does. */
+static inline sp_int sp_range_step_last(sp_Range r, sp_int s){return r.noend&&s<0?INTPTR_MIN:r.last;}
+static inline int sp_range_step_excl(sp_Range r, sp_int s){return r.noend&&s<0?0:(int)r.excl;}
+/* ...and as an Integer answer (Range#size, #count): a count past 2**63-1
+   is the overflow of an Integer result, a RangeError, where the saturated
+   count was a wrong answer. A Bignum answer is sp_range_count_v's. */
+static inline sp_int sp_range_count_ck(sp_Range r, const char *m){
   sp_int s=sp_range_step(r);
   if(sp_range_none(r,s))return 0;
   uintptr_t q=sp_range_span(r,s)/sp_range_ustep(s);
-  return q>=(uintptr_t)INTPTR_MAX?INTPTR_MAX:(sp_int)q+1;
+  if(q>=(uintptr_t)INTPTR_MAX)sp_raise_cls("RangeError",strcmp(m,"size")==0?"integer overflow in Range#size":"integer overflow in Range#count");
+  return (sp_int)q+1;
 }
 /* The width of Integer#[lo..last]'s bit field, as sp_int_bit_range reads it:
    last - lo + 1 bits (one fewer for an exclusive end); every bit from lo up
@@ -129,6 +208,29 @@ static inline sp_IntArray *sp_range_to_ia(sp_Range r){
   }
   return sp_IntArray_from_range_step(r.first,r.last,s,r.excl);
 }
+/* Range#first(n) of an Integer Range, n checked: the first n elements, or
+   all of them when it has fewer. An endless range walked past 2**63 - 1
+   reaches an Integer the word does not hold, a RangeError (as an
+   overflowing Integer result is in the default mode), where the walk
+   stopped at its sentinel end and answered fewer. */
+/* first(n) allocates its n first, as CRuby's rb_ary_new_capa does: a count
+   past what an Array can hold is an ArgumentError however few the range
+   has (a negative one each caller raises itself, before its other checks) */
+static inline void sp_range_first_n_capa(sp_int n){
+  if(n>SP_ARY_MAX_SIZE)sp_ary_size_too_big();
+}
+static inline sp_IntArray *sp_range_first_n(sp_Range r, sp_int n){
+  sp_range_first_n_capa(n);
+  sp_int s=sp_range_step(r), cnt=sp_range_count(r);
+  if(r.noend&&s>0&&n>cnt)sp_raise_cls("RangeError","integer overflow in Range#first");
+  if(cnt>n)cnt=n;
+  if(cnt<=0)return sp_IntArray_new();
+  sp_IntArray *a=sp_IntArray_new_cap(cnt);
+  uintptr_t v=(uintptr_t)r.first, step=(uintptr_t)s;
+  for(sp_int i=0;i<cnt;i++){a->data[i]=(sp_int)v;v+=step;}
+  a->len=cnt;
+  return a;
+}
 /* The first n elements of the range, or all of them when it has fewer:
    what zip reads of a Range argument, which stops at its receiver's size
    (an endless one included, as CRuby's zip takes an infinite enumerator). */
@@ -137,8 +239,12 @@ static inline sp_IntArray *sp_range_to_ia_first(sp_Range r, sp_int n){
   sp_int s=sp_range_step(r);
   sp_int cnt=r.noend?n:sp_range_count(r);
   if(cnt>n)cnt=n;
-  sp_IntArray *a=sp_IntArray_new();
-  for(sp_int i=0;i<cnt;i++)sp_IntArray_push(a,r.first+i*s);
+  if(cnt<=0)return sp_IntArray_new();
+  if(cnt>SP_ARY_MAX_SIZE)sp_ary_size_too_big();
+  sp_IntArray *a=sp_IntArray_new_cap(cnt);
+  uintptr_t v=(uintptr_t)r.first, step=(uintptr_t)s;
+  for(sp_int i=0;i<cnt;i++){a->data[i]=(sp_int)v;v+=step;}
+  a->len=cnt;
   return a;
 }
 /* A Float limit of upto / downto as an Integer bound, floor (upto) or ceil
@@ -183,6 +289,14 @@ static inline sp_bool sp_range_eq(sp_Range a,sp_Range b){
   if(!a.fe&&!b.fe)return a.first==b.first&&a.last==b.last&&a.excl==b.excl;
   return a.first==b.first&&sp_range_end_num(a)==sp_range_end_num(b)&&sp_range_excl_end(a)==sp_range_excl_end(b);}
 static inline sp_bool sp_range_eql(sp_Range a,sp_Range b){return (a.fe!=0)==(b.fe!=0)&&sp_range_eq(a,b);}
+/* A beginless Integer-backed Range with a Float end (`values[i]..2.5` when
+   values[i] is nil) represents the same Range as a beginless FloatRange
+   (`..2.5`): both have begin nil and the same Float end and exclusivity. */
+static inline sp_bool sp_range_frange_eql(sp_Range r, sp_FloatRange f) {
+  if (!r.nobeg || !r.fe || !(f.omitted & SP_FRANGE_NO_BEGIN) ||
+      (f.omitted & (SP_FRANGE_NO_END | SP_FRANGE_INT_END))) return FALSE;
+  return sp_range_excl_end(r) == (f.excl != 0) && r.fend == f.last;
+}
 
 sp_bool sp_range_include(sp_Range *r, sp_int x);
 sp_bool sp_range_cover_f(sp_Range *r, sp_float x);

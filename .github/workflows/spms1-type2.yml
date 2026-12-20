@@ -188,7 +188,9 @@ jobs:
       - name: Read the Spinel release
         id: release
         run: |
-          echo "tag=$(grep -m1 -oE 'Release: [0-9]{4}\.[0-9]{2}\.[0-9]{2}' README.md | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          echo "tag=$(grep -m1 -oE 'Release: ([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9a-f]{40})' README.md | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          # and its repository, from the link (matz/spinel, or a fork)
+          echo "repo=$(grep -m1 -E 'Release: ' README.md | sed -nE 's|.*<https://github.com/([^/]+/[^/]+)/tree/.*|\1|p')" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@v6
         id: cache
@@ -200,7 +202,10 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         working-directory: ${{ runner.temp }}
         run: |
-          git clone --depth 1 -b "${{ steps.release.outputs.tag }}" https://github.com/matz/spinel.git ~/spinel
+          # fetched by name, so that a commit's full hash does as well as a tag
+          git init -q ~/spinel
+          git -C ~/spinel fetch -q --depth 1 "https://github.com/${{ steps.release.outputs.repo }}.git" "${{ steps.release.outputs.tag }}"
+          git -C ~/spinel checkout -q FETCH_HEAD
           cd ~/spinel
           make deps
           make -j"$(nproc)"

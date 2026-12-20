@@ -94,6 +94,9 @@ int sp_net_udp_open(int family);
 int sp_net_fd_family(int fd);
 int sp_net_udp_addr(int family, const char *host, int port, int passive, void *to, int cap);
 int sp_net_udp_recv_from(int fd, char *buf, int cap, char *ipbuf, int ipcap, int *port_out);
+int sp_net_udp_recv_from_flags(int fd, char *buf, int cap, int flags, char *ipbuf, int ipcap, int *port_out);
+int sp_net_recv_from_addr(int fd, char *buf, int cap, int flags, char *addrbuf, int addrcap,
+                          int *port_out, int *fam_out);
 
 /* ---- UNIX-domain stream sockets ---- */
 int sp_net_unix_listen(const char *path, int backlog);
@@ -107,14 +110,48 @@ int sp_net_socket(int domain, int type, int protocol);
 /* The EAI_* code of the lookup a -1 above failed on, or 0 when it was not
    a lookup that failed; reading it clears it. */
 int sp_net_take_resolution_error(void);
-int sp_net_getaddrinfo_at(const char *host, int port, int want_family, int socktype, int idx,
-                          int *family, int *stype, int *proto,
-                          char *ipbuf, int ipcap, int *port_out);
+typedef struct {
+    int  family;
+    int  socktype;
+    int  protocol;
+    int  port;
+    char ip[64];
+} sp_net_addr_row;
+
+int sp_net_getaddrinfo_all(const char *host, int port, int want_family, int socktype,
+                           sp_net_addr_row *rows, int cap);
+/* getaddrinfo(3) with family, socket type, protocol and AI_ flags */
+int sp_net_getaddrinfo_hints(const char *host, int port, int family, int socktype, int protocol,
+                             int flags, sp_net_addr_row *rows, int cap);
+/* the port a service name or a String of digits stands for, or -1 */
+int sp_net_service_port(const char *service, int socktype);
 
 /* ---- socket options ----
  * The integer-valued options, which is what Ruby programs reach for
  * (SO_REUSEADDR, SO_KEEPALIVE, TCP_NODELAY, SO_RCVBUF, ...). */
 int sp_net_setsockopt_int(int fd, int level, int optname, int value);
+int sp_net_ip_address_list(char *rows, int width, int cap);
+/* One entry getifaddrs(3) reports, for Socket.getifaddrs: the interface's
+   name, index and flags, and its four addresses (the address, the netmask,
+   the broadcast and the destination address), each with its family (0 for
+   none) and text: the IP for AF_INET and AF_INET6, else the text CRuby's
+   Addrinfo#inspect_sockaddr writes ("PACKET[...]", "LINK[...]") with the
+   sockaddr's bytes. */
+typedef struct {
+  int family, rawlen;
+  char text[200];
+  unsigned char raw[128];
+} sp_net_ifaddr_addr;
+typedef struct {
+  char name[64];
+  unsigned ifindex, flags;
+  char flag_text[256];   /* " UP,LOOPBACK,0x10000": the flags as Socket::Ifaddr#inspect shows them */
+  sp_net_ifaddr_addr a[4];
+} sp_net_ifaddr;
+int sp_net_ifaddrs(sp_net_ifaddr **out);
+int sp_net_nameinfo(const void *sa, int salen, char *host, int hcap, char *serv, int scap, int flags);
+int sp_net_first_sockaddr(const char *host, const char *serv, int family, int socktype,
+                          void *out, int cap, int *gai);
 int sp_net_getsockopt_int(int fd, int level, int optname);
 int sp_net_shutdown(int fd, int how);
 int sp_net_close(int fd);
@@ -233,7 +270,7 @@ const char *sp_net_shell_capture(const char *cmd, int max_bytes);
  * and returns the packed length, or -1. sp_net_unpack_sockaddr_in reads one
  * back, returning the port and writing the numeric address into ipbuf. */
 int sp_net_pack_sockaddr_in(const char *host, int port, void *out, int cap);
-int sp_net_pack_sockaddr_un(const char *path, void *out, int cap);
+int sp_net_pack_sockaddr_un(const char *path, int n, void *out, int cap);
 int sp_net_unpack_sockaddr_in(const void *sa, int salen, char *ipbuf, int cap);
 
 #ifdef __cplusplus

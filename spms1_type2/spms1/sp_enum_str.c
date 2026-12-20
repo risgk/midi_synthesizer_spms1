@@ -1,4 +1,4 @@
-/* lib/sp_enum_str.c -- Enumerators a String handle backs (--share-strings).
+/* lib/sp_enum_str.c -- Enumerators a String handle backs.
 
    The Enumerator of a blockless each_char, each_line, each_byte or
    each_codepoint over a shared String, the ones built on it (with_index,
@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include "sp_alloc.h"
 #include "sp_array.h"
@@ -20,8 +20,9 @@ extern SP_NORETURN void sp_raise_stop_iteration(sp_RbVal result);
 void sp_Enumerator_scan(void *p);
 sp_Enumerator *sp_enum_with_src(sp_Enumerator *e, sp_RbVal src, const char *meth);
 sp_PolyArray *sp_str_chars_poly(const char *s);
+sp_PolyArray *sp_str_gclusters_poly(const char *s);
 
-/* --share-strings: the Enumerator of a blockless each_char, each_line,
+/* the Enumerator of a blockless each_char, each_line,
    each_byte or each_codepoint over a shared String holds the String (its
    handle, str_h), as CRuby's holds the String object, and reads it when it
    is walked, not when it is made: each walk (a #next run, to_a, a block, a
@@ -35,10 +36,41 @@ sp_PolyArray *sp_str_chars_poly(const char *s);
 static sp_PolyArray *sp_str_each_items(const char *s, unsigned char kind) {
   SP_GC_ROOT_STR(s);
   if (kind == SP_ENUM_STR_CHAR) return sp_str_chars_poly(s);
+  if (kind == SP_ENUM_STR_GRAPHEME) return sp_str_gclusters_poly(s);
   if (kind == SP_ENUM_STR_LINE) return sp_str_lines_poly(s);
-  sp_IntArray *ia = kind == SP_ENUM_STR_BYTE ? sp_str_bytes(s) : sp_str_codepoints(s);
-  SP_GC_ROOT(ia);
-  return sp_IntArray_to_poly(ia);
+  if (kind == SP_ENUM_STR_BYTE) {
+    if (!s) sp_nil_recv("bytes");
+    sp_int n = (sp_int)sp_str_byte_len(s);
+    sp_PolyArray *a = n > 0 ? sp_PolyArray_new_cap(n) : sp_PolyArray_new();
+    for (sp_int i = 0; i < n; i++) a->data[i] = sp_box_int((unsigned char)s[i]);
+    a->len = n;
+    return a;
+  }
+  if (!s) sp_nil_recv("codepoints");
+  int bin = sp_str_is_binary(s);
+  if (!bin && !sp_str_valid_encoding(s))
+    sp_raise_cls("ArgumentError", SPL("invalid byte sequence in UTF-8"));
+  size_t bl = sp_str_byte_len(s);
+  if (bin || sp_str_is_ascii7(s)) {
+    sp_int n = (sp_int)bl;
+    sp_PolyArray *a = n > 0 ? sp_PolyArray_new_cap(n) : sp_PolyArray_new();
+    for (sp_int i = 0; i < n; i++) a->data[i] = sp_box_int((unsigned char)s[i]);
+    a->len = n;
+    return a;
+  }
+  sp_int n = sp_str_length(s);
+  sp_PolyArray *a = n > 0 ? sp_PolyArray_new_cap(n) : sp_PolyArray_new();
+  const char *p = s, *end = s + bl;
+  sp_int w = 0;
+  while (p < end) {
+    uint32_t cp;
+    int step = sp_utf8_decode(p, &cp);
+    if (p + step > end) step = (int)(end - p);
+    a->data[w++] = sp_box_int((sp_int)cp);
+    p += step;
+  }
+  a->len = w;
+  return a;
 }
 /* the handle's bytes as they are now, a String of its own */
 static const char *sp_str_each_snapshot(sp_String *h) {
@@ -98,13 +130,18 @@ sp_Enumerator *sp_enum_str_each_h(sp_String *h, const char *meth) {
   if (!h) sp_nil_recv(meth);
   unsigned char kind = strcmp(meth, "each_char") == 0 ? SP_ENUM_STR_CHAR
                      : strcmp(meth, "each_line") == 0 ? SP_ENUM_STR_LINE
-                     : strcmp(meth, "each_byte") == 0 ? SP_ENUM_STR_BYTE : SP_ENUM_STR_CODEPOINT;
+                     : strcmp(meth, "each_byte") == 0 ? SP_ENUM_STR_BYTE
+                     : strcmp(meth, "each_grapheme_cluster") == 0 ? SP_ENUM_STR_GRAPHEME : SP_ENUM_STR_CODEPOINT;
   const char *s = sp_str_each_snapshot(h);
   SP_GC_ROOT_STR(s);
-  sp_Enumerator *e = sp_enum_str_new(sp_str_each_items(s, kind));
+  /* a broken UTF-8 String's codepoints raise where they are walked, not
+     where the Enumerator is made: none are laid out now, and no snapshot is
+     kept, so the walk lays them out (and raises) */
+  int broken = kind == SP_ENUM_STR_CODEPOINT && !sp_str_is_binary(s) && !sp_str_valid_encoding(s);
+  sp_Enumerator *e = sp_enum_str_new(broken ? sp_PolyArray_new() : sp_str_each_items(s, kind));
   SP_GC_ROOT(e);
   sp_EnumStr *t = sp_enum_str(e);
-  t->str_h = h; t->str_kind = kind; t->str_snap = s;
+  t->str_h = h; t->str_kind = kind; t->str_snap = broken ? NULL : s;
   e->str_bytewise = kind == SP_ENUM_STR_BYTE || (kind == SP_ENUM_STR_CODEPOINT && sp_str_ascii_only(s));
   return sp_enum_with_src(e, sp_box_obj(h, SP_BUILTIN_STRBUF), meth);
 }
@@ -113,13 +150,18 @@ sp_Enumerator *sp_enum_str_each_h(sp_String *h, const char *meth) {
    from the offset, or the groups of each_slice / each_cons. */
 static sp_PolyArray *sp_enum_der_items(sp_PolyArray *src, unsigned char kind, sp_int arg) {
   SP_GC_ROOT(src);
-  sp_PolyArray *out = sp_PolyArray_new(); SP_GC_ROOT(out);
   sp_int len = src ? src->len : 0;
+  sp_int out_len = kind == SP_ENUM_DER_PAIRS ? len
+                 : kind == SP_ENUM_DER_SLICES ? (len > 0 ? (len - 1) / arg + 1 : 0)
+                 : (len >= arg ? len - arg + 1 : 0);
+  sp_PolyArray *out = out_len > 0 ? sp_PolyArray_new_cap(out_len) : sp_PolyArray_new();
+  SP_GC_ROOT(out);
   if (kind == SP_ENUM_DER_PAIRS) {
     for (sp_int i = 0; i < len; i++) {
-      sp_PolyArray *pair = sp_PolyArray_new(); SP_GC_ROOT(pair);
-      sp_PolyArray_push(pair, src->data[i]);
-      sp_PolyArray_push(pair, sp_box_int(arg + i));
+      sp_PolyArray *pair = sp_PolyArray_new();
+      pair->data[0] = src->data[i];
+      pair->data[1] = sp_box_int(arg + i);
+      pair->len = 2;
       sp_PolyArray_push(out, sp_box_poly_array(pair));
     }
     return out;
@@ -128,8 +170,10 @@ static sp_PolyArray *sp_enum_der_items(sp_PolyArray *src, unsigned char kind, sp
   for (sp_int i = 0; i < len; i++) {
     if (kind == SP_ENUM_DER_CONS && len - i < arg) break;
     sp_int lim = len - i < arg ? len : i + arg;
-    sp_PolyArray *g = sp_PolyArray_new(); SP_GC_ROOT(g);
-    for (sp_int j = i; j < lim; j++) sp_PolyArray_push(g, src->data[j]);
+    sp_int glen = lim - i;
+    sp_PolyArray *g = glen > 0 ? sp_PolyArray_new_cap(glen) : sp_PolyArray_new();
+    if (glen > 0) memcpy(g->data, src->data + i, sizeof(sp_RbVal) * (size_t)glen);
+    g->len = glen;
     sp_PolyArray_push(out, sp_box_poly_array(g));
     if (kind == SP_ENUM_DER_SLICES) { if (len - i <= arg) break; i += arg - 1; }
   }
@@ -173,9 +217,9 @@ sp_Enumerator *sp_enum_walk_copy(sp_Enumerator *e) {
   sp_enum_str_refill(e);
   sp_Enumerator *w = sp_enum_str_dup(e);
   sp_EnumStr *t = sp_enum_str(w);
-  w->items = e->walk_buf; w->walk_buf = NULL; w->walk_done = FALSE; w->walk_next = 0;
+  w->items = e->walk_buf; w->walk_buf = NULL; w->walk_done = FALSE; w->walk_next = 0; w->walk_base = 0;
   w->live = FALSE; t->der_src = NULL; t->der_from = NULL;
-  t->ext = NULL; t->ext_done = FALSE; w->cursor = 0; w->peeked = FALSE; w->peek_val = sp_box_nil(); t->run_h = NULL;
+  t->ext = NULL; t->ext_done = FALSE; w->cursor = 0; w->gen_finished = FALSE; w->peeked = FALSE; w->peek_val = sp_box_nil(); t->run_h = NULL;
   return w;
 }
 /* #next and #peek of a live Enumerator, from the materialized paths
@@ -203,12 +247,20 @@ sp_RbVal sp_enum_live_step(sp_Enumerator *e, sp_bool peek) {
   sp_Enumerator *w = (sp_Enumerator *)t->ext;
   sp_RbVal v;
   if (!w->str_bytewise) {
-    if (!e->items || e->cursor >= e->items->len) { t->ext_done = TRUE; sp_raise_stop_iteration(e->source); }
+    if (!e->items || e->cursor >= e->items->len) {
+      t->ext_done = TRUE; e->gen_finished = TRUE;
+      if (e->has_feed) { e->has_feed = FALSE; e->feed = sp_box_nil(); }
+      sp_raise_stop_iteration(e->source);
+    }
     v = e->items->data[e->cursor];
     if (!peek) e->cursor++;
     return v;
   }
-  if (!sp_enum_str_byte_at(w, e->cursor, &v)) { t->ext_done = TRUE; t->run_h = NULL; sp_raise_stop_iteration(e->source); }
+  if (!sp_enum_str_byte_at(w, e->cursor, &v)) {
+    t->ext_done = TRUE; e->gen_finished = TRUE; t->run_h = NULL;
+    if (e->has_feed) { e->has_feed = FALSE; e->feed = sp_box_nil(); }
+    sp_raise_stop_iteration(e->source);
+  }
   if (peek) { sp_gc_wb((void *)e); e->peek_val = v; e->peeked = TRUE; t->run_h = NULL; }
   else e->cursor++;
   return v;
@@ -225,13 +277,41 @@ void sp_enum_live_rewind(sp_Enumerator *e) {
   sp_EnumStr *t = sp_enum_str(e);
   t->ext = NULL; t->ext_done = FALSE; e->peeked = FALSE; e->items = NULL; t->run_h = NULL;
 }
+static sp_int sp_enum_live_count(sp_Enumerator *e) {
+  SP_GC_ROOT(e);
+  sp_EnumStr *t = sp_enum_str(e);
+  if (t->der_src) {
+    sp_int n = sp_enum_live_count((sp_Enumerator *)t->der_src);
+    if (t->der_kind == SP_ENUM_DER_PAIRS) return n;
+    if (t->der_kind == SP_ENUM_DER_SLICES) return n > 0 ? (n - 1) / t->der_arg + 1 : 0;
+    return n >= t->der_arg ? n - t->der_arg + 1 : 0;
+  }
+  if (t->str_h) {
+    sp_String *h = (sp_String *)t->str_h;
+    if (t->str_kind == SP_ENUM_STR_BYTE) return (sp_int)sp_String_length(h);
+    /* each_char and each_codepoint count characters directly from the handle,
+       without snapshotting or materializing the items (a broken UTF-8 String's
+       codepoints raise only when walked) */
+    if (t->str_kind == SP_ENUM_STR_CHAR || t->str_kind == SP_ENUM_STR_CODEPOINT)
+      return h->binary ? (sp_int)sp_String_length(h) : sp_str_length(sp_String_cstr(h));
+  }
+  sp_enum_str_refill(e);
+  return e->walk_buf ? e->walk_buf->len : 0;
+}
 /* #size of a live Enumerator: the String's count now, nil for each_line
    (sp_Enumerator_size returns earlier for it), as CRuby counts no lines
    without walking them */
 sp_RbVal sp_enum_live_size(sp_Enumerator *e) {
-  SP_GC_ROOT(e);
-  sp_EnumStr *t = sp_enum_str(e);
-  if (t->str_kind == SP_ENUM_STR_BYTE && t->str_h) return sp_box_int(sp_String_length((sp_String *)t->str_h));
-  sp_enum_str_refill(e);
-  return sp_box_int(e->walk_buf ? e->walk_buf->len : 0);
+  return sp_box_int(sp_enum_live_count(e));
+}
+/* The Enumerator of a blockless each_codepoint over a String that is no
+   handle: its codepoints laid out now, as each_byte's are; a broken UTF-8
+   String's raise where they are walked, so it takes the handle's
+   Enumerator, which lays them out at each walk (sp_enum_str_each_h). */
+sp_Enumerator *sp_Enumerator_new_from(sp_RbVal arr);
+sp_Enumerator *sp_enum_str_codepoints(const char *s, sp_RbVal src, const char *meth) {
+  SP_GC_ROOT_STR(s); SP_GC_ROOT_RBVAL(src);
+  if (s && !sp_str_is_binary(s) && !sp_str_valid_encoding(s))
+    return sp_enum_str_each_h(sp_String_new_len(s, (int64_t)sp_str_byte_len(s)), meth);
+  return sp_enum_with_src(sp_Enumerator_new_from(sp_box_int_array(sp_str_codepoints(s))), src, meth);
 }
