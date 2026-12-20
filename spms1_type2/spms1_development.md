@@ -505,8 +505,6 @@ cloning it), and `sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (the .elf t
 size_report.sh the tools of the Arduino-Pico core. They are tested on Linux only; on Windows,
 Git Bash has all of them, and on macOS, `brew install gpatch` adds GNU patch.
 
-"spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" holds notes on what has been, or could be, proposed to Spinel.
-
 
 ## Checking the Generated Code
 

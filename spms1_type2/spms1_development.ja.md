@@ -470,8 +470,6 @@ Spinel を使います)、`sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (`
 Arduino-Pico コアのツールが必要です。動作を確認しているのは Linux だけです。Windows では Git Bash に
 すべてあり、macOS では `brew install gpatch` で GNU patch が入ります。
 
-Spinel に提案したもの、提案できそうなもののメモが "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります。
-
 
 ## 生成コードの確認
 
