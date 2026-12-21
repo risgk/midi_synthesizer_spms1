@@ -5320,17 +5320,22 @@
     kbSetCenter(kbPrefs.center);
   }
 
-  // The center of the visible area, in semitones of the upper half from C-1.
-  // A hidden keyboard has no width to scroll, so it is where it was kept (Z and X move that).
+  // The center of the visible area, in semitones of the upper half from C-1. Where the keyboard
+  // was put (by the octave buttons, Z and X, or as it was), it is that place, which a wide window
+  // may not scroll to, the keys ending first: so the PC keys still go up and down to the ends, as
+  // they do in a narrow window. A hidden keyboard has no width to scroll, so it is that place too.
+  let kbSetScroll = null;  // where kbSetCenter scrolled to, the last time
   function kbGetCenter() {
     if (kbPrefs.hidden) return kbPrefs.center;
     const scroll = document.getElementById('kb-scroll');
+    if (kbSetScroll !== null && Math.abs(scroll.scrollLeft - kbSetScroll) < 1) return kbPrefs.center;
     return (scroll.scrollLeft + scroll.clientWidth / 2) / kbKeyWidth();
   }
 
   function kbSetCenter(center) {
     const scroll = document.getElementById('kb-scroll');
     scroll.scrollLeft = center * kbKeyWidth() - scroll.clientWidth / 2;
+    kbSetScroll = scroll.scrollLeft;
     kbUpdateScrollbar();
     kbUpdateHint();
   }
