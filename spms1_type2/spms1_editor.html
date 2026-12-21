@@ -5352,12 +5352,12 @@
     if (span.textContent !== text) span.textContent = text;
   }
 
-  // To the 37 keys from the next C to the left or to the right of where the keyboard is, the
-  // last of them ending at C9.
+  // To the 37 keys from the next C to the left or to the right of where the keyboard is, with A of
+  // the PC keys from C-1 to C8 (K playing C9, the last key); the keyboard scrolls as far as it can.
   function kbShiftOctave(delta) {
     const position = (kbGetCenter() - KB_CENTER_OFFSET) / 12;  // in octaves from C-1
     let octave = delta < 0 ? Math.ceil(position - 0.01) + delta : Math.floor(position + 0.01) + delta;
-    octave = Math.max(0, Math.min(Math.floor((KB_NOTE_MAX - 36) / 12), octave));
+    octave = Math.max(-1, Math.min(Math.floor(KB_NOTE_MAX / 12) - 2, octave));
     kbPrefs.center = octave * 12 + KB_CENTER_OFFSET;
     kbSetCenter(kbPrefs.center);
     saveKbPrefs();
