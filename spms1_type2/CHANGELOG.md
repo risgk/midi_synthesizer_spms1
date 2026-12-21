@@ -70,7 +70,7 @@ revised.
         - Freeze, and Beside Controls: the Scope on the right half of the Controls tab too, with the same settings
           (from 801 px wide; the controls in two columns from 1800 px and in one below)
     - Editor: the PC keys play with the soft keyboard hidden too, and its hint shows the note of the A key (e.g. "A = C4"),
-      which Z and X shift
+      which Z and X shift; the octave buttons and Hold stay in its bar, and hiding it no longer turns Hold off
     - Editor: the tabs at the top right of the window too, while the page has scrolled the header away; the Controls and
       Patch tabs come back where they were scrolled (in Patch, the side column with Patch and Presets too); Send Patch,
       Get Patch and Mute closer together, and the MIDI settings on one line at a window 960 px wide, a long device name

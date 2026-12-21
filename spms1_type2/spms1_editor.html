@@ -685,19 +685,13 @@
     .side .panel > h2 .fold-toggle {
       white-space: nowrap;
     }
-    /* Hidden, the bar keeps only the heading, the hint of the PC keys, which still play, and Panic,
-       which a note left on still needs. */
-    #kbd-panel.collapsed .keyboard-frame,
-    #kbd-panel.collapsed #kbd-oct-down,
-    #kbd-panel.collapsed #kbd-oct-up,
-    #kbd-panel.collapsed .kbd-hold {
+    /* Hidden, the bar keeps all but the keys: the PC keys still play, with the octave buttons and
+       Hold, and Panic turns off what is left on. */
+    #kbd-panel.collapsed .keyboard-frame {
       display: none;
     }
     #kbd-panel.collapsed .kbd-bar {
       margin-bottom: 0;
-    }
-    #kbd-panel.collapsed .kbd-panic {
-      margin-left: auto;
     }
     /* A ResizeObserver sees no size on an inline box, so kbFitScale would never hear of a change. */
     #kbd-label {
@@ -5564,13 +5558,12 @@
     kbSetVisible(!kbPrefs.hidden);
   }
 
-  // Shown or hidden, as the last time. Hiding lets go of the keys held and of Hold, so that no
-  // note is left on with nothing in sight to turn it off. A hidden keyboard cannot be scrolled,
+  // Shown or hidden, as the last time. Hiding lets go of the keys held by the pointer, which can no
+  // longer be let go of; Hold stays, as its button and the PC keys do. A hidden keyboard cannot be scrolled,
   // so its position is set again when it is shown. The tab above takes the height it leaves.
   function kbSetVisible(visible) {
     if (!visible) {
       [...kbPointers.keys()].forEach(kbRelease);
-      kbSetHold(false);
     }
     document.getElementById('kbd-panel').classList.toggle('collapsed', !visible);
     document.getElementById('kbd-toggle').setAttribute('aria-expanded', String(visible));

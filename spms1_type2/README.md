@@ -201,7 +201,8 @@ its programs #0-7, which Program Change #0-7 puts back.
     - Beside the keys, a pitch bend wheel, from -8192 to +8191, springs back to the center when let go,
       a mod wheel moves the CC that Mod Wheel is on in the patch, and a breath wheel the CC that Breath is on
     - Click its heading to hide it, so the patch editor or the controls take its height; the editor remembers
-      which, and the keys of the PC keyboard still play while it is hidden (Z and X shift their octave)
+      which, and the keys of the PC keyboard still play while it is hidden (Z and X shift their octave), with the octave
+      buttons, Hold and Panic left in its bar; Hold stays on as it is hidden
     - Panic sends All Sound Off and centers Pitch Bend. The editor follows the Channel Mode messages
       arriving at MIDI In as the synth takes them (below), and CC#120 to 127 cannot be given to a
       parameter
