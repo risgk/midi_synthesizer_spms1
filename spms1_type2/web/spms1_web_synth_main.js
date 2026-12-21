@@ -13,6 +13,7 @@
   let context  = null;
   let node     = null;
   let notice   = null;
+  let analyser = null;  // For the Scope tab of the editor: what the synth sends to the speakers
   const pendingMessages = [];  // The MIDI messages before the AudioWorkletNode is ready
 
   function decodeBase64(base64) {
@@ -85,6 +86,10 @@
       }
     };
     node.connect(context.destination);
+    analyser = context.createAnalyser();
+    analyser.fftSize = 16384;
+    analyser.smoothingTimeConstant = 0;
+    node.connect(analyser);
 
     pendingMessages.forEach(function(data) { node.port.postMessage(data); });
     pendingMessages.length = 0;
@@ -134,5 +139,6 @@
   const output     = makeOutput("spms1-web-synth", "SPMS-1 Web (Built-in)", 1);
   const outputLoud = makeOutput("spms1-web-synth-6db", "SPMS-1 Web (Built-in, +6 dB)", 2);
 
-  window.Spms1WebSynth = { version: SPMS1_WEB_VERSION, output: output, outputs: [output, outputLoud], prepare: prepare };
+  window.Spms1WebSynth = { version: SPMS1_WEB_VERSION, output: output, outputs: [output, outputLoud], prepare: prepare,
+                           getAnalyser: function() { return analyser; } };
 })();

@@ -1610,6 +1610,47 @@
        tabs, and does not move when the tab changes: stuck there on the Controls tab, and with the
        canvas sized by fitTabArea to end it there on the Patch tab. */
     body { padding-bottom: 0; }
+
+    /* Scope: the waveform above the spectrum, sized by fitTabArea to end above the soft keyboard. */
+    #tab-scope:not([hidden]) {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 16px 16px;
+    }
+    .scope-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: 0.85rem;
+    }
+    .scope-bar .form-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 0;
+    }
+    .scope-bar .form-group label { margin-bottom: 0; white-space: nowrap; }
+    .scope-bar .form-group select { width: auto; min-width: 0; max-width: 260px; text-overflow: ellipsis; }
+    .scope-bar .check { margin-bottom: 0; }
+    .scope-status { color: #666; margin-left: auto; white-space: nowrap; }
+    .scope-views {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 1fr 2fr;
+      gap: 10px;
+    }
+    .scope-views canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 80px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: #fff;
+    }
   </style>
 </head>
 <body>
@@ -1619,6 +1660,7 @@
   <nav class="tabs">
     <button class="tab-btn active" data-tab="controls">Controls</button>
     <button class="tab-btn" data-tab="patch">Patch</button>
+    <button class="tab-btn" data-tab="scope">Scope</button>
   </nav>
 </header>
 
@@ -1659,6 +1701,67 @@
       <button class="btn" id="reset-layout" title="Put the panels back where they were at first. A panel is moved by dragging its heading, with the columns two or four to a row, or by its arrows in one column; where they are is kept in this browser, for every patch. Undo puts them back as they were.">Reset Layout</button>
     </div>
     <button class="btn primary" id="init-values" title="Set each CC value and each value of a parameter with no CC back to what the patch had as it was loaded or saved last (Load, Recall, a Program Change followed, Store, Save to Device, Init), and send them; the wiring is kept. With Shift, to those of Init (the default patch)">Reset Values</button>
+  </div>
+</div>
+
+<div class="panel" id="tab-scope" hidden>
+  <div class="scope-bar">
+    <div class="form-group">
+      <label for="scope-source">Source</label>
+      <select id="scope-source" title="What to look at: the sound of SPMS-1 Web (chosen in MIDI Out), or an audio input, e.g. a device through an audio interface">
+        <option value="synth">SPMS-1 Web</option>
+        <option value="input">Audio Input</option>
+      </select>
+      <select id="scope-device" aria-label="Audio input device" hidden></select>
+    </div>
+    <div class="form-group">
+      <label for="scope-span">Time</label>
+      <select id="scope-span" title="The span of the waveform, from a rising zero crossing: in cycles of the last note played (without Pitch Bend or the oscillator's own pitch settings), or in ms">
+        <option value="1c">1 Cycle</option>
+        <option value="cycles">2 Cycles</option>
+        <option value="4c">4 Cycles</option>
+        <option value="8c">8 Cycles</option>
+        <option value="2">2 ms</option>
+        <option value="5">5 ms</option>
+        <option value="10">10 ms</option>
+        <option value="20">20 ms</option>
+        <option value="50">50 ms</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="scope-gain">Gain</label>
+      <select id="scope-gain" title="The scale of the waveform, and of the spectrum in Linear (not of the sound, nor of the spectrum in dB). Auto fits the peak of the last 0.3 s, and the highest component of the spectrum, each to about 80% of the height, in steps of 2, at once for a louder sound and after a second for a softer one">
+        <option value="auto">Auto</option>
+        <option value="1">&times;1</option>
+        <option value="2">&times;2</option>
+        <option value="4">&times;4</option>
+        <option value="8">&times;8</option>
+        <option value="16">&times;16</option>
+        <option value="32">&times;32</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="scope-axis">Frequency</label>
+      <select id="scope-axis" title="Linear shows the harmonics folding back from the Nyquist frequency as a mirror; Log shows the octaves alike">
+        <option value="lin">Linear</option>
+        <option value="log">Log</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="scope-level">Level</label>
+      <select id="scope-level" title="The scale of the spectrum: dB shows the small aliases as the ear hears them; Linear, with a full-scale sine wave at 1 and scaled up by Gain, shows the harmonics of a sawtooth wave falling as 1, 1/2, 1/3, ...; Linear (Normalized) puts the highest component of the last 0.3 s at 1, whatever the volume">
+        <option value="db">dB</option>
+        <option value="lin">Linear</option>
+        <option value="norm">Linear (Normalized)</option>
+      </select>
+    </div>
+    <label class="check" title="Marks above the spectrum where the harmonics of the last note played are, and below it where those above the Nyquist frequency fold back to (aliasing). The pitch is that of the note alone, without Pitch Bend or the oscillator's own pitch settings"><input type="checkbox" id="scope-harmonics"> Harmonics</label>
+    <button class="btn" id="scope-freeze" aria-pressed="false" title="Stop the picture where it is">Freeze</button>
+    <span class="scope-status" id="scope-status"></span>
+  </div>
+  <div class="scope-views">
+    <canvas id="scope-wave" aria-label="Waveform"></canvas>
+    <canvas id="scope-spectrum" aria-label="Spectrum"></canvas>
   </div>
 </div>
 
@@ -3965,6 +4068,7 @@
       else if (data1 !== n.pitch) n.prev = n.pitch;
       n.pitch = data1;
       n.gate = 1;
+      if (ch === exportOptions().ch) scopeNote(data1);
       n.pending = null;
       n.heldBy = null;
     } else if (cmd === 0x80 || cmd === 0x90) {
@@ -5401,6 +5505,501 @@
     }
   }
 
+  // ---- Scope ---------------------------------------------------------------------------------
+  // The waveform and the spectrum of the sound of SPMS-1 Web (the AnalyserNode that it feeds as
+  // it feeds the speakers), or of an audio input (e.g. the device through an audio interface),
+  // drawn while the Scope tab is shown. An audio input is opened only while it is shown.
+
+  const SCOPE_KEY = 'spms1-type2-editor-scope';
+  const SCOPE_DB_MIN = -120;
+  const SCOPE_DB_MAX = 0;
+  // The AnalyserNode gives 20 log10 of each bin over the size of the FFT, with the Blackman window,
+  // where a full-scale sine wave reads 20 log10(0.42 / 2), so that much is added: it reads 0 dB.
+  const SCOPE_DB_OFFSET = -20 * Math.log10(0.42 / 2);
+  const scope = {
+    prefs: { source: 'synth', deviceId: '', span: 'cycles', gain: 'auto', axis: 'lin', level: 'db', harmonics: true },
+    gain: 1,             // The scale of the waveform now
+    gainUpSince: 0,      // Since when (ms) Auto would have the scale up, or 0
+    specGain: { gain: 1, upSince: 0 },  // The same for the spectrum in Linear
+    specPeaks: [],       // [time (ms), the highest bin] of the frames of the last 0.3 s
+    specPeak: 0,         // The highest of them
+    note: null,          // The last note played on the MIDI channel, for the harmonics and 2 Cycles
+    visible: false,
+    frozen: false,
+    raf: 0,
+    input: null,         // { context, stream, analyser } while an audio input is open
+    inputError: '',
+    time: null,
+    freq: null,
+  };
+
+  function saveScopePrefs() {
+    try { localStorage.setItem(SCOPE_KEY, JSON.stringify(scope.prefs)); } catch (e) { /* storage unavailable */ }
+  }
+
+  function scopeNote(note) {
+    scope.note = note;
+  }
+
+  function scopeNoteName(note) {
+    return ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][note % 12] + (Math.floor(note / 12) - 1);
+  }
+
+  function scopeNoteHz(note) {
+    return 440 * Math.pow(2, (note - 69) / 12);
+  }
+
+  function scopeAnalyser() {
+    if (scope.prefs.source === 'input') return scope.input ? scope.input.analyser : null;
+    return (window.Spms1WebSynth && window.Spms1WebSynth.getAnalyser) ? window.Spms1WebSynth.getAnalyser() : null;
+  }
+
+  async function scopeListDevices() {
+    const select = document.getElementById('scope-device');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    select.innerHTML = '';
+    devices.forEach((d, i) => {
+      const option = document.createElement('option');
+      option.value = d.deviceId;
+      option.textContent = d.label || ('Input ' + (i + 1));
+      select.appendChild(option);
+    });
+    if (devices.some(d => d.deviceId === scope.prefs.deviceId)) select.value = scope.prefs.deviceId;
+    select.title = select.selectedOptions[0] ? select.selectedOptions[0].textContent : '';
+  }
+
+  // No echo cancellation, noise suppression or gain control, which would change what is shown.
+  async function scopeOpenInput() {
+    scopeCloseInput();
+    scope.inputError = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      scope.inputError = 'No audio input in this browser';
+      return;
+    }
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 };
+    if (scope.prefs.deviceId) audio.deviceId = { exact: scope.prefs.deviceId };
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: audio });
+    } catch (e) {
+      if (scope.prefs.deviceId && e.name === 'OverconstrainedError') {
+        scope.prefs.deviceId = '';
+        return scopeOpenInput();
+      }
+      scope.inputError = 'Audio input: ' + (e.name === 'NotAllowedError' ? 'not allowed' : e.message || e.name);
+      return;
+    }
+    if (!scope.visible || scope.prefs.source !== 'input') {
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+    let context;
+    try {
+      context = new AudioContext({ sampleRate: 48000 });
+    } catch (e) {
+      context = new AudioContext();
+    }
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 16384;
+    analyser.smoothingTimeConstant = 0;
+    context.createMediaStreamSource(stream).connect(analyser);
+    context.resume();
+    scope.input = { context: context, stream: stream, analyser: analyser };
+    const track = stream.getAudioTracks()[0];
+    const settings = track && track.getSettings ? track.getSettings() : {};
+    if (settings.deviceId) {
+      scope.prefs.deviceId = settings.deviceId;
+      saveScopePrefs();
+    }
+    await scopeListDevices();
+  }
+
+  function scopeCloseInput() {
+    if (!scope.input) return;
+    scope.input.stream.getTracks().forEach(t => t.stop());
+    scope.input.context.close();
+    scope.input = null;
+  }
+
+  function scopeApplySource() {
+    const input = scope.prefs.source === 'input';
+    document.getElementById('scope-device').hidden = !input;
+    if (input && scope.visible) scopeOpenInput();
+    else scopeCloseInput();
+  }
+
+  function scopeShow(visible) {
+    if (scope.visible === visible) return;
+    scope.visible = visible;
+    if (visible) {
+      scopeApplySource();
+      if (!scope.raf) scope.raf = requestAnimationFrame(scopeFrame);
+    } else {
+      scopeCloseInput();
+      if (scope.raf) cancelAnimationFrame(scope.raf);
+      scope.raf = 0;
+    }
+  }
+
+  function scopeSetFrozen(frozen) {
+    scope.frozen = frozen;
+    const button = document.getElementById('scope-freeze');
+    button.classList.toggle('primary', frozen);
+    button.setAttribute('aria-pressed', String(frozen));
+  }
+
+  // The canvas at the pixels of the screen, with its context in CSS pixels.
+  function scopeCanvas(id) {
+    const canvas = document.getElementById(id);
+    const ratio = window.devicePixelRatio || 1;
+    const w = Math.max(1, canvas.clientWidth);
+    const h = Math.max(1, canvas.clientHeight);
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+    }
+    const g = canvas.getContext('2d');
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.font = '11px system-ui, sans-serif';
+    return { g: g, w: w, h: h };
+  }
+
+  function scopeMessage(c, text) {
+    c.g.fillStyle = '#999';
+    c.g.textAlign = 'center';
+    c.g.textBaseline = 'middle';
+    c.g.fillText(text, c.w / 2, c.h / 2);
+  }
+
+  function scopeFrame() {
+    scope.raf = requestAnimationFrame(scopeFrame);
+    if (scope.frozen && scope.time) return;
+    const analyser = scopeAnalyser();
+    const wave = scopeCanvas('scope-wave');
+    const spectrum = scopeCanvas('scope-spectrum');
+    const status = document.getElementById('scope-status');
+    const noteText = scope.note === null ? '' : 'Last note: ' + scopeNoteName(scope.note) + ' (' + scopeNoteHz(scope.note).toFixed(1) + ' Hz)';
+    if (!analyser) {
+      let text;
+      if (scope.prefs.source === 'input') text = scope.inputError || 'Opening the audio input...';
+      else if (!window.Spms1WebSynth) text = 'SPMS-1 Web is not in this page';
+      else text = 'Choose SPMS-1 Web in MIDI Out, and play';
+      scopeMessage(wave, text);
+      scopeMessage(spectrum, text);
+      status.textContent = noteText;
+      scope.time = null;
+      return;
+    }
+    const n = analyser.fftSize;
+    const rate = analyser.context.sampleRate;
+    if (!scope.time || scope.time.length !== n) {
+      scope.time = new Float32Array(n);
+      scope.freq = new Float32Array(n / 2);
+    }
+    analyser.getFloatTimeDomainData(scope.time);
+    analyser.getFloatFrequencyData(scope.freq);  // Before scopeUpdateGain, which reads it
+    let peak = 0;
+    for (let i = n - Math.round(rate * 0.1); i < n; i++) peak = Math.max(peak, Math.abs(scope.time[i]));
+    scopeUpdateGain(scope.time, rate);
+    status.textContent = [noteText, 'Peak: ' + (peak > 0 ? (20 * Math.log10(peak)).toFixed(1) + ' dBFS' : '-inf'),
+                          (rate / 1000) + ' kHz'].filter(t => t).join('   ');
+    scopeDrawWave(wave, scope.time, rate);
+    scopeDrawSpectrum(spectrum, scope.freq, rate);
+  }
+
+  const SCOPE_GAINS = [1, 2, 4, 8, 16, 32];
+  const SCOPE_SPEC_GAINS = [1, 2, 4, 8, 16, 32, 64];
+
+  // Auto: the highest step that keeps the peak within 80% of the height; down at once, so that a
+  // louder sound never runs off, and up only after it has been wanted for a second, so that a sound
+  // dying away does not make it jump; left as it is in silence (below -60 dB). state is
+  // { gain, upSince }.
+  function scopeAutoGain(state, peak, steps) {
+    if (peak < 0.001) {
+      state.upSince = 0;
+      return;
+    }
+    let wanted = 1;
+    steps.forEach(g => { if (peak * g <= 0.8) wanted = g; });
+    const now = performance.now();
+    if (wanted < state.gain) {
+      state.gain = wanted;
+      state.upSince = 0;
+    } else if (wanted > state.gain) {
+      if (!state.upSince) state.upSince = now;
+      if (now - state.upSince >= 1000) {
+        state.gain = wanted;
+        state.upSince = 0;
+      }
+    } else {
+      state.upSince = 0;
+    }
+  }
+
+  // The waveform's, from the peak of the last 0.3 s; the spectrum's in Linear, from its highest
+  // bin, as one harmonic is much smaller than the peak of the waveform. A fixed Gain sets both.
+  // The highest bin of the last 0.3 s is kept for Linear (Normalized) too, which puts it at 1.
+  function scopeUpdateGain(data, rate) {
+    scope.specPeak = 0;
+    if (scope.freq && scope.prefs.level !== 'db') {
+      let db = -Infinity;
+      for (let i = 0; i < scope.freq.length; i++) db = Math.max(db, scope.freq[i]);
+      const now = performance.now();
+      scope.specPeaks.push([now, Math.pow(10, (db + SCOPE_DB_OFFSET) / 20)]);
+      while (scope.specPeaks[0][0] < now - 300) scope.specPeaks.shift();
+      scope.specPeak = Math.max(...scope.specPeaks.map(p => p[1]));
+    }
+    if (scope.prefs.gain !== 'auto') {
+      scope.gain = scope.specGain.gain = Number(scope.prefs.gain);
+      scope.gainUpSince = scope.specGain.upSince = 0;
+      return;
+    }
+    let peak = 0;
+    for (let i = data.length - Math.round(rate * 0.3); i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+    const wave = { gain: scope.gain, upSince: scope.gainUpSince };
+    scopeAutoGain(wave, peak, SCOPE_GAINS);
+    scope.gain = wave.gain;
+    scope.gainUpSince = wave.upSince;
+    if (scope.prefs.level === 'lin') scopeAutoGain(scope.specGain, scope.specPeak, SCOPE_SPEC_GAINS);
+  }
+
+  function scopeDrawWave(c, data, rate) {
+    const g = c.g;
+    const n = data.length;
+    let span;
+    const cycles = { '1c': 1, 'cycles': 2, '4c': 4, '8c': 8 }[scope.prefs.span];
+    if (cycles) {
+      span = Math.round(cycles * rate / scopeNoteHz(scope.note === null ? 60 : scope.note));
+    } else {
+      span = Math.round(Number(scope.prefs.span) * rate / 1000);
+    }
+    span = Math.max(16, Math.min(span, n >> 1));
+    // The latest rising zero crossing that leaves the span in the buffer, with a little hysteresis,
+    // so that a periodic waveform stands still.
+    let start = n - span;
+    for (let i = n - span; i > n - span - Math.min(n - span - 1, Math.round(rate * 0.05)); i--) {
+      if (data[i - 1] < 0 && data[i] >= 0) {
+        let low = false;
+        for (let j = i - 1; j > Math.max(0, i - 2048); j--) {
+          if (data[j] < -0.01) { low = true; break; }
+          if (data[j] > 0.01) break;
+        }
+        if (low) { start = i; break; }
+      }
+    }
+    const mid = c.h / 2;
+    const full = c.h / 2 - 6;     // Where +-1 / gain is drawn
+    const amp = full * scope.gain;
+    g.strokeStyle = '#e1e4e6';
+    g.lineWidth = 1;
+    g.beginPath();
+    [mid - full, mid, mid + full].forEach(y => { g.moveTo(0, Math.round(y) + 0.5); g.lineTo(c.w, Math.round(y) + 0.5); });
+    for (let k = 1; k < 10; k++) { const x = Math.round(c.w * k / 10) + 0.5; g.moveTo(x, 0); g.lineTo(x, c.h); }
+    g.stroke();
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, c.w, c.h);
+    g.clip();
+    g.strokeStyle = '#E0115F';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    if (span >= c.w) {
+      // A pixel column shows the lowest and the highest sample in it.
+      for (let x = 0; x < c.w; x++) {
+        const a = start + Math.floor(x * span / c.w);
+        const b = Math.max(a + 1, start + Math.floor((x + 1) * span / c.w));
+        let lo = Infinity, hi = -Infinity;
+        for (let i = a; i < b; i++) { lo = Math.min(lo, data[i]); hi = Math.max(hi, data[i]); }
+        g.moveTo(x + 0.5, mid - hi * amp);
+        g.lineTo(x + 0.5, mid - lo * amp + 0.5);
+        if (x + 1 < c.w) g.lineTo(x + 1.5, mid - data[b] * amp);
+      }
+    } else {
+      for (let i = 0; i <= span; i++) {
+        const x = i * c.w / span;
+        const y = mid - data[start + i] * amp;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+    }
+    g.stroke();
+    g.restore();
+    g.fillStyle = '#666';
+    g.textAlign = 'left';
+    g.textBaseline = 'top';
+    g.fillText((span / rate * 1000).toFixed(span / rate < 0.01 ? 2 : 1) + ' ms   \u00d7' + scope.gain +
+               (scope.prefs.gain === 'auto' ? ' (Auto)' : ''), 6, 4);
+    const level = String(1 / scope.gain);
+    g.textAlign = 'right';
+    g.fillStyle = '#888';
+    g.textBaseline = 'top';
+    g.fillText('+' + level, c.w - 6, mid - full + 2);
+    g.textBaseline = 'bottom';
+    g.fillText('-' + level, c.w - 6, mid + full - 2);
+  }
+
+  function scopeDrawSpectrum(c, data, rate) {
+    const g = c.g;
+    const bins = data.length;
+    const binHz = rate / (bins * 2);
+    const nyquist = rate / 2;
+    const log = scope.prefs.axis === 'log';
+    const fMin = 20;
+    // The marks of the harmonics go above the plot, those of the aliases under it, above the
+    // labels of the frequencies.
+    const top = 18, bottom = c.h - 30;
+    const xOf = f => log ? c.w * Math.log(f / fMin) / Math.log(nyquist / fMin) : c.w * f / nyquist;
+    const fOf = x => log ? fMin * Math.pow(nyquist / fMin, x / c.w) : nyquist * x / c.w;
+    const linear = scope.prefs.level === 'lin';
+    const normalized = scope.prefs.level === 'norm';
+    // dB; Linear with a full-scale sine wave at 1, scaled up by Gain (the top is 1 / Gain); or
+    // Linear (Normalized) with the highest component of the last 0.3 s at 1.
+    const scale = normalized ? (scope.specPeak > 1e-6 ? 1 / scope.specPeak : 1) : scope.specGain.gain;
+    const yOf = db => (linear || normalized) ? bottom - (bottom - top) * Math.pow(10, db / 20) * scale
+                             : top + (bottom - top) * (SCOPE_DB_MAX - db) / (SCOPE_DB_MAX - SCOPE_DB_MIN);
+    const kHz = f => f >= 1000 ? (f / 1000) + 'k' : String(f);
+
+    // The grid: every 20 dB, and every 2 kHz (Linear) or at 1, 2 and 5 of each decade (Log).
+    g.strokeStyle = '#e1e4e6';
+    g.lineWidth = 1;
+    g.fillStyle = '#888';
+    g.beginPath();
+    g.textAlign = 'left';
+    g.textBaseline = 'bottom';
+    g.textBaseline = 'top';
+    if (linear || normalized) {
+      for (let a = 10; a >= 0; a -= 2) {
+        const y = Math.round(bottom - (bottom - top) * a / 10) + 0.5;
+        g.moveTo(0, y); g.lineTo(c.w, y);
+        if (a > 0) g.fillText(String(normalized ? a / 10 : a / 10 / scope.specGain.gain), 4, y + 2);
+      }
+      if (normalized) {
+        // 1/2, 1/3 and 1/4, where the harmonics of a sawtooth wave reach.
+        g.stroke();
+        g.beginPath();
+        g.setLineDash([4, 4]);
+        [2, 3, 4].forEach(k => {
+          const y = Math.round(bottom - (bottom - top) / k) + 0.5;
+          g.moveTo(0, y); g.lineTo(c.w, y);
+          g.fillText('1/' + k, 40, y + 2);
+        });
+        g.stroke();
+        g.setLineDash([]);
+        g.beginPath();
+      }
+    } else {
+      for (let db = SCOPE_DB_MAX; db >= SCOPE_DB_MIN; db -= 20) {
+        const y = Math.round(yOf(db)) + 0.5;
+        g.moveTo(0, y); g.lineTo(c.w, y);
+        if (db > SCOPE_DB_MIN) g.fillText(db + ' dB', 4, y + 2);
+      }
+    }
+    const ticks = [];
+    if (log) {
+      for (let d = 10; d < nyquist; d *= 10) [1, 2, 5].forEach(m => { if (d * m >= fMin && d * m < nyquist) ticks.push(d * m); });
+    } else {
+      for (let f = 2000; f < nyquist; f += 2000) ticks.push(f);
+    }
+    g.textAlign = 'center';
+    g.textBaseline = 'top';
+    ticks.forEach(f => {
+      const x = Math.round(xOf(f)) + 0.5;
+      g.moveTo(x, top); g.lineTo(x, bottom);
+      g.fillText(kHz(f) + 'Hz', x, bottom + 15);
+    });
+    g.stroke();
+
+    // The spectrum: a pixel column shows the highest bin in it, or one between two bins.
+    g.beginPath();
+    g.moveTo(0, bottom);
+    for (let x = 0; x <= c.w; x++) {
+      const b0 = fOf(x) / binHz;
+      const b1 = fOf(x + 1) / binHz;
+      let db;
+      if (b1 - b0 >= 1) {
+        db = -Infinity;
+        for (let b = Math.floor(b0); b < Math.min(bins, Math.ceil(b1)); b++) db = Math.max(db, data[b]);
+      } else {
+        const i = Math.min(bins - 2, Math.floor(b0));
+        db = data[i] + (data[i + 1] - data[i]) * (b0 - i);
+      }
+      db += SCOPE_DB_OFFSET;
+      if (!isFinite(db)) db = SCOPE_DB_MIN;
+      g.lineTo(x, Math.min(bottom, Math.max(top, yOf(db))));
+    }
+    g.lineTo(c.w, bottom);
+    g.closePath();
+    g.fillStyle = 'rgba(224, 17, 95, 0.15)';
+    g.fill();
+    g.strokeStyle = '#E0115F';
+    g.lineWidth = 1.2;
+    g.stroke();
+
+    // The harmonics of the last note (above), and where those between the Nyquist frequency and
+    // the sample rate fold back to (below), the strongest of the aliases.
+    if (scope.prefs.harmonics && scope.note !== null) {
+      const f0 = scopeNoteHz(scope.note);
+      const spacing = xOf(Math.min(nyquist, f0 * 2)) - xOf(f0);
+      g.lineWidth = 1;
+      g.beginPath();
+      g.strokeStyle = '#1f77b4';
+      for (let k = 1; k * f0 < nyquist; k++) {
+        const x = Math.round(xOf(k * f0)) + 0.5;
+        if (x < 0) continue;
+        g.moveTo(x, 4); g.lineTo(x, top - 3);
+      }
+      g.stroke();
+      if (spacing >= 3) {
+        g.beginPath();
+        g.strokeStyle = '#ff8c00';
+        for (let k = Math.ceil(nyquist / f0); k * f0 < rate; k++) {
+          const f = rate - k * f0;
+          if (log && f < fMin) continue;
+          const x = Math.round(xOf(f)) + 0.5;
+          g.moveTo(x, bottom + 3); g.lineTo(x, bottom + 12);
+        }
+        g.stroke();
+      }
+    }
+    // The legend, in the corner the spectrum seldom reaches.
+    const legend = ['Nyquist: ' + kHz(nyquist) + 'Hz' + (linear ? '   \u00d7' + scope.specGain.gain + (scope.prefs.gain === 'auto' ? ' (Auto)' : '') : '') +
+                    (normalized ? '   The highest at 1' : '')];
+    if (scope.prefs.harmonics && scope.note !== null) legend.push('Harmonics (marks above)', 'Folded back (marks below)');
+    g.font = '12px system-ui, sans-serif';
+    g.textAlign = 'right';
+    g.textBaseline = 'top';
+    legend.forEach((text, i) => {
+      g.fillStyle = ['#888', '#1f77b4', '#e07b00'][i];
+      g.fillText(text, c.w - 8, top + 4 + i * 16);
+    });
+  }
+
+  function initScope() {
+    try { Object.assign(scope.prefs, JSON.parse(localStorage.getItem(SCOPE_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
+    const source = document.getElementById('scope-source');
+    const device = document.getElementById('scope-device');
+    const span = document.getElementById('scope-span');
+    const gain = document.getElementById('scope-gain');
+    const axis = document.getElementById('scope-axis');
+    const level = document.getElementById('scope-level');
+    const harmonics = document.getElementById('scope-harmonics');
+    source.value = scope.prefs.source;
+    span.value = scope.prefs.span;
+    gain.value = scope.prefs.gain;
+    axis.value = scope.prefs.axis;
+    level.value = scope.prefs.level;
+    harmonics.checked = scope.prefs.harmonics;
+    source.addEventListener('change', () => { scope.prefs.source = source.value; saveScopePrefs(); scope.time = null; scopeApplySource(); });
+    device.addEventListener('change', () => { scope.prefs.deviceId = device.value; saveScopePrefs(); scope.time = null; scopeApplySource(); });
+    span.addEventListener('change', () => { scope.prefs.span = span.value; saveScopePrefs(); });
+    gain.addEventListener('change', () => { scope.prefs.gain = gain.value; saveScopePrefs(); scopeUpdateGain(scope.time || new Float32Array(16384), 48000); });
+    axis.addEventListener('change', () => { scope.prefs.axis = axis.value; saveScopePrefs(); });
+    level.addEventListener('change', () => { scope.prefs.level = level.value; saveScopePrefs(); });
+    harmonics.addEventListener('change', () => { scope.prefs.harmonics = harmonics.checked; saveScopePrefs(); });
+    document.getElementById('scope-freeze').addEventListener('click', () => scopeSetFrozen(!scope.frozen));
+  }
+
   // ---- Tabs ----------------------------------------------------------------------------------
 
   const TAB_KEY = 'spms1-type2-editor-tab';
@@ -5422,7 +6021,9 @@
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.getElementById('tab-controls').hidden = name !== 'controls';
     document.getElementById('tab-patch').hidden = name !== 'patch';
+    document.getElementById('tab-scope').hidden = name !== 'scope';
     fitTabArea();
+    scopeShow(name === 'scope');
     if (name === 'patch') {
       if (!viewTouched) fitView();
       renderWires();
@@ -5442,11 +6043,14 @@
     const controls = document.getElementById('tab-controls');
     const app = document.getElementById('tab-patch');
     const canvas = document.getElementById('canvas');
+    const scopeTab = document.getElementById('tab-scope');
     controls.style.minHeight = '';
     app.style.height = '';
     canvas.style.height = '';
+    scopeTab.style.height = '';
     // In one column the patch area has no box of its own, but the canvas starts where it would.
-    const top = (controls.hidden ? canvas : controls).getBoundingClientRect().top + window.scrollY;
+    const shown = !controls.hidden ? controls : (!scopeTab.hidden ? scopeTab : canvas);
+    const top = shown.getBoundingClientRect().top + window.scrollY;
     const keyboard = document.getElementById('kbd-panel').offsetHeight;
     // The gap above the keyboard and the margin under the page, as the window size sets them.
     const body = getComputedStyle(document.body);
@@ -5457,6 +6061,8 @@
     const narrow = matchMedia('(max-width: 800px)').matches;
     if (!controls.hidden) {
       if (!narrow) controls.style.minHeight = height + 'px';
+    } else if (!scopeTab.hidden) {
+      scopeTab.style.height = Math.max(320, height) + 'px';
     } else if (!app.hidden) {
       if (app.classList.contains('wide') || narrow) {
         // On a phone the header, the MIDI settings and the keyboard leave little of the window,
@@ -5547,7 +6153,8 @@
     let wide = false;
     try { wide = localStorage.getItem(WIDE_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     setWide(wide);
-    showTab(tab === 'patch' ? 'patch' : 'controls');
+    initScope();
+    showTab(['patch', 'scope'].includes(tab) ? tab : 'controls');
     initMIDI();
   });
 </script>
