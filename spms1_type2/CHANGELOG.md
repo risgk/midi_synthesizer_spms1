@@ -69,6 +69,12 @@ revised.
           between the Nyquist frequency and the sample rate fold back to
         - Freeze, and Beside Controls: the Scope on the right half of the Controls tab too, with the same settings
           (from 801 px wide; the controls in two columns from 1800 px and in one below)
+    - Editor: the PC keys play with the soft keyboard hidden too, and its hint shows the note of the A key (e.g. "A = C4"),
+      which Z and X shift
+    - Editor: the tabs at the top right of the window too, while the page has scrolled the header away; the Controls and
+      Patch tabs come back where they were scrolled (in Patch, the side column with Patch and Presets too); Send Patch,
+      Get Patch and Mute closer together, and the MIDI settings on one line at a window 960 px wide, a long device name
+      cut short
 - v0.14.0 (2026-12-07):
     - Chorus: the 4-point cubic interpolation of the delayed sound (the linear one before)
         - Less of the high frequencies wavering with the delay time sweep (about 1 dB at 12 kHz; 0 to -3 dB before)

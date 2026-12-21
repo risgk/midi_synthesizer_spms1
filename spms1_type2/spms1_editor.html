@@ -112,6 +112,22 @@
       font-weight: 600;
       cursor: pointer;
     }
+    /* The tabs at the top right while the header is scrolled away (initTabsFloat), smaller, over the
+       page; the Scope beside the controls then sticks under them (--sticky-top). */
+    .tabs-float {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      z-index: 20;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    .tabs-float .tab-btn { padding: 3px 10px; font-size: 0.8rem; }
+    :root { --sticky-top: 10px; }
+    body.tabs-floating { --sticky-top: 50px; }
     .tab-btn.active {
       background: var(--primary-color);
       border-color: var(--primary-color);
@@ -130,7 +146,7 @@
     }
     .midi-bar .form-group {
       margin-bottom: 0;
-      flex: 1 1 220px;
+      flex: 1 1 160px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -156,10 +172,18 @@
     }
     /* A long device name is cut short; its title gives it in full. */
     .midi-bar .form-group select {
+      flex: 1 1 0;
+      width: 0;
       min-width: 0;
       text-overflow: ellipsis;
     }
+    /* Send Patch, Get Patch and Mute, close together, so that they stay on the line with the selects. */
+    .midi-btns {
+      display: flex;
+      gap: 6px;
+    }
     .midi-bar .form-group.narrow select {
+      flex: 0 0 auto;
       width: auto;
     }
     .midi-bar .check {
@@ -661,11 +685,11 @@
     .side .panel > h2 .fold-toggle {
       white-space: nowrap;
     }
-    /* Hidden, the bar keeps only the heading and Panic, which a note left on still needs. */
+    /* Hidden, the bar keeps only the heading, the hint of the PC keys, which still play, and Panic,
+       which a note left on still needs. */
     #kbd-panel.collapsed .keyboard-frame,
     #kbd-panel.collapsed #kbd-oct-down,
     #kbd-panel.collapsed #kbd-oct-up,
-    #kbd-panel.collapsed .kbd-hint,
     #kbd-panel.collapsed .kbd-hold {
       display: none;
     }
@@ -1660,8 +1684,8 @@
       body.scope-beside .editor-grid { grid-template-columns: 1fr; }
       body.scope-beside #tab-controls > #tab-scope {
         position: sticky;
-        top: 10px;
-        transition: height 0.15s ease-out;
+        top: var(--sticky-top);
+        transition: height 0.15s ease-out, top 0.15s ease-out;
       }
     }
     @media (min-width: 1800px) {
@@ -1697,6 +1721,13 @@
   </nav>
 </header>
 
+<!-- The tabs again, at the top right of the window, while the page has scrolled the header away. -->
+<nav class="tabs tabs-float" id="tabs-float" aria-label="Tabs" hidden>
+  <button class="tab-btn active" data-tab="controls">Controls</button>
+  <button class="tab-btn" data-tab="patch">Patch</button>
+  <button class="tab-btn" data-tab="scope">Scope</button>
+</nav>
+
 <div class="panel midi-panel">
   <div class="midi-bar">
     <div class="form-group narrow">
@@ -1715,9 +1746,11 @@
         <option value="">(None)</option>
       </select>
     </div>
+    <div class="midi-btns">
     <button class="btn primary" id="btn-send" title="Send the whole patch again: NRPN and CC values, between Mute on and off. Every change is sent as it is made.">Send Patch</button>
     <button class="btn" id="btn-get" title="Get the patch that the synth has by MIDI In (NRPN Dump): the NRPN entries, the CC values and the name. Undo goes back (and sends it)">Get Patch</button>
     <button class="btn" id="btn-mute" aria-pressed="false" title="Mute the synth (NRPN Mute), to change its patch unheard; turned off, it sounds again about 15 ms later">Mute</button>
+    </div>
   </div>
   <div class="midi-note" id="midi-note" hidden></div>
 </div>
@@ -1913,7 +1946,7 @@
     <h2><button type="button" class="fold-toggle" id="kbd-toggle" aria-expanded="true" title="Show or hide the soft keyboard"><span class="fold-caret" aria-hidden="true">&#9660;</span><span id="kbd-label">Soft Keyboard</span></button></h2>
     <button class="btn" id="kbd-oct-down" title="Octave Down">&#9664;</button>
     <button class="btn" id="kbd-oct-up" title="Octave Up">&#9654;</button>
-    <span class="kbd-hint">PC Keys: A - K, Z / X</span>
+    <span class="kbd-hint">PC Keys: A - K (A = <span id="kbd-hint-octave">C4</span>), Z / X</span>
     <button class="btn kbd-hold" id="kbd-hold" aria-pressed="false" title="The key released keeps its note on, until Hold is turned off">Hold</button>
     <button class="btn kbd-panic" id="kbd-panic" title="All Sound Off, Pitch Bend to the center, and the keys held let go">Panic</button>
   </div>
@@ -5294,7 +5327,9 @@
   }
 
   // The center of the visible area, in semitones of the upper half from C-1.
+  // A hidden keyboard has no width to scroll, so it is where it was kept (Z and X move that).
   function kbGetCenter() {
+    if (kbPrefs.hidden) return kbPrefs.center;
     const scroll = document.getElementById('kb-scroll');
     return (scroll.scrollLeft + scroll.clientWidth / 2) / kbKeyWidth();
   }
@@ -5303,6 +5338,19 @@
     const scroll = document.getElementById('kb-scroll');
     scroll.scrollLeft = center * kbKeyWidth() - scroll.clientWidth / 2;
     kbUpdateScrollbar();
+    kbUpdateHint();
+  }
+
+  // The note the A key plays, in the hint beside the heading, so that the octave of the PC keys is
+  // known with the keyboard hidden too.
+  function kbPcBase() {
+    return Math.round((kbGetCenter() - KB_CENTER_OFFSET) / 12) * 12 + 12;
+  }
+  function kbUpdateHint() {
+    const base = kbPcBase();
+    const text = 'C' + (Math.floor(base / 12) - 1);
+    const span = document.getElementById('kbd-hint-octave');
+    if (span.textContent !== text) span.textContent = text;
   }
 
   // To the 37 keys from the next C to the left or to the right of where the keyboard is, the
@@ -5358,13 +5406,13 @@
     }
   }
 
-  // Not while the keyboard is hidden, nor while typing in a field or choosing in a select, which
-  // picks an item by its letter, and not with Ctrl, Alt or Command, which belong to the
-  // browser's shortcuts.
+  // Also while the keyboard is hidden, as when the Scope takes its height; not while typing in a
+  // field or choosing in a select, which picks an item by its letter, and not with Ctrl, Alt or
+  // Command, which belong to the browser's shortcuts.
   function kbPcKeyEnabled(e) {
     const t = e.target;
     const tag = t.tagName;
-    return !kbPrefs.hidden && !e.ctrlKey && !e.altKey && !e.metaKey &&
+    return !e.ctrlKey && !e.altKey && !e.metaKey &&
       tag !== 'SELECT' && tag !== 'TEXTAREA' && !t.isContentEditable &&
       !(tag === 'INPUT' && t.type !== 'range' && t.type !== 'button' && t.type !== 'checkbox');
   }
@@ -5459,7 +5507,7 @@
       kbReleaseFocus(e);
       const id = 'key:' + e.code;
       if (e.repeat || kbPointers.has(id)) return;
-      const note = Math.round((kbGetCenter() - KB_CENTER_OFFSET) / 12) * 12 + 12 + offset;
+      const note = kbPcBase() + offset;
       if (note >= 0 && note <= KB_NOTE_MAX) kbPress(id, note);
     });
     document.addEventListener('keyup', e => kbRelease('key:' + e.code));
@@ -5477,6 +5525,7 @@
       // A hidden keyboard has no width, so where it scrolls to then is not a position to keep.
       if (kbPrefs.hidden) return;
       kbUpdateScrollbar();
+      kbUpdateHint();
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => { kbPrefs.center = kbGetCenter(); saveKbPrefs(); }, 200);
     });
@@ -6101,7 +6150,20 @@
   }
   SCOPE_BESIDE_MEDIA.addEventListener('change', scopePlace);
 
+  // Where the page was scrolled on each tab, put back on coming back to it: the Controls tab and
+  // the Patch tab scroll; the Scope tab is fitted to the window, at the top. Not kept past the
+  // page.
+  const tabScroll = { controls: 0, patch: 0, scope: 0 };
+  let sideScroll = 0;
+
   function showTab(name) {
+    const changed = name !== currentTab;
+    // The side column of Patch scrolls on its own, and hiding the tab sets it back to the top.
+    const side = document.querySelector('#tab-patch .side');
+    if (changed) {
+      tabScroll[currentTab] = window.scrollY;
+      if (currentTab === 'patch') sideScroll = side.scrollTop;
+    }
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.getElementById('tab-controls').hidden = name !== 'controls';
     document.getElementById('tab-patch').hidden = name !== 'patch';
@@ -6110,6 +6172,10 @@
     if (name === 'patch') {
       if (!viewTouched) fitView();
       renderWires();
+    }
+    if (changed) {
+      window.scrollTo(0, tabScroll[name] || 0);
+      if (name === 'patch') side.scrollTop = sideScroll;
     }
     try { localStorage.setItem(TAB_KEY, name); } catch (e) { /* storage unavailable */ }
   }
@@ -6165,7 +6231,6 @@
   // the window to the keyboard. It changes between them at once (with a short transition in the
   // CSS), not with every pixel scrolled, so that its scales do not stretch as the page scrolls.
   // Whether it sticks is taken from the Controls tab's top, so that its own height does not move it.
-  const SCOPE_STICKY_TOP = 10;  // As #tab-scope's top in the CSS
   function scopeFitBeside() {
     const tab = document.getElementById('tab-scope');
     const controls = document.getElementById('tab-controls');
@@ -6174,7 +6239,9 @@
     const body = getComputedStyle(document.body);
     const around = (parseFloat(body.rowGap) || 0) + (parseFloat(body.paddingBottom) || 0);
     const rectTop = controls.getBoundingClientRect().top;
-    const top = rectTop <= SCOPE_STICKY_TOP ? SCOPE_STICKY_TOP : rectTop + window.scrollY;
+    // --sticky-top itself, as the top of the Scope moves to it in a transition.
+    const stickyTop = parseFloat(getComputedStyle(document.body).getPropertyValue('--sticky-top')) || 10;
+    const top = rectTop <= stickyTop ? stickyTop : rectTop + window.scrollY;
     const height = Math.max(320, Math.round(window.innerHeight - top - around - keyboard)) + 'px';
     if (tab.style.height !== height) tab.style.height = height;
   }
@@ -6194,6 +6261,20 @@
   }
 
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  // The floating tabs show while the header is out of the window, and the Scope beside the
+  // controls then sticks under them.
+  function initTabsFloat() {
+    if (!window.IntersectionObserver) return;
+    const float = document.getElementById('tabs-float');
+    new IntersectionObserver(entries => {
+      const away = !entries[entries.length - 1].isIntersecting;
+      float.hidden = !away;
+      document.body.classList.toggle('tabs-floating', away);
+      scopeFitBeside();
+    }).observe(document.querySelector('header'));
+  }
+  initTabsFloat();
 
   const WIDE_KEY = 'spms1-type2-editor-wide';
 
