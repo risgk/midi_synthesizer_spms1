@@ -189,6 +189,12 @@ its programs #0-7, which Program Change #0-7 puts back.
     - Its Reset Values sets each CC value and each parameter's value with no CC back to what the patch had as it was
       loaded or saved last (Load, Recall, a Program Change followed, Store, Save to Device, Init), or with Shift to
       those of Init (the default patch), and sends them, as every change is sent; the wiring is kept
+    - Its Scope tab shows the waveform and the spectrum of SPMS-1 Web, or of an audio input (e.g. the device through
+      an audio interface): the waveform over 1 to 8 cycles of the last note or 2 to 50 ms, with a Gain (Auto, or x1
+      to x32); the spectrum with the frequencies Linear or Log and the levels in dB, Linear or Normalized (the
+      highest at 1), with marks of the harmonics of the last note above it and of where those above the Nyquist
+      frequency fold back to under it; Freeze stops it. With Beside Controls, the Scope shows on the right half of the
+      Controls tab too, with the same settings (from 801 px wide). The settings are remembered
 - Built-in software keyboard for note input and testing
     - Beside the keys, a pitch bend wheel, from -8192 to +8191, springs back to the center when let go,
       a mod wheel moves the CC that Mod Wheel is on in the patch, and a breath wheel the CC that Breath is on

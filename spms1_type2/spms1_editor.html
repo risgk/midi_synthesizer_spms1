@@ -411,36 +411,36 @@
     @container (min-width: 380px) {
       .slider-label { flex: 0 0 140px; min-width: 0; }
     }
-    /* In four columns the CC number goes on the line of the name, and the panels are packed
+    /* In four columns (not with the Scope beside, which leaves the controls half the window) the CC number goes on the line of the name, and the panels are packed
        tighter, so the soft keyboard fits a full HD window under them even with a bookmarks bar. */
     @media (min-width: 1872px) {
-      .slider-label .ctl-sub { display: inline; }
-      .control-row { gap: 6px; }
-      .editor-column { gap: 12px; }
+      body:not(.scope-beside) .slider-label .ctl-sub { display: inline; }
+      body:not(.scope-beside) .control-row { gap: 6px; }
+      body:not(.scope-beside) .editor-column { gap: 12px; }
       /* More on the left than the right, for the favorite's star, and as much in all. */
-      .editor-column .panel { padding: 8px 8px 8px 12px; }
-      .fav-toggle { left: -12px; font-size: 0.7rem; }
-      .slider-knob-zone.fav::before { inset: -3px -8px -3px -12px; }
-      .editor-column .panel h2 { margin-bottom: 4px; }
-      #init-values { padding: 6px; }
+      body:not(.scope-beside) .editor-column .panel { padding: 8px 8px 8px 12px; }
+      body:not(.scope-beside) .fav-toggle { left: -12px; font-size: 0.7rem; }
+      body:not(.scope-beside) .slider-knob-zone.fav::before { inset: -3px -8px -3px -12px; }
+      body:not(.scope-beside) .editor-column .panel h2 { margin-bottom: 4px; }
+      body:not(.scope-beside) #init-values { padding: 6px; }
       /* A quarter of a full HD window leaves the slider less than a name, so the gaps and the
          numbers beside it are narrower: enough that the thumb travels at least 120 pixels, a
          pixel a step from 4 to 124. */
-      .editor-grid { column-gap: 10px; }
-      .slider-knob-zone, .slider-input-wrapper { gap: 4px; }
+      body:not(.scope-beside) .editor-grid { column-gap: 10px; }
+      body:not(.scope-beside) .slider-knob-zone, body:not(.scope-beside) .slider-input-wrapper { gap: 4px; }
       /* One width for every name, the longest's, so every slider is as long as the others; a
          name longer still, with the source of a routed parameter, wraps onto a second line, and
          is cut short only past that, rather than shortening its slider. */
-      .slider-label {
+      body:not(.scope-beside) .slider-label {
         flex: 0 0 200px; min-width: 0; overflow: hidden;
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
       }
-      .slider-label .cc-num, .slider-label .ctl-hint { font-size: 0.65rem; }
+      body:not(.scope-beside) .slider-label .cc-num, body:not(.scope-beside) .slider-label .ctl-hint { font-size: 0.65rem; }
       /* Under the wrapper, so as to outrank the rules for the two further down. */
-      .slider-input-wrapper .slider-value { min-width: 24px; font-size: 0.85rem; }
-      .slider-input-wrapper .slider-norm { min-width: 34px; font-size: 0.65rem; }
+      body:not(.scope-beside) .slider-input-wrapper .slider-value { min-width: 24px; font-size: 0.85rem; }
+      body:not(.scope-beside) .slider-input-wrapper .slider-norm { min-width: 34px; font-size: 0.65rem; }
       /* One row, which takes the extra height of the tab. */
-      .editor-grid { align-content: stretch; }
+      body:not(.scope-beside) .editor-grid { align-content: stretch; }
     }
     @media (min-width: 1280px) {
       /* The page around the panels is packed tighter, so that the controls and the soft
@@ -1634,7 +1634,11 @@
     .scope-bar .form-group label { margin-bottom: 0; white-space: nowrap; }
     .scope-bar .form-group select { width: auto; min-width: 0; max-width: 260px; text-overflow: ellipsis; }
     .scope-bar .check { margin-bottom: 0; }
-    .scope-status { color: #666; margin-left: auto; white-space: nowrap; }
+    /* Each part as wide as its longest text (scopeFixStatus), so that a longer note name or level
+       does not make the bar wrap where it did not before. */
+    .scope-status { color: #666; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .scope-status span { display: inline-block; text-align: right; }
+    .scope-status span + span { margin-left: 12px; }
     .scope-views {
       flex: 1 1 auto;
       min-height: 0;
@@ -1642,6 +1646,35 @@
       grid-template-rows: 1fr 2fr;
       gap: 10px;
     }
+    /* The Scope beside the controls (Beside Controls, from 801px): the controls on the left, in two
+       columns from 1800px, where each has the 430px a slider row needs, and in one below; the Scope
+       on the right, as high as the window leaves above the soft keyboard (fitTabArea), kept in
+       sight while the page scrolls. */
+    @media (min-width: 801px) {
+      body.scope-beside #tab-controls:not([hidden]) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 16px;
+        align-items: start;
+      }
+      body.scope-beside .editor-grid { grid-template-columns: 1fr; }
+      body.scope-beside #tab-controls > #tab-scope {
+        position: sticky;
+        top: 10px;
+        transition: height 0.15s ease-out;
+      }
+    }
+    @media (min-width: 1800px) {
+      body.scope-beside .editor-grid { grid-template-columns: 1fr 1fr; }
+    }
+    /* Beside the controls, in half the window, the bar is packed tighter, smaller text and thinner
+       selects and buttons, so that it takes fewer lines and leaves the graphs the height. */
+    body.scope-beside #tab-controls > #tab-scope { padding: 8px 10px 10px; gap: 6px; }
+    body.scope-beside #tab-controls > #tab-scope .scope-bar { gap: 4px 8px; font-size: 0.75rem; }
+    body.scope-beside #tab-controls > #tab-scope .scope-bar .form-group { gap: 3px; }
+    body.scope-beside #tab-controls > #tab-scope .scope-bar select { padding: 2px 4px; font-size: 0.75rem; }
+    body.scope-beside #tab-controls > #tab-scope .scope-bar .btn { padding: 2px 8px; font-size: 0.75rem; }
+    body.scope-beside #tab-controls > #tab-scope .scope-views { gap: 6px; }
     .scope-views canvas {
       display: block;
       width: 100%;
@@ -1749,15 +1782,16 @@
     </div>
     <div class="form-group">
       <label for="scope-level">Level</label>
-      <select id="scope-level" title="The scale of the spectrum: dB shows the small aliases as the ear hears them; Linear, with a full-scale sine wave at 1 and scaled up by Gain, shows the harmonics of a sawtooth wave falling as 1, 1/2, 1/3, ...; Linear (Normalized) puts the highest component of the last 0.3 s at 1, whatever the volume">
+      <select id="scope-level" title="The scale of the spectrum: dB shows the small aliases as the ear hears them; Linear, with a full-scale sine wave at 1 and scaled up by Gain, shows the harmonics of a sawtooth wave falling as 1, 1/2, 1/3, ...; Normalized, linear, puts the highest component of the last 0.3 s at 1, whatever the volume">
         <option value="db">dB</option>
         <option value="lin">Linear</option>
-        <option value="norm">Linear (Normalized)</option>
+        <option value="norm">Normalized</option>
       </select>
     </div>
     <label class="check" title="Marks above the spectrum where the harmonics of the last note played are, and below it where those above the Nyquist frequency fold back to (aliasing). The pitch is that of the note alone, without Pitch Bend or the oscillator's own pitch settings"><input type="checkbox" id="scope-harmonics"> Harmonics</label>
     <button class="btn" id="scope-freeze" aria-pressed="false" title="Stop the picture where it is">Freeze</button>
-    <span class="scope-status" id="scope-status"></span>
+    <label class="check" title="Show the Scope on the right half of the Controls tab too, with the same settings, so that it can be watched while the sliders move (in a window over 800px wide; the controls go in two columns from 1800px, and in one below)"><input type="checkbox" id="scope-beside"> Beside Controls</label>
+    <span class="scope-status" id="scope-status"><span id="scope-status-note"></span><span id="scope-status-peak"></span><span id="scope-status-rate"></span></span>
   </div>
   <div class="scope-views">
     <canvas id="scope-wave" aria-label="Waveform"></canvas>
@@ -5517,7 +5551,7 @@
   // where a full-scale sine wave reads 20 log10(0.42 / 2), so that much is added: it reads 0 dB.
   const SCOPE_DB_OFFSET = -20 * Math.log10(0.42 / 2);
   const scope = {
-    prefs: { source: 'synth', deviceId: '', span: 'cycles', gain: 'auto', axis: 'lin', level: 'db', harmonics: true },
+    prefs: { source: 'synth', deviceId: '', span: 'cycles', gain: 'auto', axis: 'lin', level: 'db', harmonics: true, beside: false },
     gain: 1,             // The scale of the waveform now
     gainUpSince: 0,      // Since when (ms) Auto would have the scale up, or 0
     specGain: { gain: 1, upSince: 0 },  // The same for the spectrum in Linear
@@ -5673,13 +5707,33 @@
     c.g.fillText(text, c.w / 2, c.h / 2);
   }
 
+  const SCOPE_STATUS_LONGEST = ['Last note: C#-1 (12543.9 Hz)', 'Peak: -100.0 dBFS', '192 kHz'];
+  const SCOPE_STATUS_IDS = ['scope-status-note', 'scope-status-peak', 'scope-status-rate'];
+
+  function scopeStatus(...texts) {
+    SCOPE_STATUS_IDS.forEach((id, i) => {
+      const span = document.getElementById(id);
+      if (span.textContent !== texts[i]) span.textContent = texts[i];
+    });
+  }
+
+  // Sets each part of the status to the width of its longest text, measured in the status's font
+  // on a canvas, as the Scope may be hidden; again once the fonts are in.
+  function scopeFixStatus() {
+    const style = getComputedStyle(document.getElementById('scope-status'));
+    const g = document.createElement('canvas').getContext('2d');
+    g.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    SCOPE_STATUS_IDS.forEach((id, i) => {
+      document.getElementById(id).style.width = Math.ceil(g.measureText(SCOPE_STATUS_LONGEST[i]).width * 1.05) + 2 + 'px';
+    });
+  }
+
   function scopeFrame() {
     scope.raf = requestAnimationFrame(scopeFrame);
     if (scope.frozen && scope.time) return;
     const analyser = scopeAnalyser();
     const wave = scopeCanvas('scope-wave');
     const spectrum = scopeCanvas('scope-spectrum');
-    const status = document.getElementById('scope-status');
     const noteText = scope.note === null ? '' : 'Last note: ' + scopeNoteName(scope.note) + ' (' + scopeNoteHz(scope.note).toFixed(1) + ' Hz)';
     if (!analyser) {
       let text;
@@ -5688,7 +5742,7 @@
       else text = 'Choose SPMS-1 Web in MIDI Out, and play';
       scopeMessage(wave, text);
       scopeMessage(spectrum, text);
-      status.textContent = noteText;
+      scopeStatus(noteText, '', '');
       scope.time = null;
       return;
     }
@@ -5703,8 +5757,7 @@
     let peak = 0;
     for (let i = n - Math.round(rate * 0.1); i < n; i++) peak = Math.max(peak, Math.abs(scope.time[i]));
     scopeUpdateGain(scope.time, rate);
-    status.textContent = [noteText, 'Peak: ' + (peak > 0 ? (20 * Math.log10(peak)).toFixed(1) + ' dBFS' : '-inf'),
-                          (rate / 1000) + ' kHz'].filter(t => t).join('   ');
+    scopeStatus(noteText, 'Peak: ' + (peak > 0 ? (20 * Math.log10(peak)).toFixed(1) + ' dBFS' : '-inf'), (rate / 1000) + ' kHz');
     scopeDrawWave(wave, scope.time, rate);
     scopeDrawSpectrum(spectrum, scope.freq, rate);
   }
@@ -5868,11 +5921,14 @@
     g.textAlign = 'left';
     g.textBaseline = 'bottom';
     g.textBaseline = 'top';
+    // In a low plot, as beside the controls, every other line is labeled, so that the labels do not
+    // run into each other.
+    const roomy = (bottom - top) / 6 >= 16;
     if (linear || normalized) {
       for (let a = 10; a >= 0; a -= 2) {
         const y = Math.round(bottom - (bottom - top) * a / 10) + 0.5;
         g.moveTo(0, y); g.lineTo(c.w, y);
-        if (a > 0) g.fillText(String(normalized ? a / 10 : a / 10 / scope.specGain.gain), 4, y + 2);
+        if (a > 0 && (roomy || a % 4 === 0)) g.fillText(String(normalized ? a / 10 : a / 10 / scope.specGain.gain), 4, y + 2);
       }
       if (normalized) {
         // 1/2, 1/3 and 1/4, where the harmonics of a sawtooth wave reach.
@@ -5892,7 +5948,7 @@
       for (let db = SCOPE_DB_MAX; db >= SCOPE_DB_MIN; db -= 20) {
         const y = Math.round(yOf(db)) + 0.5;
         g.moveTo(0, y); g.lineTo(c.w, y);
-        if (db > SCOPE_DB_MIN) g.fillText(db + ' dB', 4, y + 2);
+        if (db > SCOPE_DB_MIN && (roomy || db % 40 === 0)) g.fillText(db + ' dB', 4, y + 2);
       }
     }
     const ticks = [];
@@ -5984,6 +6040,11 @@
     const axis = document.getElementById('scope-axis');
     const level = document.getElementById('scope-level');
     const harmonics = document.getElementById('scope-harmonics');
+    scopeFixStatus();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scopeFixStatus);
+    const beside = document.getElementById('scope-beside');
+    beside.checked = scope.prefs.beside;
+    beside.addEventListener('change', () => { scope.prefs.beside = beside.checked; saveScopePrefs(); scopePlace(); });
     source.value = scope.prefs.source;
     span.value = scope.prefs.span;
     gain.value = scope.prefs.gain;
@@ -6017,13 +6078,35 @@
   }
   WIDE_HEADER.addEventListener('change', () => { placeMIDIPanel(); fitTabArea(); });
 
+  let currentTab = 'controls';
+
+  // The Scope goes on its own tab, and with Beside Controls on the right half of the Controls tab
+  // as well: the one element moved between the two, so that it keeps one set of settings.
+  const SCOPE_BESIDE_MEDIA = window.matchMedia('(min-width: 801px)');
+  function scopePlace() {
+    const beside = scope.prefs.beside && SCOPE_BESIDE_MEDIA.matches;
+    const tab = document.getElementById('tab-scope');
+    const controls = document.getElementById('tab-controls');
+    document.body.classList.toggle('scope-beside', beside);
+    if (beside && currentTab === 'controls') {
+      if (tab.parentNode !== controls) controls.appendChild(tab);
+      tab.hidden = false;
+    } else {
+      if (tab.parentNode === controls) controls.after(tab);
+      tab.hidden = currentTab !== 'scope';
+    }
+    scopeFixStatus();
+    fitTabArea();
+    scopeShow(!tab.hidden);
+  }
+  SCOPE_BESIDE_MEDIA.addEventListener('change', scopePlace);
+
   function showTab(name) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.getElementById('tab-controls').hidden = name !== 'controls';
     document.getElementById('tab-patch').hidden = name !== 'patch';
-    document.getElementById('tab-scope').hidden = name !== 'scope';
-    fitTabArea();
-    scopeShow(name === 'scope');
+    currentTab = name;
+    scopePlace();
     if (name === 'patch') {
       if (!viewTouched) fitView();
       renderWires();
@@ -6061,6 +6144,7 @@
     const narrow = matchMedia('(max-width: 800px)').matches;
     if (!controls.hidden) {
       if (!narrow) controls.style.minHeight = height + 'px';
+      scopeFitBeside();
     } else if (!scopeTab.hidden) {
       scopeTab.style.height = Math.max(320, height) + 'px';
     } else if (!app.hidden) {
@@ -6075,6 +6159,31 @@
     }
   }
   window.addEventListener('resize', fitTabArea);
+
+  // The Scope beside the controls has two heights: from under the header to the soft keyboard as
+  // the page opens, and, once the page has scrolled the header away and it sticks, from the top of
+  // the window to the keyboard. It changes between them at once (with a short transition in the
+  // CSS), not with every pixel scrolled, so that its scales do not stretch as the page scrolls.
+  // Whether it sticks is taken from the Controls tab's top, so that its own height does not move it.
+  const SCOPE_STICKY_TOP = 10;  // As #tab-scope's top in the CSS
+  function scopeFitBeside() {
+    const tab = document.getElementById('tab-scope');
+    const controls = document.getElementById('tab-controls');
+    if (tab.hidden || tab.parentNode !== controls) return;
+    const keyboard = document.getElementById('kbd-panel').offsetHeight;
+    const body = getComputedStyle(document.body);
+    const around = (parseFloat(body.rowGap) || 0) + (parseFloat(body.paddingBottom) || 0);
+    const rectTop = controls.getBoundingClientRect().top;
+    const top = rectTop <= SCOPE_STICKY_TOP ? SCOPE_STICKY_TOP : rectTop + window.scrollY;
+    const height = Math.max(320, Math.round(window.innerHeight - top - around - keyboard)) + 'px';
+    if (tab.style.height !== height) tab.style.height = height;
+  }
+  let scopeFitPending = false;
+  window.addEventListener('scroll', () => {
+    if (scopeFitPending) return;
+    scopeFitPending = true;
+    requestAnimationFrame(() => { scopeFitPending = false; scopeFitBeside(); });
+  }, { passive: true });
   // The soft keyboard takes its height only once its keys are fitted, and what is above the tabs
   // may wrap once the fonts are in, both after the first fit; fitted again, the page would
   // otherwise run past the window by the difference (22 px at 1920 x 1080).

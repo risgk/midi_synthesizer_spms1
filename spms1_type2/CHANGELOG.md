@@ -59,6 +59,16 @@ revised.
       returns between buffers (the rename of `main` in the runtime gone); a Ruby raise comes back to the sketch
         - About 1% more of the load (max 1201 us with I2S on the device, about 90%; 1188 us before; `underruns` 0),
           and about 33 KB less of the RAM
+    - Editor: **a Scope tab**, the waveform and the spectrum of SPMS-1 Web (an AnalyserNode beside the speakers) or
+      of an audio input (e.g. the device through an audio interface), drawn while it is shown
+        - The waveform from a rising zero crossing, over 1, 2, 4 or 8 cycles of the last note or 2 to 50 ms, with a Gain
+          (Auto, or x1 to x32)
+        - The spectrum with the frequencies Linear or Log and the levels in dB (a full-scale sine wave at 0 dB), Linear
+          (scaled by the Gain) or Normalized (the highest component of the last 0.3 s at 1, with 1/2, 1/3 and 1/4 marked)
+        - Harmonics: marks above the spectrum where the harmonics of the last note are, and under it where those
+          between the Nyquist frequency and the sample rate fold back to
+        - Freeze, and Beside Controls: the Scope on the right half of the Controls tab too, with the same settings
+          (from 801 px wide; the controls in two columns from 1800 px and in one below)
 - v0.14.0 (2026-12-07):
     - Chorus: the 4-point cubic interpolation of the delayed sound (the linear one before)
         - Less of the high frequencies wavering with the delay time sweep (about 1 dB at 12 kHz; 0 to -3 dB before)
