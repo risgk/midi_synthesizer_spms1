@@ -14,6 +14,9 @@ revised.
       the start of each buffer, its output the same, sample for sample. The code of mruby/c that the handlers run, and
       the bytecode, are in RAM: core 1's max about 6 us more on the device (min 1230 us, max 1240 us), core 0
       about 0.75 ms at most for a SysEx of a patch, about 40 KB more RAM. Debug Print shows `midi max`
+    - Built with Arduino-Pico 6.5.0 (6.4.0 before; the Adafruit TinyUSB Library 3.8.0, 3.7.7 before): the same load in
+      the estimate; min 1232 us, max 1238 us with I2S on the device, `underruns` 0; about 0.3 KB more static RAM, about
+      2.8 KB more flash
     - Built with **Spinel 2026.12.22** (2026.10.25 before; its master at 7c3dca5 in between, with the same renders and
       the same load): the renders the same, sample for sample; the load about 3.1% more, 0.6% of it the S&H below and 1.6%
       Float#to_i's checks (estimated 1358 / 1360 us of 1333 us, 1317 / 1319 us before; min 1228 us, max 1236 us with I2S on
