@@ -103,6 +103,10 @@ Required Software for Modification
       in "spms1/sig" keep the filter states, the parameter smoothing and the bus writes unboxed;
       "spms1/sig/spms1_filter.rbs", "spms1/sig/spms1_dsp.rbs" and "spms1/sig/spms1_framework.rbs" say
       why they are needed
+- mruby/c (vendored in "spms1/src/mrubyc"; nothing to install)
+    - Commit: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
+    - The VM that runs the MIDI handlers, "spms1_control.rb", on core 0. To change the handlers, mrbc from mruby is
+      needed too (see [MIDI Handlers in Ruby](./spms1_development.md#midi-handlers-in-ruby))
 - Ruby (CRuby), to change the patch's numbers or the default patch, or to add a module: they are
   kept in "spms1_patch.yaml", and `ruby patch_gen/spms1_patch_gen.rb` writes them out to
   "spms1/spms1_patch.rb" (read by "spms1/spms1_main.rb"), the default patch of "spms1/spms1_default_patch.h"
@@ -482,3 +486,45 @@ DEALINGS IN THE SOFTWARE.
 - Target files: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - Note: Some files for runtime are modified for MCU by ISGK Instruments (Ryo Ishigaki)
 
+
+mruby/c License
+---------------
+
+```
+BSD 3-Clause License
+
+Copyright (C) 2015-     Kyushu Institute of Technology All right reserved.
+Copyright (C) 2015-2026 Shimane IT Open-Innovation Center.All right reserved.
+Copyright (C) 2026-     Shimane Institute for Industrial Technology.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+- Base Commit: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
+- Target files: `spms1/src/mrubyc/*`
+    - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
+      go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
+    - The UF2 files in "bin" contain mruby/c. SPMS-1 Web does not

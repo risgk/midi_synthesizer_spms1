@@ -99,6 +99,10 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
       型シードがフィルタの状態、パラメータのスムージング、バスへの書き込みをボックス化させずに保ちます。
       必要な理由は "spms1/sig/spms1_filter.rbs"、"spms1/sig/spms1_dsp.rbs"、"spms1/sig/spms1_framework.rbs"
       にあります
+- mruby/c ("spms1/src/mrubyc" に同梱。インストールは不要です)
+    - コミット: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
+    - MIDI のハンドラ "spms1_control.rb" をコア 0 で動かす VM です。ハンドラを変更するには、mruby の mrbc も
+      必要です ([Ruby の MIDI ハンドラ](./spms1_development.ja.md#ruby-の-midi-ハンドラ) を参照)
 - Ruby (CRuby): パッチの番号や初期パッチを変えるとき、モジュールを追加するとき。これらは
   "spms1_patch.yaml" にまとめてあり、`ruby patch_gen/spms1_patch_gen.rb` が "spms1/spms1_patch.rb"
   ("spms1/spms1_main.rb" が読み込みます)、"spms1/spms1_default_patch.h" の初期パッチ (Reset 用に
@@ -457,3 +461,45 @@ DEALINGS IN THE SOFTWARE.
 - 対象ファイル: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - 注: ランタイムの一部のファイルは、MCU 向けに ISGK Instruments (Ryo Ishigaki) が変更しています
 
+
+mruby/c のライセンス
+--------------------
+
+```
+BSD 3-Clause License
+
+Copyright (C) 2015-     Kyushu Institute of Technology All right reserved.
+Copyright (C) 2015-2026 Shimane IT Open-Innovation Center.All right reserved.
+Copyright (C) 2026-     Shimane Institute for Industrial Technology.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+- ベースコミット: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
+- 対象ファイル: `spms1/src/mrubyc/*`
+    - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
+      一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
+    - "bin" の UF2 ファイルには mruby/c が含まれます。SPMS-1 Web には含まれません
