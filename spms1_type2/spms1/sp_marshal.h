@@ -71,6 +71,9 @@ typedef struct {
   /* into nil: a new object of the class; into an object: its ivars set
      from iv (a boxed PolyArray of name, value pairs) */
   sp_RbVal (*obj_load)(const char *clsname, sp_RbVal into, sp_RbVal iv, int *ok);
+  /* custom marshal_load (U): into nil allocates an instance and verifies
+     marshal_load exists; into an instance invokes its marshal_load(data) */
+  sp_RbVal (*user_load)(const char *clsname, sp_RbVal into, sp_RbVal data);
   void     (*raise)(const char *cls, const char *msg);
   sp_RbVal (*hash_default)(sp_RbVal h, int *has_proc);    /* nil for none */
   void     (*hash_set_default)(sp_RbVal h, sp_RbVal d);   /* on a hash_new one */
@@ -78,6 +81,11 @@ typedef struct {
   /* set by a host that loads a Struct or Data (`S`): obj_load then gets the
      member names, unprefixed, in iv */
   int      records;
+  /* a class or module value's name, *module set for a module; NULL for an
+     anonymous one, with *shown its #<Class:0x...>. And the class or module
+     a name names, 0 for none */
+  const char *(*cls_name)(sp_RbVal cls, int *module, const char **shown);
+  int      (*cls_of_name)(const char *name, sp_RbVal *cls, int *module);
 } sp_marshal_vt;
 extern sp_marshal_vt sp_marshal_v;
 

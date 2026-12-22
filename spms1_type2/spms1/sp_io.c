@@ -16,6 +16,8 @@
 #endif
 #include "sp_io.h"
 #include "sp_net.h"
+#include "sp_str.h"  /* sp_const_name_p */
+#include "sp_exc.h"  /* byte-counted exception messages */
 #include "sp_gc.h"   /* sp_mark_string */
 #include "sp_string.h" /* sp_String, for readpartial into a buffer */
 #include <stdlib.h>
@@ -3839,41 +3841,63 @@ static const char *sp_sock_const_name(const char *prefix, sp_int v) {
   return NULL;
 }
 
-/* Socket.const_defined?(name) for a name known at run time. CRuby walks a
-   `::` path a segment at a time: a segment no constant can be named raises
-   NameError, an empty one names the whole path, and the first segment it does
-   not find answers false. The table holds single names, so the first segment
-   is checked and the table answers the rest, as it did before. */
-static int sp_sock_bad_segment(const char *s, size_t len) {
-  if (len == 0) return 1;
-  if ((unsigned char)s[0] < 0x80 && !(s[0] >= 'A' && s[0] <= 'Z')) return 1;
-  for (size_t i = 1; i < len; i++) {
-    unsigned char ch = (unsigned char)s[i];
-    if (ch < 0x80 && !((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_')) return 1;
-  }
-  return 0;
-}
+/* A direct constant read under defined? already has a single identifier. */
 sp_bool sp_sock_const_defined(const char *n) {
-  const char *s = n ? n : "";
-  const char *seg = (s[0] == ':' && s[1] == ':') ? s + 2 : s;
-  const char *sep = strstr(seg, "::");
-  size_t len = sep ? (size_t)(sep - seg) : strlen(seg);
-  if (len == 0 || (sep && sep[2] == '\0')) sp_raise_cls("NameError", sp_sprintf("wrong constant name %s", s));
-  if (sp_sock_bad_segment(seg, len)) sp_raise_cls("NameError", sp_sprintf("wrong constant name %.*s", (int)len, seg));
-  /* a path through Socket itself ("Socket::AF_INET", "::Socket::AF_INET")
-     names the table's constant, as CRuby resolves the path */
-  if (len == 6 && strncmp(seg, "Socket", 6) == 0 && sep && sep[2]) return sp_sock_const_defined(sep + 2);
-  return sp_sock_const_find(s) != NULL;
+  return sp_sock_const_find(n) != NULL;
 }
 
-/* Socket.const_defined?(name, inherit) of a run-time name: a String or a
-   Symbol, else TypeError as CRuby raises */
-sp_bool sp_sock_const_defined_val(sp_RbVal name) {
-  if (sp_rbval_is_string(name)) return sp_sock_const_defined(sp_rbval_string_bytes(name));
-  if (name.tag == SP_TAG_SYM && sp_sym_name_fn) return sp_sock_const_defined(sp_sym_name_fn((sp_sym)name.v.i));
-  sp_raise_cls("TypeError", sp_sprintf("no implicit conversion of %s into String",
-                                       name.tag == SP_TAG_NIL ? "nil" : "that value"));
-  return 0;
+static void sp_sock_wrong_name(const char *s) {
+  const char *msg = sp_exc_cat(2, SPL("wrong constant name "), s);
+  sp_raise_cls("NameError", sp_exc_msg_given(msg));
+}
+
+/* A Symbol names one constant. A String may walk from Object (::Socket)
+   or from Socket, where only the first lookup can inherit Object's Socket.
+   A missing segment stops the walk before validation of later segments. */
+static sp_bool sp_sock_const_path(const char *s, sp_bool symbol, sp_bool inherit) {
+  size_t size = sp_str_byte_len(s);
+  const char *end = s + size;
+  enum { ROOT, SOCKET_CLASS, CONSTANTS } scope = SOCKET_CLASS;
+  const char *seg = s;
+  if (!symbol && size >= 2 && s[0] == ':' && s[1] == ':') {
+    scope = ROOT;
+    seg += 2;
+  }
+  for (;;) {
+    const char *sep = seg;
+    if (symbol) sep = end;
+    else while (sep < end && !(end - sep >= 2 && sep[0] == ':' && sep[1] == ':')) sep++;
+    size_t len = (size_t)(sep - seg);
+    if (!len || end - sep == 2) sp_sock_wrong_name(s);
+    /* Check only the reached segment, in the original encoding. */
+    const char *part = len == size ? s : sp_str_byteslice(s, seg - s, len);
+    SP_GC_ROOT_STR(part);
+    if (!sp_const_name_p(part)) sp_sock_wrong_name(part);
+    if ((scope == ROOT || inherit) && len == 6 && !memcmp(seg, "Socket", 6)) {
+      scope = SOCKET_CLASS;
+    } else if (scope == SOCKET_CLASS && len == 9 && !memcmp(seg, "Constants", 9)) {
+      scope = CONSTANTS;
+    } else {
+      if (scope == ROOT) return FALSE;
+      if (!sp_sock_const_defined(part)) return FALSE;
+      if (sep == end) return TRUE;
+      /* The platform table holds integers, never namespaces. */
+      const char *msg = sp_exc_cat(2, s, SPL(" does not refer to class/module"));
+      sp_raise_cls("TypeError", sp_exc_msg_given(msg));
+    }
+    if (sep == end) return TRUE;
+    inherit = FALSE;
+    seg = sep + 2;
+  }
+}
+
+/* Conversion runs after the caller has evaluated the optional inherit flag. */
+const char *sp_poly_arg_str_chk_slow(sp_RbVal v);
+sp_bool sp_sock_const_defined_val(sp_RbVal name, sp_bool inherit) {
+  sp_bool symbol = name.tag == SP_TAG_SYM && sp_sym_name_fn;
+  const char *s = symbol ? sp_sym_name_fn((sp_sym)name.v.i) : sp_poly_arg_str_chk_slow(name);
+  SP_GC_ROOT_STR(s);
+  return sp_sock_const_path(s ? s : sp_str_empty, symbol, inherit);
 }
 
 /* UDPSocket.new / UNIXSocket.new / UNIXServer.new -- each wraps its fd in the
@@ -5747,15 +5771,24 @@ sp_RbVal sp_sock_accept_answer(sp_File *srv, sp_File *conn) {SP_GC_ROOT(srv); SP
   sp_PolyArray_push(pair, ai);
   return sp_box_poly_array(pair);
 }
+/* Forked acceptors share the listener flags but have separate locks.
+   Restoring blocking mode after a try can strand another process in
+   accept(2). Leave the listener non-blocking, as CRuby does. */
+static int sp_sock_try_accept(int lfd) {
+  sp_io_nb_lock();
+  int fd = sp_net_set_nonblock(lfd) < 0 ? -1 : sp_net_accept_nb(lfd);
+  int e = errno;
+  sp_io_nb_unlock();
+  errno = e;
+  return fd;
+}
+
 /* accept_nonblock -> the new handle, or nil / the :wait_readable marker. */
 sp_File *sp_sock_accept_nb(sp_File *f, sp_bool exc) {SP_GC_ROOT(f);
-  extern int sp_net_accept_nb(int sfd);
   sp_sock_nb_prepare(f, "accept_nonblock");
   int lfd = sp_io_fd_use(f);
-  int saved = sp_io_nb_begin(lfd);
-  int fd = sp_net_accept_nb(lfd);
+  int fd = sp_sock_try_accept(lfd);
   int e = errno;
-  sp_io_nb_end(lfd, saved);
   sp_io_fd_unuse(f);
   /* the signals recorded meanwhile run now, with the lock given back: the
      accepted socket is a handle first, so a raise from them leaves no
@@ -6279,25 +6312,14 @@ sp_oint sp_sock_connect_nb_sa(sp_File *f, const char *sa, sp_int salen, sp_bool 
    it. */
 sp_File *sp_sock_accept(sp_File *f) {SP_GC_ROOT(f);
   extern int sp_net_accept_unless(int sfd, const unsigned char *cancel);
-  extern int sp_net_accept_nb(int sfd);
-  extern int sp_net_set_nonblock(int fd);
   if (!f || !f->is_sock)
     sp_raise_cls("NoMethodError",
                  sp_sprintf("undefined method 'accept' for an instance of %s", sp_io_kind_name(f)));
   SP_IO_OPEN(f);
   {
-    /* the listen fd stays non-blocking, as the threaded sp_net_accept_unless
-       leaves it: an O_NONBLOCK set and cleared around one try would race
-       another thread waiting in that accept. The set and the try hold the
-       writer lock (sp_io_nb_lock), so an accept_nonblock's sp_io_nb_end, which
-       puts back the flags it read before the set, cannot leave the try's
-       accept(2) waiting on a blocking descriptor. */
     int lfd = fileno(sp_io_use(f));
-    sp_io_nb_lock();
-    sp_net_set_nonblock(lfd);
-    int fd = sp_net_accept_nb(lfd);
+    int fd = sp_sock_try_accept(lfd);
     int e = errno;
-    sp_io_nb_unlock();
     sp_io_unuse(f);
     if (fd >= 0) return sp_io_fdopen_sock(fd, sp_sock_accepted_kind(f));
     errno = e;
@@ -6703,7 +6725,19 @@ static void sp_io_own_buf_reopened(sp_File *f) {
   sp_io_take_own_buf(f);
 }
 
+/* A standard stream keeps its side wherever #reopen moves it, as CRuby's
+   does: STDIN reads, STDOUT and STDERR write, and a move onto a file or a
+   stream that cannot is CRuby's ArgumentError, before anything moves */
+static void sp_io_std_side_check(sp_File *f, int ofl, int nfl) {
+  int need = f->fp == stdin ? O_RDONLY : (f->fp == stdout || f->fp == stderr) ? O_WRONLY : -1;
+  int acc = nfl & O_ACCMODE;
+  if (need < 0 || acc == O_RDWR || acc == need) return;
+  sp_raise_cls("ArgumentError", sp_sprintf("%s can't change access mode from \"%s\" to \"%s\"",
+                                           f->path ? f->path : "", sp_io_fdopen_mode(ofl), sp_io_fdopen_mode(nfl)));
+}
+
 /* IO#reopen(io): rebind this handle's descriptor onto the other stream. */
+static FILE *sp_io_stream_reside(sp_File *f, const char *path, const char *sm, int fd, int take, const char *what);   /* below, with #reopen(path) */
 static void sp_io_stdout_rebuffer(sp_File *f, int was_tty);   /* below, with #reopen(path) */
 sp_File *sp_File_reopen_io(sp_File *f, sp_File *other) {SP_GC_ROOT(f);SP_GC_ROOT(other); sp_gc_wb((void*)f);
   if (!f || !other) return f;
@@ -6711,10 +6745,39 @@ sp_File *sp_File_reopen_io(sp_File *f, sp_File *other) {SP_GC_ROOT(f);SP_GC_ROOT
   SP_IO_OPEN(f);
   SP_IO_OPEN(other);
   fflush(f->fp);
-  fflush(other->fp);
   int was_tty = f->fp == stdout && isatty(fileno(stdout));
-  if (dup2(fileno(other->fp), fileno(f->fp)) < 0)
-    sp_file_raise_errno("reopen", other->path ? other->path : "");
+  /* and the other's side, as CRuby's reopen takes its mode: STDIN moved
+     onto a file open for writing writes to it. A socket's stream reads and
+     writes */
+  int ofl = f->mode ? sp_io_mode_open_flags(f->mode) : -1;
+  int nfl = other->mode ? sp_io_mode_open_flags(other->mode) : -1;
+  if (ofl < 0) ofl = O_RDWR;
+  if (nfl < 0) nfl = O_RDWR;
+  sp_io_std_side_check(f, ofl, nfl);
+  /* the other's descriptor is read under a use of it (sp_io_hold): a close
+     from another thread meanwhile would leave its number closed, or given
+     to the next open. A close that came first is the IOError of one before
+     the reopen. A change of side takes a copy of it, so the use ends before
+     the wait for this handle's uses (sp_io_stream_reside), which the
+     other's close then cannot reach */
+  const char *opath = other->path ? other->path : "";
+  FILE *ofp = sp_io_hold(other);
+  if (!ofp) sp_raise_cls("IOError", "stream closed in another thread");
+  /* (its buffered output too: unheld, the stream could be one a close had
+     already released, sp_io_retire; flushed after the side check, which
+     raises with no use taken, as CRuby's flushes after its own) */
+  fflush(ofp);
+  if ((ofl & O_ACCMODE) != (nfl & O_ACCMODE)) {
+    int take = dup(fileno(ofp)), e = errno;
+    sp_io_release(other);
+    if (take < 0) { errno = e; sp_file_raise_errno("reopen", opath); }
+    { int fdf = fcntl(take, F_GETFD); if (fdf >= 0) fcntl(take, F_SETFD, fdf | FD_CLOEXEC); }
+    sp_io_stream_reside(f, "/dev/null", sp_io_fdopen_mode(nfl), take, take, opath);
+  } else {
+    int r = dup2(fileno(ofp), fileno(f->fp)), e = errno;
+    sp_io_release(other);
+    if (r < 0) { errno = e; sp_file_raise_errno("reopen", opath); }
+  }
   sp_io_stdout_rebuffer(f, was_tty);
   if (f->own_buf || other->own_buf) sp_io_own_buf_reopened(f);
   sp_io_write_state_reopened(f);   /* the new descriptor is asked again */
@@ -7073,6 +7136,75 @@ static int sp_io_stream_take_fd(sp_File *f, int fd) {
   return 0;
 }
 
+/* A change of the side of an open stream wants a FILE of that mode under
+   the same number, which freopen alone makes, for a standard stream too:
+   onto path, or onto take's open file when take is a descriptor, which the
+   number then shares. fd, when one, is closed on every way out, after take
+   is taken: fd may be take, a descriptor of the caller's own. A reader
+   parked on the number is readied before, as a close readies it
+   (sp_sched_ev_forget), and again after, for one that parked again
+   meanwhile. Should freopen fail all the same, the stream is gone with it,
+   so the handle is closed from there, with the sentinel a close leaves
+   (sp_io_retire) */
+static FILE *sp_io_stream_reside(sp_File *f, const char *path, const char *sm, int fd, int take, const char *what) {
+  int n = fileno(f->fp);
+  sp_sched_ev_forget(n);
+  /* freopen frees the stream when its own open fails, so no other thread
+     may be using it meanwhile (a spawn's flush holds it outside the world,
+     sp_io_hold): the reopen waits for the uses held to end, then holds
+     the handle against new ones until the stream is settled. It reaches
+     no safepoint while it holds the handle, as the uses that wait for it
+     reach none (sp_io_try_use). A close that comes first leaves the
+     handle closed and the reopen raises, as one after the close does.
+     The wait raises nothing, so fd is closed on every way out: it polls
+     the collector's stop and the preemption, as a loop's back-edge does,
+     which deliver no #raise and run no trap (a Thread.pass would). A holder needs no turn of this worker: a spawn's
+     flush runs outside the world, and a read on another worker spans no
+     park */
+  extern void sp_fiber_defer_inject(void), sp_fiber_undefer_inject(void);   /* lib/sp_fiber.c */
+  sp_fiber_defer_inject();
+  for (;;) {
+    unsigned int u = SP_ATOMIC_LOAD(&f->uses, __ATOMIC_ACQUIRE);
+    if (u & SP_IO_CLOSING) {
+      sp_fiber_undefer_inject();
+      if (fd >= 0) close(fd);
+      sp_raise_cls("IOError", "stream closed in another thread");
+    }
+    /* every use held is an accept's, parked on the number */
+    if (!(u & SP_IO_REOPENING) && (u & SP_IO_USE_MASK) == (u & SP_IO_PARKED_MASK) / SP_IO_PARKED_ONE &&
+        SP_ATOMIC_CAS(&f->uses, &u, u | SP_IO_REOPENING, 0, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) break;
+#ifdef SP_THREADS
+    extern void sp_safepoint(void);
+    sp_safepoint();
+    sched_yield();
+#endif
+  }
+  /* (a #raise the wait held fires at the thread's next check, after the
+     reopen: nothing between here and the release of the handle checks) */
+  sp_fiber_undefer_inject();
+  FILE *nf = freopen(path, sm, f->fp);
+  int e = errno;
+  if (nf && take >= 0 && dup2(take, fileno(nf)) < 0) { e = errno; fclose(nf); nf = NULL; }
+  if (fd >= 0) close(fd);
+  unsigned int u = SP_ATOMIC_LOAD(&f->uses, __ATOMIC_RELAXED), nu;
+  if (!nf) {
+    SP_ATOMIC_STORE(&f->fp, sp_io_closed_sentinel(), __ATOMIC_RELAXED);
+    SP_ATOMIC_STORE(&f->closed, 1, __ATOMIC_RELAXED);
+    /* closed, with an accept's use still counted: the accept, woken by
+       the closed flag, retires the handle as it leaves (sp_io_unuse) */
+    do nu = (u & SP_IO_USE_MASK) ? ((u & ~SP_IO_REOPENING) | SP_IO_CLOSING) : (SP_IO_CLOSING | SP_IO_RETIRED);
+    while (!SP_ATOMIC_CAS(&f->uses, &u, nu, 1, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED));
+    sp_sched_ev_forget(n);
+    errno = e;
+    sp_file_raise_errno("reopen", what);
+  }
+  SP_ATOMIC_STORE(&f->fp, nf, __ATOMIC_RELAXED);
+  while (!SP_ATOMIC_CAS(&f->uses, &u, u & ~SP_IO_REOPENING, 1, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {}
+  if (n > 2) fcntl(n, F_SETFD, FD_CLOEXEC);   /* as the open gave it; a standard stream stays inherited */
+  sp_sched_ev_forget(n);
+  return nf;
+}
+
 sp_File *sp_File_reopen(sp_File *f, const char *path, const char *mode) {SP_GC_ROOT(f);SP_GC_ROOT_STR(path);SP_GC_ROOT_STR(mode); sp_gc_wb((void*)f);
   path = sp_str_keep(path);   /* (the File keeps its path, sp_str_keep) */
   if (!f) return f;
@@ -7115,6 +7247,7 @@ sp_File *sp_File_reopen(sp_File *f, const char *path, const char *mode) {SP_GC_R
     if (reserved) SP_ATOMIC_STORE(&f->uses, SP_IO_CLOSING | SP_IO_RETIRED, __ATOMIC_RELEASE);
     sp_raise_cls("ArgumentError", sp_sprintf("invalid access mode %s", om));
   }
+  if (f->mode && sp_io_mode_open_flags(f->mode) >= 0) sp_io_std_side_check(f, sp_io_mode_open_flags(f->mode), fl);
   /* what the stream buffered goes to the old file before the new one is
      opened: a reopen onto the file's own path truncates after it, as
      CRuby's does, which flushes first */
@@ -7157,69 +7290,9 @@ sp_File *sp_File_reopen(sp_File *f, const char *path, const char *mode) {SP_GC_R
     if (rc < 0) { errno = e; sp_file_raise_errno("reopen", path ? path : ""); }
     nf = f->fp;
   } else {
-    /* a change of the side of the stream wants a FILE of that mode under
-       the same number, which freopen alone makes, for a standard stream
-       too: the path is opened a second time for it, with the first open
-       held, so a FIFO's peer stays. A reader parked on the number is
-       readied before, as a close readies it (sp_sched_ev_forget), and
-       again after, for one that parked again meanwhile. Should freopen
-       fail all the same, the stream is gone with it, so the handle is
-       closed from there, with the sentinel a close leaves (sp_io_retire) */
-    int n = fileno(f->fp);
-    sp_sched_ev_forget(n);
-    /* freopen frees the stream when its own open fails, so no other thread
-       may be using it meanwhile (a spawn's flush holds it outside the world,
-       sp_io_hold): the reopen waits for the uses held to end, then holds
-       the handle against new ones until the stream is settled. It reaches
-       no safepoint while it holds the handle, as the uses that wait for it
-       reach none (sp_io_try_use). A close that comes first leaves the
-       handle closed and the reopen raises, as one after the close does.
-       The wait raises nothing, so the descriptor opened above is closed on
-       every way out: it polls the collector's stop and the preemption, as a
-       loop's back-edge does, which deliver no #raise and run no trap (a
-       Thread.pass would). A holder needs no turn of this worker: a spawn's
-       flush runs outside the world, and a read on another worker spans no
-       park */
-    extern void sp_fiber_defer_inject(void), sp_fiber_undefer_inject(void);   /* lib/sp_fiber.c */
-    sp_fiber_defer_inject();
-    for (;;) {
-      unsigned int u = SP_ATOMIC_LOAD(&f->uses, __ATOMIC_ACQUIRE);
-      if (u & SP_IO_CLOSING) {
-        sp_fiber_undefer_inject();
-        close(fd);
-        sp_raise_cls("IOError", "stream closed in another thread");
-      }
-      /* every use held is an accept's, parked on the number */
-      if (!(u & SP_IO_REOPENING) && (u & SP_IO_USE_MASK) == (u & SP_IO_PARKED_MASK) / SP_IO_PARKED_ONE &&
-          SP_ATOMIC_CAS(&f->uses, &u, u | SP_IO_REOPENING, 0, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) break;
-#ifdef SP_THREADS
-      extern void sp_safepoint(void);
-      sp_safepoint();
-      sched_yield();
-#endif
-    }
-    /* (a #raise the wait held fires at the thread's next check, after the
-       reopen: nothing between here and the release of the handle checks) */
-    sp_fiber_undefer_inject();
-    nf = freopen(path ? path : "", sm, f->fp);
-    int e = errno;
-    close(fd);
-    unsigned int u = SP_ATOMIC_LOAD(&f->uses, __ATOMIC_RELAXED), nu;
-    if (!nf) {
-      SP_ATOMIC_STORE(&f->fp, sp_io_closed_sentinel(), __ATOMIC_RELAXED);
-      SP_ATOMIC_STORE(&f->closed, 1, __ATOMIC_RELAXED);
-      /* closed, with an accept's use still counted: the accept, woken by
-         the closed flag, retires the handle as it leaves (sp_io_unuse) */
-      do nu = (u & SP_IO_USE_MASK) ? ((u & ~SP_IO_REOPENING) | SP_IO_CLOSING) : (SP_IO_CLOSING | SP_IO_RETIRED);
-      while (!SP_ATOMIC_CAS(&f->uses, &u, nu, 1, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED));
-      sp_sched_ev_forget(n);
-      errno = e;
-      sp_file_raise_errno("reopen", path ? path : "");
-    }
-    SP_ATOMIC_STORE(&f->fp, nf, __ATOMIC_RELAXED);
-    while (!SP_ATOMIC_CAS(&f->uses, &u, u & ~SP_IO_REOPENING, 1, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {}
-    if (n > 2) fcntl(n, F_SETFD, FD_CLOEXEC);   /* as the open gave it; a standard stream stays inherited */
-    sp_sched_ev_forget(n);
+    /* the path is opened a second time for the FILE of the new side, with
+       the first open held, so a FIFO's peer stays */
+    nf = sp_io_stream_reside(f, path ? path : "", sm, fd, -1, path ? path : "");
   }
   SP_ATOMIC_STORE(&f->fp, nf, __ATOMIC_RELAXED);
   SP_ATOMIC_STORE(&f->closed, 0, __ATOMIC_RELAXED);

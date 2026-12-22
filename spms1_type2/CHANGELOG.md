@@ -14,14 +14,14 @@ revised.
       the start of each buffer, its output the same, sample for sample. The code of mruby/c that the handlers run, and
       the bytecode, are in RAM: core 1's max about 6 us more on the device (min 1230 us, max 1240 us), core 0
       about 0.75 ms at most for a SysEx of a patch, about 40 KB more RAM. Debug Print shows `midi max`
-    - Built with **Spinel master** (7c3dca5, matz/spinel; 2026.10.25 before), until Spinel's next release: the
-      renders the same, sample for sample; the load about 3.1% more, 0.6% of it the S&H below and 1.6% Float#to_i's
-      checks (estimated 1358 / 1360 us of 1333 us, 1317 / 1319 us before; min 1228 us, max 1234 us with I2S on the device,
-      about 93%, `underruns` 0); the static RAM about 70 KB less, the flash about 198 KB more
+    - Built with **Spinel 2026.12.22** (2026.10.25 before; its master at 7c3dca5 in between, with the same renders and
+      the same load): the renders the same, sample for sample; the load about 3.1% more, 0.6% of it the S&H below and 1.6%
+      Float#to_i's checks (estimated 1358 / 1360 us of 1333 us, 1317 / 1319 us before; min 1228 us, max 1234 us with I2S on
+      the device at 7c3dca5, about 93%, `underruns` 0); the static RAM about 70 KB less, the flash about 198 KB more
         - **Float#to_i raises as Ruby says again** (FloatDomainError for a NaN or an infinity, RangeError past the
           range of Integer; the MCU left the checks out before): Spinel's range test done on the bits, and the
           raising call one that does not return, so the checks take about 21 us of a buffer rather than about 76
-        - The slow read of a typed Array (`*_oget_slow`, which Spinel master moved out of `sp_array.h`) declared
+        - The slow read of a typed Array (`*_oget_slow`, which Spinel moved out of `sp_array.h`) declared
           pure, as it is: out of line and unmarked, it made the reads around it reload what they held in
           registers, about 26 us of a buffer
         - Float is float by Spinel's own switch (`SP_USE_FLOAT32`, matz/spinel#16475, which came of this sketch):

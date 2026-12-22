@@ -73,8 +73,7 @@ Required Software for Modification
     - This sketch is tested with version 5.0.2: <https://github.com/FortySevenEffects/arduino_midi_library/releases/tag/5.0.2>
     - Info: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
-    - Release: 7c3dca54f51a8e8621e67de29ca46c02b22c98d2 <https://github.com/matz/spinel/tree/7c3dca54f51a8e8621e67de29ca46c02b22c98d2>
-    - A commit of Spinel's master, until Spinel's next release, which this sketch will take
+    - Release: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
     - The Spinel output file "spms1_main.c" needs no editing. Spinel writes it with
       `--ext-init Spms1_main --ext-entry Spms1.process_buffer`: `Spms1_main()` sets the synth up, and
       `sp_Spms1_s_process_buffer()` makes a buffer and returns, which the sketch's `loop1()` calls
@@ -482,7 +481,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-- Base Release: 7c3dca54f51a8e8621e67de29ca46c02b22c98d2 <https://github.com/matz/spinel/tree/7c3dca54f51a8e8621e67de29ca46c02b22c98d2>
+- Base Release: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
 - Target files: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - Note: Some files for runtime are modified for MCU by ISGK Instruments (Ryo Ishigaki)
 

@@ -652,6 +652,7 @@ const char *(*sp_class_name_fn)(sp_Class);
 const char *(*sp_class_display_fn)(sp_Class);
 sp_RbVal (*sp_class_user_to_s_fn)(sp_Class, int *);
 sp_RbVal (*sp_class_user_to_str_fn)(sp_Class, int *);
+sp_RbVal (*sp_class_user_to_hash_fn)(sp_Class, int *);
 sp_RbVal (*sp_class_user_inspect_fn)(sp_Class, int *);
 const char *(*sp_class_inspect_name_fn)(sp_Class);
 const char *(*sp_array_user_inspect_fn)(sp_RbVal);
@@ -714,6 +715,22 @@ static sp_PolyArray *sp_orange_walk_checked(const sp_ObjRange *r) {
 sp_obj_eq_fn sp_obj_eq_hook_lib;
 sp_obj_hash_fn sp_obj_hash_hook_lib;
 sp_obj_eql_fn sp_obj_eql_hook_lib;
+/* The class Ruby sees for a program object's class id: an object given a
+   singleton method is of a synthesized singleton class, which answers as
+   the class it hides behind (sp_cls_visible_fn, installed by a program
+   that has one), as CRuby's rb_obj_class hides a singleton class. So two
+   Struct instances are ==, eql? and hash alike though one has a singleton
+   class. A builtin's id, and an id with no table, is itself. */
+static inline int sp_poly_visible_cls(int cls_id) {
+  return cls_id >= 0 && sp_cls_visible_fn ? sp_cls_visible_fn(cls_id) : cls_id;
+}
+/* Are two program objects' class ids one class to Ruby? (an Object.new's
+   singleton class answers as the builtin Object, a negative id: no) */
+static inline int sp_poly_same_visible_cls(int a, int b) {
+  if (a == b) return 1;
+  int va = sp_poly_visible_cls(a);
+  return va >= 0 && va == sp_poly_visible_cls(b);
+}
 void (*sp_user_init_copy_hook_lib)(sp_RbVal, sp_RbVal, int);
 sp_RbVal (*sp_bsub_dup_hook_lib)(sp_RbVal, int, sp_bool *);
 /* the symbol interner is generated per program too; a keyword name that is not
@@ -728,6 +745,210 @@ const char *sp_poly_cold_sym_to_s(sp_sym id) { return sp_sym_name_fn ? sp_sym_na
 const char *sp_poly_cold_class_to_s(sp_Class c) {
   if (c.name) return c.name;
   return sp_class_name_fn ? sp_class_name_fn(c) : sp_str_empty;
+}
+/* The generated sp_class_anc_walk's arm for a builtin class, in a program
+   that adds no module of its own to one: cur's ancestors from cur up, each
+   handed to the program's step (which pushes it onto a, or with no a says
+   whether it is want); 1 once step answers 1. The question with no a is the
+   one is_a?, === and <= ask, and for a class with no name it is answered
+   here: want_id is the id the program's sp_class_eq compares a builtin's
+   with (sp_class_eq_id), SP_CLASS_NIL_ID to ask step every time. */
+#define SP_ANC_STEP(v, x) (!a && want_id != SP_CLASS_NIL_ID && !(x).name && !sp_class_nil_p(x) \
+                           ? (x).cls_id == want_id : step(a, want, (v)))
+int sp_builtin_anc_walk(sp_Class cur, sp_Class want, sp_int want_id, sp_PolyArray *a,
+                        int (*step)(sp_PolyArray *, sp_Class, sp_RbVal)) {
+  /* a builtin class carried by NAME (`Time.at(0).class`) walks as the
+     builtin's id, so its modules (Time's Comparable) and its superclass
+     chain come from the arms below. An exception class keeps its name:
+     the name arms below give its modules and its parent. */
+  if (cur.name && !sp_exc_parent_of_name(cur.name)) {
+    sp_int bid = sp_builtin_id_of_name(cur.name);
+    if (bid != SP_CLASS_NIL_ID) cur = ((sp_Class){bid, NULL});
+  }
+  /* a builtin Module (Comparable/Enumerable/Kernel/Math) has no superclass
+     chain: its ancestors are just itself (#2285). */
+  if (cur.cls_id == -114 || cur.cls_id == -115 || cur.cls_id == -119 || cur.cls_id == -130 ||
+      (cur.name && !strcmp(cur.name, "File::Constants")))
+    return SP_ANC_STEP(sp_box_class(cur), cur);
+  while (1) {
+    if (SP_ANC_STEP(sp_box_class(cur), cur)) return 1;
+    /* Numeric includes Comparable; IO File::Constants, ahead of Enumerable;
+       Array/Hash/Range/Enumerator/Struct/IO/Dir Enumerable (File and the
+       sockets through IO); String/Symbol/Time Comparable */
+    if (cur.cls_id == -113) if (SP_ANC_STEP(sp_box_class(((sp_Class){-114})), ((sp_Class){-114}))) return 1;
+    if (cur.cls_id == -120) if (step(a, want, sp_box_class_name("File::Constants"))) return 1;
+    if (cur.cls_id == -104 || cur.cls_id == -105 || cur.cls_id == -106 || cur.cls_id == -144 ||
+        cur.cls_id == -145 || cur.cls_id == -120 || cur.cls_id == -165)
+      if (SP_ANC_STEP(sp_box_class(((sp_Class){-115})), ((sp_Class){-115}))) return 1;
+    if (cur.cls_id == -102 || cur.cls_id == -103 || cur.cls_id == -107)
+      if (SP_ANC_STEP(sp_box_class(((sp_Class){-114})), ((sp_Class){-114}))) return 1;
+    /* File::Stat, a class its name carries, includes Comparable */
+    if (cur.name && !strcmp(cur.name, "File::Stat")) if (SP_ANC_STEP(sp_box_class(((sp_Class){-114})), ((sp_Class){-114}))) return 1;
+    if (cur.cls_id == -116) if (SP_ANC_STEP(sp_box_class(((sp_Class){-119})), ((sp_Class){-119}))) return 1;   /* Object->Kernel */
+    /* a name-backed exception class's modules (IO::EAGAINWaitReadable
+       includes IO::WaitReadable), as the rescue match reads them */
+    if (cur.name) {
+      const char *const *m = sp_exc_modules_of_name(cur.name);
+      for (int k = 0; m && m[k]; k++) if (step(a, want, sp_box_class_name(m[k]))) return 1;
+    }
+    sp_Class bn = sp_builtin_superclass(cur);
+    /* the root (BasicObject) yields the nil class: that terminates the walk.
+       Chain end used to be marked by a self-reference, so keep that check
+       too. (bn and cur are builtin classes, which a program's sp_class_eq,
+       mapping only its own reopenings' ids, compares as this one does.) */
+    if (sp_class_nil_p(bn) || sp_class_eq(bn, cur)) break;
+    cur = bn;
+  }
+  return 0;
+}
+#undef SP_ANC_STEP
+/* The builtin class of a boxed value of the runtime's (SP_TAG_OBJ with a
+   negative cls_id other than SP_BUILTIN_METHOD), for the generated
+   sp_poly_get_class: Object for one it does not know. */
+sp_Class sp_poly_builtin_class(sp_RbVal v) {
+  /* a String builder (a shared-mutable String handle) is a String; a box
+     with no handle is not one */
+  if (v.cls_id == SP_BUILTIN_STRBUF && v.v.p) return ((sp_Class){-102});
+  if (sp_poly_is_array_kind(v.cls_id)) return ((sp_Class){-104});
+  /* a Range of any ends: each kind of end boxes under its own class id */
+  if (sp_poly_is_range_kind(v.cls_id)) return ((sp_Class){-106});
+  if (v.cls_id == SP_BUILTIN_TIME) return ((sp_Class){-107});
+  if (v.cls_id == SP_BUILTIN_PROC) return ((sp_Class){-118});
+  /* a Rational (small or big) and a Complex are Numerics, not Objects */
+  if (v.cls_id == SP_BUILTIN_RATIONAL || v.cls_id == SP_BUILTIN_BIG_RATIONAL) return ((sp_Class){-142});
+  if (v.cls_id == SP_BUILTIN_COMPLEX) return ((sp_Class){-131});
+  if (v.cls_id == SP_BUILTIN_ENUMERATOR) return ((sp_Class){-144});
+  if (v.cls_id >= -12) return ((sp_Class){-116});
+  if (v.cls_id >= -20 || v.cls_id == -34) return ((sp_Class){-105});   /* hashes */
+  /* a BasicObject.new is a BasicObject, not an Object or a Kernel */
+  if (v.cls_id == SP_BUILTIN_BASIC_OBJECT) return ((sp_Class){-117});
+  /* a builtin handle (a Dir, IO, File, socket, Mutex, Queue, Thread,
+     Fiber, Regexp...) is its own builtin class, as #class answers, so
+     is_a?(k) and k === v with k a class value walk that class's chain
+     (Dir and IO are Enumerable), not Object's. One cls_id holds
+     several classes for an IO and a Queue: the handle's class name
+     tells them apart. A name with no builtin id (Monitor, File::Stat)
+     stays an Object, as before. */
+  switch (v.cls_id) {
+  case SP_BUILTIN_DIR: return ((sp_Class){-165});
+  case SP_BUILTIN_PROCESS_STATUS: return ((sp_Class){-163});
+  case SP_BUILTIN_THREAD: return ((sp_Class){-174});
+  case SP_BUILTIN_CONDVAR: return ((sp_Class){-178});
+  case SP_BUILTIN_FIBER: return ((sp_Class){-179});
+  case SP_BUILTIN_REGEX: return ((sp_Class){-143});
+  /* a MatchData read out of a poly slot (an ivar that also held other
+     kinds) answered Object here, so is_a?(MatchData) and MatchData ===
+     m were false on it while #class named MatchData */
+  case SP_BUILTIN_MATCHDATA: return ((sp_Class){-180});
+  case SP_BUILTIN_IO: case SP_BUILTIN_MUTEX: case SP_BUILTIN_QUEUE: {
+    const char *n = sp_poly_class_name(v);
+    if (!strcmp(n, "IO")) return ((sp_Class){-120});
+    if (!strcmp(n, "File")) return ((sp_Class){-121});
+    /* (a stat's handle: the class its name carries) */
+    if (!strcmp(n, "File::Stat")) return ((sp_Class){-1, SPL("File::Stat")});
+    if (!strcmp(n, "Thread::Mutex")) return ((sp_Class){-175});
+    if (!strcmp(n, "Thread::Queue")) return ((sp_Class){-176});
+    if (!strcmp(n, "Thread::SizedQueue")) return ((sp_Class){-177});
+    sp_int bid = sp_builtin_id_of_name(n);   /* a socket */
+    if (bid != SP_CLASS_NIL_ID) return ((sp_Class){bid});
+    break;
+  }
+  default: break;
+  }
+  return ((sp_Class){-116});
+}
+/* The superclass of a builtin class (spinel_rt.h), the simplified Ruby class
+   hierarchy every program shares. */
+sp_Class sp_builtin_superclass(sp_Class c) {
+  sp_sclass_unmodeled(c);
+  /* nil has no superclass: stay nil rather than falling to the Object default,
+     which would resurrect a terminated chain into a cycle (#2654) */
+  if (sp_class_nil_p(c)) return SP_CLASS_NIL;
+  /* A class carried by NAME (a rescued exception's #class) has no builtin
+     cls_id to switch on; resolve its superclass through the exception
+     hierarchy rather than defaulting to Object (#3031). */
+  if (c.name) {
+    const char *p = sp_exc_parent_of_name(c.name);
+    if (p) {
+      sp_int id = sp_builtin_id_of_name(p);
+      return id != SP_CLASS_NIL_ID ? ((sp_Class){id, NULL}) : ((sp_Class){-1, p});
+    }
+  }
+  /* A builtin class carried by NAME (`Rational(3, 4).class` is
+     {-1, "Rational"}) has its builtin's superclass, not the Object
+     default: switch on the builtin's id. */
+  if (c.name && c.cls_id < 0) {
+    sp_int id = sp_builtin_id_of_name(c.name);
+    if (id != SP_CLASS_NIL_ID) c = ((sp_Class){id, NULL});
+  }
+  switch (c.cls_id) {
+  /* Integer, Float, Complex, Rational -> Numeric -> Object */
+  case -100: case -101: case -131: case -142: return ((sp_Class){-113});
+  /* Numeric, String, Array, Hash, Range, Symbol, Time -> Object */
+  case -102: case -103: case -104: case -105: case -106: case -107: case -113: return ((sp_Class){-116});
+  /* Exception -> Object */
+  case -122: return ((sp_Class){-116});
+  /* StandardError, ScriptError -> Exception */
+  case -123: case -141: return ((sp_Class){-122});
+  /* TypeError, ArgumentError, NameError, StopIteration, RuntimeError,
+     IndexError, RangeError, ZeroDivisionError, IOError, LocalJumpError
+     -> StandardError */
+  case -124: case -125: case -126: case -127:
+  case -132: case -134: case -136: case -138: case -139: return ((sp_Class){-123});
+  /* StopIteration -> IndexError (#2760) */
+  case -129: return ((sp_Class){-132});
+  /* KeyError -> IndexError; FloatDomainError -> RangeError; FrozenError ->
+     RuntimeError; NotImplementedError -> ScriptError */
+  case -133: return ((sp_Class){-132});
+  case -135: return ((sp_Class){-134});
+  case -137: return ((sp_Class){-124});
+  case -140: return ((sp_Class){-141});
+  /* NoMethodError -> NameError */
+  case -128: return ((sp_Class){-127});
+  /* the rarer exception subclasses (#2768):
+     RegexpError, EncodingError, ThreadError, FiberError,
+     NoMatchingPatternError, Math::DomainError -> StandardError */
+  case -149: case -150: case -153: case -154: case -157: case -160: return ((sp_Class){-123});
+  /* SyntaxError -> ScriptError; SecurityError, SignalException -> Exception */
+  case -147: return ((sp_Class){-141});
+  case -148: case -151: case -161: return ((sp_Class){-122});
+  /* Interrupt -> SignalException; ClosedQueueError -> StopIteration;
+     UncaughtThrowError -> ArgumentError; NoMatchingPatternKeyError ->
+     NoMatchingPatternError; EOFError -> IOError */
+  case -152: return ((sp_Class){-151});
+  case -155: return ((sp_Class){-129});
+  case -156: return ((sp_Class){-126});
+  case -158: return ((sp_Class){-157});
+  case -159: return ((sp_Class){-138});
+  /* NilClass, TrueClass, FalseClass, Proc, Struct, Data -> Object */
+  case -110: case -111: case -112: case -118: case -145: case -146: return ((sp_Class){-116});
+  /* Module -> Object, Class -> Module */
+  case -108: return ((sp_Class){-116});
+  case -109: return ((sp_Class){-108});
+  /* File, IO -> Object (a socket's chain terminates through IO) */
+  case -120: return ((sp_Class){-116});
+  case -121: return ((sp_Class){-120});
+  /* Dir -> Object */
+  case -165: return ((sp_Class){-116});
+  /* the socket chain, as CRuby's:
+     TCPServer -> TCPSocket -> IPSocket -> BasicSocket -> IO,
+     UDPSocket -> IPSocket, UNIXServer -> UNIXSocket -> BasicSocket,
+     Socket -> BasicSocket */
+  case -166: return ((sp_Class){-120});
+  case -167: case -171: case -173: return ((sp_Class){-166});
+  case -168: case -170: return ((sp_Class){-167});
+  case -169: return ((sp_Class){-168});
+  case -172: return ((sp_Class){-171});
+  /* Thread / Mutex / Queue / ConditionVariable / Fiber -> Object, and
+     SizedQueue -> Queue as CRuby has it */
+  case -174: case -175: case -176: case -178: case -179: return ((sp_Class){-116});
+  case -177: return ((sp_Class){-176});
+  /* Object -> BasicObject */
+  case -116: return ((sp_Class){-117});
+  /* BasicObject: the hierarchy root -- its superclass is nil (#2654) */
+  case -117: return SP_CLASS_NIL;
+  default: return ((sp_Class){-116});
+  }
 }
 /* The class name a default #to_s / #inspect prints for a user object: the
    display form of a Class.new class when the program installed one, else its name. */
@@ -1908,6 +2129,8 @@ static int sp_poly_hash_find_live_by_raw_key(sp_RbVal h, sp_int hint_idx, sp_RbV
    delete any number of successors, or mutate a key that already occurs
    twice. No callback or rebuild is needed to look up a survivor. */
 sp_PolyArray *sp_hash_snapshot_begin(sp_RbVal h, sp_hash_cursor *cursor) {
+  /* No entries means no snapshot, including the parallel stored hashes. */
+  if (!sp_poly_length(h)) return NULL;
   SP_GC_ROOT_RBVAL(h);
   if (h.tag == SP_TAG_OBJ && h.cls_id == SP_BUILTIN_POLY_POLY_HASH && h.v.p) {
     sp_PolyPolyHash *x = h.v.p;
@@ -2313,6 +2536,10 @@ sp_RbVal sp_poly_dup(sp_RbVal v, int keep_frozen)
 
 sp_RbVal sp_poly_copy(sp_RbVal v, int keep_frozen, int clone)
 { v = sp_arr_res(v);
+  /* (CRuby's copy is a new anonymous class or module, which a compiled program cannot make) */
+  if (v.tag == SP_TAG_CLASS)
+    sp_raise_cls("NotImplementedError", sp_sprintf("%s of a Class or Module (%s) is not supported: its copy would be a new "
+                                                   "anonymous class or module", clone ? "clone" : "dup", sp_poly_inspect(v)));
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_QUEUE && v.v.p)
     sp_Queue_copy_error((sp_queue *)v.v.p);
 #ifdef SP_CEXT
@@ -2472,7 +2699,7 @@ sp_RbVal sp_poly_copy(sp_RbVal v, int keep_frozen, int clone)
    kind. Its own switch tested only the byte tag, so a String value read from
    a String-valued source as its handle was refused as no String
    (`h.merge!(*[{"c" => "d"}, {"e" => "f"}])`). */
-void sp_poly_hash_merge_into(sp_RbVal dst, sp_RbVal src)
+static void sp_poly_hash_copy_pairs(sp_RbVal dst, sp_RbVal src, int existing_only)
 {
   if (dst.tag != SP_TAG_OBJ || !sp_poly_is_hash_kind(dst.cls_id)) return;
   if (src.tag != SP_TAG_OBJ || !sp_poly_is_hash_kind(src.cls_id)) return;
@@ -2484,10 +2711,15 @@ void sp_poly_hash_merge_into(sp_RbVal dst, sp_RbVal src)
   SP_GC_ROOT(ks);
   sp_RbVal v = sp_box_nil();
   SP_GC_ROOT_RBVAL(v);
-  for (sp_int i = 0; i < ks->len; i++) {
+  for (sp_int i = 0; i < sp_PolyArray_length(ks); i++) {
     if (!sp_hash_snapshot_value(src, &cursor, ks->data[i], &v)) continue;
+    if (existing_only && !sp_poly_has_key(dst, ks->data[i])) continue;
     sp_poly_set_poly(dst, ks->data[i], v);
   }
+}
+
+void sp_poly_hash_merge_into(sp_RbVal dst, sp_RbVal src) {
+  sp_poly_hash_copy_pairs(dst, src, 0);
 }
 
 /* A Data's keyword key: a Symbol, a String, or an object whose to_str returns the name (rb_check_id) */
@@ -2591,6 +2823,26 @@ static int sp_srange_to_h_first(const char *member, void *found) {
   return 1;
 }
 
+/* Enumerable#to_h of a program object: the Hash of the pairs its #each yields, or nil for another value. Each pair
+   is converted, checked in Enumerable#to_h's words (an Array's name the index) and stored before the next, so a
+   later element's to_ary changes neither it nor its key */
+static sp_RbVal sp_obj_each_to_h(sp_RbVal v) {
+  sp_RbVal a = sp_obj_each_elems(v);
+  if (a.tag != SP_TAG_OBJ) return a;
+  SP_GC_ROOT_RBVAL(a);
+  sp_PolyPolyHash *h = sp_PolyPolyHash_new(); SP_GC_ROOT(h);
+  for (sp_int i = 0; i < sp_poly_length(a); i++) {
+    sp_RbVal e = sp_poly_pair_to_ary(sp_poly_arr_get(a, i)); SP_GC_ROOT_RBVAL(e);
+    if (!(e.tag == SP_TAG_OBJ && sp_poly_is_array_kind(e.cls_id)))
+      sp_raise_cls("TypeError", sp_sprintf("wrong element type %s (expected array)",
+                                           e.tag == SP_TAG_NIL ? "nil" : e.tag == SP_TAG_BOOL ? (e.v.b ? "true" : "false") : sp_poly_class_name(e)));
+    if (sp_poly_length(e) != 2)
+      sp_raise_cls("ArgumentError", sp_sprintf("element has wrong array length (expected 2, was %lld)", (long long)sp_poly_length(e)));
+    sp_PolyPolyHash_set(h, sp_poly_arr_get(e, 0), sp_poly_arr_get(e, 1));
+  }
+  return sp_box_obj(h, SP_BUILTIN_POLY_POLY_HASH);
+}
+
 sp_RbVal sp_poly_to_h_m(sp_RbVal v)
 { v = sp_arr_res(v);
   if (v.tag == SP_TAG_NIL) return sp_box_obj(sp_SymPolyHash_new(), SP_BUILTIN_SYM_POLY_HASH);
@@ -2685,6 +2937,8 @@ sp_RbVal sp_poly_to_h_m(sp_RbVal v)
                                      : "wrong element type String (expected array)");
     return sp_box_obj(sp_SymPolyHash_new(), SP_BUILTIN_SYM_POLY_HASH);
   }
+  sp_RbVal eh = sp_obj_each_to_h(v);
+  if (eh.tag == SP_TAG_OBJ) return eh;
   return sp_raise_nomethod(sp_nomethod_msg("to_h", v));  /* "for true", "for an instance of String", as CRuby words it */
 }
 
@@ -2974,7 +3228,7 @@ sp_PolyPolyHash *sp_poly_hash_merge(sp_RbVal a, sp_RbVal b)
     SP_GC_ROOT(cursor.hashes);
     sp_PolyArray *ks = sp_hash_snapshot_begin(hs[h], &cursor);
     SP_GC_ROOT(ks);
-    for (sp_int i = 0; i < ks->len; i++) {
+    for (sp_int i = 0; i < sp_PolyArray_length(ks); i++) {
       if (!sp_hash_snapshot_value(hs[h], &cursor, ks->data[i], &v)) continue;
       sp_PolyPolyHash_set(r, ks->data[i], v);
     }
@@ -3098,8 +3352,12 @@ void sp_poly_hash_writeback_ex(sp_RbVal orig, sp_PolyPolyHash *work, int with_de
      callback needs the table layout it was compiled against. */
   if (with_default) {
     int typed_proc = orig.cls_id == SP_BUILTIN_SYM_POLY_HASH || orig.cls_id == SP_BUILTIN_STR_POLY_HASH;
-    if (work->dproc && !(typed_proc && (work->dproc == sp_dyn_hash_dproc ||
-                                        work->dproc == sp_poly_hash_detached_dproc_bridge)))
+    int compatible = work->dproc == sp_dyn_hash_dproc;
+    if (work->dproc == sp_poly_hash_detached_dproc_bridge) {
+      sp_poly_hash_detached_dproc_ctx *ctx = work->dproc_self;
+      compatible = ctx->source.cls_id == orig.cls_id;
+    }
+    if (work->dproc && !(typed_proc && compatible))
       sp_raise_cls("TypeError", sp_sprintf("can't store a default proc in a %s through a boxed receiver",
                                            sp_poly_class_name(orig)));
     switch (orig.cls_id) {
@@ -3155,7 +3413,12 @@ void sp_poly_hash_writeback_ex(sp_RbVal orig, sp_PolyPolyHash *work, int with_de
       if (with_default) {
         sp_gc_wb(h);
         h->default_v = work->default_v;
-        if (work->dproc != sp_poly_hash_detached_dproc_bridge) {
+        if (work->dproc == sp_poly_hash_detached_dproc_bridge) {
+          sp_poly_hash_detached_dproc_ctx *ctx = work->dproc_self;
+          h->dproc = ctx->fn.str_fn;
+          h->dproc_self = ctx->env;
+        }
+        else {
           h->dproc = work->dproc ? sp_dyn_str_hash_dproc : NULL;
           h->dproc_self = work->dproc_self;
         }
@@ -3172,7 +3435,12 @@ void sp_poly_hash_writeback_ex(sp_RbVal orig, sp_PolyPolyHash *work, int with_de
       if (with_default) {
         sp_gc_wb(h);
         h->default_v = work->default_v;
-        if (work->dproc != sp_poly_hash_detached_dproc_bridge) {
+        if (work->dproc == sp_poly_hash_detached_dproc_bridge) {
+          sp_poly_hash_detached_dproc_ctx *ctx = work->dproc_self;
+          h->dproc = ctx->fn.sym_fn;
+          h->dproc_self = ctx->env;
+        }
+        else {
           h->dproc = work->dproc ? sp_dyn_sym_hash_dproc : NULL;
           h->dproc_self = work->dproc_self;
         }
@@ -3893,7 +4161,7 @@ sp_bool sp_poly_responds_builtin_ex(sp_RbVal v, const char *m, int has_console) 
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_THREAD) {
     static const char *const threadm[] = { "[]", "[]=", "abort_on_exception", "abort_on_exception=", "alive?", "exit", "fetch", "join", "key?", "keys", "kill",
       "name", "name=", "priority", "priority=", "raise", "report_on_exception", "report_on_exception=", "run",
-      "status", "stop?", "terminate", "thread_variable?", "thread_variable_get", "thread_variable_set", "value",
+      "status", "stop?", "terminate", "thread_variable?", "thread_variable_get", "thread_variable_set", "thread_variables", "value",
       "wakeup", NULL };
     return sp_str_in_list(m, threadm);
   }
@@ -4055,6 +4323,19 @@ sp_String *sp_poly_arg_str_obj(sp_RbVal v) {
                sp_sprintf("no implicit conversion of %s into String",
                           sp_obj_cls_name_fn ? sp_obj_cls_name_fn((int)v.cls_id) : "Object"));
   return NULL;
+}
+/* A boxed object of the program's on its way into a slot a signature types
+   as String: one whose class defines #to_str is that String, as an argument
+   the call passes unboxed is converted. One without it is handed back for
+   the signature's check to refuse. */
+sp_RbVal sp_rbs_str_arg_obj(sp_RbVal v) {
+  if (!v.v.p || !sp_obj_to_str_fn) return v;
+  SP_GC_ROOT_RBVAL(v);
+  int found;
+  sp_RbVal r = sp_obj_to_str_fn((int)v.cls_id, v.v.p, &found);
+  if (!found) return v;
+  if (r.tag == SP_TAG_NIL || !sp_rbval_is_string(r)) (void)sp_obj_to_str_answer(r, sp_poly_class_name(v));
+  return r;
 }
 
 const char *sp_str_cmp_conv(sp_RbVal r, sp_RbVal obj) {
@@ -4238,6 +4519,16 @@ SP_NORETURN void sp_raise_singleton_alias_absent(sp_int cls, const char *name, c
   sp_raise_cls("NameError", msg);
 }
 
+/* A bare Object.new or BasicObject.new held in a box has none of a builtin
+   class's names but its own: the call to one with arguments raises the
+   NoMethodError naming them (sp_poly_plain_obj_miss) */
+SP_COLD int sp_poly_plain_obj_misses(sp_RbVal v, const char *m) {
+  if (v.tag != SP_TAG_OBJ) return 0;
+  if (v.cls_id == SP_BUILTIN_OBJECT) return !sp_str_in_list(m, sp_gen_responds_object);
+  if (v.cls_id == SP_BUILTIN_BASIC_OBJECT) return !sp_str_in_list(m, sp_gen_responds_basicobject);
+  return 0;
+}
+
 SP_COLD const char *sp_nomethod_msg_args(const char *m, sp_RbVal v, sp_int n, sp_RbVal *args) {
   /* The receiver is staged and the arguments are rooted before the list is
      allocated: one that is a temporary (`mk(x).zork`, `5.zork("a" + s)`) is
@@ -4269,6 +4560,9 @@ SP_COLD const char *sp_reduce_missing_op_msg(sp_sym id, sp_RbVal recv, sp_RbVal 
 
 SP_COLD const char *sp_stage_args_msg(const char *msg, sp_int n, sp_RbVal *args) {
   SP_GC_SAVE();   /* the arguments are rooted before the list is allocated, as above */
+  /* ...and so is the message, a fresh one (sp_nomethod_msg) held by nothing
+     else until the raise takes it */
+  SP_GC_ROOT_STR(msg);
   for (sp_int i = 0; i < n; i++) _sp_gc_root_push((void **)((uintptr_t)&args[i] | (uintptr_t)1));
   sp_PolyArray *a = sp_PolyArray_new();
   SP_GC_ROOT(a);
@@ -4369,7 +4663,7 @@ sp_bool sp_poly_eq_slow(sp_RbVal a, sp_RbVal b) { a = sp_arr_res(a); b = sp_arr_
       return sp_poly_eq(_ca ? b : a, _re);
     } }
   if (sp_poly_is_brat(a) || sp_poly_is_brat(b)) { if (a.tag == SP_TAG_FLT || b.tag == SP_TAG_FLT) return sp_poly_to_f(a) == sp_poly_to_f(b); int _oka = sp_poly_is_brat(a) || sp_poly_is_rational(a) || a.tag == SP_TAG_INT || a.tag == SP_TAG_BIGINT; int _okb = sp_poly_is_brat(b) || sp_poly_is_rational(b) || b.tag == SP_TAG_INT || b.tag == SP_TAG_BIGINT; return (_oka && _okb) ? (sp_brat_cmp_poly(a, b) == 0) : FALSE; } /* A boxed Rational against a number: sp_poly_numeric_p covers only int/float/bigint, so without this a Rational operand fell through to the tag-equality test below and `Rational(1,1) == 1` answered false (#3382). The BigRational clause above already covers the mixed big cases. */ if (sp_poly_is_rational(a) || sp_poly_is_rational(b)) { int _qa = sp_poly_is_rational(a) || sp_poly_numeric_p(a); int _qb = sp_poly_is_rational(b) || sp_poly_numeric_p(b); if (!(_qa && _qb)) return FALSE; if (sp_poly_is_rational(a) && sp_poly_is_rational(b) && a.v.p && b.v.p) return sp_rational_eq(*(sp_Rational *)a.v.p, *(sp_Rational *)b.v.p); /* a Rational and an Integer compare exactly: equal only when the Rational is whole and its numerator is the Integer. Two Floats lost the low bits, so (2**53)r was == 2**53 + 1 (CRuby false). */ if (sp_poly_is_rational(a) && a.v.p && b.tag == SP_TAG_INT) return ((sp_Rational *)a.v.p)->den == 1 && ((sp_Rational *)a.v.p)->num == b.v.i; if (sp_poly_is_rational(b) && b.v.p && a.tag == SP_TAG_INT) return ((sp_Rational *)b.v.p)->den == 1 && ((sp_Rational *)b.v.p)->num == a.v.i; /* ... and a Bignum exactly too, through the big Rational compare: (2**63 - 1)r is not 2**63 */ if ((sp_poly_is_rational(a) && b.tag == SP_TAG_BIGINT) || (sp_poly_is_rational(b) && a.tag == SP_TAG_BIGINT)) { SP_GC_ROOT_RBVAL(a); SP_GC_ROOT_RBVAL(b); return sp_brat_cmp_poly(a, b) == 0; } return sp_poly_to_f(a) == sp_poly_to_f(b); } if (a.tag == SP_TAG_BIGINT || b.tag == SP_TAG_BIGINT) { /* against a Float, exactly (sp_bigint_eq_f): sp_poly_as_bigint below would
-   truncate the Float into a bignum */ if (a.tag == SP_TAG_BIGINT && b.tag == SP_TAG_FLT) return sp_bigint_eq_f((sp_Bigint *)a.v.p, b.v.f); if (b.tag == SP_TAG_BIGINT && a.tag == SP_TAG_FLT) return sp_bigint_eq_f((sp_Bigint *)b.v.p, a.v.f); sp_Bigint *ba = sp_poly_as_bigint(a), *bb = sp_poly_as_bigint(b); if (ba && bb) return sp_bigint_cmp(ba, bb) == 0; if (sp_poly_numeric_p(a) && sp_poly_numeric_p(b)) return sp_poly_to_f(a) == sp_poly_to_f(b); return FALSE; } /* Two integers compare AS INTEGERS. The numeric fallback below converts both to double, which above 2^53 is lossy: -3145750702635002333 and -3145750702635002395 land on the same double and compared equal, so a poly-slotted Integer `==` answered true for two different numbers. The fallback is for the MIXED int/float case and keeps it. */ if (a.tag == SP_TAG_INT && b.tag == SP_TAG_INT) return a.v.i == b.v.i; if (a.tag == SP_TAG_INT && b.tag == SP_TAG_FLT) return sp_int_flt_cmp(a.v.i, b.v.f) == 0; if (a.tag == SP_TAG_FLT && b.tag == SP_TAG_INT) return sp_int_flt_cmp(b.v.i, a.v.f) == 0; if (sp_poly_numeric_p(a) && sp_poly_numeric_p(b)) return sp_poly_to_f(a) == sp_poly_to_f(b); if (a.tag != b.tag) return FALSE; switch (a.tag) { case SP_TAG_INT: return a.v.i == b.v.i; case SP_TAG_FLT: return a.v.f == b.v.f; case SP_TAG_BOOL: return a.v.b == b.v.b; case SP_TAG_NIL: return TRUE; case SP_TAG_SYM: return a.v.i == b.v.i; case SP_TAG_ENCODING: return (a.v.s == NULL || b.v.s == NULL) ? (a.v.s == b.v.s) : (strcmp(a.v.s, b.v.s) == 0); case SP_TAG_OBJ: /* Arrays compare by VALUE across storage kinds: [1,2] boxed as an IntArray equals the same numbers rebuilt as a PolyArray (a splat-rest, a mapped run). Ruby has one Array; the kinds are a storage optimization and must not leak into ==. */ if (sp_poly_is_array_kind(a.cls_id) && sp_poly_is_array_kind(b.cls_id)) { if (a.cls_id == b.cls_id && a.v.p == b.v.p) return TRUE; return sp_poly_eq_deep(a, b); } if (sp_poly_is_hash_kind(a.cls_id) && sp_poly_is_hash_kind(b.cls_id) && a.cls_id != b.cls_id) return sp_poly_eq_deep(a, b); if (a.cls_id != b.cls_id) return FALSE; if (a.v.p == b.v.p) return TRUE; switch (a.cls_id) { case SP_BUILTIN_INT_ARRAY: return sp_IntArray_eq((sp_IntArray*)a.v.p,(sp_IntArray*)b.v.p); case SP_BUILTIN_STR_ARRAY: return sp_StrArray_eq((sp_StrArray*)a.v.p,(sp_StrArray*)b.v.p); case SP_BUILTIN_FLT_ARRAY: return sp_FloatArray_eq((sp_FloatArray*)a.v.p,(sp_FloatArray*)b.v.p); case SP_BUILTIN_POLY_ARRAY: return sp_PolyArray_eq((sp_PolyArray*)a.v.p,(sp_PolyArray*)b.v.p); case SP_BUILTIN_TIME: { sp_Time *ta = (sp_Time*)a.v.p, *tb = (sp_Time*)b.v.p; /* two Times read out of containers compare by instant, not by box (#3699) */ return (ta && tb) ? (ta->tv_sec == tb->tv_sec && ta->tv_nsec == tb->tv_nsec) : (ta == tb); } case SP_BUILTIN_RATIONAL: { sp_Rational *ra = (sp_Rational*)a.v.p, *rb = (sp_Rational*)b.v.p; return (ra && rb) ? sp_rational_eq(*ra, *rb) : (ra == rb); } case SP_BUILTIN_TMS: { sp_Tms *ta = (sp_Tms*)a.v.p, *tb = (sp_Tms*)b.v.p; /* Process::Tms is a Struct: field-wise, like its other by-value siblings here */ return (ta && tb) ? (ta->utime == tb->utime && ta->stime == tb->stime && ta->cutime == tb->cutime && ta->cstime == tb->cstime) : (ta == tb); } /* the structural heap handles (Object's identity arm routes a poly operand here: emit_native_object_protocol) */ case SP_BUILTIN_RANDOM: return sp_Random_eq((sp_Random *)a.v.p, (sp_Random *)b.v.p); /* two boxed Methods are one when sp_bm_same says so (the typed ==, eql? and a Hash key agree): a boxed pair read as unequal by identity above */ case SP_BUILTIN_METHOD: return sp_bm_same((sp_BoundMethod *)a.v.p, (sp_BoundMethod *)b.v.p); /* a Proc and its dup or clone share one lineage root (Proc#==, as the typed == reads it) */ case SP_BUILTIN_PROC: return sp_proc_root((sp_Proc *)a.v.p) == sp_proc_root((sp_Proc *)b.v.p); /* a Regexp by its source and options, a MatchData by its match, as their typed == read them */ case SP_BUILTIN_REGEX: return sp_re_eq(a.v.p, b.v.p); case SP_BUILTIN_MATCHDATA: return sp_MatchData_eq((sp_MatchData *)a.v.p, (sp_MatchData *)b.v.p); case SP_BUILTIN_TIME_RANGE: return sp_trange_eq((sp_TimeRange *)a.v.p, (sp_TimeRange *)b.v.p); case SP_BUILTIN_OBJ_RANGE: return sp_orange_eq((sp_ObjRange *)a.v.p, (sp_ObjRange *)b.v.p); case SP_BUILTIN_OPENSTRUCT: return sp_OpenStruct_eq((sp_OpenStruct*)a.v.p, (sp_OpenStruct*)b.v.p); case SP_BUILTIN_EXCEPTION: return sp_exc_eq((sp_Exception*)a.v.p, (sp_Exception*)b.v.p); case SP_BUILTIN_IO: return sp_io_eq((sp_File*)a.v.p, (sp_File*)b.v.p); case SP_BUILTIN_COMPLEX: { sp_Complex *ca = (sp_Complex*)a.v.p, *cb = (sp_Complex*)b.v.p; return (ca && cb) ? (sp_complex_re_f(*ca) == sp_complex_re_f(*cb) && sp_complex_im_f(*ca) == sp_complex_im_f(*cb)) : (ca == cb); } case SP_BUILTIN_BIG_RATIONAL: { sp_BigRational *ra = (sp_BigRational*)a.v.p, *rb = (sp_BigRational*)b.v.p; return (ra && rb) ? (sp_bigint_cmp(ra->num, rb->num) == 0 && sp_bigint_cmp(ra->den, rb->den) == 0) : (ra == rb); } /* boxed hashes of the same variant compare by value like every other
+   truncate the Float into a bignum */ if (a.tag == SP_TAG_BIGINT && b.tag == SP_TAG_FLT) return sp_bigint_eq_f((sp_Bigint *)a.v.p, b.v.f); if (b.tag == SP_TAG_BIGINT && a.tag == SP_TAG_FLT) return sp_bigint_eq_f((sp_Bigint *)b.v.p, a.v.f); sp_Bigint *ba = sp_poly_as_bigint(a), *bb = sp_poly_as_bigint(b); if (ba && bb) return sp_bigint_cmp(ba, bb) == 0; if (sp_poly_numeric_p(a) && sp_poly_numeric_p(b)) return sp_poly_to_f(a) == sp_poly_to_f(b); return FALSE; } /* Two integers compare AS INTEGERS. The numeric fallback below converts both to double, which above 2^53 is lossy: -3145750702635002333 and -3145750702635002395 land on the same double and compared equal, so a poly-slotted Integer `==` answered true for two different numbers. The fallback is for the MIXED int/float case and keeps it. */ if (a.tag == SP_TAG_INT && b.tag == SP_TAG_INT) return a.v.i == b.v.i; if (a.tag == SP_TAG_INT && b.tag == SP_TAG_FLT) return sp_int_flt_cmp(a.v.i, b.v.f) == 0; if (a.tag == SP_TAG_FLT && b.tag == SP_TAG_INT) return sp_int_flt_cmp(b.v.i, a.v.f) == 0; if (sp_poly_numeric_p(a) && sp_poly_numeric_p(b)) return sp_poly_to_f(a) == sp_poly_to_f(b); if (a.tag != b.tag) return FALSE; switch (a.tag) { case SP_TAG_INT: return a.v.i == b.v.i; case SP_TAG_FLT: return a.v.f == b.v.f; case SP_TAG_BOOL: return a.v.b == b.v.b; case SP_TAG_NIL: return TRUE; case SP_TAG_SYM: return a.v.i == b.v.i; case SP_TAG_ENCODING: return (a.v.s == NULL || b.v.s == NULL) ? (a.v.s == b.v.s) : (strcmp(a.v.s, b.v.s) == 0); case SP_TAG_OBJ: /* Arrays compare by VALUE across storage kinds: [1,2] boxed as an IntArray equals the same numbers rebuilt as a PolyArray (a splat-rest, a mapped run). Ruby has one Array; the kinds are a storage optimization and must not leak into ==. */ if (sp_poly_is_array_kind(a.cls_id) && sp_poly_is_array_kind(b.cls_id)) { if (a.cls_id == b.cls_id && a.v.p == b.v.p) return TRUE; return sp_poly_eq_deep(a, b); } if (sp_poly_is_hash_kind(a.cls_id) && sp_poly_is_hash_kind(b.cls_id) && a.cls_id != b.cls_id) return sp_poly_eq_deep(a, b); if (a.cls_id != b.cls_id) { /* two program objects of one class to Ruby (one has a singleton class): the receiver's arm of the == hook decides, its own == or the Struct's members, as for one id below */ if (a.cls_id < 0 || b.cls_id < 0 || !sp_poly_same_visible_cls(a.cls_id, b.cls_id)) return FALSE; if (a.v.p == b.v.p) return TRUE; return sp_obj_eq_hook ? sp_poly_eq_deep(a, b) : FALSE; } if (a.v.p == b.v.p) return TRUE; switch (a.cls_id) { case SP_BUILTIN_INT_ARRAY: return sp_IntArray_eq((sp_IntArray*)a.v.p,(sp_IntArray*)b.v.p); case SP_BUILTIN_STR_ARRAY: return sp_StrArray_eq((sp_StrArray*)a.v.p,(sp_StrArray*)b.v.p); case SP_BUILTIN_FLT_ARRAY: return sp_FloatArray_eq((sp_FloatArray*)a.v.p,(sp_FloatArray*)b.v.p); case SP_BUILTIN_POLY_ARRAY: return sp_PolyArray_eq((sp_PolyArray*)a.v.p,(sp_PolyArray*)b.v.p); case SP_BUILTIN_TIME: { sp_Time *ta = (sp_Time*)a.v.p, *tb = (sp_Time*)b.v.p; /* two Times read out of containers compare by instant, not by box (#3699) */ return (ta && tb) ? (ta->tv_sec == tb->tv_sec && ta->tv_nsec == tb->tv_nsec) : (ta == tb); } case SP_BUILTIN_RATIONAL: { sp_Rational *ra = (sp_Rational*)a.v.p, *rb = (sp_Rational*)b.v.p; return (ra && rb) ? sp_rational_eq(*ra, *rb) : (ra == rb); } case SP_BUILTIN_TMS: { sp_Tms *ta = (sp_Tms*)a.v.p, *tb = (sp_Tms*)b.v.p; /* Process::Tms is a Struct: field-wise, like its other by-value siblings here */ return (ta && tb) ? (ta->utime == tb->utime && ta->stime == tb->stime && ta->cutime == tb->cutime && ta->cstime == tb->cstime) : (ta == tb); } /* the structural heap handles (Object's identity arm routes a poly operand here: emit_native_object_protocol) */ case SP_BUILTIN_RANDOM: return sp_Random_eq((sp_Random *)a.v.p, (sp_Random *)b.v.p); /* two boxed Methods are one when sp_bm_same says so (the typed ==, eql? and a Hash key agree): a boxed pair read as unequal by identity above */ case SP_BUILTIN_METHOD: return sp_bm_same((sp_BoundMethod *)a.v.p, (sp_BoundMethod *)b.v.p); /* a Proc and its dup or clone share one lineage root (Proc#==, as the typed == reads it) */ case SP_BUILTIN_PROC: return sp_proc_root((sp_Proc *)a.v.p) == sp_proc_root((sp_Proc *)b.v.p); /* a Regexp by its source and options, a MatchData by its match, as their typed == read them */ case SP_BUILTIN_REGEX: return sp_re_eq(a.v.p, b.v.p); case SP_BUILTIN_MATCHDATA: return sp_MatchData_eq((sp_MatchData *)a.v.p, (sp_MatchData *)b.v.p); case SP_BUILTIN_TIME_RANGE: return sp_trange_eq((sp_TimeRange *)a.v.p, (sp_TimeRange *)b.v.p); case SP_BUILTIN_OBJ_RANGE: return sp_orange_eq((sp_ObjRange *)a.v.p, (sp_ObjRange *)b.v.p); case SP_BUILTIN_OPENSTRUCT: return sp_OpenStruct_eq((sp_OpenStruct*)a.v.p, (sp_OpenStruct*)b.v.p); case SP_BUILTIN_EXCEPTION: return sp_exc_eq((sp_Exception*)a.v.p, (sp_Exception*)b.v.p); case SP_BUILTIN_IO: return sp_io_eq((sp_File*)a.v.p, (sp_File*)b.v.p); case SP_BUILTIN_COMPLEX: { sp_Complex *ca = (sp_Complex*)a.v.p, *cb = (sp_Complex*)b.v.p; return (ca && cb) ? (sp_complex_re_f(*ca) == sp_complex_re_f(*cb) && sp_complex_im_f(*ca) == sp_complex_im_f(*cb)) : (ca == cb); } case SP_BUILTIN_BIG_RATIONAL: { sp_BigRational *ra = (sp_BigRational*)a.v.p, *rb = (sp_BigRational*)b.v.p; return (ra && rb) ? (sp_bigint_cmp(ra->num, rb->num) == 0 && sp_bigint_cmp(ra->den, rb->den) == 0) : (ra == rb); } /* boxed hashes of the same variant compare by value like every other
      container -- the arm was simply missing, so [h] == [h-literal] was
      pointer identity and always false. */ case SP_BUILTIN_STR_INT_HASH: return sp_StrIntHash_eq((sp_StrIntHash*)a.v.p,(sp_StrIntHash*)b.v.p); case SP_BUILTIN_STR_STR_HASH: return sp_StrStrHash_eq((sp_StrStrHash*)a.v.p,(sp_StrStrHash*)b.v.p); case SP_BUILTIN_INT_STR_HASH: return sp_IntStrHash_eq((sp_IntStrHash*)a.v.p,(sp_IntStrHash*)b.v.p); case SP_BUILTIN_INT_INT_HASH: return sp_IntIntHash_eq((sp_IntIntHash*)a.v.p,(sp_IntIntHash*)b.v.p); case SP_BUILTIN_STR_POLY_HASH: case SP_BUILTIN_SYM_POLY_HASH: case SP_BUILTIN_POLY_POLY_HASH: return sp_poly_eq_deep(a, b); case SP_BUILTIN_RANGE: return sp_range_eq(*(sp_Range*)a.v.p,*(sp_Range*)b.v.p); case SP_BUILTIN_FLOAT_RANGE: { sp_FloatRange *fa=(sp_FloatRange*)a.v.p,*fb=(sp_FloatRange*)b.v.p; return (fa&&fb)?(fa->first==fb->first&&fa->last==fb->last&&fa->excl==fb->excl):(fa==fb); } case SP_BUILTIN_STR_RANGE: { sp_StrRange *sa=(sp_StrRange*)a.v.p,*sb=(sp_StrRange*)b.v.p; if(!sa||!sb)return sa==sb; return sp_srange_eq(*sa,*sb); } default: if (sp_obj_eq_hook) return sp_poly_eq_deep(a, b); /* a user exception subclass boxes under its own class id; with no hook installed nothing overrides its Exception#== */ return sp_is_exc_subclass_cls(a.cls_id) ? sp_exc_eq((sp_Exception*)a.v.p, (sp_Exception*)b.v.p) : FALSE; } case SP_TAG_CLASS: { /* a class held by its id renders its name (a singleton class's #<Class:C>, an allocation): the first is rooted while the second is built */ const char *an = sp_class_val_name(a); SP_GC_ROOT_STR(an); const char *bn = sp_class_val_name(b); return (an && bn) ? strcmp(an, bn) == 0 : an == bn; } default: return FALSE; } }
 
@@ -4672,7 +4966,7 @@ const char *sp_PolyArray_join(sp_PolyArray *a, const char *sep) {
   /* If sep is a mutable String handle's payload (0xfd), an element's #to_s /
      #to_str / #to_ary may mutate or grow it in place; track the owning handle
      and refresh length/encoding on each separator append. */
-  sp_String *sep_hdl = (sep && ((const unsigned char *)sep)[-1] == 0xfd)
+  sp_String *sep_hdl = (sep && ((const unsigned char *)sep)[-1] == SP_STR_MARKER_PAYLOAD)
                        ? (sp_String *)(void *)((sp_str_hdr *)sp_fd_base(sep))->next : NULL;
   SP_GC_ROOT(sep_hdl);
   const char *part = NULL;
@@ -4875,6 +5169,9 @@ sp_int sp_rbval_hash_key(sp_RbVal v) {
          was built (a literal or Regexp.new) (#3681) */
       if (v.cls_id == SP_BUILTIN_REGEX)
         return v.v.p ? sp_re_source_hash(v.v.p) : 0;
+      /* a MatchData by its match, as its == and its own #hash read it */
+      if (v.cls_id == SP_BUILTIN_MATCHDATA)
+        return v.v.p ? sp_MatchData_hash((sp_MatchData *)v.v.p) : 0;
       if (v.cls_id == SP_BUILTIN_PROC)   /* hashed by its lineage root, as it compares */
         return v.v.p ? (sp_int)((uintptr_t)sp_proc_root((sp_Proc *)v.v.p) * 31u) : 0;
       if (v.cls_id == SP_BUILTIN_METHOD) {
@@ -5094,6 +5391,13 @@ sp_RbVal sp_poly_arr_get_aon_cold(sp_RbVal a, sp_int i) { a = sp_arr_res(a);
 }
 
 sp_RbVal sp_poly_arr_get_hash_cold(sp_RbVal a, sp_int i) {
+  /* nor does a bare Object.new or BasicObject.new: the NoMethodError naming
+     the index, where the read answered nil (here, out of the hot path, as the
+     emitter's guard ahead of each read cost optcarrot's pixel loops) */
+  if (sp_poly_plain_obj_misses(a, "[]")) {
+    sp_RbVal x = sp_box_int(i);
+    sp_raise_nomethod(sp_nomethod_msg_args("[]", a, 1, &x));
+  }
   /* a Range has no #[]: it read as an empty collection's nil */
   if (a.tag == SP_TAG_OBJ && (a.cls_id == SP_BUILTIN_RANGE || a.cls_id == SP_BUILTIN_FLOAT_RANGE || a.cls_id == SP_BUILTIN_STR_RANGE))
     sp_raise_poly_nomethod("[]", a);
@@ -5259,6 +5563,9 @@ void sp_struct_key_miss(sp_RbVal key, sp_int nmembers, int dig) {
 }
 
 sp_RbVal sp_poly_index_poly(sp_RbVal recv, sp_RbVal idx) { recv = sp_arr_res(recv); idx = sp_arr_res(idx);
+  /* a bare Object.new or BasicObject.new has no #[]: the NoMethodError naming
+     the key, ahead of the arms below that would read it as an index */
+  if (sp_poly_plain_obj_misses(recv, "[]")) sp_raise_nomethod(sp_nomethod_msg_args("[]", recv, 1, &idx));
   if (sp_poly_is_warning(recv)) return sp_box_bool(sp_warning_aref(sp_warning_cat_name(idx)));
   if (recv.tag == SP_TAG_OBJ && recv.cls_id == SP_BUILTIN_THREAD) {
     SP_GC_ROOT_RBVAL(recv); SP_GC_ROOT_RBVAL(idx);
@@ -5689,37 +5996,49 @@ static sp_RbVal sp_IntStrHash_delete_value(sp_IntStrHash *h, sp_int k) {
   return sp_box_nil();
 }
 
+static sp_RbVal sp_hash_remove_entry(sp_RbVal recv, sp_RbVal key) {
+  if (SP_UNLIKELY(!recv.v.p)) return sp_box_nil();
+  switch (recv.cls_id) {
+    case SP_BUILTIN_POLY_POLY_HASH:
+      return sp_PolyPolyHash_delete_value((sp_PolyPolyHash *)recv.v.p, key);
+    case SP_BUILTIN_STR_POLY_HASH: {
+      if (!sp_rbval_is_string(key)) return sp_box_nil();
+      const char *s = sp_rbval_string_bytes(key);
+      return s ? sp_StrPolyHash_delete_value((sp_StrPolyHash *)recv.v.p, s) : sp_box_nil();
+    }
+    case SP_BUILTIN_STR_STR_HASH: {
+      if (!sp_rbval_is_string(key)) return sp_box_nil();
+      const char *s = sp_rbval_string_bytes(key);
+      return s ? sp_StrStrHash_delete_value((sp_StrStrHash *)recv.v.p, s) : sp_box_nil();
+    }
+    case SP_BUILTIN_STR_INT_HASH: {
+      if (!sp_rbval_is_string(key)) return sp_box_nil();
+      const char *s = sp_rbval_string_bytes(key);
+      return s ? sp_box_oint(sp_StrIntHash_delete_o((sp_StrIntHash *)recv.v.p, s)) : sp_box_nil();
+    }
+    case SP_BUILTIN_SYM_POLY_HASH:
+      return key.tag == SP_TAG_SYM ? sp_SymPolyHash_delete_value((sp_SymPolyHash *)recv.v.p, (sp_sym)key.v.i) : sp_box_nil();
+    case SP_BUILTIN_INT_STR_HASH:
+      return key.tag == SP_TAG_INT ? sp_IntStrHash_delete_value((sp_IntStrHash *)recv.v.p, key.v.i) : sp_box_nil();
+    case SP_BUILTIN_INT_INT_HASH:
+      return key.tag == SP_TAG_INT ? sp_box_oint(sp_IntIntHash_delete_o((sp_IntIntHash *)recv.v.p, key.v.i)) : sp_box_nil();
+    default: return sp_box_nil();
+  }
+}
+
+/* transform_keys! checks mutability on entry and again when inserting
+   the replacement. If the callback froze the Hash, the old entry has
+   already been removed when the insertion raises. Ordinary delete still
+   checks before removal. */
+void sp_hash_transform_remove(sp_RbVal recv, sp_RbVal key) {
+  recv = sp_arr_res(recv);
+  if (recv.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(recv.cls_id))
+    (void)sp_hash_remove_entry(recv, key);
+}
+
 sp_RbVal sp_poly_delete_key(sp_RbVal recv, sp_RbVal key) { recv = sp_arr_res(recv);
   sp_poly_hash_check_mutable(recv);
-  if (recv.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(recv.cls_id)) {
-    if (SP_UNLIKELY(!recv.v.p)) return sp_box_nil();
-    switch (recv.cls_id) {
-      case SP_BUILTIN_POLY_POLY_HASH:
-        return sp_PolyPolyHash_delete_value((sp_PolyPolyHash *)recv.v.p, key);
-      case SP_BUILTIN_STR_POLY_HASH: {
-        if (!sp_rbval_is_string(key)) return sp_box_nil();
-        const char *s = sp_rbval_string_bytes(key);
-        return s ? sp_StrPolyHash_delete_value((sp_StrPolyHash *)recv.v.p, s) : sp_box_nil();
-      }
-      case SP_BUILTIN_STR_STR_HASH: {
-        if (!sp_rbval_is_string(key)) return sp_box_nil();
-        const char *s = sp_rbval_string_bytes(key);
-        return s ? sp_StrStrHash_delete_value((sp_StrStrHash *)recv.v.p, s) : sp_box_nil();
-      }
-      case SP_BUILTIN_STR_INT_HASH: {
-        if (!sp_rbval_is_string(key)) return sp_box_nil();
-        const char *s = sp_rbval_string_bytes(key);
-        return s ? sp_box_oint(sp_StrIntHash_delete_o((sp_StrIntHash *)recv.v.p, s)) : sp_box_nil();
-      }
-      case SP_BUILTIN_SYM_POLY_HASH:
-        return key.tag == SP_TAG_SYM ? sp_SymPolyHash_delete_value((sp_SymPolyHash *)recv.v.p, (sp_sym)key.v.i) : sp_box_nil();
-      case SP_BUILTIN_INT_STR_HASH:
-        return key.tag == SP_TAG_INT ? sp_IntStrHash_delete_value((sp_IntStrHash *)recv.v.p, key.v.i) : sp_box_nil();
-      case SP_BUILTIN_INT_INT_HASH:
-        return key.tag == SP_TAG_INT ? sp_box_oint(sp_IntIntHash_delete_o((sp_IntIntHash *)recv.v.p, key.v.i)) : sp_box_nil();
-      default: return sp_box_nil();
-    }
-  }
+  if (recv.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(recv.cls_id)) return sp_hash_remove_entry(recv, key);
   if (recv.tag == SP_TAG_OBJ && recv.cls_id != SP_BUILTIN_POLY_ARRAY &&
       sp_poly_is_array_kind(recv.cls_id)) {
     /* A typed array has to be deleted from in place: sp_poly_to_poly_array
@@ -5848,23 +6167,29 @@ sp_bool sp_poly_eql(sp_RbVal a, sp_RbVal b) { a = sp_arr_res(a); b = sp_arr_res(
      default when the class defines none (the hook returns FALSE for such a
      cls_id, matching BasicObject#eql?). User class ids are non-negative; builtin
      value objects (Rational/Complex/Time/...) keep sp_poly_eq's own handling. */
-  if (a.tag == SP_TAG_OBJ && b.tag == SP_TAG_OBJ && a.cls_id == b.cls_id &&
-      a.cls_id >= 0) {
+  if (a.tag == SP_TAG_OBJ && b.tag == SP_TAG_OBJ && a.cls_id >= 0 && b.cls_id >= 0 &&
+      sp_poly_same_visible_cls(a.cls_id, b.cls_id)) {
     if (a.v.p == b.v.p) return TRUE;
-    if (sp_obj_eql_hook) {
-      /* a Struct that holds itself reaches its own eql? through the hook */
-      if (sp_poly_recur_seen(SP_POLY_RECUR_EQ, a.v.p, b.v.p)) return TRUE;
-      int mark = sp_poly_recur_push(SP_POLY_RECUR_EQ, a.v.p, b.v.p);
-      sp_bool r = sp_obj_eql_hook(a.cls_id, a.v.p, b.v.p);
-      sp_poly_recur_pop(mark);
-      return r;
+    /* a Struct that holds itself reaches its own eql? through the hook */
+    if (sp_poly_recur_seen(SP_POLY_RECUR_EQ, a.v.p, b.v.p)) return TRUE;
+    int mark = sp_poly_recur_push(SP_POLY_RECUR_EQ, a.v.p, b.v.p);
+    /* The receiver's own eql?, the class's or a singleton method's, decides
+       first, as the strict path asks it, whether or not a structural hook
+       exists; the hook's arm for its id is the Struct's members otherwise. */
+    if (sp_user_eql_hook) {
+      sp_bool h = FALSE;
+      SP_GC_ROOT_RBVAL(a); SP_GC_ROOT_RBVAL(b);
+      sp_RbVal u = sp_user_eql_hook("eql?", a, b, &h);
+      if (h) { sp_poly_recur_pop(mark); return sp_poly_truthy(u); }
     }
     /* No eql? hook (so no Struct/Data value key exists to need field-wise eql?):
        a user object's eql? is identity, NOT its `==`. Falling through to
        sp_poly_eq would pick up a class's user-defined `==` (which uniq / Set /
        Hash keys must not use), so a class defining only `==` would wrongly
        dedupe here (#2884). */
-    return FALSE;
+    sp_bool r = sp_obj_eql_hook ? sp_obj_eql_hook(a.cls_id, a.v.p, b.v.p) : FALSE;
+    sp_poly_recur_pop(mark);
+    return r;
   }
   /* an Integer Range and a Float Range: an Integer begin is never eql? to a
      Float one, except when both are beginless with the same Float end */
@@ -6479,6 +6804,9 @@ sp_PolyPolyHash *sp_poly_deconstruct_keys(sp_RbVal v, sp_RbVal keys) { v = sp_ar
 
 SP_COLD sp_RbVal sp_enum_walker_boxed(sp_RbVal v) {
   sp_Enumerator *e = (sp_Enumerator *)v.v.p;
+  /* (e is rooted while the walker and its buffer are made: a fresh one, `io.each_line`, is nobody's root, and
+     the walker keeps it in walk_of) */
+  SP_GC_ROOT(e);
   /* (a live one's walk reads a copy of its own: sp_enum_walk) */
   if (sp_enum_live(e)) return sp_box_obj(sp_enum_walk_copy(e), SP_BUILTIN_ENUMERATOR);
   if (!e->gen && !e->endless) return sp_box_nil();
@@ -6490,7 +6818,7 @@ SP_COLD sp_RbVal sp_enum_walker_boxed(sp_RbVal v) {
   return sp_box_obj(w, SP_BUILTIN_ENUMERATOR);
 }
 
-SP_COLD sp_int sp_enum_walk_len(sp_RbVal v) {
+static sp_int sp_enum_walk_fill(sp_RbVal v, const sp_exc_guard_state *error) {
   sp_Enumerator *w = (sp_Enumerator *)v.v.p;
   SP_GC_ROOT(w);
   while (!w->walk_done && w->walk_base + w->walk_buf->len <= w->walk_next) {
@@ -6510,7 +6838,12 @@ SP_COLD sp_int sp_enum_walk_len(sp_RbVal v) {
     sp_RbVal feed = w->has_feed ? w->feed : sp_box_nil();
     SP_GC_ROOT_RBVAL(feed);
     w->has_feed = FALSE; w->feed = sp_box_nil();
-    sp_EnumRunStep step = sp_enum_run_pull(w, &w->fib, &w->cursor, feed, &it);
+    sp_EnumRunStep step;
+    if (error) {
+      it = sp_Fiber_raise(w->fib, error->cls, error->msg, error->obj);
+      step = sp_Fiber_alive(w->fib) ? SP_ENUM_RUN_YIELD : SP_ENUM_RUN_RETURN;
+      error = NULL;
+    } else step = sp_enum_run_pull(w, &w->fib, &w->cursor, feed, &it);
     if (step != SP_ENUM_RUN_YIELD) {
       if (step == SP_ENUM_RUN_RETURN) {
         sp_gc_wb(w); w->gen_result = it;
@@ -6528,6 +6861,10 @@ SP_COLD sp_int sp_enum_walk_len(sp_RbVal v) {
   return w->walk_base + w->walk_buf->len;
 }
 
+SP_COLD sp_int sp_enum_walk_len(sp_RbVal v) {
+  return sp_enum_walk_fill(v, NULL);
+}
+
 /* A stored chunk_while, slice_when, slice_before, slice_after or chunk
    Enumerator over an Array: each step runs the block on the elements it
    reads then, as CRuby's walk does, and yields a run as soon as it closes.
@@ -6542,7 +6879,6 @@ typedef struct {
   sp_PolyArray *group;
   sp_int index;
   sp_RunKind kind;
-  sp_sym separator, alone;     /* chunk's :_separator and :_alone */
   sp_bool has_pending, done;
 } sp_AdjacentRun;
 
@@ -6573,8 +6909,6 @@ static sp_EnumDirect *sp_adjacent_run_fresh(sp_EnumDirect *direct) {
   }
   run->predicate = source->predicate;
   run->kind = source->kind;
-  run->separator = source->separator;
-  run->alone = source->alone;
   return &run->direct;
 }
 
@@ -6601,15 +6935,16 @@ static void sp_adjacent_run_open(sp_AdjacentRun *run, sp_RbVal item) {
   sp_gc_wb(run); run->group = group;
 }
 
-/* One chunk element: whether it closes the open run into *out. A nil or
-   :_separator key drops the element, :_alone puts it in a run of its own
+/* One chunk element: whether it closes the open run into *out. The key's
+   role (sp_chunk_key_role) drops the element or puts it in a run of its own
    (pending when a run closes before it), as the materialized chunk does. */
 static sp_bool sp_chunk_run_step(sp_AdjacentRun *run, sp_RbVal item, sp_RbVal *out) {
   SP_GC_ROOT_RBVAL(item);
   sp_RbVal key = sp_penum_call1(run->predicate, item);
   SP_GC_ROOT_RBVAL(key);
-  sp_bool dropped = key.tag == SP_TAG_NIL || (key.tag == SP_TAG_SYM && key.v.i == run->separator);
-  sp_bool alone = key.tag == SP_TAG_SYM && key.v.i == run->alone;
+  sp_ChunkKeyRole role = sp_chunk_key_role(key);
+  sp_bool dropped = role == SP_CHUNK_DROP;
+  sp_bool alone = role == SP_CHUNK_ALONE;
   sp_bool closes = run->group && (dropped || alone || !sp_poly_rb_equal(run->previous, key));
   if (closes) *out = sp_adjacent_run_close(run);
   if (dropped) return closes;
@@ -6748,7 +7083,8 @@ void sp_poly_bang_recv_check(sp_RbVal recv, const char *meth) { recv = sp_arr_re
 sp_Enumerator *sp_enum_bang_new(sp_RbVal recv, const char *meth) {
   SP_GC_ROOT_RBVAL(recv); SP_GC_ROOT_STR(meth);
   int hash = recv.tag == SP_TAG_OBJ && recv.v.p && sp_poly_is_hash_kind(recv.cls_id);
-  int tk = strcmp(meth, "transform_keys") == 0, tv = strcmp(meth, "transform_values") == 0;
+  int tk = strcmp(meth, "transform_keys") == 0 || strcmp(meth, "transform_keys!") == 0;
+  int tv = strcmp(meth, "transform_values") == 0 || strcmp(meth, "transform_values!") == 0;
   sp_poly_bang_recv_check(recv, meth);
   sp_PolyArray *items = sp_PolyArray_new(); SP_GC_ROOT(items);
   sp_int n = sp_poly_length(recv);
@@ -6794,8 +7130,7 @@ SP_COLD sp_Enumerator *sp_adjacent_enumerator(sp_RbVal source, sp_Proc *predicat
   sp_poly_iter_check(source, meth);
   sp_AdjacentRun *saved = (sp_AdjacentRun *)sp_gc_alloc(sizeof *saved, NULL, sp_adjacent_run_scan);
   *saved = (sp_AdjacentRun){.direct = {.fresh = sp_adjacent_run_fresh, .pull = sp_adjacent_run_pull},
-                           .source = source, .predicate = predicate, .kind = kind,
-                           .separator = sp_sym_intern("_separator"), .alone = sp_sym_intern("_alone")};
+                           .source = source, .predicate = predicate, .kind = kind};
   sp_Enumerator *e = sp_Enumerator_new_direct(&saved->direct, sp_box_nil());
   e->has_src = TRUE;
   return sp_enum_as_gen(e);
@@ -7612,7 +7947,154 @@ sp_bool sp_poly_eq_deep(sp_RbVal a, sp_RbVal b) { a = sp_arr_res(a); b = sp_arr_
   return r;
 }
 
-void sp_sort_idx_merge(sp_int *idx, const sp_RbVal *keys, sp_int n, sp_int *tmp) {
+enum { SP_SORT_RUN = 16, SP_SORT_STACK_N = 128 };
+typedef struct { sp_int key; sp_int idx; } sp_sort_int_item;
+typedef struct { const char *p; size_t len; uintptr_t payload; } sp_sort_str_item;
+
+static inline int sp_sort_str_le(const sp_sort_str_item *a, const sp_sort_str_item *b) {
+  size_t la = a->len, lb = b->len;
+  size_t m = la < lb ? la : lb;
+  if (m) {
+    unsigned char ca = (unsigned char)a->p[0], cb = (unsigned char)b->p[0];
+    if (ca != cb) return ca < cb;
+    if (m > 1) {
+      int r = memcmp(a->p + 1, b->p + 1, m - 1);
+      if (r != 0) return r < 0;
+    }
+  }
+  return la <= lb;
+}
+
+static sp_sort_int_item *sp_sort_int_items(sp_sort_int_item *a, sp_sort_int_item *tmp, sp_int n) {
+  for (sp_int lo = 0; lo < n; lo += SP_SORT_RUN) {
+    sp_int hi = lo + SP_SORT_RUN < n ? lo + SP_SORT_RUN : n;
+    for (sp_int i = lo + 1; i < hi; i++) {
+      sp_sort_int_item key = a[i];
+      sp_int j = i - 1;
+      while (j >= lo && a[j].key > key.key) { a[j + 1] = a[j]; j--; }
+      a[j + 1] = key;
+    }
+  }
+  sp_sort_int_item *src = a, *dst = tmp;
+  for (sp_int width = SP_SORT_RUN; width < n; width *= 2) {
+    for (sp_int lo = 0; lo < n; lo += 2 * width) {
+      sp_int mid = lo + width < n ? lo + width : n;
+      sp_int hi = lo + 2 * width < n ? lo + 2 * width : n;
+      if (mid < hi && src[mid - 1].key <= src[mid].key) {
+        memcpy(dst + lo, src + lo, (size_t)(hi - lo) * sizeof(*src));
+        continue;
+      }
+      sp_int i = lo, j = mid, k = lo;
+      while (i < mid && j < hi) {
+        if (src[i].key <= src[j].key) dst[k++] = src[i++];
+        else dst[k++] = src[j++];
+      }
+      if (i < mid) memcpy(dst + k, src + i, (size_t)(mid - i) * sizeof(*src));
+      else if (j < hi) memcpy(dst + k, src + j, (size_t)(hi - j) * sizeof(*src));
+    }
+    sp_sort_int_item *t = src; src = dst; dst = t;
+  }
+  return src;
+}
+
+static sp_sort_str_item *sp_sort_str_items(sp_sort_str_item *a, sp_sort_str_item *tmp, sp_int n) {
+  for (sp_int lo = 0; lo < n; lo += SP_SORT_RUN) {
+    sp_int hi = lo + SP_SORT_RUN < n ? lo + SP_SORT_RUN : n;
+    for (sp_int i = lo + 1; i < hi; i++) {
+      sp_sort_str_item key = a[i];
+      sp_int j = i - 1;
+      while (j >= lo && !sp_sort_str_le(&a[j], &key)) { a[j + 1] = a[j]; j--; }
+      a[j + 1] = key;
+    }
+  }
+  sp_sort_str_item *src = a, *dst = tmp;
+  for (sp_int width = SP_SORT_RUN; width < n; width *= 2) {
+    for (sp_int lo = 0; lo < n; lo += 2 * width) {
+      sp_int mid = lo + width < n ? lo + width : n;
+      sp_int hi = lo + 2 * width < n ? lo + 2 * width : n;
+      if (mid < hi && sp_sort_str_le(&src[mid - 1], &src[mid])) {
+        memcpy(dst + lo, src + lo, (size_t)(hi - lo) * sizeof(*src));
+        continue;
+      }
+      sp_int i = lo, j = mid, k = lo;
+      while (i < mid && j < hi) {
+        if (sp_sort_str_le(&src[i], &src[j])) dst[k++] = src[i++];
+        else dst[k++] = src[j++];
+      }
+      if (i < mid) memcpy(dst + k, src + i, (size_t)(mid - i) * sizeof(*src));
+      else if (j < hi) memcpy(dst + k, src + j, (size_t)(hi - j) * sizeof(*src));
+    }
+    sp_sort_str_item *t = src; src = dst; dst = t;
+  }
+  return src;
+}
+
+static SP_NOINLINE int sp_sort_idx_int_fast(sp_int *idx, const sp_RbVal *keys, sp_int n) {
+  sp_sort_int_item sbuf[SP_SORT_STACK_N], tbuf[SP_SORT_STACK_N];
+  if (n > SP_SORT_STACK_N && (size_t)n > SIZE_MAX / (2 * sizeof(sp_sort_int_item))) return 0;
+  sp_sort_int_item *a = n <= SP_SORT_STACK_N ? sbuf : (sp_sort_int_item *)malloc((size_t)n * 2 * sizeof(*a));
+  if (!a) return 0;
+  sp_sort_int_item *tmp = n <= SP_SORT_STACK_N ? tbuf : a + n;
+  for (sp_int i = 0; i < n; i++) {
+    sp_int id = idx[i];
+    sp_RbVal v = keys[id];
+    if (SP_UNLIKELY(v.tag != SP_TAG_INT)) {
+      if (n > SP_SORT_STACK_N) free(a);
+      return 0;
+    }
+    a[i].key = v.v.i;
+    a[i].idx = id;
+  }
+  sp_sort_int_item *res = sp_sort_int_items(a, tmp, n);
+  for (sp_int i = 0; i < n; i++) idx[i] = res[i].idx;
+  if (n > SP_SORT_STACK_N) free(a);
+  return 1;
+}
+
+static SP_NOINLINE int sp_sort_idx_str_fast(sp_int *idx, const sp_RbVal *keys, sp_int n) {
+  sp_sort_str_item sbuf[SP_SORT_STACK_N], tbuf[SP_SORT_STACK_N];
+  if (n > SP_SORT_STACK_N && (size_t)n > SIZE_MAX / (2 * sizeof(sp_sort_str_item))) return 0;
+  sp_sort_str_item *a = n <= SP_SORT_STACK_N ? sbuf : (sp_sort_str_item *)malloc((size_t)n * 2 * sizeof(*a));
+  if (!a) return 0;
+  sp_sort_str_item *tmp = n <= SP_SORT_STACK_N ? tbuf : a + n;
+  int has_bsub = (sp_bsub_cls_fn != NULL);
+  int first_bin = -1;
+  for (sp_int i = 0; i < n; i++) {
+    sp_int id = idx[i];
+    sp_RbVal v = keys[id];
+    if (SP_UNLIKELY(!sp_rbval_is_string(v) || (has_bsub && sp_bsub_cls_fn(v) >= 0))) {
+      if (n > SP_SORT_STACK_N) free(a);
+      return 0;
+    }
+    const char *p = ((const struct sp_String_s *)v.v.p)->data;
+    if (SP_UNLIKELY(!p)) {
+      if (n > SP_SORT_STACK_N) free(a);
+      return 0;
+    }
+    int bin = sp_str_is_binary(p);
+    if (first_bin < 0) first_bin = bin;
+    else if (SP_UNLIKELY(bin != first_bin)) {
+      if (n > SP_SORT_STACK_N) free(a);
+      return 0;
+    }
+    a[i].p = p;
+    a[i].len = sp_str_byte_len(p);
+    a[i].payload = (uintptr_t)id;
+  }
+  sp_sort_str_item *res = sp_sort_str_items(a, tmp, n);
+  for (sp_int i = 0; i < n; i++) idx[i] = (sp_int)res[i].payload;
+  if (n > SP_SORT_STACK_N) free(a);
+  return 1;
+}
+
+static int sp_sort_idx_try_fast(sp_int *idx, const sp_RbVal *keys, sp_int n) {
+  sp_RbVal first = keys[idx[0]];
+  if (first.tag == SP_TAG_INT) return sp_sort_idx_int_fast(idx, keys, n);
+  if (sp_rbval_is_string(first)) return sp_sort_idx_str_fast(idx, keys, n);
+  return 0;
+}
+
+static void sp_sort_idx_merge_poly(sp_int *idx, const sp_RbVal *keys, sp_int n, sp_int *tmp) {
   sp_int *src = idx, *dst = tmp;
   for (sp_int width = 1; width < n; width *= 2) {
     for (sp_int lo = 0; lo < n; lo += 2 * width) {
@@ -7632,7 +8114,7 @@ void sp_sort_idx_merge(sp_int *idx, const sp_RbVal *keys, sp_int n, sp_int *tmp)
   if (src != idx) for (sp_int x = 0; x < n; x++) idx[x] = src[x];   /* odd #levels: result is in tmp */
 }
 
-void sp_sort_idx_merge_ck(sp_int *idx, const sp_RbVal *keys, sp_int n, sp_int *tmp) {
+static void sp_sort_idx_merge_poly_ck(sp_int *idx, const sp_RbVal *keys, sp_int n, sp_int *tmp) {
   sp_int *src = idx, *dst = tmp;
   for (sp_int width = 1; width < n; width *= 2) {
     for (sp_int lo = 0; lo < n; lo += 2 * width) {
@@ -7651,6 +8133,23 @@ void sp_sort_idx_merge_ck(sp_int *idx, const sp_RbVal *keys, sp_int n, sp_int *t
     sp_int *t = src; src = dst; dst = t;   /* ping-pong buffers; no per-level copy */
   }
   if (src != idx) for (sp_int x = 0; x < n; x++) idx[x] = src[x];   /* odd #levels: result is in tmp */
+}
+
+void sp_sort_idx_merge(sp_int *idx, const sp_RbVal *keys, sp_int n, sp_int *tmp) {
+  if (n < 2 || sp_sort_idx_try_fast(idx, keys, n)) return;
+  sp_sort_idx_merge_poly(idx, keys, n, tmp);
+}
+
+void sp_sort_idx_merge_ck(sp_int *idx, const sp_RbVal *keys, sp_int n, sp_int *tmp) {
+  if (n < 2 || sp_sort_idx_try_fast(idx, keys, n)) return;
+  sp_sort_idx_merge_poly_ck(idx, keys, n, tmp);
+}
+
+void sp_sort_idx_by_poly_run(sp_int *idx, const sp_RbVal *keys, sp_int n, int ck) {
+  if (n < 2 || sp_sort_idx_try_fast(idx, keys, n)) return;
+  sp_int *tmp = (sp_int *)sp_gc_alloc((size_t)n * sizeof(sp_int), NULL, NULL); SP_GC_ROOT(tmp);
+  if (ck) sp_sort_idx_merge_poly_ck(idx, keys, n, tmp);
+  else sp_sort_idx_merge_poly(idx, keys, n, tmp);
 }
 
 sp_RbVal sp_num_clamp(sp_RbVal v, sp_RbVal lo, sp_RbVal hi) {
@@ -7948,6 +8447,8 @@ static void sp_poly_obj_aref_chk(sp_RbVal v) {
   if (sp_poly_is_user_obj(v) && sp_poly_struct_size(v) < 0) sp_raise_poly_nomethod("[]", v);
 }
 sp_RbVal sp_poly_get_sym(sp_RbVal v, sp_sym key) { v = sp_arr_res(v);
+  /* a bare Object.new or BasicObject.new has no #[]: the NoMethodError naming the key */
+  if (sp_poly_plain_obj_misses(v, "[]")) { sp_RbVal k = sp_box_sym(key); sp_raise_nomethod(sp_nomethod_msg_args("[]", v, 1, &k)); }
   if (sp_poly_is_warning(v)) return sp_box_bool(sp_warning_aref(sp_warning_sym_name(key)));
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_THREAD)
     return sp_Thread_tls_get((sp_thread *)v.v.p, key);
@@ -8086,6 +8587,8 @@ sp_RbVal sp_poly_delete_at_any(sp_RbVal v, sp_RbVal i) {
 }
 
 sp_RbVal sp_poly_get_str(sp_RbVal v, const char *key) { v = sp_arr_res(v);
+  /* (as sp_poly_get_sym: a bare Object.new has no #[]) */
+  if (sp_poly_plain_obj_misses(v, "[]")) { SP_GC_ROOT_RBVAL(v); sp_RbVal k = sp_box_str_new(key); sp_raise_nomethod(sp_nomethod_msg_args("[]", v, 1, &k)); }
   if (sp_poly_is_warning(v)) { sp_warning_str_cat(); return sp_box_nil(); }
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_THREAD) {
     SP_GC_ROOT_RBVAL(v);
@@ -8169,7 +8672,8 @@ static sp_bool sp_eql_strict_obj_inner(sp_RbVal a, sp_RbVal b, int hash_key) { a
     if (sp_user_eql_hook) u = sp_user_eql_hook("eql?", a, b, &h);
     if (h) r = sp_poly_truthy(u);
     /* a Struct or Data value: its members, eql? (the generated hook) */
-    else if (b.tag == SP_TAG_OBJ && a.cls_id == b.cls_id && sp_obj_eql_hook) r = sp_obj_eql_hook(a.cls_id, a.v.p, b.v.p);
+    else if (b.tag == SP_TAG_OBJ && b.cls_id >= 0 && sp_poly_same_visible_cls(a.cls_id, b.cls_id) && sp_obj_eql_hook)
+      r = sp_obj_eql_hook(a.cls_id, a.v.p, b.v.p);
     sp_poly_recur_pop(mark);
     return r;
   }
@@ -8249,6 +8753,7 @@ static sp_bool sp_eql_strict_obj_inner(sp_RbVal a, sp_RbVal b, int hash_key) { a
       return r;
     }
     case SP_BUILTIN_REGEX: return sp_re_eq(a.v.p, b.v.p);
+    case SP_BUILTIN_MATCHDATA: return sp_MatchData_eq((sp_MatchData *)a.v.p, (sp_MatchData *)b.v.p);
     case SP_BUILTIN_METHOD: {   /* the same receiver's same method, as a Hash key compares them */
       return sp_bm_same((sp_BoundMethod *)a.v.p, (sp_BoundMethod *)b.v.p);
     }
@@ -8425,6 +8930,11 @@ sp_int sp_poly_count_val(sp_RbVal v, sp_RbVal x) { v = sp_arr_res(v);
     sp_int cnt = 0;
     for (sp_int i = 0; i < items->len; i++) if (sp_poly_rb_equal(items->data[i], x)) cnt++;
     return cnt;
+  }
+  /* a plain Object has no count either (`Object.new.count("a")`) */
+  if (v.cls_id == SP_BUILTIN_OBJECT) {
+    SP_GC_ROOT_RBVAL(v); SP_GC_ROOT_RBVAL(x);
+    sp_raise_nomethod(sp_nomethod_msg_args("count", v, 1, &x));
   }
   if (!sp_poly_is_array_kind(v.cls_id)) return 0;
   sp_int n = sp_poly_length(v), cnt = 0;
@@ -9006,6 +9516,10 @@ sp_Enumerator *sp_srange_step_enum(sp_RbVal src, sp_RbVal stride, const char *op
   SP_GC_ROOT_RBVAL(src); SP_GC_ROOT_RBVAL(stride);
   sp_StrRange sr = sp_srange_value(src.v.p);
   int sym = sr.sym;
+  /* a beginless Range has nothing to step from: CRuby's range_step raises
+     at the call, whatever the stride, where the walk's "can't iterate from
+     NilClass" is each's */
+  if (!sr.first) sp_raise_cls("ArgumentError", "#step for non-numeric beginless ranges is meaningless");
   if (sp_rbval_is_string(stride)) {
     sp_Enumerator *e;
     /* a Symbol has no + to add the step with */
@@ -9103,6 +9617,18 @@ sp_Enumerator *sp_orange_each_enum(sp_RbVal box, const char *m) {
   return e;
 }
 
+/* The length and the element i of a boxed Array as they are now, which an
+   Enumerator over it reads as it is walked (sp_enum_ary_new) */
+sp_int sp_enum_ary_len(sp_RbVal a) { return sp_poly_arr_len(a); }
+sp_RbVal sp_enum_ary_at(sp_RbVal a, sp_int i) { return sp_poly_arr_get(sp_arr_res(a), i); }
+static sp_bool sp_enum_ary_recv(sp_RbVal arr) {
+  return arr.tag == SP_TAG_OBJ && sp_poly_is_array_kind(arr.cls_id) && arr.v.p;
+}
+sp_Enumerator *sp_enum_ary_each(sp_RbVal arr, sp_bool rev) {
+  if (sp_enum_ary_recv(arr))
+    return sp_enum_ary_new(arr, rev ? SP_ENUM_ARY_REV : SP_ENUM_ARY_EACH, 0, rev ? SPL("reverse_each") : SPL("each"));
+  return rev ? sp_Enumerator_new_from_rev(arr) : sp_Enumerator_new_from(arr);
+}
 /* A blockless each, each_entry or reverse_each on a boxed receiver: the
    Enumerator over the members sp_poly_enum_chk reads, which hands a Range
    of the program's objects on as its member Array, so its missing size is
@@ -9119,14 +9645,24 @@ sp_Enumerator *sp_poly_each_enum(sp_RbVal v, const char *m) {
     return sp_Enumerator_new_from_rev(v);
   /* a Float Range's walk raises when it is walked, not when it is made */
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_FLOAT_RANGE && v.v.p) return sp_frange_enum_named(v, m);
+  /* an Array's is read as it is walked (sp_enum_ary_new) */
+  if (sp_enum_ary_recv(v)) {
+    sp_Enumerator *e = sp_enum_ary_each(v, strcmp(m, "reverse_each") == 0);
+    if (strcmp(m, "each_entry") == 0) e->meth = SPL("each_entry");
+    return e;
+  }
   sp_RbVal s = sp_poly_enum_chk(v, m);
   sp_Enumerator *e = strcmp(m, "reverse_each") == 0 ? sp_Enumerator_new_from_rev(s) : sp_Enumerator_new_from(s);
   /* (each_entry walks as each does, and inspects under its own name) */
   if (strcmp(m, "each_entry") == 0) e->meth = SPL("each_entry");
+  /* a program object (a Struct, a Set) inspects as itself, not as its members */
+  if (sp_poly_is_user_obj(v)) sp_enum_set_insp(e, v, m, 0, sp_box_nil());
   return sp_enum_src_size(e, v);
 }
 
 sp_Enumerator *sp_Enumerator_new_ewi(sp_RbVal arr, sp_int off) {
+  /* an Array's pairs are laid out from it as it is walked (sp_enum_ary_new) */
+  if (sp_enum_ary_recv(arr)) return sp_enum_ary_new(arr, SP_ENUM_ARY_PAIRS, off, SPL("each_with_index"));
   /* a boxed generator, endless Enumerator or open-ended Range pairs as it is
      pulled (a beginless one raises then) */
   if (sp_poly_io_lines_p(arr)) {
@@ -9249,6 +9785,7 @@ sp_RbVal sp_kernel_Integer_val(sp_RbVal v, sp_int base, int raise) {
   return sp_box_nil();
 }
 
+
 static sp_RbVal sp_hash_merge_yield(sp_RbVal recv, sp_Proc *blk, sp_RbVal k, sp_RbVal old, sp_RbVal v) {
   int SP_CLEANUP(sp_hash_iter_leave) mark = sp_poly_recur_push(SP_POLY_RECUR_HASH_ITER, recv.v.p, NULL);
   sp_int a[16] = {0};
@@ -9362,18 +9899,27 @@ void sp_hash_merge_commit(sp_PolyPolyHash *h, sp_hash_match match, sp_RbVal valu
   h->vals[slot] = value;
 }
 
-sp_RbVal sp_poly_hash_merge_blk(sp_RbVal recv, sp_RbVal other, sp_Proc *blk, const char *name) {
+/* A value transform commits to the yielded entry even when earlier
+   deletions have changed its order position. */
+void sp_hash_transform_store(sp_RbVal h, sp_RbVal key, sp_RbVal value, sp_int hash) {
+  if (h.cls_id == SP_BUILTIN_POLY_POLY_HASH) {
+    sp_PolyPolyHash *x = h.v.p;
+    sp_hash_merge_commit(x, (sp_hash_match){ x->cap, hash, key }, value);
+    return;
+  }
+  if (sp_gc_is_frozen(h.v.p)) sp_raise_frozen_hash_at(h.v.p, h.cls_id);
+  if (sp_poly_has_key(h, key)) sp_poly_set_poly(h, key, value);
+}
+
+sp_RbVal sp_poly_hash_merge_source(sp_RbVal recv, sp_RbVal other, sp_Proc *blk, const char *name) {
   SP_GC_ROOT_RBVAL(recv); SP_GC_ROOT_RBVAL(other); SP_GC_ROOT(blk);
   if (recv.tag != SP_TAG_OBJ || !sp_poly_is_hash_kind(recv.cls_id)) {
     sp_raise_nomethod(sp_nomethod_msg(name, recv));
     return sp_box_nil();
   }
-  /* a user object converts through its #to_hash, when the program has one
-     (the bridge's row 5), as a typed merge! converts it */
-  if (sp_obj_conv_fn && sp_poly_is_user_obj(other)) other = sp_kw_splat_conv(other, 0);
-  if (other.tag != SP_TAG_OBJ || !sp_poly_is_hash_kind(other.cls_id))
-    sp_raise_cls("TypeError", sp_sprintf("no implicit conversion of %s into Hash", sp_convert_src_name(other)));
-  if (sp_gc_is_frozen(recv.v.p)) sp_raise_frozen_hash_at(recv.v.p, recv.cls_id);
+  other = sp_poly_hash_merge_arg(other);
+  /* The caller checked the receiver before conversion. If to_hash
+     froze it, the conflict block still runs before the first write. */
   int SP_CLEANUP(sp_hash_iter_leave) mark = sp_poly_recur_push(SP_POLY_RECUR_HASH_ITER, other.v.p, NULL);
   sp_hash_cursor cursor = {0};
   SP_GC_ROOT(cursor.hashes);
@@ -9381,7 +9927,7 @@ sp_RbVal sp_poly_hash_merge_blk(sp_RbVal recv, sp_RbVal other, sp_Proc *blk, con
   SP_GC_ROOT(ks);
   sp_RbVal k = sp_box_nil(), v = sp_box_nil(), old = sp_box_nil();
   SP_GC_ROOT_RBVAL(k); SP_GC_ROOT_RBVAL(v); SP_GC_ROOT_RBVAL(old);
-  for (sp_int i = 0; i < ks->len; i++) {
+  for (sp_int i = 0; i < sp_PolyArray_length(ks); i++) {
     k = ks->data[i];
     if (!sp_hash_snapshot_value(other, &cursor, k, &v)) continue;
     if (blk && recv.cls_id == SP_BUILTIN_POLY_POLY_HASH && recv.v.p) {
@@ -9407,6 +9953,11 @@ sp_RbVal sp_poly_hash_merge_blk(sp_RbVal recv, sp_RbVal other, sp_Proc *blk, con
     sp_poly_set_poly(recv, k, v);
   }
   return recv;
+}
+
+sp_RbVal sp_poly_hash_merge_blk(sp_RbVal recv, sp_RbVal other, sp_Proc *blk, const char *name) {
+  sp_poly_hash_check_mutable(recv);
+  return sp_poly_hash_merge_source(recv, other, blk, name);
 }
 
 sp_RbVal sp_enum_gen_each(sp_Enumerator *e, sp_Proc *blk) {
@@ -9479,8 +10030,8 @@ sp_RbVal sp_enum_gsub_each(sp_Enumerator *e, sp_Proc *blk) {
   uint32_t gen0 = 0; uint64_t hv0 = 0; int tok = 0;
   if (live) {
     unsigned char m = ((const unsigned char *)cur)[-1];
-    if (m == 0xfd && len > SP_GSUB_WALK_SNAP) { gen0 = sp_str_fd_gen(((sp_str_hdr *)(cur - 1)) - 1); tok = 1; }
-    else if (m == 0xfe && len > SP_GSUB_WALK_SNAP) {
+    if (m == SP_STR_MARKER_PAYLOAD && len > SP_GSUB_WALK_SNAP) { gen0 = sp_str_fd_gen(((sp_str_hdr *)(cur - 1)) - 1); tok = 1; }
+    else if (m == SP_STR_MARKER_HEAP && len > SP_GSUB_WALK_SNAP) {
       sp_str_hdr *hd = ((sp_str_hdr *)(cur - 1)) - 1;
       if (!sp_str_hash_word_load(hd)) { uint64_t hh = sp_str_hash(cur); sp_str_hash_word_store(hd, hh ? hh : 1); }
       hv0 = sp_str_hash_word_load(hd); tok = 2;
@@ -9518,7 +10069,7 @@ sp_RbVal sp_enum_gsub_each(sp_Enumerator *e, sp_Proc *blk) {
       if ((sp_int)sp_str_byte_len(cur2) != len || (cur2 != cur && len > SP_GSUB_WALK_SNAP))
         sp_raise_cls("RuntimeError", "string modified");
       if (tok == 1) {
-        if (((const unsigned char *)cur2)[-1] != 0xfd ||
+        if (((const unsigned char *)cur2)[-1] != SP_STR_MARKER_PAYLOAD ||
             sp_str_fd_gen(((sp_str_hdr *)(cur2 - 1)) - 1) != gen0)
           sp_raise_cls("RuntimeError", "string modified");
       } else if (tok == 2 &&
@@ -9584,7 +10135,7 @@ static const char *sp_enum_gsub_walk_text(sp_GsubWalk *w) {
 static sp_str_hdr *sp_enum_gsub_walk_hdr(sp_GsubWalk *w, const char *cur) {
   if (!w->live || w->len <= SP_GSUB_WALK_SNAP) return NULL;
   unsigned char m = ((const unsigned char *)cur)[-1];
-  return m == 0xfd || m == 0xfe ? ((sp_str_hdr *)(cur - 1)) - 1 : NULL;
+  return m == SP_STR_MARKER_PAYLOAD || m == SP_STR_MARKER_HEAP ? ((sp_str_hdr *)(cur - 1)) - 1 : NULL;
 }
 /* n bytes of the subject s from off, appended to the result. The encodings are compared as an append of s
    compares them (sp_String_append_enc), by s's own mark: s + off has no header to read one from. */
@@ -9631,7 +10182,7 @@ int sp_enum_gsub_walk_next(sp_GsubWalk *w, sp_PolyArray *items) {
   s = sp_enum_gsub_walk_text(w);
   w->matched = 1; w->st = st; w->en = en;
   sp_str_hdr *hd = sp_enum_gsub_walk_hdr(w, s);
-  if (hd && ((const unsigned char *)s)[-1] == 0xfd) { w->hv = sp_str_fd_gen(hd); w->hv_gen = 1; }
+  if (hd && ((const unsigned char *)s)[-1] == SP_STR_MARKER_PAYLOAD) { w->hv = sp_str_fd_gen(hd); w->hv_gen = 1; }
   else if (hd) {
     if (!sp_str_hash_word_load(hd)) { uint64_t h = sp_str_hash(s); sp_str_hash_word_store(hd, h ? h : 1); }
     w->hv = sp_str_hash_word_load(hd); w->hv_gen = 0;
@@ -9654,7 +10205,7 @@ void sp_enum_gsub_walk_put(sp_GsubWalk *w, sp_RbVal v) {
       sp_raise_cls("RuntimeError", "string modified");
     w->ob = cur;
     sp_str_hdr *hd = sp_enum_gsub_walk_hdr(w, cur);
-    if (hd && w->hv_gen && ((const unsigned char *)cur)[-1] == 0xfd) {
+    if (hd && w->hv_gen && ((const unsigned char *)cur)[-1] == SP_STR_MARKER_PAYLOAD) {
       if (sp_str_fd_gen(hd) != w->hv) sp_raise_cls("RuntimeError", "string modified");
     } else if (hd && sp_str_hash_word_load(hd) != w->hv) sp_raise_cls("RuntimeError", "string modified");
   }
@@ -10342,6 +10893,13 @@ sp_RbVal sp_poly_splice_range(sp_RbVal recv, sp_Range r, sp_RbVal src) {
     sp_str_aset_range_span(r, (sp_int)sp_str_length(sp_rbval_string_bytes(recv)), &first, &count);
     return sp_poly_splice(recv, first, count, src);
   }
+  /* a receiver that is neither a String nor an Array (a Hash, a user
+     object with []=) takes the Range as its key, stored in place */
+  if (!(recv.tag == SP_TAG_OBJ && sp_poly_is_array_kind(recv.cls_id))) {
+    SP_GC_ROOT_RBVAL(recv); SP_GC_ROOT_RBVAL(src);
+    (void)sp_poly_set_poly(recv, sp_box_range(r), src);
+    return recv;
+  }
   /* frozen precedes range validation (CRuby's modify-check runs first) */
   if (recv.tag == SP_TAG_OBJ && sp_typed_arr_frozen(recv)) sp_raise_frozen_array_v(recv);
   r = sp_range_ix(r);   /* an index span: each end through to_int */
@@ -10988,6 +11546,7 @@ sp_RbVal sp_poly_fetch(sp_RbVal recv, sp_RbVal key, int has_dflt, sp_RbVal dflt)
   if (recv.tag == SP_TAG_OBJ && (sp_poly_is_hash_kind(recv.cls_id) || recv.cls_id == SP_BUILTIN_THREAD)) {
     if (sp_poly_has_key(recv, key)) return sp_poly_index_poly(recv, key);
     if (has_dflt) return dflt;
+    if (recv.cls_id == SP_BUILTIN_THREAD) { sp_exc_stage_recv(recv); sp_raise_key_not_found_whole(key); }
     sp_raise_key_not_found(key);
   }
   if (recv.tag == SP_TAG_OBJ && sp_poly_is_array_kind(recv.cls_id)) {
@@ -11008,6 +11567,19 @@ sp_RbVal sp_poly_fetch(sp_RbVal recv, sp_RbVal key, int has_dflt, sp_RbVal dflt)
   return sp_box_nil();
 }
 
+/* A computed replacement may be held only by this call. Converting a
+   group and recording the match can both collect before the splice. */
+static sp_RbVal sp_str_aset_regexp(sp_String *h, sp_RbVal key, sp_RbVal nth, sp_RbVal val) {
+  SP_GC_ROOT(h);
+  SP_GC_ROOT_RBVAL(key);
+  SP_GC_ROOT_RBVAL(val);
+  sp_int g = sp_poly_arg_int_chk(nth), a, e;
+  sp_re_nth_span((mrb_regexp_pattern *)key.v.p, sp_String_cstr(h), g, &a, &e);
+  const char *rep = sp_str_aset_rep(val);
+  sp_String_splice_match(h, a, e - a, rep);
+  return val;
+}
+
 sp_RbVal sp_str_aset_box_key(sp_String *h, sp_RbVal key, sp_RbVal val) {
   const char *cur = sp_String_cstr(h);
   sp_int a, n = 1;
@@ -11017,15 +11589,12 @@ sp_RbVal sp_str_aset_box_key(sp_String *h, sp_RbVal key, sp_RbVal val) {
     if (at.nil) sp_raise_cls("IndexError", "string not matched");
     a = at.v; n = (sp_int)sp_str_length(k);
   }
-  else if (key.tag == SP_TAG_OBJ && key.v.p && key.cls_id == SP_BUILTIN_REGEX) {
-    sp_int e;
-    sp_re_nth_span((mrb_regexp_pattern *)key.v.p, cur, 0, &a, &e);
-    const char *rep = sp_str_aset_rep(val);
-    sp_String_splice_match(h, a, e - a, rep);
-    return val;
-  }
-  else if (key.tag == SP_TAG_OBJ && key.v.p && key.cls_id == SP_BUILTIN_RANGE) {
-    sp_str_aset_range_span(*(sp_Range *)key.v.p, (sp_int)sp_str_length(cur), &a, &n);
+  else if (key.tag == SP_TAG_OBJ && key.v.p && key.cls_id == SP_BUILTIN_REGEX)
+    return sp_str_aset_regexp(h, key, sp_box_int(0), val);
+  else if (key.tag == SP_TAG_OBJ && key.v.p && (key.cls_id == SP_BUILTIN_RANGE || sp_poly_is_frange(key))) {
+    /* (a Float Range's ends are truncated, as the reader's are: sp_poly_frange_ix) */
+    sp_RbVal rk = sp_poly_frange_ix(key);
+    sp_str_aset_range_span(*(sp_Range *)rk.v.p, (sp_int)sp_str_length(cur), &a, &n);
   }
   else {
     a = sp_poly_arg_int_chk(key);
@@ -11042,13 +11611,8 @@ sp_RbVal sp_str_aset_box_key(sp_String *h, sp_RbVal key, sp_RbVal val) {
    s[start, len] = val, its two operands converted and a negative length
    refused before val is, as CRuby's rb_str_aset_m picks the form */
 sp_RbVal sp_str_aset_box_key3(sp_String *h, sp_RbVal key, sp_RbVal n, sp_RbVal val) {
-  if (key.tag == SP_TAG_OBJ && key.v.p && key.cls_id == SP_BUILTIN_REGEX) {
-    sp_int g = sp_poly_arg_int_chk(n), a, e;
-    sp_re_nth_span((mrb_regexp_pattern *)key.v.p, sp_String_cstr(h), g, &a, &e);
-    const char *rep = sp_str_aset_rep(val);
-    sp_String_splice_match(h, a, e - a, rep);
-    return val;
-  }
+  if (key.tag == SP_TAG_OBJ && key.v.p && key.cls_id == SP_BUILTIN_REGEX)
+    return sp_str_aset_regexp(h, key, n, val);
   sp_int a = sp_poly_arg_int_chk(key), l = sp_poly_arg_int_chk(n);
   if (l < 0) sp_raise_cls("IndexError", sp_sprintf("negative length %lld", (long long)l));
   int single_byte = 0;
@@ -11138,9 +11702,10 @@ sp_Time sp_timev_add_sub_unit(sp_Time t, sp_RbVal sub, int64_t per) {
 /* Time.utc / Time.local's seventh argument, a count of microseconds of any
    real kind: an Integer as it is, a Float or a Rational exactly */
 sp_Time *sp_time_with_usec_v(const sp_Time *t, sp_RbVal usec) {
+  SP_GC_ROOT(t); SP_GC_ROOT_RBVAL(usec);
   if (usec.tag == SP_TAG_NIL) return sp_time_with_usec(t, 0);
   /* (a String reads as Integer(str, 10) does) */
-  if (sp_rbval_is_string(usec)) { SP_GC_ROOT(t); usec = sp_kernel_Integer_val(usec, 10, 1); }
+  if (sp_rbval_is_string(usec)) usec = sp_kernel_Integer_val(usec, 10, 1);
   if (usec.tag == SP_TAG_INT) return sp_time_with_usec(t, usec.v.i);
 #if SP_USE_FLOAT32
   /* (a float reads 999999.99 as 1000000: a Rational is bounded exactly) */
@@ -11595,6 +12160,8 @@ sp_RbVal sp_poly_to_h_val(sp_RbVal v) { v = sp_arr_res(v);
     }
     return sp_box_obj(out, SP_BUILTIN_POLY_POLY_HASH);
   }
+  sp_RbVal eh = sp_obj_each_to_h(v);
+  if (eh.tag == SP_TAG_OBJ) return eh;
   sp_raise_nomethod(sp_nomethod_msg("to_h", v));
   return sp_box_nil();
 }
@@ -12491,7 +13058,7 @@ sp_StrStrHash *sp_env_update_v_blk(sp_RbVal hv, sp_Proc *p) {
     const char *ov = getenv(sp_env_chk(sp_rbval_string_bytes(k), 0));
     if (ov && p) {
       const char *ovh = sp_str_dup_external(ov);  /* environ may move */
-      ((unsigned char *)ovh)[-1] = 0xfa;
+      ((unsigned char *)ovh)[-1] = SP_STR_MARKER_HEAP_FROZEN;
       SP_GC_ROOT_STR(ovh);
       sp_RbVal old = sp_box_str_new(ovh); SP_GC_ROOT_RBVAL(old);
       _sp_proc_poly_args[0] = k;
@@ -12563,7 +13130,7 @@ void sp_Fiber_storage_replace(sp_Fiber *f, sp_RbVal v) {
 sp_int sp_String_setbyte(sp_String *s, sp_int i, sp_int v) {
   char *d = s->data;
   sp_int n = s->len, j = i < 0 ? i + n : i;
-  if (SP_LIKELY(((const unsigned char *)d)[-1] == 0xfd && j >= 0 && j < n)) {
+  if (SP_LIKELY(((const unsigned char *)d)[-1] == SP_STR_MARKER_PAYLOAD && j >= 0 && j < n)) {
     sp_str_hdr *h = (sp_str_hdr *)sp_fd_base(d);
     d[j] = (char)(v & 0xff);
     sp_str_hash_word_store(h, 0);
@@ -13551,14 +14118,103 @@ sp_RbVal sp_PolyArray_minmax_side(sp_PolyArray *a, int want_max) {
   return best;
 }
 
+static SP_NOINLINE int sp_PolyArray_sort_int_fast(sp_PolyArray *a) {
+  sp_int n = a->len;
+  sp_RbVal *data = a->data;
+  sp_int sbuf[SP_SORT_STACK_N], tbuf[SP_SORT_STACK_N];
+  if (n > SP_SORT_STACK_N && (size_t)n > SIZE_MAX / (2 * sizeof(sp_int))) return 0;
+  sp_int *v = n <= SP_SORT_STACK_N ? sbuf : (sp_int *)malloc((size_t)n * 2 * sizeof(sp_int));
+  if (!v) return 0;
+  sp_int *tmp = n <= SP_SORT_STACK_N ? tbuf : v + n;
+  for (sp_int i = 0; i < n; i++) {
+    if (SP_UNLIKELY(data[i].tag != SP_TAG_INT)) {
+      if (n > SP_SORT_STACK_N) free(v);
+      return 0;
+    }
+    v[i] = data[i].v.i;
+  }
+  for (sp_int lo = 0; lo < n; lo += SP_SORT_RUN) {
+    sp_int hi = lo + SP_SORT_RUN < n ? lo + SP_SORT_RUN : n;
+    for (sp_int i = lo + 1; i < hi; i++) {
+      sp_int key = v[i], j = i - 1;
+      while (j >= lo && v[j] > key) { v[j + 1] = v[j]; j--; }
+      v[j + 1] = key;
+    }
+  }
+  sp_int *src = v, *dst = tmp;
+  for (sp_int width = SP_SORT_RUN; width < n; width *= 2) {
+    for (sp_int lo = 0; lo < n; lo += 2 * width) {
+      sp_int mid = lo + width < n ? lo + width : n;
+      sp_int hi = lo + 2 * width < n ? lo + 2 * width : n;
+      if (mid < hi && src[mid - 1] <= src[mid]) {
+        memcpy(dst + lo, src + lo, (size_t)(hi - lo) * sizeof(sp_int));
+        continue;
+      }
+      sp_int i = lo, j = mid, k = lo;
+      while (i < mid && j < hi) dst[k++] = src[i] <= src[j] ? src[i++] : src[j++];
+      if (i < mid) memcpy(dst + k, src + i, (size_t)(mid - i) * sizeof(sp_int));
+      else if (j < hi) memcpy(dst + k, src + j, (size_t)(hi - j) * sizeof(sp_int));
+    }
+    sp_int *t = src; src = dst; dst = t;
+  }
+  for (sp_int i = 0; i < n; i++) data[i].v.i = src[i];
+  if (n > SP_SORT_STACK_N) free(v);
+  return 1;
+}
+
+static SP_NOINLINE int sp_PolyArray_sort_str_fast(sp_PolyArray *a) {
+  sp_int n = a->len;
+  sp_RbVal *data = a->data;
+  sp_sort_str_item sbuf[SP_SORT_STACK_N], tbuf[SP_SORT_STACK_N];
+  if (n > SP_SORT_STACK_N && (size_t)n > SIZE_MAX / (2 * sizeof(sp_sort_str_item))) return 0;
+  sp_sort_str_item *items = n <= SP_SORT_STACK_N ? sbuf : (sp_sort_str_item *)malloc((size_t)n * 2 * sizeof(*items));
+  if (!items) return 0;
+  sp_sort_str_item *tmp = n <= SP_SORT_STACK_N ? tbuf : items + n;
+  int has_bsub = (sp_bsub_cls_fn != NULL);
+  int first_bin = -1;
+  for (sp_int i = 0; i < n; i++) {
+    sp_RbVal v = data[i];
+    if (SP_UNLIKELY(!sp_rbval_is_string(v) || (has_bsub && sp_bsub_cls_fn(v) >= 0))) {
+      if (n > SP_SORT_STACK_N) free(items);
+      return 0;
+    }
+    const char *p = ((const struct sp_String_s *)v.v.p)->data;
+    if (SP_UNLIKELY(!p)) {
+      if (n > SP_SORT_STACK_N) free(items);
+      return 0;
+    }
+    int bin = sp_str_is_binary(p);
+    if (first_bin < 0) first_bin = bin;
+    else if (SP_UNLIKELY(bin != first_bin)) {
+      if (n > SP_SORT_STACK_N) free(items);
+      return 0;
+    }
+    items[i].p = p;
+    items[i].len = sp_str_byte_len(p);
+    items[i].payload = (uintptr_t)v.v.p;
+  }
+  sp_sort_str_item *res = sp_sort_str_items(items, tmp, n);
+  for (sp_int i = 0; i < n; i++) data[i].v.p = (void *)res[i].payload;
+  if (n > SP_SORT_STACK_N) free(items);
+  return 1;
+}
+
+static int sp_PolyArray_sort_try_fast(sp_PolyArray *a) {
+  sp_RbVal first = a->data[0];
+  if (first.tag == SP_TAG_INT) return sp_PolyArray_sort_int_fast(a);
+  if (sp_rbval_is_string(first)) return sp_PolyArray_sort_str_fast(a);
+  return 0;
+}
+
 void sp_PolyArray_sort_bang(sp_PolyArray *a) {
   if (SP_UNLIKELY(!a)) sp_nil_recv("sort!");if (a->frozen) {sp_raise_frozen_array_at(a, SP_BUILTIN_POLY_ARRAY);return;}
-  /* Root the array across the sort: the comparator runs sp_poly_cmp, which can
-     allocate (e.g. a bigint temp) and trigger GC; without this, a precise sweep
-     could collect a (and its elements) mid-sort. This also roots the transient
-     copy made by sp_PolyArray_sort. */
-  SP_GC_ROOT(a);
   if (a->len > 1) {
+    if (sp_PolyArray_sort_try_fast(a)) return;
+    /* Root the array across the sort: the comparator runs sp_poly_cmp, which can
+       allocate (e.g. a bigint temp) and trigger GC; without this, a precise sweep
+       could collect a (and its elements) mid-sort. This also roots the transient
+       copy made by sp_PolyArray_sort. */
+    SP_GC_ROOT(a);
     /* the call's own state: a comparison that re-enters sort, or another
        thread's sort, has its own */
     sp_sort_ctx x = { 0, sp_box_nil(), sp_box_nil() };
@@ -14232,18 +14888,32 @@ void sp_data_new_check(sp_int npos, sp_RbVal kw, const char *const *mem, int n) 
   sp_raise_kw_error("missing", n - npos, buf);
 }
 
+/* **nil is empty. A nil returned by #to_hash is a conversion error. */
+sp_RbVal sp_check_to_hash(sp_RbVal answer, const char *name, sp_RbVal source) {
+  if (answer.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(answer.cls_id)) return answer;
+  /* Either name lookup can allocate for an anonymous class. */
+  SP_GC_ROOT_RBVAL(source); SP_GC_ROOT_RBVAL(answer);
+  if (!name) name = sp_poly_class_name(source);
+  SP_GC_ROOT_STR(name);
+  const char *result = sp_poly_class_name(answer);
+  SP_GC_ROOT_STR(result);
+  sp_raise_cls("TypeError", sp_sprintf("can't convert %s to Hash (%s#to_hash gives %s)",
+                                       name, name, result));
+  return answer;
+}
+
 sp_RbVal sp_kw_splat_conv(sp_RbVal v, int user_ok) {
   if (v.tag == SP_TAG_NIL || (v.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(v.cls_id))) return v;
-  if (sp_poly_is_user_obj(v)) {
+  if (sp_poly_is_user_obj(v) || v.tag == SP_TAG_CLASS) {
     sp_RbVal a = sp_box_nil();
     SP_GC_ROOT_RBVAL(v);
-    if (sp_obj_conv_fn && sp_obj_conv_fn((int)v.cls_id, v.v.p, 5, &a)) {
-      if (a.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(a.cls_id)) return a;
-      const char *cn = sp_poly_class_name(v);
-      sp_raise_cls("TypeError", sp_sprintf("can't convert %s to Hash (%s#to_hash gives %s)",
-                                           cn, cn, sp_poly_class_name(a)));
+    int found = 0;
+    if (v.tag == SP_TAG_CLASS) {
+      if (sp_class_user_to_hash_fn) a = sp_class_user_to_hash_fn(sp_unbox_class(v), &found);
     }
-    if (user_ok) return v;
+    else if (sp_obj_conv_fn) found = sp_obj_conv_fn((int)v.cls_id, v.v.p, 5, &a);
+    if (found) return sp_check_to_hash(a, NULL, v);
+    if (user_ok && sp_poly_is_user_obj(v)) return v;
   }
   sp_raise_cls("TypeError", sp_sprintf("no implicit conversion of %s into Hash", sp_convert_src_name(v)));
   return v;
@@ -14256,11 +14926,8 @@ sp_RbVal sp_kernel_hash(sp_RbVal v) { v = sp_arr_res(v);
   if (sp_poly_is_user_obj(v)) {
     sp_RbVal a = sp_box_nil();
     SP_GC_ROOT_RBVAL(v);
-    if (sp_obj_conv_fn && sp_obj_conv_fn((int)v.cls_id, v.v.p, 5, &a)) {
-      if (a.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(a.cls_id)) return a;
-      const char *cn = sp_poly_class_name(v);
-      sp_raise_cls("TypeError", sp_sprintf("can't convert %s to Hash (%s#to_hash gives %s)", cn, cn, sp_poly_class_name(a)));
-    }
+    if (sp_obj_conv_fn && sp_obj_conv_fn((int)v.cls_id, v.v.p, 5, &a))
+      return sp_check_to_hash(a, NULL, v);
   }
   sp_raise_cls("TypeError", sp_sprintf("can't convert %s into Hash", sp_poly_class_name(v)));
   return v;
@@ -14329,6 +14996,8 @@ sp_RbVal sp_poly_first(sp_RbVal v) {
   SP_GC_ROOT_RBVAL(v);
   SP_POLY_IO_AS_LINES(v);
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_FLOAT_RANGE && v.v.p) return sp_frange_first_box((*(sp_FloatRange *)v.v.p));
+  /* a Range of Times answers its begin, as an Integer Range does */
+  if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_TIME_RANGE && v.v.p) return sp_trange_first_v((sp_TimeRange *)v.v.p);
   sp_poly_enum_name_chk(v, "first");
   if (sp_rbval_is_string(v) || v.tag == SP_TAG_SYM)
     sp_raise_poly_nomethod("first", v);
@@ -14381,6 +15050,8 @@ sp_RbVal sp_poly_first(sp_RbVal v) {
 sp_RbVal sp_poly_last(sp_RbVal v) {
   if (sp_aseq_boxed_p(v)) return sp_aseq_last((sp_Enumerator *)v.v.p);
   if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_FLOAT_RANGE && v.v.p) return sp_frange_poly_last((*(sp_FloatRange *)v.v.p));
+  /* a Range of Times answers its end, as sp_poly_first its begin */
+  if (v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_TIME_RANGE && v.v.p) return sp_trange_last_v((sp_TimeRange *)v.v.p);
   sp_poly_ary_chk(v, "last", 1);
   /* Range#last is the end, exclusivity untouched: (1...5).last is 5. A
      stepped range's last is the last element it enumerates. Before the
@@ -14513,6 +15184,13 @@ sp_PolyArray *sp_poly_keys(sp_RbVal v) {
   }
   sp_raise_nomethod(sp_nomethod_msg("keys", v));   /* nil and the rest named as CRuby does */
   return NULL;  /* unreachable: sp_raise_cls is noreturn */
+}
+
+sp_PolyArray *sp_poly_thread_variables(sp_RbVal v) {
+  if (!(v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_THREAD && v.v.p))
+    sp_raise_nomethod(sp_nomethod_msg("thread_variables", v));
+  SP_GC_ROOT_RBVAL(v);
+  return sp_Thread_tvar_keys((sp_thread *)v.v.p);
 }
 
 sp_PolyArray *sp_poly_values(sp_RbVal v) {
@@ -14973,7 +15651,7 @@ sp_Enumerator *sp_enum_named(sp_Enumerator *e, const char *m) {
   if (sp_frange_enum_p(e)) return sp_frange_enum_named(e->source, m);
   /* ...and a bounded String Range's (sp_srange_each) */
   if (e && e->gen == sp_srange_each_gen) return sp_srange_enum_named(e->source, m);
-  if (!e || e->gen || e->fib || e->live || e->str_tail || e->walk_buf || e->is_product || e->is_bsearch) return e;
+  if (!e || e->gen || e->fib || e->live || (e->str_tail && !sp_enum_str(e)->has_ary) || e->walk_buf || e->is_product || e->is_bsearch) return e;
   sp_Enumerator *n = sp_Enumerator_dup_unfrozen(e);
   n->meth = m; n->cursor = 0; n->peeked = FALSE;
   return n;
@@ -15231,6 +15909,8 @@ sp_Enumerator *sp_poly_cycle(sp_RbVal v) {
 sp_Enumerator *sp_Enumerator_new_cons(sp_RbVal arr, sp_int n) {
   SP_GC_ROOT_RBVAL(arr);   /* published into the enumerator below, after several allocations */
   if (n < 1) sp_raise_cls("ArgumentError", "invalid size");
+  /* an Array's windows are laid out from it as it is walked (sp_enum_ary_new) */
+  if (sp_enum_ary_recv(arr)) return sp_enum_ary_new(arr, SP_ENUM_ARY_CONS, n, sp_sprintf("each_cons(%lld)", (long long)n));
   sp_PolyArray *items = sp_enum_items_from(arr); SP_GC_ROOT(items);
   sp_PolyArray *out = sp_PolyArray_new(); SP_GC_ROOT(out);
   sp_int len = items ? items->len : 0;
@@ -15308,6 +15988,8 @@ static sp_Enumerator *sp_poly_regroup_x(sp_RbVal v, sp_int n, sp_bool cons, sp_b
       sp_Enumerator *r = sp_Enumerator_regroup((sp_Enumerator *)g.v.p, n, cons);
       return r ? sp_enum_with_src(r, v, r->meth) : r;
     } }
+  /* an Array's are laid out from it as it is walked (sp_enum_ary_new) */
+  if (!lazy && sp_enum_ary_recv(v)) return cons ? sp_Enumerator_new_cons(v, n) : sp_Enumerator_new_slices(v, n);
   sp_RbVal a = v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_RANGE ? v
              : sp_box_poly_array(sp_poly_to_a_arr_as(v, cons ? "each_cons" : "each_slice", 0));
   sp_Enumerator *e;
@@ -15698,7 +16380,7 @@ sp_RbVal sp_poly_casecmp(sp_RbVal v, sp_RbVal o, int q) {
     bs = sp_sym_to_s((sp_sym)o.v.i);
   }
   else {
-    if (!sp_poly_face_str_ok(v)) sp_raise_poly_nomethod(m, v);
+    if (!sp_poly_face_str_ok(v)) sp_raise_nomethod(sp_nomethod_msg_args(m, v, 1, &o));
     SP_GC_ROOT_RBVAL(v);
     bs = sp_poly_check_str(o);
     if (!bs && !sp_rbval_is_string(o)) return sp_box_nil();
@@ -15851,11 +16533,11 @@ void _sp_poly_msort(sp_PolyArray *a, int (*cmp)(const void *, const void *, sp_s
   if (src != a->data) memcpy(a->data, src, (size_t)a->len * sizeof(sp_RbVal));
 }
 
-void sp_StrPolyHash_fin(void*p){sp_StrPolyHash*h=(sp_StrPolyHash*)p;sp_gc_payload_resize(h,(size_t)h->cap*SP_STRPOLYHASH_SLOT,0);sp_pl_free(h->keys);sp_hord_free(h,&h->ho,h->cap);}
+void sp_StrPolyHash_fin(void*p){sp_hash_iter_forget(p);sp_StrPolyHash*h=(sp_StrPolyHash*)p;sp_gc_payload_resize(h,(size_t)h->cap*SP_STRPOLYHASH_SLOT,0);sp_pl_free(h->keys);sp_hord_free(h,&h->ho,h->cap);}
 
 void sp_StrPolyHash_scan(void*p){sp_StrPolyHash*h=(sp_StrPolyHash*)p;for(sp_int i=0;i<h->cap;i++){if(h->keys[i]){sp_mark_string(h->keys[i]);sp_mark_rbval(h->vals[i]);}}sp_mark_rbval(h->default_v);if(h->dproc_self)sp_gc_mark(h->dproc_self);}
 
-void sp_SymPolyHash_fin(void*p){sp_SymPolyHash*h=(sp_SymPolyHash*)p;sp_gc_payload_resize(h,(size_t)h->cap*SP_SYMPOLYHASH_SLOT,0);sp_pl_free(h->keys);sp_hord_free(h,&h->ho,h->cap);}
+void sp_SymPolyHash_fin(void*p){sp_hash_iter_forget(p);sp_SymPolyHash*h=(sp_SymPolyHash*)p;sp_gc_payload_resize(h,(size_t)h->cap*SP_SYMPOLYHASH_SLOT,0);sp_pl_free(h->keys);sp_hord_free(h,&h->ho,h->cap);}
 
 void sp_SymPolyHash_scan(void*p){sp_SymPolyHash*h=(sp_SymPolyHash*)p;for(sp_int i=0;i<h->cap;i++){if(h->keys[i]>=0)sp_mark_rbval(h->vals[i]);}sp_mark_rbval(h->default_v);if(h->dproc_self)sp_gc_mark(h->dproc_self);}
 
@@ -15881,7 +16563,7 @@ void sp_kwargs_check(sp_SymPolyHash *h, const char *const *allowed) {
   sp_raise_kw_error("unknown", cnt, list);
 }
 
-void sp_PolyPolyHash_fin(void*p){sp_PolyPolyHash*h=(sp_PolyPolyHash*)p;sp_gc_payload_resize(h,(size_t)h->cap*SP_POLYPOLYHASH_SLOT,0);sp_pl_free(h->keys);sp_hord_free(h,&h->ho,h->cap);}
+void sp_PolyPolyHash_fin(void*p){sp_hash_iter_forget(p);sp_PolyPolyHash*h=(sp_PolyPolyHash*)p;sp_gc_payload_resize(h,(size_t)h->cap*SP_POLYPOLYHASH_SLOT,0);sp_pl_free(h->keys);sp_hord_free(h,&h->ho,h->cap);}
 
 void sp_PolyPolyHash_scan(void*p){sp_PolyPolyHash*h=(sp_PolyPolyHash*)p;for(sp_int i=0;i<h->cap;i++){if(h->occ[i]){sp_mark_rbval(h->keys[i]);sp_mark_rbval(h->vals[i]);}}sp_mark_rbval(h->default_v);if(h->dproc_self)sp_gc_mark(h->dproc_self);}
 
@@ -16113,6 +16795,19 @@ static sp_RbVal sp_pph_remove_slot(sp_PolyPolyHash *h, sp_int idx, sp_int order_
   return removed;
 }
 #endif
+
+/* compact! only deletes. Walk stored slots so a mutated key is never
+   rehashed, and a suspended iteration never observes a clear and refill. */
+sp_RbVal sp_PolyPolyHash_compact_bang(sp_PolyPolyHash *h) {
+  if (SP_UNLIKELY(!h)) sp_nil_recv("compact!");
+  if (sp_gc_is_frozen(h)) sp_raise_frozen_hash_at(h, SP_BUILTIN_POLY_POLY_HASH);
+  sp_int before = SP_HLEN(h);
+  for (sp_int i = before; i > 0; i--) {
+    sp_int slot = h->order[i - 1];
+    if (sp_poly_nil_p(h->vals[slot])) sp_pph_remove_slot(h, slot, i - 1);
+  }
+  return before == h->len ? sp_box_nil() : sp_box_obj(h, SP_BUILTIN_POLY_POLY_HASH);
+}
 
 void sp_PolyPolyHash_delete(sp_PolyPolyHash*h,sp_RbVal k){
   if (SP_UNLIKELY(!h)) sp_nil_recv("delete");
@@ -16571,6 +17266,8 @@ sp_PolyArray *sp_poly_to_a_call(sp_RbVal v) {
 sp_Enumerator *sp_Enumerator_new_slices(sp_RbVal arr, sp_int n) {
   SP_GC_ROOT_RBVAL(arr);   /* published into the enumerator below, after several allocations */
   if (n < 1) sp_raise_cls("ArgumentError", "invalid slice size");
+  /* an Array's slices are laid out from it as it is walked (sp_enum_ary_new) */
+  if (sp_enum_ary_recv(arr)) return sp_enum_ary_new(arr, SP_ENUM_ARY_SLICES, n, sp_sprintf("each_slice(%lld)", (long long)n));
   sp_PolyArray *items = sp_enum_items_from(arr); SP_GC_ROOT(items);
   sp_PolyArray *out = sp_PolyArray_new(); SP_GC_ROOT(out);
   sp_int len = items ? items->len : 0;
@@ -16640,19 +17337,7 @@ sp_ofloat sp_poly_Float_ex(sp_RbVal v, int raise) {
   return sp_ofloat_nil();
 }
 
-int sp_enum_collector_op(sp_RbVal v) {
-  if (!(v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_ENUMERATOR && v.v.p)) return -1;
-  const sp_Enumerator *e = (const sp_Enumerator *)v.v.p;
-  const char *m = e->meth;
-  /* a generator (`Enumerator.new { |y| y.yield(v) }`, a blockless
-     take_while): y.yield answers what the block answers for v, and each
-     the body's value, which the inline walk feeding y.yield nil does not
-     compute */
-  sp_bool gen = e->gen && !e->is_bsearch;
-  if (!m || (e->source.tag == SP_TAG_NIL && !e->has_src)) return gen ? SP_ENUM_GEN_OP : -1;
-  if (((e->sub_pat.tag == SP_TAG_OBJ && e->sub_pat.cls_id == SP_BUILTIN_REGEX) || sp_rbval_is_string(e->sub_pat)) &&
-      (strncmp(m, "gsub(", 5) == 0 || strncmp(m, "gsub!(", 6) == 0))
-    return SP_ENUM_GSUB_OP;
+static int sp_enum_method_op(const char *m) {
   static const struct { const char *name; int op; } ops[] = {
     { "map", SP_PENUM_MAP }, { "collect", SP_PENUM_MAP },
     { "select", SP_PENUM_SELECT }, { "filter", SP_PENUM_SELECT }, { "find_all", SP_PENUM_SELECT },
@@ -16672,7 +17357,24 @@ int sp_enum_collector_op(sp_RbVal v) {
     { "transform_values!", SP_PENUM_TRANSFORM_VALUES_BANG }, { "transform_keys!", SP_PENUM_TRANSFORM_KEYS_BANG } };
   for (size_t i = 0; i < sizeof ops / sizeof ops[0]; i++)
     if (strcmp(m, ops[i].name) == 0) return ops[i].op;
-  return gen ? SP_ENUM_GEN_OP : -1;
+  return -1;
+}
+
+int sp_enum_collector_op(sp_RbVal v) {
+  if (!(v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_ENUMERATOR && v.v.p)) return -1;
+  const sp_Enumerator *e = (const sp_Enumerator *)v.v.p;
+  const char *m = e->meth;
+  /* a generator (`Enumerator.new { |y| y.yield(v) }`, a blockless
+     take_while): y.yield answers what the block answers for v, and each
+     the body's value, which the inline walk feeding y.yield nil does not
+     compute */
+  sp_bool gen = e->gen && !e->is_bsearch;
+  if (!m || (e->source.tag == SP_TAG_NIL && !e->has_src)) return gen ? SP_ENUM_GEN_OP : -1;
+  if (((e->sub_pat.tag == SP_TAG_OBJ && e->sub_pat.cls_id == SP_BUILTIN_REGEX) || sp_rbval_is_string(e->sub_pat)) &&
+      (strncmp(m, "gsub(", 5) == 0 || strncmp(m, "gsub!(", 6) == 0))
+    return SP_ENUM_GSUB_OP;
+  int op = sp_enum_method_op(m);
+  return op < 0 && gen ? SP_ENUM_GEN_OP : op;
 }
 
 void sp_proc_compose_scan(void *p) { sp_gc_mark(p); sp_ProcCompose *c = (sp_ProcCompose *)p; if (c->outer) sp_gc_mark(c->outer); if (c->inner) sp_gc_mark(c->inner); }
@@ -17006,7 +17708,7 @@ sp_bool sp_poly_hash_subset(sp_RbVal a, sp_RbVal b, int strict) {
   SP_GC_ROOT(raw_idx.hashes);
   sp_PolyArray *ks = sp_hash_snapshot_begin(a, &raw_idx);
   SP_GC_ROOT(ks);
-  for (sp_int i = 0; i < ks->len; i++) {
+  for (sp_int i = 0; i < sp_PolyArray_length(ks); i++) {
     k = ks->data[i];
     if (!sp_hash_snapshot_value(a, &raw_idx, k, &va)) continue;
     sp_bool found = FALSE;
@@ -17046,7 +17748,7 @@ sp_RbVal sp_poly_int_powmod(sp_RbVal v, sp_RbVal e, sp_RbVal m) {
   return sp_box_bigint(sp_bigint_powmod(base, ei, mod));
 }
 
-sp_RbVal sp_num_step_chk(sp_RbVal s, int nil_raises) { s = sp_arr_res(s);
+sp_RbVal sp_num_step_chk(sp_RbVal s, int block, int nil_raises) { s = sp_arr_res(s);
   if (s.tag == SP_TAG_INT || s.tag == SP_TAG_FLT) return s;
   if (s.tag == SP_TAG_NIL) {
     if (nil_raises) sp_raise_cls("TypeError", "step must be numeric");
@@ -17058,6 +17760,11 @@ sp_RbVal sp_num_step_chk(sp_RbVal s, int nil_raises) { s = sp_arr_res(s);
     sp_raise_cls("TypeError", s.v.b ? "0 can't be coerced into TrueClass" : "0 can't be coerced into FalseClass");
   if (s.tag != SP_TAG_OBJ) return s;
   if (sp_poly_is_hash_kind(s.cls_id)) sp_raise_cls("TypeError", "no implicit conversion of Integer into Hash");
+  /* A block checks for zero before asking the stride for its direction. */
+  if (block && s.cls_id == SP_BUILTIN_COMPLEX) {
+    if (sp_poly_zero_p(s)) sp_raise_cls("ArgumentError", "step can't be 0");
+    sp_raise_cls("TypeError", "0 can't be coerced into Complex");
+  }
   if (sp_poly_is_array_kind(s.cls_id) || s.cls_id == SP_BUILTIN_RANGE || s.cls_id == SP_BUILTIN_FLOAT_RANGE ||
       s.cls_id == SP_BUILTIN_STR_RANGE || s.cls_id == SP_BUILTIN_TIME_RANGE || s.cls_id == SP_BUILTIN_OBJ_RANGE)
     sp_raise_cls("TypeError", sp_sprintf("0 can't be coerced into %s", sp_poly_class_name(s)));
@@ -17723,6 +18430,12 @@ sp_StrStrHash *sp_StrIntHash_to_s_values(sp_StrIntHash *h) {
 sp_RbVal sp_fmt_named_ref(sp_PolyArray *a, const char *nm, char nclose, char *own) {
   sp_RbVal h = (a && a->len > 0) ? a->data[a->len - 1] : sp_box_nil();
   SP_GC_ROOT_RBVAL(h);
+  /* a named reference reads the one argument, which must be a Hash: any other
+     argument list is CRuby's ArgumentError, not a missing key */
+  if (!a || a->len != 1 || h.tag != SP_TAG_OBJ || !h.v.p || !sp_poly_is_hash_kind(h.cls_id)) {
+    free(own);
+    sp_raise_cls("ArgumentError", "one hash required");
+  }
   sp_sym name = sp_sym_intern(nm);
   sp_RbVal value;
   if (sp_fmt_hash_lookup(h, name, &value)) return value;
@@ -17993,6 +18706,7 @@ sp_RbVal sp_poly_arr_set(sp_RbVal v, sp_int idx, sp_RbVal val) {
 
 void sp_poly_shuffle_bang_r(sp_RbVal a, sp_Random *g) {
   SP_GC_ROOT_RBVAL(a);
+  SP_GC_ROOT(g);
   if (a.tag == SP_TAG_OBJ && a.v.p && sp_gc_is_frozen(a.v.p)) sp_raise_frozen_array_at(a.v.p, a.cls_id);
   sp_int n = sp_poly_length(a);
   for (sp_int i = n - 1; i > 0; i--) {
@@ -18462,11 +19176,25 @@ sp_Proc *sp_poly_to_proc(sp_RbVal v) {
 
 /* Hash#default_proc= with a value of any class: nil clears (NULL), a Proc or
    Method installs, anything else is CRuby's TypeError */
+/* CRuby's default_proc= takes a lambda only of two parameters (an optional
+   or rest parameter admitting two counts too): "default_proc takes two
+   arguments (2 for n)" otherwise. A proc of any arity installs. */
+sp_Proc *sp_default_proc_chk(sp_Proc *p) {
+  if (p && sp_proc_lambda_p(p)) {
+    sp_int n = sp_proc_arity(p);
+    if (n != 2 && (n >= 0 || n < -3)) {
+      if (n < 0) n = -n - 1;
+      sp_raise_cls("TypeError", sp_sprintf("default_proc takes two arguments (2 for %lld)", (long long)n));
+    }
+  }
+  return p;
+}
+
 sp_Proc *sp_poly_default_proc_arg(sp_RbVal v) {
   if (v.tag == SP_TAG_NIL) return NULL;
   if (v.tag == SP_TAG_OBJ && (v.cls_id == SP_BUILTIN_PROC || v.cls_id == SP_BUILTIN_CURRY ||
                               v.cls_id == SP_BUILTIN_METHOD))
-    return sp_poly_to_proc(v);
+    return sp_default_proc_chk(sp_poly_to_proc(v));
   sp_raise_cls("TypeError", sp_sprintf("wrong default_proc type %s (expected Proc)", sp_poly_class_name(v)));
   return NULL;
 }
@@ -18656,6 +19384,9 @@ sp_PolyArray *sp_poly_entries(sp_RbVal v) { v = sp_arr_res(v);
     return sp_StrArray_to_poly_fmt(sp_Dir_entries_h((sp_Dir *)v.v.p, 0));
   sp_RbVal sv = sp_poly_struct_values(v);
   if (sv.tag == SP_TAG_OBJ && sv.cls_id == SP_BUILTIN_POLY_ARRAY) return (sp_PolyArray *)sv.v.p;
+  /* a program Enumerable: the elements its #each yields, not what a #to_a of its own answers */
+  sp_RbVal ea = sp_obj_each_elems(v);
+  if (ea.tag == SP_TAG_OBJ) return sp_poly_to_a_arr(ea);
   sp_raise_nomethod(sp_nomethod_msg("entries", v));
   return NULL;
 }
@@ -18765,18 +19496,6 @@ sp_Enumerator *sp_Enumerator_with_object_enum(sp_Enumerator *e, sp_RbVal memo) {
     sp_PolyArray_push(pairs, sp_box_poly_array(pair));
   }
   return sp_enum_pairs_ewo(sp_box_poly_array(pairs), sp_box_obj(e, SP_BUILTIN_ENUMERATOR), memo);
-}
-
-sp_RbVal sp_yield_splat_pack(sp_RbVal a) { a = sp_arr_res(a);
-  if (a.tag != SP_TAG_OBJ || !sp_poly_is_array_kind(a.cls_id)) return sp_yield_one(a);
-  SP_GC_ROOT_RBVAL(a);
-  sp_int n = sp_poly_length(a);
-  if (n == 0) return sp_box_empty_step();
-  if (n == 1) return sp_yield_one(sp_poly_arr_get(a, 0));
-  sp_PolyArray *r = sp_PolyArray_new_pack();
-  SP_GC_ROOT(r);
-  for (sp_int i = 0; i < n; i++) sp_PolyArray_push(r, sp_poly_arr_get(a, i));
-  return sp_box_poly_array(r);
 }
 
 sp_Enumerator *sp_Enumerator_new_cycle(sp_RbVal arr, sp_int n) {
@@ -19615,7 +20334,7 @@ SP_NORETURN void sp_scan_bad_pattern(sp_RbVal pat) {
    so read its bytes after the conversion, on every turn. */
 sp_bool sp_poly_str_affix(sp_RbVal recv, sp_bool prefix, sp_int n, const sp_RbVal *args) {
   if (!sp_rbval_is_string(recv) && recv.tag != SP_TAG_SYM)
-    sp_raise_nomethod(sp_nomethod_msg(prefix ? "start_with?" : "end_with?", recv));
+    sp_raise_nomethod(sp_nomethod_msg_args(prefix ? "start_with?" : "end_with?", recv, n, (sp_RbVal *)args));
   SP_GC_ROOT_RBVAL(recv);
   for (sp_int i = 0; i < n; i++) {
     sp_RbVal arg = args[i];
@@ -19803,7 +20522,7 @@ sp_PolyArray *sp_PolyArray_by_keys_ck(sp_PolyArray *elems, sp_PolyArray *keys) {
   sp_IntArray *idx = sp_IntArray_new_cap(n); SP_GC_ROOT(idx);
   for (sp_int i = 0; i < n; i++) idx->data[i] = i;
   idx->len = n;
-  sp_sort_idx_by_poly_ck(idx->data + idx->start, keys->data, n);
+  sp_sort_idx_by_poly_run(idx->data + idx->start, keys->data, n, 1);
   sp_PolyArray *r = sp_PolyArray_new_cap(n); SP_GC_ROOT(r);
   while (SP_UNLIKELY(r->cap < n)) sp_PolyArray_grow_to(r, n);
   const sp_int *id = idx->data + idx->start;
@@ -19866,7 +20585,15 @@ static void sp_key_insp_run(void *p) {
   struct sp_key_insp *k = (struct sp_key_insp *)p;
   k->text = sp_poly_inspect(k->key);
 }
+static SP_NORETURN void sp_raise_key_missing(const sp_raise_site_t *site, sp_RbVal key, int ellipsize);
+/* Hash#fetch's: CRuby cuts the key's inspect to 65 characters, the last
+   three of them "..." (rb_str_ellipsize in rb_hash_fetch_m) */
 SP_NORETURN void sp_raise_key_not_found_at(const sp_raise_site_t *site, sp_RbVal key) {
+  sp_raise_key_missing(site, key, 1);
+}
+/* ENV.fetch's and Thread#fetch's, which name the whole key */
+SP_NORETURN void sp_raise_key_not_found_whole(sp_RbVal key) { sp_raise_key_missing(NULL, key, 0); }
+static SP_NORETURN void sp_raise_key_missing(const sp_raise_site_t *site, sp_RbVal key, int ellipsize) {
   /* The caller staged the receiver; a raise inside the key's inspect clears it. */
   sp_RbVal recv = sp_pending_exc_recv;
   int has_recv = sp_pending_exc_flags & 1;
@@ -19878,6 +20605,13 @@ SP_NORETURN void sp_raise_key_not_found_at(const sp_raise_site_t *site, sp_RbVal
   else if (!sp_exc_protect(sp_key_insp_run, &k)) ins = k.text;
   else ins = sp_sprintf("#<%s:0x%016llx>", sp_poly_class_name(key), (unsigned long long)(uintptr_t)key.v.p);
   SP_GC_ROOT_STR(ins);
+  if (ellipsize && ins) {
+    /* (counted in characters: a UTF-8 continuation byte starts none) */
+    size_t nch = 0, cut = 0;
+    for (size_t i = 0; ins[i]; i++)
+      if (((unsigned char)ins[i] & 0xC0) != 0x80 && ++nch == 63) cut = i;
+    if (nch > 65) ins = sp_sprintf("%.*s...", (int)cut, ins);
+  }
   if (has_recv) sp_exc_stage_recv(recv);
   sp_exc_stage_key(key);
   const char *text = sp_sprintf("key not found: %s", ins);
@@ -20033,11 +20767,13 @@ int sp_orange_end_to_int(sp_RbVal v) {
   return ok;
 }
 sp_RbVal sp_orange_min(const sp_ObjRange *r) {
+  SP_GC_ROOT(r);   /* the ends' <=> may allocate, and r may be a temporary */
   if (r->first.tag == SP_TAG_NIL) sp_raise_cls("RangeError", "cannot get the minimum of beginless range");
   if (r->last.tag != SP_TAG_NIL && !sp_orange_le(r->first, r->last, (int)r->excl)) return sp_box_nil();
   return r->first;
 }
 sp_RbVal sp_orange_max(const sp_ObjRange *r) {
+  SP_GC_ROOT(r);   /* (as sp_orange_min) */
   if (r->last.tag == SP_TAG_NIL) sp_raise_cls("RangeError", "cannot get the maximum of endless range");
   if (r->excl) {
     if (r->first.tag == SP_TAG_NIL) sp_raise_cls("RangeError", "cannot get the maximum of beginless range with custom comparison method");
@@ -20087,6 +20823,20 @@ const char *sp_re_gsub_v(mrb_regexp_pattern *pat, const char *str, sp_RbVal r) {
     return sp_re_gsub_poly_hash(pat, str, sp_poly_hash_recv(r, "gsub", 0));
   return sp_re_gsub(pat, str, sp_poly_arg_str_chk(r));
 }
+/* String#sub / gsub with a String pattern and a replacement only the run types: a Hash's value for each match (by
+   the pattern escaped, as sp_poly_pat_gsub_v reads one), else the replacement String */
+const char *sp_str_sub_v(const char *str, const char *pattern, sp_RbVal r, int once) {
+  if (r.tag == SP_TAG_OBJ && r.v.p && sp_poly_is_hash_kind(r.cls_id)) {
+    SP_GC_ROOT_STR(str); SP_GC_ROOT_STR(pattern); SP_GC_ROOT_RBVAL(r);
+    const char *es = sp_re_escape(pattern);
+    mrb_regexp_pattern *re = re_compile(es, (int64_t)sp_str_byte_len(es), 0);
+    sp_re_sub_matched = 0;
+    return once ? sp_re_sub_v(re, str, r) : sp_re_gsub_v(re, str, r);
+  }
+  const char *rs = sp_poly_arg_str_chk(r);
+  /* (the flag a sub! reads answers this call's match alone, as sp_str_sub_own's: the replacement ran before) */
+  return once ? sp_str_sub_own(str, pattern, rs) : sp_str_gsub_own(str, pattern, rs);
+}
 SP_NORETURN SP_COLD void sp_raise_hash_writeback_kind(sp_RbVal v, const char *what, const char *into) {
   sp_raise_cls("TypeError", sp_sprintf("can't store %s as a %s in a Hash of %s through a boxed receiver",
                                        v.tag == SP_TAG_BIGINT ? "a bignum" : sp_poly_class_name(v), what, into));
@@ -20099,10 +20849,23 @@ void sp_hash_wb_want_string(sp_RbVal v, int nil_ok, const char *what, const char
   if (sp_rbval_is_string(v) || (nil_ok && v.tag == SP_TAG_NIL)) return;
   sp_raise_hash_writeback_kind(v, what, into);
 }
-sp_RbVal sp_poly_hash_splice(sp_RbVal recv, sp_RbVal v) {
+sp_RbVal sp_poly_hash_transform_splice(sp_RbVal recv, sp_RbVal v, int keys) {
   if (v.tag != SP_TAG_OBJ || !v.v.p || !sp_poly_is_hash_kind(v.cls_id)) return v;
-  if (recv.tag == SP_TAG_OBJ && recv.v.p && sp_poly_is_hash_kind(recv.cls_id)) return sp_poly_hash_replace(recv, v, 1);
+  if (recv.tag == SP_TAG_OBJ && recv.v.p && sp_poly_is_hash_kind(recv.cls_id)) {
+    /* The callback can freeze the receiver or delete an earlier entry.
+       Updating the surviving values must never reinsert a deleted key. */
+    sp_poly_hash_check_mutable(recv);
+    if (sp_hash_iter_active(recv.v.p)) {
+      if (keys && sp_poly_length(recv)) sp_raise_hash_iter_add();
+      sp_poly_hash_copy_pairs(recv, v, 1);
+      return recv;
+    }
+    return sp_poly_hash_replace(recv, v, 1);
+  }
   return sp_poly_replace(recv, v);
+}
+sp_RbVal sp_poly_hash_splice(sp_RbVal recv, sp_RbVal v) {
+  return sp_poly_hash_transform_splice(recv, v, 0);
 }
 sp_PolyArray *sp_poly_sort(sp_RbVal v) {
   if (v.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(v.cls_id))
@@ -20244,6 +21007,20 @@ sp_Enumerator *sp_enum_reenum(sp_Enumerator *e) {
   w->yields_pair = e->yields_pair;
   return w;
 }
+sp_Enumerator *sp_enum_reenum_named(sp_Enumerator *e, const char *meth) {
+  SP_GC_ROOT(e);
+  if (!e) return e;
+  sp_RbVal n = sp_Enumerator_size(e);
+  SP_GC_ROOT_RBVAL(n);
+  sp_reenum_cap *cap = (sp_reenum_cap *)sp_gc_alloc(sizeof *cap, NULL, sp_reenum_cap_scan);
+  SP_GC_ROOT(cap);
+  cap->src = e;
+  sp_Enumerator *w = sp_Enumerator_new_gen(sp_reenum_gen, cap, n);
+  SP_GC_ROOT(w);
+  w->source = sp_box_obj(e, SP_BUILTIN_ENUMERATOR); w->has_src = TRUE; w->meth = meth;
+  w->yields_pair = e->yields_pair;
+  return w;
+}
 void sp_long_range_gen(sp_Fiber *f) {
   sp_long_range_cap *cap = (sp_long_range_cap *)f->user_data;
   for (sp_int v = cap->from;; v += cap->down ? -1 : 1) {
@@ -20285,6 +21062,9 @@ static int sp_srange_step_within(sp_StrRange r, const char *cur) {
 const char *sp_srange_step_open(sp_StrRange r, sp_RbVal stride) {
   SP_GC_ROOT_SRANGE(r); SP_GC_ROOT_RBVAL(stride);
   const char *first = sp_srange_first(r);
+  /* (the block form of step: CRuby's message for a beginless Range, before
+     it looks at the stride) */
+  if (!first) sp_raise_cls("ArgumentError", "#step iteration for beginless ranges is meaningless");
   if (sp_rbval_is_string(stride)) {
     if (r.sym) sp_raise_cls("NoMethodError", "undefined method '+' for an instance of Symbol");
     if (!first) sp_raise_cls("TypeError", "can't iterate from NilClass");
@@ -20338,6 +21118,9 @@ sp_Enumerator *sp_poly_enum_for_each(sp_RbVal v) { v = sp_arr_res(v);
     if (sp_poly_is_array_kind(v.cls_id) || sp_poly_is_hash_kind(v.cls_id) ||
         v.cls_id == SP_BUILTIN_RANGE || v.cls_id == SP_BUILTIN_STR_RANGE || v.cls_id == SP_BUILTIN_OBJ_RANGE)
       return sp_Enumerator_new_from(v);
+    /* a plain Object has no #each: its Enumerator is made, and raises where it is walked (a chained blockless map is
+       another Enumerator) */
+    if (v.cls_id == SP_BUILTIN_OBJECT) return sp_enum_raise_lazy("NoMethodError", strdup(sp_nomethod_msg("each", v)));
   }
   sp_raise_cls("NoMethodError", sp_nomethod_msg("each", v));
   return NULL;
@@ -20347,7 +21130,11 @@ sp_Enumerator *sp_poly_blockless_enum(sp_RbVal v, const char *m, sp_bool hash_fi
     sp_raise_cls("NoMethodError", sp_nomethod_msg(m, v));
   /* a user object with no #each answers the NoMethodError of the call (it
      enumerated as an empty one); one with an #each is walked once, here */
-  if (v.cls_id >= 0) return sp_Enumerator_new_from(sp_box_poly_array(sp_poly_to_a_arr_as(v, m, 0)));
+  if (v.cls_id >= 0) {
+    SP_GC_ROOT_RBVAL(v);
+    sp_Enumerator *e = sp_Enumerator_new_from(sp_box_poly_array(sp_poly_to_a_arr_as(v, m, 0)));
+    return sp_enum_set_insp(e, v, m, 0, sp_box_nil());
+  }
   if (hash_filter && sp_poly_is_hash_kind(v.cls_id)) return sp_enum_pairs_new(v);
   return sp_Enumerator_new_from(v);
 }
@@ -21368,7 +22155,56 @@ sp_RbVal sp_poly_index_kw(sp_RbVal recv, sp_RbVal idx) {
   }
   return sp_poly_index_poly(recv, idx);
 }
+/* Call `blk` with one step's values, each an argument of its own */
+static sp_RbVal sp_penum_call_step(sp_Proc *blk, sp_RbVal step) {
+  sp_PolyArray *a = (sp_PolyArray *)step.v.p;
+  if (a->len == 1) return sp_penum_call1(blk, a->data[0]);
+  _sp_proc_poly_ret = sp_box_nil();
+  sp_proc_call_spread(blk, step, 1);   /* (each value positional: a Hash among them is no keywords) */
+  return _sp_proc_poly_ret;
+}
+sp_RbVal sp_poly_to_h_blk(sp_RbVal v, sp_Proc *blk) {
+  v = sp_arr_res(v);
+  SP_GC_ROOT_RBVAL(v); SP_GC_ROOT(blk);
+  sp_PolyPolyHash *out = sp_PolyPolyHash_new(); SP_GC_ROOT(out);
+  sp_RbVal res = sp_box_obj(out, SP_BUILTIN_POLY_POLY_HASH);
+  /* (nil.to_h runs no block) */
+  if (v.tag == SP_TAG_NIL) return res;
+  int ary = v.tag == SP_TAG_OBJ && sp_poly_is_array_kind(v.cls_id);
+  int two = v.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(v.cls_id);
+  sp_RbVal src = v;
+  if (!ary && !two && v.tag == SP_TAG_OBJ && v.cls_id >= 0 && v.v.p && sp_obj_to_h_fn) {
+    sp_RbVal h = sp_obj_to_h_fn(v);   /* a Struct's or Data's members and values */
+    if (h.tag == SP_TAG_OBJ && sp_poly_is_hash_kind(h.cls_id)) { src = h; two = 1; }
+  }
+  SP_GC_ROOT_RBVAL(src);
+  /* an Enumerator's step hands the block each value it yielded, not the
+     one Array its to_a packs them into */
+  int steps = v.tag == SP_TAG_OBJ && v.cls_id == SP_BUILTIN_ENUMERATOR && v.v.p;
+  sp_PolyArray *a = steps ? sp_Enumerator_to_a_yielded((sp_Enumerator *)v.v.p, TRUE) : sp_poly_to_a_arr_as(src, "to_h", 0);
+  SP_GC_ROOT(a);
+  for (sp_int i = 0; a && i < a->len; i++) {
+    sp_RbVal e = a->data[i]; SP_GC_ROOT_RBVAL(e);
+    sp_RbVal r = steps ? sp_penum_call_step(blk, e) :
+                 two ? sp_penum_call2(blk, sp_poly_arr_get(e, 0), sp_poly_arr_get(e, 1)) : sp_penum_call1(blk, e);
+    SP_GC_ROOT_RBVAL(r);
+    sp_RbVal p = sp_poly_pair_to_ary(r); SP_GC_ROOT_RBVAL(p);
+    if (p.tag != SP_TAG_OBJ || !sp_poly_is_array_kind(p.cls_id)) {
+      if (ary) sp_raise_cls("TypeError", sp_sprintf("wrong element type %s at %lld (expected array)", sp_poly_class_name(p), (long long)i));
+      sp_raise_cls("TypeError", sp_sprintf("wrong element type %s (expected array)", sp_poly_class_name(p)));
+    }
+    sp_int n = sp_poly_length(p);
+    if (n != 2) {
+      if (ary) sp_raise_cls("ArgumentError", sp_sprintf("wrong array length at %lld (expected 2, was %lld)", (long long)i, (long long)n));
+      sp_raise_cls("ArgumentError", sp_sprintf("element has wrong array length (expected 2, was %lld)", (long long)n));
+    }
+    sp_PolyPolyHash_set(out, sp_poly_arr_get(p, 0), sp_poly_arr_get(p, 1));
+  }
+  return res;
+}
 sp_RbVal sp_poly_to_h_subject(sp_RbVal v) {
+  /* (nil.to_h runs no block: nothing to map) */
+  if (v.tag == SP_TAG_NIL) return sp_box_poly_array(sp_PolyArray_new());
   if (v.tag == SP_TAG_OBJ && v.cls_id >= 0 && v.v.p && sp_obj_to_h_fn) {
     sp_RbVal h = sp_obj_to_h_fn(v);
     if (h.tag == SP_TAG_OBJ && h.cls_id == SP_BUILTIN_SYM_POLY_HASH) return h;
@@ -21569,7 +22405,16 @@ static void sp_poly_arr_compact_tail(sp_RbVal recv, sp_int i1, sp_int i2) { recv
     }
   }
 }
+
+static sp_RbVal sp_enum_collect(sp_RbVal walk, int op, sp_Proc *blk);
+
 sp_RbVal sp_poly_enum_proc_add(sp_RbVal recv, int op, sp_Proc *blk, sp_RbVal (*add)(sp_RbVal, sp_RbVal)) { recv = sp_arr_res(recv);
+  /* a Range of objects (Dates) walks its members, as to_a does; the in-place methods are an Array's and Hash's */
+  if (recv.tag == SP_TAG_OBJ && recv.cls_id == SP_BUILTIN_OBJ_RANGE && recv.v.p && op != SP_PENUM_MAP_BANG &&
+      op != SP_PENUM_SORT_BY_BANG && !(op >= SP_PENUM_SELECT_BANG && op <= SP_PENUM_FILTER_BANG)) {
+    SP_GC_ROOT_RBVAL(recv); SP_GC_ROOT(blk);
+    recv = sp_box_poly_array(SP_ORANGE_WALK((sp_ObjRange *)recv.v.p));
+  }
   if (op == SP_PENUM_MAP_BANG || op == SP_PENUM_SORT_BY_BANG) {
     if (!(recv.tag == SP_TAG_OBJ && recv.v.p && sp_poly_is_array_kind(recv.cls_id))) {
       sp_raise_nomethod(sp_nomethod_msg(op == SP_PENUM_MAP_BANG ? "map!" : "sort_by!", recv));
@@ -21682,6 +22527,41 @@ sp_RbVal sp_poly_enum_proc_add(sp_RbVal recv, int op, sp_Proc *blk, sp_RbVal (*a
     }
     SP_GC_ROOT_RBVAL(recv); SP_GC_ROOT(blk);
     if (bang && sp_gc_is_frozen(recv.v.p)) sp_raise_frozen_hash_at(recv.v.p, recv.cls_id);
+    if (keys && bang) {
+      /* Snapshot the original pairs, but publish each completed step
+         immediately. A collision must not delete an earlier result. */
+      sp_PolyArray *pairs = sp_PolyArray_new(); SP_GC_ROOT(pairs);
+      for (sp_int i = 0; i < sp_poly_length(recv); i++) {
+        sp_RbVal k, v;
+        sp_poly_hash_pair(recv, i, &k, &v);
+        SP_GC_ROOT_RBVAL(k); SP_GC_ROOT_RBVAL(v);
+        sp_PolyArray_push(pairs, k);
+        sp_PolyArray_push(pairs, v);
+      }
+      sp_PolyPolyHash *written = sp_PolyPolyHash_new(); SP_GC_ROOT(written);
+      for (sp_int i = 0; i < pairs->len; i += 2) {
+        sp_RbVal old = pairs->data[i];
+        sp_RbVal key = sp_penum_call1(blk, old); SP_GC_ROOT_RBVAL(key);
+        if (!sp_PolyPolyHash_has_key(written, old)) sp_hash_transform_remove(recv, old);
+        sp_poly_set_poly(recv, key, pairs->data[i + 1]);
+        sp_PolyPolyHash_set(written, key, sp_box_bool(1));
+      }
+      return recv;
+    }
+    if (bang) {
+      /* Walk the original keys, reading the value only when reached.
+         A deletion in the callback must not reinsert the key. */
+      int SP_CLEANUP(sp_hash_iter_leave) mark = sp_poly_recur_push(SP_POLY_RECUR_HASH_ITER, recv.v.p, NULL);
+      sp_hash_cursor cur = {0}; SP_GC_ROOT(cur.hashes);
+      sp_PolyArray *ks = sp_hash_snapshot_begin(recv, &cur); SP_GC_ROOT(ks);
+      for (sp_int i = 0; i < sp_PolyArray_length(ks); i++) {
+        sp_RbVal k = ks->data[i], v = sp_box_nil(); SP_GC_ROOT_RBVAL(v);
+        if (!sp_hash_snapshot_value(recv, &cur, k, &v)) continue;
+        v = sp_penum_call1(blk, v);
+        sp_hash_transform_store(recv, k, v, cur.hashes ? cur.hashes->data[i] : 0);
+      }
+      return recv;
+    }
     sp_PolyPolyHash *out = sp_PolyPolyHash_new(); SP_GC_ROOT(out);
     for (sp_int i = 0; i < sp_poly_length(recv); i++) {   /* the block may change it */
       sp_RbVal k, v;
@@ -21690,8 +22570,7 @@ sp_RbVal sp_poly_enum_proc_add(sp_RbVal recv, int op, sp_Proc *blk, sp_RbVal (*a
       if (keys) sp_PolyPolyHash_set(out, sp_penum_call1(blk, k), v);
       else sp_PolyPolyHash_set(out, k, sp_penum_call1(blk, v));
     }
-    sp_RbVal r = sp_box_obj(out, SP_BUILTIN_POLY_POLY_HASH);
-    return bang ? sp_poly_hash_replace(recv, r, 1) : r;
+    return sp_box_obj(out, SP_BUILTIN_POLY_POLY_HASH);
   }
   if (op == SP_PENUM_TO_H) {
     /* Hash#to_h yields the key and the value as two values, where map
@@ -21943,20 +22822,6 @@ sp_RbVal sp_poly_enum_proc_add(sp_RbVal recv, int op, sp_Proc *blk, sp_RbVal (*a
       for (sp_int i = 0; i < SP_PENUM_LEN; i++) acc = add(acc, sp_penum_call1(blk, SP_PENUM_AT(i)));
       return acc;
     }
-    case SP_PENUM_SORT_BY: {
-      /* the block answers every element first, in order, as CRuby's does;
-         the keys are ordered after, by the checked merge sort (a key's own
-         <=> included), so a pair that does not compare raises only then */
-      sp_PolyArray *keys = sp_PolyArray_new(); SP_GC_ROOT(keys);
-      sp_PolyArray *elems = sp_PolyArray_new(); SP_GC_ROOT(elems);
-      for (sp_int i = 0; i < SP_PENUM_LEN; i++) {
-        sp_RbVal e = SP_PENUM_AT(i); SP_GC_ROOT_RBVAL(e);
-        sp_RbVal k = sp_penum_call1(blk, e); SP_GC_ROOT_RBVAL(k);
-        sp_PolyArray_push(keys, k);
-        sp_PolyArray_push(elems, e);
-      }
-      return sp_box_poly_array(sp_PolyArray_by_keys_ck(elems, keys));
-    }
     case SP_PENUM_MIN: case SP_PENUM_MAX: {
       /* the block is asked (element, best so far), as Array#max and
          Enumerable#max ask it; a nil answer raises as rb_cmpint does */
@@ -21978,43 +22843,6 @@ sp_RbVal sp_poly_enum_proc_add(sp_RbVal recv, int op, sp_Proc *blk, sp_RbVal (*a
         if (live && sp_poly_arr_len(walk) < i) i = sp_poly_arr_len(walk);
       }
       return sp_box_nil();
-    case SP_PENUM_FLAT_MAP: case SP_PENUM_FILTER_MAP: {
-      /* flat_map splices an Array answer, or the Array a program object's
-         #to_ary answers, and keeps any other as one element; filter_map
-         keeps the truthy answers */
-      sp_PolyArray *out = sp_PolyArray_new(); SP_GC_ROOT(out);
-      for (sp_int i = 0; i < SP_PENUM_LEN; i++) {
-        sp_RbVal r = sp_penum_call1(blk, SP_PENUM_AT(i)); SP_GC_ROOT_RBVAL(r);
-        if (op == SP_PENUM_FILTER_MAP) { if (sp_poly_truthy(r)) sp_PolyArray_push(out, r); continue; }
-        /* a program object answering #to_ary is spliced as that Array (nil
-           keeps it, anything else is CRuby's TypeError) */
-        r = sp_poly_ary_operand(r);
-        if (r.tag == SP_TAG_OBJ && sp_poly_is_array_kind(r.cls_id)) sp_PolyArray_concat_into(out, r);
-        else sp_PolyArray_push(out, r);
-      }
-      return sp_box_poly_array(out);
-    }
-    case SP_PENUM_GROUP_BY: {
-      /* the elements under the key the block answers, keys in the order
-         they first came */
-      sp_PolyPolyHash *h = sp_PolyPolyHash_new(); SP_GC_ROOT(h);
-      sp_RbVal e = sp_box_nil(), k = sp_box_nil();
-      sp_PolyArray *g = NULL;
-      SP_GC_ROOT_RBVAL(e); SP_GC_ROOT_RBVAL(k); SP_GC_ROOT(g);
-      for (sp_int i = 0; i < SP_PENUM_LEN; i++) {
-        e = SP_PENUM_AT(i);
-        k = sp_penum_call1(blk, e);
-        sp_int slot = h->len > 0 ? sp_PolyPolyHash_find_slot(h, k) : -1;
-        if (slot >= 0) {
-          g = (sp_PolyArray *)h->vals[slot].v.p;
-        } else {
-          g = sp_PolyArray_new();
-          sp_PolyPolyHash_set(h, k, sp_box_poly_array(g));
-        }
-        sp_PolyArray_push(g, e);
-      }
-      return sp_box_obj(h, SP_BUILTIN_POLY_POLY_HASH);
-    }
     case SP_PENUM_BSEARCH_INDEX: {
       /* (as sp_enum_bsearch_each_proc walks a bsearch Enumerator, for the index) */
       sp_int lo = 0, hi = SP_PENUM_LEN;
@@ -22028,25 +22856,17 @@ sp_RbVal sp_poly_enum_proc_add(sp_RbVal recv, int op, sp_Proc *blk, sp_RbVal (*a
     }
     case SP_PENUM_CHUNK: {
       /* the runs of consecutive elements the block gives one key, as
-         [key, run] pairs: a nil or :_separator key drops the element and
-         ends the run, :_alone makes a run of the one element, and any other
-         Symbol beginning with an underscore is reserved */
+         [key, run] pairs; the key's role (sp_chunk_key_role) drops an
+         element or makes a run of it alone */
       sp_PolyArray *out = sp_PolyArray_new(); SP_GC_ROOT(out);
       sp_PolyArray *run = NULL; SP_GC_ROOT(run);
       sp_RbVal run_key = sp_box_nil(); SP_GC_ROOT_RBVAL(run_key);
       for (sp_int i = 0; i < SP_PENUM_LEN; i++) {
         sp_RbVal e = SP_PENUM_AT(i); SP_GC_ROOT_RBVAL(e);
         sp_RbVal k = sp_penum_call1(blk, e); SP_GC_ROOT_RBVAL(k);
-        int alone = 0;
-        if (k.tag == SP_TAG_SYM) {
-          const char *kn = sp_sym_to_s(k.v.i);
-          if (kn && kn[0] == '_') {
-            if (!strcmp(kn, "_separator")) { run = NULL; continue; }
-            if (strcmp(kn, "_alone")) sp_raise_cls("RuntimeError", "symbols beginning with an underscore are reserved");
-            alone = 1;
-          }
-        }
-        if (k.tag == SP_TAG_NIL) { run = NULL; continue; }
+        sp_ChunkKeyRole role = sp_chunk_key_role(k);
+        if (role == SP_CHUNK_DROP) { run = NULL; continue; }
+        int alone = role == SP_CHUNK_ALONE;
         if (!run || alone || !sp_poly_rb_equal(run_key, k)) {
           run = sp_PolyArray_new();
           sp_PolyArray *pair = sp_PolyArray_new(); SP_GC_ROOT(pair);
@@ -22060,56 +22880,184 @@ sp_RbVal sp_poly_enum_proc_add(sp_RbVal recv, int op, sp_Proc *blk, sp_RbVal (*a
       }
       return sp_box_obj(sp_enum_as_gen(sp_Enumerator_new_from_items(out)), SP_BUILTIN_ENUMERATOR);
     }
-    case SP_PENUM_PARTITION: {
-      sp_PolyArray *yes = sp_PolyArray_new(); SP_GC_ROOT(yes);
-      sp_PolyArray *no = sp_PolyArray_new(); SP_GC_ROOT(no);
-      for (sp_int i = 0; i < SP_PENUM_LEN; i++) {
-        sp_RbVal e = SP_PENUM_AT(i); SP_GC_ROOT_RBVAL(e);
-        sp_PolyArray_push(sp_poly_truthy(sp_penum_call1(blk, e)) ? yes : no, e);
-      }
-      sp_PolyArray *r = sp_PolyArray_new(); SP_GC_ROOT(r);
-      sp_PolyArray_push(r, sp_box_poly_array(yes));
-      sp_PolyArray_push(r, sp_box_poly_array(no));
-      return sp_box_poly_array(r);
-    }
-    case SP_PENUM_MINMAX_BY: {
-      /* the first element of the least key and the first of the greatest,
-         [nil, nil] for none */
-      sp_RbVal mn = sp_box_nil(), mx = sp_box_nil(); SP_GC_ROOT_RBVAL(mn); SP_GC_ROOT_RBVAL(mx);
-      sp_RbVal mnk = sp_box_nil(), mxk = sp_box_nil(); SP_GC_ROOT_RBVAL(mnk); SP_GC_ROOT_RBVAL(mxk);
-      for (sp_int i = 0; i < SP_PENUM_LEN; i++) {
-        sp_RbVal e = SP_PENUM_AT(i); SP_GC_ROOT_RBVAL(e);
-        sp_RbVal k = sp_penum_call1(blk, e); SP_GC_ROOT_RBVAL(k);
-        if (i == 0) { mn = mx = e; mnk = mxk = k; continue; }
-        sp_oint c = sp_sort_key_cmp(k, mnk);
-        if (c.nil) sp_poly_cmp_fail(k, mnk);
-        if (c.v < 0) { mn = e; mnk = k; }
-        c = sp_sort_key_cmp(k, mxk);
-        if (c.nil) sp_poly_cmp_fail(k, mxk);
-        if (c.v > 0) { mx = e; mxk = k; }
-      }
-      sp_PolyArray *r = sp_PolyArray_new(); SP_GC_ROOT(r);
-      sp_PolyArray_push(r, mn);
-      sp_PolyArray_push(r, mx);
-      return sp_box_poly_array(r);
-    }
-    case SP_PENUM_MIN_BY: case SP_PENUM_MAX_BY: {
-      sp_RbVal best = sp_box_nil(); SP_GC_ROOT_RBVAL(best);
-      sp_RbVal bestk = sp_box_nil(); SP_GC_ROOT_RBVAL(bestk);
-      for (sp_int i = 0; i < SP_PENUM_LEN; i++) {
-        sp_RbVal e = SP_PENUM_AT(i); SP_GC_ROOT_RBVAL(e);
-        sp_RbVal k = sp_penum_call1(blk, e); SP_GC_ROOT_RBVAL(k);
-        if (i == 0) { best = e; bestk = k; continue; }
-        sp_oint c = sp_sort_key_cmp(k, bestk);
-        if (c.nil) sp_poly_cmp_fail(k, bestk);
-        if (op == SP_PENUM_MAX_BY ? c.v > 0 : c.v < 0) { best = e; bestk = k; }
-      }
-      return best;
-    }
+    case SP_PENUM_SORT_BY: case SP_PENUM_FLAT_MAP: case SP_PENUM_FILTER_MAP:
+    case SP_PENUM_GROUP_BY: case SP_PENUM_PARTITION: case SP_PENUM_MINMAX_BY:
+    case SP_PENUM_MIN_BY: case SP_PENUM_MAX_BY:
+      return sp_enum_collect(live ? walk : sp_box_poly_array(src), op, blk);
   }
 #undef SP_PENUM_LEN
 #undef SP_PENUM_AT
   return sp_box_nil();
+}
+
+/* A resumed Enumerator yields to its consumer. Preserve a zero-value
+   step as zero arguments even though its collected item is nil. Only
+   flat_map and filter_map pass multiple arguments through separately. */
+static sp_RbVal sp_enum_collect_step(sp_RbVal walk, sp_int i, int pair, int spread, sp_Proc *blk, sp_RbVal *item) {
+  if (blk) {
+    *item = sp_poly_arr_get(walk, i);
+    return sp_penum_call1(blk, *item);
+  }
+  sp_RbVal step = sp_poly_yield_step(walk, i, pair, sp_poly_each_elem);
+  *item = spread ? step : sp_enum_step_item(pair, step);
+  return sp_Fiber_yield(sp_poly_is_empty_step(step) ? step : *item);
+}
+
+/* A collector keeps its partial result when the iterator rescues an
+   exception at yield. Only accepting an answer runs inside that yield:
+   sorting all the keys and returning the result happen after each. */
+typedef struct {
+  int op, seen, pending;
+  sp_RbVal item, answer, first, first_key;
+  sp_RbVal min, max, min_key, max_key;
+  sp_PolyArray *items, *aux;  /* sort keys or rejected partition */
+  sp_PolyPolyHash *groups;
+} sp_EnumCollector;
+
+static sp_int sp_enum_key_cmp(sp_RbVal a, sp_RbVal b) {
+  sp_oint cmp = sp_sort_key_cmp(a, b);
+  if (cmp.nil) sp_poly_cmp_fail(a, b);
+  return cmp.v;
+}
+
+static void sp_enum_extrema(sp_EnumCollector *c, sp_RbVal lo, sp_RbVal lk, sp_RbVal hi, sp_RbVal hk) {
+  if (!c->seen || (c->op != SP_PENUM_MAX_BY && sp_enum_key_cmp(lk, c->min_key) < 0)) {
+    c->min = lo;
+    c->min_key = lk;
+  }
+  if (!c->seen || (c->op != SP_PENUM_MIN_BY && sp_enum_key_cmp(hk, c->max_key) > 0)) {
+    c->max = hi;
+    c->max_key = hk;
+  }
+  c->seen = 1;
+}
+
+static void sp_enum_collect_accept(void *ctx) {
+  sp_EnumCollector *c = ctx;
+  sp_RbVal e = c->item, k = c->answer;
+  switch (c->op) {
+    case SP_PENUM_SORT_BY:
+      sp_PolyArray_push(c->items, e);
+      sp_PolyArray_push(c->aux, k);
+      break;
+    case SP_PENUM_FILTER_MAP:
+      if (sp_poly_truthy(k)) sp_PolyArray_push(c->items, k);
+      break;
+    case SP_PENUM_FLAT_MAP:
+      /* A program object's to_ary runs before each advances. */
+      k = sp_poly_ary_operand(k);
+      c->answer = k;
+      if (k.tag == SP_TAG_OBJ && sp_poly_is_array_kind(k.cls_id)) sp_PolyArray_concat_into(c->items, k);
+      else sp_PolyArray_push(c->items, k);
+      break;
+    case SP_PENUM_GROUP_BY: {
+      sp_PolyPolyHash *h = c->groups;
+      sp_int slot = h->len > 0 ? sp_PolyPolyHash_find_slot(h, k) : -1;
+      sp_PolyArray *g = NULL; SP_GC_ROOT(g);
+      if (slot >= 0) g = (sp_PolyArray *)h->vals[slot].v.p;
+      else {
+        g = sp_PolyArray_new();
+        sp_PolyPolyHash_set(h, k, sp_box_poly_array(g));
+      }
+      sp_PolyArray_push(g, e);
+      break;
+    }
+    case SP_PENUM_PARTITION:
+      sp_PolyArray_push(sp_poly_truthy(k) ? c->items : c->aux, e);
+      break;
+    case SP_PENUM_MIN_BY: case SP_PENUM_MAX_BY:
+      sp_enum_extrema(c, e, k, e, k);
+      break;
+    case SP_PENUM_MINMAX_BY: {
+      /* Compare each pair before updating either extreme. If the
+         iterator rescues a failed comparison, both items are spent. */
+      if (!c->pending) {
+        c->first = e;
+        c->first_key = k;
+        c->pending = 1;
+        break;
+      }
+      c->pending = 0;
+      sp_int order = sp_enum_key_cmp(c->first_key, k);
+      if (order > 0) sp_enum_extrema(c, e, k, c->first, c->first_key);
+      else if (order < 0) sp_enum_extrema(c, c->first, c->first_key, e, k);
+      else sp_enum_extrema(c, c->first, c->first_key, c->first, c->first_key);
+      break;
+    }
+  }
+}
+
+static sp_RbVal sp_enum_collect(sp_RbVal walk, int op, sp_Proc *blk) {
+  SP_GC_ROOT_RBVAL(walk); SP_GC_ROOT(blk);
+  sp_EnumCollector c = { .op = op };
+  c.first = c.first_key = sp_box_nil();
+  SP_GC_ROOT_RBVAL(c.first); SP_GC_ROOT_RBVAL(c.first_key);
+  c.item = c.answer = c.min = c.max = c.min_key = c.max_key = sp_box_nil();
+  SP_GC_ROOT_RBVAL(c.item); SP_GC_ROOT_RBVAL(c.answer);
+  SP_GC_ROOT_RBVAL(c.min); SP_GC_ROOT_RBVAL(c.max);
+  SP_GC_ROOT_RBVAL(c.min_key); SP_GC_ROOT_RBVAL(c.max_key);
+  SP_GC_ROOT(c.items); SP_GC_ROOT(c.aux); SP_GC_ROOT(c.groups);
+  if (op == SP_PENUM_GROUP_BY) c.groups = sp_PolyPolyHash_new();
+  if (op == SP_PENUM_SORT_BY || op == SP_PENUM_PARTITION) c.aux = sp_PolyArray_new();
+  if (c.aux || op == SP_PENUM_FLAT_MAP || op == SP_PENUM_FILTER_MAP) c.items = sp_PolyArray_new();
+  int pair = blk ? 0 : sp_poly_yields_pair(walk);
+  int spread = op == SP_PENUM_FLAT_MAP || op == SP_PENUM_FILTER_MAP;
+  sp_Enumerator *w = !blk && sp_enum_is_walker(walk) ? (sp_Enumerator *)walk.v.p : NULL;
+  for (sp_int i = 0; i < sp_poly_arr_len_ex(walk); i++) {
+    c.answer = sp_enum_collect_step(walk, i, pair, spread, blk, &c.item);
+    if (!w || !w->fib) { sp_enum_collect_accept(&c); continue; }
+    sp_exc_guard_state st;
+    if (sp_exc_call_guarded(sp_enum_collect_accept, &c, &st)) {
+      if (st.stack_overflow || st.uw_kind != SP_UNWIND_NONE || !st.cls) sp_exc_replay(&st);
+      SP_GC_ROOT(st.obj); SP_GC_ROOT(st.cause); SP_GC_ROOT_STR(st.msg);
+      /* The failed item has been consumed. The iterator may yield from
+         its rescue, return, or let the exception leave the walk. */
+      sp_enum_walk_fill(walk, &st);
+    }
+  }
+  if (c.pending) sp_enum_extrema(&c, c.first, c.first_key, c.first, c.first_key);
+  switch (op) {
+    case SP_PENUM_SORT_BY: return sp_box_poly_array(sp_PolyArray_by_keys_ck(c.items, c.aux));
+    case SP_PENUM_FLAT_MAP: case SP_PENUM_FILTER_MAP: return sp_box_poly_array(c.items);
+    case SP_PENUM_GROUP_BY: return sp_box_obj(c.groups, SP_BUILTIN_POLY_POLY_HASH);
+    case SP_PENUM_MIN_BY: return c.min;
+    case SP_PENUM_MAX_BY: return c.max;
+    case SP_PENUM_PARTITION: case SP_PENUM_MINMAX_BY: {
+      sp_PolyArray *r = sp_PolyArray_new(); SP_GC_ROOT(r);
+      sp_PolyArray_push(r, op == SP_PENUM_PARTITION ? sp_box_poly_array(c.items) : c.min);
+      sp_PolyArray_push(r, op == SP_PENUM_PARTITION ? sp_box_poly_array(c.aux) : c.max);
+      return sp_box_poly_array(r);
+    }
+  }
+  return sp_box_nil();
+}
+
+typedef struct {
+  sp_RbVal walk, result;
+  int op;
+} sp_EnumCollectRun;
+
+static void sp_enum_collect_run(void *ctx) {
+  sp_EnumCollectRun *run = ctx;
+  run->result = sp_enum_collect(run->walk, run->op, NULL);
+}
+
+sp_RbVal sp_enum_resume_collect(sp_RbVal source, const char *method) {
+  SP_GC_ROOT_RBVAL(source);
+  int op = sp_enum_method_op(method);
+  sp_RbVal walk = sp_poly_iter_walk(source); SP_GC_ROOT_RBVAL(walk);
+  if (!sp_enum_is_walker(walk)) return sp_enum_collect(walk, op, NULL);
+  /* A break or exception can close the consumer while the inner
+     iterator is suspended. Run its ensure before the exit continues. */
+  sp_EnumCollectRun run = { walk, sp_box_nil(), op };
+  sp_exc_guard_state st;
+  if (sp_exc_call_guarded(sp_enum_collect_run, &run, &st)) {
+    SP_GC_ROOT(st.obj); SP_GC_ROOT(st.cause); SP_GC_ROOT_STR(st.msg);
+    SP_GC_ROOT_RBVAL(st.uw_value);
+    sp_enum_walk_close(walk);
+    sp_exc_replay(&st);
+  }
+  return run.result;
 }
 
 /* Out-of-line cold runtime helpers moved from lib/spinel_rt.h. */
@@ -22531,6 +23479,10 @@ sp_RbVal sp_poly_fiber_value(sp_RbVal v) {
     if (f->state == 3) return f->yielded_value;   /* already run: cached result, idempotent */
     return sp_Fiber_resume(f, sp_box_nil());
   }
+  /* an UncaughtThrowError's thrown value, as the typed accessor reads it;
+     any other exception fails there as the call does */
+  if (v.tag == SP_TAG_OBJ && (v.cls_id == SP_BUILTIN_EXCEPTION || sp_is_exc_subclass_cls(v.cls_id)) && v.v.p)
+    return sp_exc_throw_value_acc((sp_Exception *)v.v.p);
   return sp_box_nil();
 }
 
@@ -22658,7 +23610,7 @@ sp_StrStrHash *sp_env_update_h_blk(sp_StrStrHash *h, sp_Proc *p) { SP_GC_ROOT(p)
       const char *ov = getenv(sp_env_chk(k, 0));
       if (ov && p) {
         const char *ovh = sp_str_dup_external(ov);  /* environ may move */
-        ((unsigned char *)ovh)[-1] = 0xfa;
+        ((unsigned char *)ovh)[-1] = SP_STR_MARKER_HEAP_FROZEN;
         SP_GC_ROOT_STR(ovh);
         _sp_proc_poly_args[0] = sp_box_str_new(k);
         _sp_proc_poly_args[1] = sp_box_str_new(ovh);
@@ -23548,7 +24500,8 @@ sp_RbVal sp_poly_sum_seed_m(sp_RbVal v, sp_RbVal seed, const sp_PolyModeOps *ops
   }
   else if (v.tag == SP_TAG_OBJ && v.cls_id >= 0) {
     items = sp_poly_user_elems(v);
-    if (!items) return seed;
+    /* an object of the program's with no each or to_a has no sum either */
+    if (!items) sp_raise_nomethod(sp_nomethod_msg_args("sum", v, 1, &seed));
     n = items->len;
   }
   else return seed;

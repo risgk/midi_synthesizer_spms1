@@ -70,7 +70,7 @@
  SP_NOINLINE SP_COLD sp_int sp_IntArray_get_arg_slow(sp_IntArray *a, sp_int i);
 --- a/sp_gc.h
 +++ b/sp_gc.h
-@@ -93,6 +93,15 @@
+@@ -94,6 +94,15 @@
     switch. Plain globals in the single-threaded build. */
  extern SP_TLS void **sp_gc_roots[SP_GC_STACK_MAX];
  extern SP_TLS int sp_gc_nroots;
@@ -86,7 +86,7 @@
  extern SP_TLS int sp_gc_in_sweeper;   /* set on a sweeper thread: finalizers skip the per-worker byte accounting */
  
  /* GC root tracking. SP_GC_ROOT registers a stack-resident root with a
-@@ -119,6 +128,9 @@
+@@ -120,6 +129,9 @@
  #else
  static inline int sp_gc_push_at(int *depth, void ***slots, void **p) {
    if (*depth < SP_GC_STACK_MAX) { slots[(*depth)++] = p; return 1; }
@@ -178,7 +178,7 @@
  
  /* Platform feature-test macros (_DARWIN_C_SOURCE for MAP_ANON) live at the top
     of sp_types.h so every translation unit that includes it defines them before
-@@ -16130,4 +16131,6 @@
+@@ -16275,4 +16276,6 @@
  }
  sp_PolyPolyHash *sp_lit_poly_hash(const sp_RbVal *t);
  

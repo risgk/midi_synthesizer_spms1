@@ -66,7 +66,6 @@ extern void request_midi_program(uint8_t, uint8_t);
 extern void request_midi_dump(uint8_t);
 extern void set_midi_patch_name(uint8_t, int32_t, uint8_t);
 static const char *const sp_sym_names[66] = {(&("\xff" "output_fade_position")[1]), (&("\xff" "output_fade_direction")[1]), (&("\xff" "mute_count")[1]), (&("\xff" "mute_waiting")[1]), (&("\xff" "save_count")[1]), (&("\xff" "save_waiting")[1]), (&("\xff" "program_count")[1]), (&("\xff" "program_waiting")[1]), (&("\xff" "output_hold_buffers")[1]), (&("\xff" "set_midi_note_on_pitch")[1]), (&("\xff" "uint8")[1]), (&("\xff" "void")[1]), (&("\xff" "get_midi_note_on_pitch")[1]), (&("\xff" "set_midi_note_on_state")[1]), (&("\xff" "get_midi_note_on_state")[1]), (&("\xff" "set_midi_pitch_bend")[1]), (&("\xff" "int32")[1]), (&("\xff" "get_midi_pitch_bend")[1]), (&("\xff" "set_midi_cc_value")[1]), (&("\xff" "get_midi_cc_value")[1]), (&("\xff" "set_midi_nrpn_value")[1]), (&("\xff" "get_midi_nrpn_value")[1]), (&("\xff" "get_midi_run_order_written")[1]), (&("\xff" "get_midi_mute")[1]), (&("\xff" "get_midi_mute_count")[1]), (&("\xff" "get_midi_save_count")[1]), (&("\xff" "store_patch_image")[1]), (&("\xff" "load_saved_patch")[1]), (&("\xff" "get_midi_program_count")[1]), (&("\xff" "load_program_patch")[1]), (&("\xff" "set_sample_rate")[1]), (&("\xff" "get_sample_rate")[1]), (&("\xff" "set_audio_buffers")[1]), (&("\xff" "get_audio_buffers")[1]), (&("\xff" "set_audio_buffer_words")[1]), (&("\xff" "get_audio_buffer_words")[1]), (&("\xff" "start_audio")[1]), (&("\xff" "stop_audio")[1]), (&("\xff" "write_to_audio_buffer")[1]), (&("\xff" "float")[1]), (&("\xff" "start_debug_measure")[1]), (&("\xff" "stop_debug_measure")[1]), (&("\xff" "get_bus_signal")[1]), (&("\xff" "set_bus_signal")[1]), (&("\xff" "get_active_module")[1]), (&("\xff" "set_active_module")[1]), (&("\xff" "float_max")[1]), (&("\xff" "float_min")[1]), (&("\xff" "set_chorus_line")[1]), (&("\xff" "get_chorus_line")[1]), (&("\xff" "receive_midi_message")[1]), (&("\xff" "get_sysex_byte")[1]), (&("\xff" "get_patch_spec_hash_byte")[1]), (&("\xff" "get_nrpn_size")[1]), (&("\xff" "set_midi_mute")[1]), (&("\xff" "reset_midi_patch")[1]), (&("\xff" "save_midi_patch")[1]), (&("\xff" "load_midi_patch")[1]), (&("\xff" "clear_midi_program")[1]), (&("\xff" "request_midi_program")[1]), (&("\xff" "request_midi_dump")[1]), (&("\xff" "set_midi_patch_name")[1]), (&("\xff" "output_l")[1]), (&("\xff" "output_r")[1]), (&("\xff" "output_wet_l")[1]), (&("\xff" "output_wet_r")[1])};
-static inline uint32_t sp_sym_hash_n(const char *s, size_t n){uint32_t h=2166136261u;for(size_t i=0;i<n;i++){h^=(unsigned char)s[i];h*=16777619u;}h^=h>>16;h*=0x7feb352du;h^=h>>15;return h;}
 #define SP_SYM_HMASK 255u
 static const uint64_t sp_sym_htab[256] = {0,0,0,0,0x1b72910400000036ull,0x5b86f80500000022ull,0,0x526dfd0700000009ull,
 0,0,0,0xd685980b00000042ull,0,0xce0ae10d00000018ull,0,0,
@@ -100,38 +99,24 @@ static const uint64_t sp_sym_htab[256] = {0,0,0,0,0x1b72910400000036ull,0x5b86f8
 0xa6c2bfe80000002dull,0,0xccd85bea0000001cull,0,0,0,0x6af945ee00000040ull,0x4f4308ef0000001aull,
 0,0,0xfc4e67f200000028ull,0,0x382253f40000003eull,0,0,0,
 0,0,0,0,0,0,0xd19ae8fe0000002aull,0};
-static const char *sp_dyn_syms0[SP_DYN_SYMS_MAX]; static const char **sp_dyn_syms = sp_dyn_syms0; static int sp_dyn_cap = SP_DYN_SYMS_MAX; static int sp_ndyn = 0;
-#define SP_DSYM_LD(p) (*(p))
-#define SP_DSYM_ST(p,v) ((void)(*(p)=(v)))
-static SP_NOINLINE SP_COLD void sp_dyn_syms_grow(void){int nc=sp_dyn_cap>0?sp_dyn_cap*2:64;const char **np=(const char **)malloc(sizeof(*np)*(size_t)nc);if(!np)sp_raise_cls("NoMemoryError","failed to grow the symbol table");memcpy(np,sp_dyn_syms,sizeof(*np)*(size_t)sp_ndyn);sp_dyn_syms=np;sp_dyn_cap=nc;}
-static uint32_t sp_dsym_ix0[1+2*64]={63}; static uint32_t *sp_dsym_ix=sp_dsym_ix0;
-static SP_NOINLINE SP_COLD void sp_dsym_ix_grow(void){uint32_t *o=sp_dsym_ix;uint32_t om=o[0],nm=om*2u+1u;uint32_t *nx=(uint32_t *)calloc(1u+2u*((size_t)nm+1u),sizeof(uint32_t));if(!nx)sp_raise_cls("NoMemoryError","failed to grow the symbol table");nx[0]=nm;for(uint32_t i=0;i<=om;i++){uint32_t d=o[1+2*i];if(d){uint32_t hh=o[2+2*i],j=hh&nm;while(nx[1+2*j])j=(j+1)&nm;nx[2+2*j]=hh;nx[1+2*j]=d;}}SP_DSYM_ST(&sp_dsym_ix,nx);if(o!=sp_dsym_ix0)free(o);}
-static void sp_dsym_ix_put(int id,uint32_t h){uint32_t *ix=sp_dsym_ix;uint32_t m=ix[0],i=h&m;while(ix[1+2*i])i=(i+1)&m;ix[2+2*i]=h;SP_DSYM_ST(&ix[1+2*i],(uint32_t)(id+1));}
-static inline int sp_dsym_find(const char *s,size_t n,uint32_t h){uint32_t *ix=SP_DSYM_LD(&sp_dsym_ix);uint32_t m=ix[0],i=h&m;for(;;){uint32_t d=SP_DSYM_LD(&ix[1+2*i]);if(!d)return -1;if(ix[2+2*i]==h){int id=(int)d-1;const char*_c=SP_DSYM_LD(&sp_dyn_syms)[id];if(sp_str_byte_len(_c)==n&&memcmp(_c,s,n)==0)return id;}i=(i+1)&m;}}
-static void sp_mark_dyn_syms(void){for(int _i=0;_i<sp_ndyn;_i++)sp_mark_string(sp_dyn_syms[_i]);}
-const char *sp_sym_to_s(sp_sym id){if(id>=0&&id<66)return sp_sym_names[id];if(id>=66&&id<66+sp_ndyn)return sp_dyn_syms[id-66];return sp_str_empty;}
+static const char *sp_dyn_syms0[SP_DYN_SYMS_MAX]; static uint32_t sp_dsym_ix0[1+2*64]={63};
+static sp_DsymTab sp_dsym_tab = SP_DSYM_TAB_INIT(sp_sym_names, sp_sym_htab, SP_SYM_HMASK, 66, sp_dyn_syms0, sp_dsym_ix0);
+const char *sp_sym_to_s(sp_sym id){if(id>=0&&id<66)return sp_sym_names[id];if(id>=66&&id<66+sp_dsym_tab.n)return sp_dsym_tab.syms[id-66];return sp_str_empty;}
 static sp_RbVal sp_sym_missing_name(sp_int id){return id < 66 ? sp_box_sym(id) : sp_box_nullable_obj(sp_sym_name_handle((sp_sym)id), SP_BUILTIN_STRBUF); }
-sp_sym sp_sym_intern_n(const char *s, size_t n){uint32_t h=sp_sym_hash_n(s,n);{uint32_t i=h&SP_SYM_HMASK;uint64_t e;while((e=sp_sym_htab[i])!=0){if((uint32_t)(e>>32)==h){int id=(int)(uint32_t)e-1;const char*_c=sp_sym_names[id];if(sp_str_byte_len(_c)==n&&memcmp(_c,s,n)==0)return (sp_sym)id;}i=(i+1)&SP_SYM_HMASK;}}int _f=sp_dsym_find(s,n,h);if(_f>=0)return (sp_sym)(66+_f);if(sp_ndyn>=sp_dyn_cap)sp_dyn_syms_grow();if((uint32_t)sp_ndyn+1u>((uint32_t)sp_dsym_ix[0]+1u)/2u)sp_dsym_ix_grow();char *_d=sp_str_alloc_nogc(n);if(n)memcpy(_d,s,n);int _id=sp_ndyn++;sp_dyn_syms[_id]=_d;sp_dsym_ix_put(_id,h);return (sp_sym)(66+_id);}
+sp_sym sp_sym_intern_n(const char *s, size_t n){return sp_dsym_intern(&sp_dsym_tab,s,n);}
 sp_sym sp_sym_intern(const char *s){return sp_sym_intern_n(s,s?strlen(s):0);}
 
-const char *sp_class_to_s(sp_Class c){if(sp_class_nil_p(c))return SPL("nil");if(c.name)return c.name;if(sp_class_sclass_p(c)){sp_Class _b={sp_sclass_base_id(c.cls_id),NULL};return sp_sprintf(SPL("#<Class:%s>"),sp_class_display_fn?sp_class_display_fn(_b):sp_class_to_s(_b));}switch(c.cls_id){case 0:return SPL("Spms1");case 1:return SPL("Spms1::C");case 2:return SPL("Spms1::SignalBus");case 3:return SPL("Spms1::Dsp");case 4:return SPL("Host");case 5:return SPL("Spms1::Pitch");case 6:return SPL("Spms1::EnvGen");case 7:return SPL("Spms1::LFO");case 8:return SPL("Spms1::Mixer");case 9:return SPL("Spms1::Osc");case 10:return SPL("Spms1::Noise");case 11:return SPL("Spms1::Filter");case 12:return SPL("Spms1::Amp");case 13:return SPL("Spms1::Chorus");case 14:return SPL("Spms1::Delay");case 15:return SPL("Spms1FaderState");case -100:return SPL("Integer");case -101:return SPL("Float");case -102:return SPL("String");case -103:return SPL("Symbol");case -104:return SPL("Array");case -105:return SPL("Hash");case -106:return SPL("Range");case -107:return SPL("Time");case -108:return SPL("Module");case -109:return SPL("Class");case -110:return SPL("NilClass");case -111:return SPL("TrueClass");case -112:return SPL("FalseClass");case -113:return SPL("Numeric");case -114:return SPL("Comparable");case -115:return SPL("Enumerable");case -116:return SPL("Object");case -117:return SPL("BasicObject");case -118:return SPL("Proc");case -119:return SPL("Kernel");case -120:return SPL("IO");case -121:return SPL("File");case -122:return SPL("Exception");case -123:return SPL("StandardError");case -124:return SPL("RuntimeError");case -125:return SPL("TypeError");case -126:return SPL("ArgumentError");case -127:return SPL("NameError");case -128:return SPL("NoMethodError");case -129:return SPL("StopIteration");case -130:return SPL("Math");case -131:return SPL("Complex");case -132:return SPL("IndexError");case -133:return SPL("KeyError");case -134:return SPL("RangeError");case -135:return SPL("FloatDomainError");case -136:return SPL("ZeroDivisionError");case -137:return SPL("FrozenError");case -138:return SPL("IOError");case -139:return SPL("LocalJumpError");case -140:return SPL("NotImplementedError");case -141:return SPL("ScriptError");case -142:return SPL("Rational");case -143:return SPL("Regexp");case -144:return SPL("Enumerator");case -145:return SPL("Struct");case -146:return SPL("Data");case -147:return SPL("SyntaxError");case -148:return SPL("SecurityError");case -149:return SPL("RegexpError");case -150:return SPL("EncodingError");case -151:return SPL("SignalException");case -152:return SPL("Interrupt");case -153:return SPL("ThreadError");case -154:return SPL("FiberError");case -155:return SPL("ClosedQueueError");case -156:return SPL("UncaughtThrowError");case -157:return SPL("NoMatchingPatternError");case -158:return SPL("NoMatchingPatternKeyError");case -159:return SPL("EOFError");case -160:return SPL("Math::DomainError");case -161:return SPL("SystemExit");case -162:return SPL("Signal");case -163:return SPL("Process::Status");case -164:return SPL("Process::Tms");case -165:return SPL("Dir");case -166:return SPL("BasicSocket");case -167:return SPL("IPSocket");case -168:return SPL("TCPSocket");case -169:return SPL("TCPServer");case -170:return SPL("UDPSocket");case -171:return SPL("UNIXSocket");case -172:return SPL("UNIXServer");case -173:return SPL("Socket");case -174:return SPL("Thread");case -175:return SPL("Thread::Mutex");case -176:return SPL("Thread::Queue");case -177:return SPL("Thread::SizedQueue");case -178:return SPL("Thread::ConditionVariable");case -179:return SPL("Fiber");case -180:return SPL("MatchData");default:return sp_str_empty;} }
+const char *sp_class_to_s(sp_Class c){if(sp_class_nil_p(c))return SPL("nil");if(c.name)return c.name;if(sp_class_sclass_p(c)){sp_Class _b={sp_sclass_base_id(c.cls_id),NULL};return sp_sprintf(SPL("#<Class:%s>"),sp_class_display_fn?sp_class_display_fn(_b):sp_class_to_s(_b));}switch(c.cls_id){case 0:return SPL("Spms1");case 1:return SPL("Spms1::C");case 2:return SPL("Spms1::SignalBus");case 3:return SPL("Spms1::Dsp");case 4:return SPL("Host");case 5:return SPL("Spms1::Pitch");case 6:return SPL("Spms1::EnvGen");case 7:return SPL("Spms1::LFO");case 8:return SPL("Spms1::Mixer");case 9:return SPL("Spms1::Osc");case 10:return SPL("Spms1::Noise");case 11:return SPL("Spms1::Filter");case 12:return SPL("Spms1::Amp");case 13:return SPL("Spms1::Chorus");case 14:return SPL("Spms1::Delay");case 15:return SPL("Spms1FaderState");default:return sp_builtin_class_to_s(c.cls_id);} }
 
 static const char *sp_class_inspect_name(sp_Class c){switch(c.cls_id){default:break;} return sp_class_to_s(c); }
 
 static const char *sp_class_name_or_nil(sp_Class c){if(sp_class_sclass_p(c))return NULL;switch(c.cls_id){default:break;} return sp_class_to_s(c); }
 
-static sp_int sp_builtin_id_of_name(const char *n){
-  if(!n||!n[0])return SP_CLASS_NIL_ID;
-  for(sp_int i=-100;i>=-179;i--){const char*s=sp_class_to_s((sp_Class){i,NULL});if(s&&s[0]&&!strcmp(s,n))return i;}
-  return SP_CLASS_NIL_ID;
-}
-
 static const int sp_cls_is_module[16] = {1,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0};
 static int sp_class_is_module_val(sp_Class c){
   if(c.cls_id>=0&&c.cls_id<16)return sp_cls_is_module[c.cls_id];
-  return(0||c.cls_id==-114||c.cls_id==-115||c.cls_id==-119||c.cls_id==-130||c.cls_id==-162||(c.cls_id<0&&c.name&&strcmp(c.name,"Errno")==0)||(c.cls_id<0&&c.name&&strcmp(c.name,"File::Constants")==0)||(c.cls_id<0&&c.name&&strcmp(c.name,"FileTest")==0)||(c.cls_id<0&&c.name&&strcmp(c.name,"GC")==0)||(c.cls_id<0&&c.name&&strcmp(c.name,"IO::WaitReadable")==0)||(c.cls_id<0&&c.name&&strcmp(c.name,"IO::WaitWritable")==0)||(c.cls_id<0&&c.name&&strcmp(c.name,"Marshal")==0)||(c.cls_id<0&&c.name&&strcmp(c.name,"ObjectSpace")==0)||(c.cls_id<0&&c.name&&strcmp(c.name,"Process")==0)||(c.cls_id<0&&c.name&&strcmp(c.name,"Warning")==0));
+  return sp_builtin_class_is_module(c);
 }
-static sp_Class sp_builtin_superclass(sp_Class c);
 static sp_Class sp_class_superclass(sp_Class c){
   sp_sclass_unmodeled(c);
   if(c.name){const char*_p=sp_exc_parent_of_name(c.name);if(_p){sp_int _id=sp_builtin_id_of_name(_p);return _id!=SP_CLASS_NIL_ID?((sp_Class){_id,NULL}):((sp_Class){-1,_p});}}
@@ -179,49 +164,6 @@ static int sp_class_kind_of_name(int cls, const char *cn){
   }
   return 0;
 }
-static sp_Class sp_builtin_superclass(sp_Class c){
-  sp_sclass_unmodeled(c);
-  if(sp_class_nil_p(c))return SP_CLASS_NIL;
-  if(c.name){const char*_p=sp_exc_parent_of_name(c.name);if(_p){sp_int _id=sp_builtin_id_of_name(_p);return _id!=SP_CLASS_NIL_ID?((sp_Class){_id,NULL}):((sp_Class){-1,_p});}}
-  if(c.name&&c.cls_id<0){sp_int _id=sp_builtin_id_of_name(c.name);if(_id!=SP_CLASS_NIL_ID)c=((sp_Class){_id,NULL});}
-  switch(c.cls_id){
-  case -100:case -101:case -131:case -142: return ((sp_Class){-113});
-  case -102:case -103:case -104:case -105:case -106:case -107:case -113: return ((sp_Class){-116});
-  case -122: return ((sp_Class){-116});
-  case -123:case -141: return ((sp_Class){-122});
-  case -124:case -125:case -126:case -127:case -132:case -134:case -136:case -138:case -139: return ((sp_Class){-123});
-  case -129: return ((sp_Class){-132});
-  case -133: return ((sp_Class){-132});
-  case -135: return ((sp_Class){-134});
-  case -137: return ((sp_Class){-124});
-  case -140: return ((sp_Class){-141});
-  case -128: return ((sp_Class){-127});
-  case -149:case -150:case -153:case -154:case -157:case -160: return ((sp_Class){-123});
-  case -147: return ((sp_Class){-141});
-  case -148:case -151:case -161: return ((sp_Class){-122});
-  case -152: return ((sp_Class){-151});
-  case -155: return ((sp_Class){-129});
-  case -156: return ((sp_Class){-126});
-  case -158: return ((sp_Class){-157});
-  case -159: return ((sp_Class){-138});
-  case -110:case -111:case -112:case -118:case -145:case -146: return ((sp_Class){-116});
-  case -108: return ((sp_Class){-116});
-  case -109: return ((sp_Class){-108});
-  case -120: return ((sp_Class){-116});
-  case -121: return ((sp_Class){-120});
-  case -165: return ((sp_Class){-116});
-  case -166: return ((sp_Class){-120});
-  case -167:case -171:case -173: return ((sp_Class){-166});
-  case -168:case -170: return ((sp_Class){-167});
-  case -169: return ((sp_Class){-168});
-  case -172: return ((sp_Class){-171});
-  case -174:case -175:case -176:case -178:case -179: return ((sp_Class){-116});
-  case -177: return ((sp_Class){-176});
-  case -116: return ((sp_Class){-117});
-  case -117: return SP_CLASS_NIL;
-  default: return ((sp_Class){-116});
-  }
-}
 static int sp_class_lt(sp_Class a,sp_Class b){return !sp_class_eq(a,b)&&sp_class_is_ancestor(b,a);}
 static int sp_class_le(sp_Class a,sp_Class b){return sp_class_is_ancestor(b,a);}
 static int sp_class_le_ids(int a,int b){return sp_class_is_ancestor((sp_Class){b},(sp_Class){a});}
@@ -254,26 +196,7 @@ static int sp_class_anc_step(sp_PolyArray *a,sp_Class want,sp_RbVal v){
 static int sp_class_anc_walk(sp_Class c,sp_Class want,sp_PolyArray *a){
   sp_Class cur=c;
   for(int _i=0;_i<36;_i++){
-    if(cur.cls_id<0){
-      if(cur.name&&!sp_exc_parent_of_name(cur.name)){sp_int _bid=sp_builtin_id_of_name(cur.name);if(_bid!=SP_CLASS_NIL_ID)cur=((sp_Class){_bid,NULL});}
-      if(cur.cls_id==-114||cur.cls_id==-115||cur.cls_id==-119||cur.cls_id==-130||(cur.name&&!strcmp(cur.name,"File::Constants"))){
-        if(sp_class_anc_step(a,want,sp_box_class(cur)))return 1; break;
-      }
-      while(1){
-        if(sp_class_anc_step(a,want,sp_box_class(cur)))return 1;
-        if(cur.cls_id==-113) if(sp_class_anc_step(a,want,sp_box_class(((sp_Class){-114}))))return 1;
-        if(cur.cls_id==-120) if(sp_class_anc_step(a,want,sp_box_class_name("File::Constants")))return 1;
-        if(cur.cls_id==-104||cur.cls_id==-105||cur.cls_id==-106||cur.cls_id==-144||cur.cls_id==-145||cur.cls_id==-120||cur.cls_id==-165) if(sp_class_anc_step(a,want,sp_box_class(((sp_Class){-115}))))return 1;
-        if(cur.cls_id==-102||cur.cls_id==-103||cur.cls_id==-107) if(sp_class_anc_step(a,want,sp_box_class(((sp_Class){-114}))))return 1;
-        if(cur.name&&!strcmp(cur.name,"File::Stat")) if(sp_class_anc_step(a,want,sp_box_class(((sp_Class){-114}))))return 1;
-        if(cur.cls_id==-116) if(sp_class_anc_step(a,want,sp_box_class(((sp_Class){-119}))))return 1;
-        if(cur.name){const char*const*_m=sp_exc_modules_of_name(cur.name);for(int _k=0;_m&&_m[_k];_k++)if(sp_class_anc_step(a,want,sp_box_class_name(_m[_k])))return 1;}
-        sp_Class bn=sp_builtin_superclass(cur);
-        if(sp_class_nil_p(bn)||sp_class_eq(bn,cur))break;
-        cur=bn;
-      }
-      break;
-    }
+    if(cur.cls_id<0)return sp_builtin_anc_walk(cur,want,want.name?SP_CLASS_NIL_ID:sp_class_eq_id(want.cls_id),a,sp_class_anc_step);
     if(sp_class_anc_step(a,want,sp_box_class(cur)))return 1;
     switch(cur.cls_id){
     }
@@ -328,40 +251,8 @@ static sp_Class sp_poly_get_class(sp_RbVal v){
   case SP_TAG_SYM: return ((sp_Class){-103});
   case SP_TAG_CLASS: return sp_class_is_module_val(sp_unbox_class(v))?((sp_Class){-108}):((sp_Class){-109});
   case SP_TAG_OBJ: if(v.cls_id>=0)return ((sp_Class){v.cls_id});
-    if(v.cls_id==SP_BUILTIN_STRBUF&&v.v.p)return ((sp_Class){-102});
-    if(sp_poly_is_array_kind(v.cls_id))return ((sp_Class){-104});
-    if(sp_poly_is_range_kind(v.cls_id))return ((sp_Class){-106});
-    if(v.cls_id==SP_BUILTIN_TIME)return ((sp_Class){-107});
-    if(v.cls_id==SP_BUILTIN_PROC)return ((sp_Class){-118});
-    if(v.cls_id==SP_BUILTIN_RATIONAL||v.cls_id==SP_BUILTIN_BIG_RATIONAL)return ((sp_Class){-142});
-    if(v.cls_id==SP_BUILTIN_COMPLEX)return ((sp_Class){-131});
-    if(v.cls_id==SP_BUILTIN_ENUMERATOR)return ((sp_Class){-144});
-    if(v.cls_id>=-12)return ((sp_Class){-116});
-    if(v.cls_id>=-20||v.cls_id==-34)return ((sp_Class){-105});
-    if(v.cls_id==SP_BUILTIN_BASIC_OBJECT)return ((sp_Class){-117});
-    switch(v.cls_id){
-    case SP_BUILTIN_DIR: return ((sp_Class){-165});
-    case SP_BUILTIN_PROCESS_STATUS: return ((sp_Class){-163});
-    case SP_BUILTIN_THREAD: return ((sp_Class){-174});
-    case SP_BUILTIN_CONDVAR: return ((sp_Class){-178});
-    case SP_BUILTIN_FIBER: return ((sp_Class){-179});
-    case SP_BUILTIN_REGEX: return ((sp_Class){-143});
-    case SP_BUILTIN_METHOD: return (v.v.p && ((sp_BoundMethod *)v.v.p)->unbound) ? ((sp_Class){-1, SPL("UnboundMethod")}) : ((sp_Class){-1, SPL("Method")});
-    case SP_BUILTIN_IO: case SP_BUILTIN_MUTEX: case SP_BUILTIN_QUEUE: {
-      const char *_n=sp_poly_class_name(v);
-      if(!strcmp(_n,"IO"))return ((sp_Class){-120});
-      if(!strcmp(_n,"File"))return ((sp_Class){-121});
-      if(!strcmp(_n,"File::Stat"))return ((sp_Class){-1,SPL("File::Stat")});
-      if(!strcmp(_n,"Thread::Mutex"))return ((sp_Class){-175});
-      if(!strcmp(_n,"Thread::Queue"))return ((sp_Class){-176});
-      if(!strcmp(_n,"Thread::SizedQueue"))return ((sp_Class){-177});
-      sp_int _bid=sp_builtin_id_of_name(_n);
-      if(_bid!=SP_CLASS_NIL_ID)return ((sp_Class){_bid});
-      break;
-    }
-    default: break;
-    }
-    return ((sp_Class){-116});
+    if(v.cls_id==SP_BUILTIN_METHOD)return (v.v.p && ((sp_BoundMethod *)v.v.p)->unbound) ? ((sp_Class){-1, SPL("UnboundMethod")}) : ((sp_Class){-1, SPL("Method")});
+    return sp_poly_builtin_class(v);
   default: return ((sp_Class){-116});
   }
 }
@@ -1783,7 +1674,7 @@ static void sp_mark_user_globals(void) {
   if (cst_DISTORTION_GAIN_TABLE) sp_gc_mark((void *)cst_DISTORTION_GAIN_TABLE);
   if (cst_DISTORTION_COMP_TABLE) sp_gc_mark((void *)cst_DISTORTION_COMP_TABLE);
   if (cst_Spms1__Chorus__FREQ_TABLE) sp_gc_mark((void *)cst_Spms1__Chorus__FREQ_TABLE);
-  sp_mark_dyn_syms();
+  sp_dsym_mark(&sp_dsym_tab);
 }
 
 static int sp_loaded_1;
@@ -1822,6 +1713,11 @@ static void sp_user_aset_dispatch(sp_RbVal a, sp_RbVal k, sp_RbVal v, sp_bool *h
 static int sp_poly_is_a(sp_RbVal obj, sp_Class klass);
 static inline void *sp_poly_unbox_cls(sp_RbVal v, int cls, const char *want);
 SP_UNUSED static inline void *sp_poly_unbox_exc_cls(sp_RbVal v, int cls, const char *want);
+static inline SP_UNUSED sp_int sp_struct_hash_salt(sp_int cid) {
+  switch (cid) {
+  default: return cid;
+  }
+}
 static void sp_tu_init(void) {
   if (sp_alloc_report_on) {
     sp_alloc_report_tag((void *)sp_PolyArray_scan, "Array");
@@ -15077,7 +14973,7 @@ int Spms1_main_try(void (*fn)(void *), void *ctx, const char **cls, const char *
 #line 610 "spms1_patch.rb"
 }
 #line 610 "spms1_patch.rb"
-void Spms1_main(void){
+static void _sp_ext_body_Spms1_main(void){
 #line 610 "spms1_patch.rb"
     SP_GC_SAVE();
 #line 610 "spms1_patch.rb"
@@ -15299,5 +15195,11 @@ void Spms1_main(void){
 #line 202 "spms1_main.rb"
 #line 695 "spms1_main.rb"
 #line 129 "builtins/comparable.rb"
+#line 87 "builtins/comparable.rb"
+}
+#line 87 "builtins/comparable.rb"
+void Spms1_main(void){
+#line 87 "builtins/comparable.rb"
+  _sp_ext_body_Spms1_main();
 #line 87 "builtins/comparable.rb"
 }

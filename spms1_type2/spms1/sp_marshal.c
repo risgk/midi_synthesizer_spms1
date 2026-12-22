@@ -643,6 +643,19 @@ void sp_mar_w(sp_mar_buf *b, sp_RbVal v) {
       if (buf != sbuf) free(buf);
       break;
     }
+    case SP_TAG_CLASS: {
+      /* (an id is no heap address: odd, so no object's link takes it) */
+      void *key = v.cls_id == SP_CLASS_BY_NAME ? (void *)v.v.s : (void *)(uintptr_t)(((uint64_t)(uint32_t)v.v.i << 3) | 1);
+      if (sp_mar_seen(b, key)) break;
+      if (!sp_marshal_v.cls_name) mar_raise("TypeError", "unsupported value for Marshal.dump");
+      int mod = 0;
+      const char *shown = "";
+      const char *cn = sp_marshal_v.cls_name(v, &mod, &shown);
+      if (!cn) mar_raise("TypeError", sp_sprintf("can't dump anonymous %s %s", mod ? "module" : "class", shown));
+      sp_mar_b(b, mod ? 'm' : 'c');
+      sp_mar_bytes(b, cn, sp_str_byte_len(cn));
+      break;
+    }
     default:
       mar_raise("TypeError", "unsupported value for Marshal.dump");
   }
@@ -1106,6 +1119,32 @@ static sp_RbVal sp_mar_r(sp_mar_rd *r) {
       }
       return inner;
     }
+    case 'c': case 'm': case 'M': {
+      long n = sp_mar_rlong(r);
+      if (n < 0 || (size_t)n > r->len - r->pos) {
+        mar_raise("ArgumentError", "marshal data too short");
+        return mk_nil();
+      }
+      int id = sp_mar_reg(r);
+      const char *cn = sp_str_from_bytes(r->s + r->pos, (size_t)n);
+      SP_GC_ROOT_STR(cn);
+      r->pos += (size_t)n;
+      sp_RbVal k = mk_nil();
+      int mod = 0;
+      if (!sp_marshal_v.cls_of_name || !sp_marshal_v.cls_of_name(cn, &k, &mod)) {
+        /* (CRuby names the path up to the first segment that names nothing, with the `::` after it) */
+        const char *e = cn;
+        while ((e = strstr(e, "::")) != NULL) {
+          const char *pre = sp_str_from_bytes(cn, (size_t)(e - cn));
+          if (!sp_marshal_v.cls_of_name || !sp_marshal_v.cls_of_name(pre, &k, &mod)) break;
+          e += 2;
+        }
+        mar_raise("ArgumentError", sp_sprintf("undefined class/module %.*s", (int)(e ? e - cn + 2 : (long)strlen(cn)), cn));
+      }
+      if (t == 'c' && mod) mar_raise("ArgumentError", sp_sprintf("%s does not refer to class", cn));
+      if (t == 'm' && !mod) mar_raise("ArgumentError", sp_sprintf("%s does not refer to module", cn));
+      return r->objs[id] = k;
+    }
     case 'C': return sp_mar_r_bsub(r, 0);
     case 'u': return sp_mar_r_user(r, 0);
     case '@': {
@@ -1116,15 +1155,26 @@ static sp_RbVal sp_mar_r(sp_mar_rd *r) {
     case 'U': {
       int id = sp_mar_reg(r);
       sp_RbVal sym = sp_mar_r(r);
-      sp_RbVal data = sp_mar_r(r); SP_GC_ROOT_RBVAL(data);
       const char *cn = (sym.tag == SP_TAG_SYM && sp_sym_name_fn) ? sp_sym_name_fn((sp_sym)sym.v.i) : "";
-      sp_RbVal a0 = mk_nil(), a1 = mk_nil();
-      if (data.tag == SP_TAG_OBJ) { a0 = sp_json_aref_fn(data, 0); a1 = sp_json_aref_fn(data, 1); }
-      sp_RbVal v;
-      if (!strcmp(cn, "Complex")) v = sp_marshal_v.box_complex(poly_f(a0), poly_f(a1), (a0.tag == SP_TAG_FLT ? SP_CPLX_RE_F : 0) | (a1.tag == SP_TAG_FLT ? SP_CPLX_IM_F : 0));
-      else if (!strcmp(cn, "Rational")) v = sp_marshal_v.box_rational(poly_i(a0), poly_i(a1));
-      else { mar_raise("ArgumentError", "unsupported user class in Marshal.load"); v = mk_nil(); }
-      r->objs[id] = v; return v;
+      if (!strcmp(cn, "Complex") || !strcmp(cn, "Rational")) {
+        sp_RbVal data = sp_mar_r(r); SP_GC_ROOT_RBVAL(data);
+        sp_RbVal a0 = mk_nil(), a1 = mk_nil();
+        if (data.tag == SP_TAG_OBJ) { a0 = sp_json_aref_fn(data, 0); a1 = sp_json_aref_fn(data, 1); }
+        sp_RbVal v = !strcmp(cn, "Complex")
+          ? sp_marshal_v.box_complex(poly_f(a0), poly_f(a1), (a0.tag == SP_TAG_FLT ? SP_CPLX_RE_F : 0) | (a1.tag == SP_TAG_FLT ? SP_CPLX_IM_F : 0))
+          : sp_marshal_v.box_rational(poly_i(a0), poly_i(a1));
+        r->objs[id] = v; return v;
+      }
+      if (!sp_marshal_v.user_load) {
+        mar_raise("ArgumentError", "unsupported user class in Marshal.load");
+        return mk_nil();
+      }
+      sp_RbVal v = sp_marshal_v.user_load(cn, mk_nil(), mk_nil());
+      SP_GC_ROOT_RBVAL(v);
+      r->objs[id] = v;
+      sp_RbVal data = sp_mar_r(r); SP_GC_ROOT_RBVAL(data);
+      sp_marshal_v.user_load(cn, v, data);
+      return v;
     }
     case 'S': {
       /* a Struct or Data: the class, then each member's name and value; a host
