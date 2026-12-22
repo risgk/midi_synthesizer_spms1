@@ -4,7 +4,7 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
-- v0.15.0 (2026-??-??):
+- v0.15.0 (2026-12-22):
     - Not compatible:
         - A patch saved in the flash (NRPN Save) is not loaded, the numbers of the patch being more (the default patch instead);
           keep it with Get Patch in the editor before updating, and send it again after

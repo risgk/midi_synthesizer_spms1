@@ -328,17 +328,17 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.14.0 | 202341 / 202651 cycles, 1317 us (99%) | 202040 / 202235 cycles, 1315 us (99%) |
+| v0.15.0 | 208574 / 208884 cycles, 1358 us (102%) | 208417 / 208612 cycles, 1357 us (102%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.14.0
-6593 instructions, 10882 cycles, 71 us.
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.15.0
+6595 instructions, 10883 cycles, 71 us.
 
 The estimate is above Debug Print on the device, by about 10%, so the tables here are not what a buffer takes on the device;
 `underruns` there (0 at all of these) says whether one runs over:
 
 | Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
 | :-- | --: | --: | --: | --: |
-| v0.15.0 (5e11508, on the way to it) | 1358 us | 1232 / 1238 us | - | 93% |
+| v0.15.0 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
 | v0.13.0 (494e0f1, on the way to it) | 1317 us | 1192 / 1196 us | - | 90% |
 | v0.12.0 (f1d96c6, on the way to it) | 1316 us | 1185 / 1190 us | - | 89% |
@@ -361,21 +361,21 @@ order, split evenly; the common part left is the loop of the samples, the output
 
 | Module | Own | With common |
 | :-- | --: | --: |
-| Filter 1 | 11.6% (154 us) | 13.4% (179 us) |
-| Filter 2 | 11.6% (154 us) | 13.4% (179 us) |
-| Osc 2 (with Sync) | 9.3% (124 us) | 10.7% (143 us) |
-| Amp 1 (with the Distortion) | 8.9% (118 us) | 10.0% (133 us) |
-| Osc 1 | 6.0% (80 us) | 7.3% (98 us) |
-| Delay 1 | 5.9% (79 us) | 7.2% (96 us) |
-| Chorus 1 | 6.0% (80 us) | 6.8% (91 us) |
-| LFO 1 | 3.7% (49 us) | 4.7% (63 us) |
+| Filter 1 | 11.5% (154 us) | 13.4% (178 us) |
+| Filter 2 | 11.5% (154 us) | 13.4% (178 us) |
+| Osc 2 (with Sync) | 9.4% (126 us) | 11.0% (146 us) |
+| Amp 1 (with the Distortion) | 8.9% (119 us) | 10.1% (134 us) |
+| Osc 1 | 6.2% (82 us) | 7.6% (101 us) |
+| Delay 1 | 5.9% (79 us) | 7.3% (98 us) |
+| Chorus 1 | 6.3% (84 us) | 7.2% (96 us) |
+| LFO 1 | 4.2% (56 us) | 5.4% (73 us) |
 | Pitch 1 | 2.2% (29 us) | 3.3% (44 us) |
-| Mixer 1 | 1.5% (20 us) | 2.6% (35 us) |
-| Mixer 2 | 1.5% (20 us) | 2.6% (35 us) |
-| Noise 1 | 1.9% (25 us) | 2.5% (34 us) |
-| EG 1 | 1.9% (25 us) | 2.5% (33 us) |
-| EG 2 | 1.9% (25 us) | 2.5% (33 us) |
-| The common part left | | 9.1% (121 us) |
+| Mixer 1 | 1.5% (20 us) | 2.7% (36 us) |
+| Mixer 2 | 1.5% (20 us) | 2.7% (36 us) |
+| Noise 1 | 1.9% (25 us) | 2.6% (35 us) |
+| EG 1 | 1.9% (25 us) | 2.6% (34 us) |
+| EG 2 | 1.8% (24 us) | 2.5% (33 us) |
+| The common part left | | 10.2% (136 us) |
 
 
 ## Aliasing Measurement
