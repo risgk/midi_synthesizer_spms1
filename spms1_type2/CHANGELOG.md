@@ -77,6 +77,8 @@ revised.
       Patch tabs come back where they were scrolled (in Patch, the side column with Patch and Presets too); Send Patch,
       Get Patch and Mute closer together, and the MIDI settings on one line at a window 960 px wide, a long device name
       cut short
+    - Editor: the line between two white keys of the soft keyboard no longer shows as two thin lines on some displays (e.g. at
+      125%, 150% and 175% of the display scale of Windows)
 - v0.14.0 (2026-12-07):
     - Chorus: the 4-point cubic interpolation of the delayed sound (the linear one before)
         - Less of the high frequencies wavering with the delay time sweep (about 1 dB at 12 kHz; 0 to -3 dB before)
