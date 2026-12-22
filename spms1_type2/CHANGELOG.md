@@ -5,84 +5,43 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.14.1 (2026-??-??):
-    - The default patch: Chorus 1 Mix 64 (half and half; 34 before)
-    - **The MIDI handled in Ruby on core 0**, by mruby/c (vendored in "spms1/src/mrubyc"): "spms1_control.rb",
-      the handlers of "spms1_midi_state.h" written again (notes, CCs, NRPNs, the system entries, Program Change,
-      Pitch Bend, the SysEx), while core 1 runs the synth Spinel made; the tables and the work on whole patches
-      stay in C. Each message is handled in order before the next, as before, and the renders come out the
-      same, sample for sample. SPMS-1 Web runs the same "spms1_control.rb", compiled by Spinel with the synth, at
-      the start of each buffer, its output the same, sample for sample. The code of mruby/c that the handlers run, and
-      the bytecode, are in RAM: core 1's max about 6 us more on the device (min 1230 us, max 1240 us), core 0
-      about 0.75 ms at most for a SysEx of a patch, about 40 KB more RAM. Debug Print shows `midi max`
-    - Built with Arduino-Pico 6.5.0 (6.4.0 before; the Adafruit TinyUSB Library 3.8.0, 3.7.7 before): the same load in
-      the estimate; min 1232 us, max 1238 us with I2S on the device, `underruns` 0; about 0.3 KB more static RAM, about
-      2.8 KB more flash
-    - Built with **Spinel 2026.12.22** (2026.10.25 before; its master at 7c3dca5 in between, with the same renders and
-      the same load): the renders the same, sample for sample; the load about 3.1% more, 0.6% of it the S&H below and 1.6%
-      Float#to_i's checks (estimated 1358 / 1360 us of 1333 us, 1317 / 1319 us before; min 1228 us, max 1236 us with I2S on
-      the device, about 93%, `underruns` 0); the static RAM about 70 KB less, the flash about 198 KB more
-        - **Float#to_i raises as Ruby says again** (FloatDomainError for a NaN or an infinity, RangeError past the
-          range of Integer; the MCU left the checks out before): Spinel's range test done on the bits, and the
-          raising call one that does not return, so the checks take about 21 us of a buffer rather than about 76
-        - The slow read of a typed Array (`*_oget_slow`, which Spinel moved out of `sp_array.h`) declared
-          pure, as it is: out of line and unmarked, it made the reads around it reload what they held in
-          registers, about 26 us of a buffer
-        - Float is float by Spinel's own switch (`SP_USE_FLOAT32`, matz/spinel#16475, which came of this sketch):
-          `#define double float`, `single-precision-constant` and "spinel_rt_mcu_libm.h" are gone, and the
-          simulators built with clang render the same as with GCC (clang ignored `single-precision-constant`)
-        - The runtime built **whole, with Spinel's own newlib port** (`lib/newlib`) in place of the MCU's
-          exclusions (`SPINEL_BARE_METAL`, the `#if 0`s and `sp_cold_bare_metal.c` are gone, and
-          `spinel_mcu.patch` is down to 11 hunks): what the board has not raises (`Errno::ENOSYS`) rather than
-          being left out; the port's settings size the GC's tables for SRAM and leave out signal handlers
-        - The sketch still needs no compiler flag: `spinel_mcu/update.sh` puts the port's headers in "spnl" and
-          the regexp engine's shim in "sprs", writes the runtime's `#include <poll.h>` as
-          `#include "spnl/poll.h"`, which reads the port's header on the device and the computer's own in the
-          simulators, and every `NAME.inc` as `NAME_inc.h` (the Arduino build leaves .inc files behind)
-        - Two things the port needed here (`sp_newlib.c`): the page size, as its stand-in `sysconf` took the place
-          of newlib's own and every allocation failed, and a `clock_gettime` for Arduino-Pico's newlib, which
-          declares it without one (`_POSIX_TIMERS` 0)
-        - The simulators on Windows built with Spinel's own Windows port (`lib/win32`, copied in
-          "sim_spinel/win32" by `update.sh`)
-        - `spinel_mcu/update.sh` and the workflows take a commit of Spinel as well as a release tag, and
-          `update.sh update --repo OWNER/NAME` a fork (the README then links to it)
-        - sim_render: watches the heap's bytes and the collections while the synth plays (the strings are in the
-          heap of the objects now), and reports a GC root past `sp_gc_roots`, which now goes onto the heap
-        - patch_gen: `sp_spms1_apply_parameters` returns void, as Spinel master declares a method whose value is
-          unused
+    - Not compatible:
+        - A patch saved in the flash (NRPN Save) is not loaded, the numbers of the patch being more (the default patch instead);
+          keep it with Get Patch in the editor before updating, and send it again after
+        - The sketch builds for I2S by default (PWM Audio before), with no sound from GP28 and GP27; for PWM Audio, uncomment
+          `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` (`SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO` is gone). The UF2 files are for both, as before
     - LFO 1: **S&H In and Out S&H added**, a sample and hold: S&H In held at the start of each cycle and at a reset, put out
       times Level (e.g. Noise 1 White on it for random steps at the rate); nothing on S&H In in the default patch
-        - Not compatible: a patch saved in the flash (NRPN Save) is not loaded, the numbers of the patch being more (the default
-          patch instead); keep it with Get Patch in the editor before updating, and send it again after
-        - About 0.6% more of the load (estimated: 1341 / 1344 us, 1333 / 1335 us before)
-    - The sketch builds for I2S by default (PWM Audio before); for PWM Audio, uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S`
-      (`SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO` is gone). The UF2 files are the same
-        - Not compatible: the sketch as it is now builds for I2S, with no sound from GP28 and GP27; for PWM Audio as
-          before, uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S`
-    - The synth runs as Spinel entries (`--ext-init`, `--ext-entry`): set up once, then a call a buffer from `loop1()`, which
-      returns between buffers (the rename of `main` in the runtime gone); a Ruby raise comes back to the sketch
-        - About 1% more of the load (max 1201 us with I2S on the device, about 90%; 1188 us before; `underruns` 0),
-          and about 33 KB less of the RAM
-    - Editor: **a Scope tab**, the waveform and the spectrum of SPMS-1 Web (an AnalyserNode beside the speakers) or
-      of an audio input (e.g. the device through an audio interface), drawn while it is shown
-        - The waveform from a rising zero crossing, over 1, 2, 4 or 8 cycles of the last note or 2 to 50 ms, with a Gain
-          (Auto, or x1 to x32)
-        - The spectrum with the frequencies Linear or Log and the levels in dB (a full-scale sine wave at 0 dB), Linear
-          (scaled by the Gain) or Normalized (the highest component of the last 0.3 s at 1, with 1/2, 1/3 and 1/4 marked)
-        - Harmonics: marks above the spectrum where the harmonics of the last note are, and under it where those
-          between the Nyquist frequency and the sample rate fold back to
-        - Freeze, and Beside Controls: the Scope on the right half of the Controls tab too, with the same settings
-          (from 801 px wide; the controls in two columns from 1800 px and in one below)
-    - Editor: the PC keys play with the soft keyboard hidden too, and its hint shows the note of the A key (e.g. "A = C4"),
-      which Z and X shift; the octave buttons and Hold stay in its bar, and hiding it no longer turns Hold off
-    - Editor: the PC keys go up to A = C8 (K = C9, the last key) and down to A = C-1 by the octave buttons and Z / X, in a wide window too
-      (A = C2 - C5 in a 1920 px window before, where the keys end before the keyboard can scroll further)
-    - Editor: the tabs at the top right of the window too, while the page has scrolled the header away; the Controls and
-      Patch tabs come back where they were scrolled (in Patch, the side column with Patch and Presets too); Send Patch,
-      Get Patch and Mute closer together, and the MIDI settings on one line at a window 960 px wide, a long device name
-      cut short
-    - Editor: the line between two white keys of the soft keyboard no longer shows as two thin lines on some displays (e.g. at
-      125%, 150% and 175% of the display scale of Windows)
-    - The license of mruby/c in the READMEs, beside Spinel's
+    - The default patch: Chorus 1 Mix 64 (half and half; 34 before)
+    - **The MIDI handled in Ruby on core 0**, by mruby/c ("spms1_control.rb"; in C before), while core 1 runs the synth Spinel
+      made; SPMS-1 Web runs the same handlers, compiled by Spinel. The output the same, sample for sample
+        - Debug Print: `midi max`, the longest that a MIDI message took on core 0
+        - The license of mruby/c in the READMEs, beside Spinel's
+    - Built with **Spinel 2026.12.22** (2026.10.25 before); the renders the same, sample for sample
+        - The runtime whole, with Spinel's own newlib port, in place of the MCU's exclusions; Float is float by Spinel's own
+          switch (`SP_USE_FLOAT32`, matz/spinel#16475, which came of this sketch)
+        - Float#to_i raises as Ruby says again (FloatDomainError, RangeError; the MCU left the checks out before)
+        - The synth runs as Spinel entries (`--ext-init`, `--ext-entry`): set up once, then a call a buffer from `loop1()`;
+          a Ruby raise comes back to the sketch
+        - The simulators on Windows built with Spinel's own Windows port; `spinel_mcu/update.sh` and the workflows take a
+          commit or a fork of Spinel too
+    - Built with Arduino-Pico 6.5.0 (6.4.0 before)
+    - The load about 4% more: max 1238 us with I2S on the device, about 93% (1188 us before; `underruns` 0), mostly by Spinel's
+      runtime and entries; about 60 KB less of the RAM, and about 200 KB more of the flash by the runtime
+    - Editor: **a Scope tab**, the waveform and the spectrum of SPMS-1 Web or of an audio input (e.g. the device through an audio
+      interface)
+        - The waveform over 1 to 8 cycles of the last note or 2 to 50 ms, with a Gain (Auto, or x1 to x32)
+        - The spectrum with the frequencies Linear or Log, and the levels in dB, Linear, or Normalized
+        - Harmonics: marks where the harmonics of the last note are, and where those over the Nyquist frequency fold back to
+        - Freeze, and Beside Controls: the Scope on the right half of the Controls tab too (from 801 px wide)
+    - Editor: the soft keyboard and the PC keys
+        - The PC keys play with the soft keyboard hidden too, with the octave buttons and Hold in its bar, and the note of the
+          A key shown (e.g. "A = C4"); hiding it no longer turns Hold off
+        - The PC keys from A = C-1 up to A = C8 (K = C9, the last key), at any width of the window
+        - The line between two white keys no longer shows as two thin lines on some displays (e.g. at 125%, 150% and 175% of the
+          display scale of Windows)
+    - Editor: the tabs stay at the top right while the page is scrolled, and the Controls and Patch tabs come back where they were
+      scrolled; the MIDI settings on one line at a window 960 px wide
 - v0.14.0 (2026-12-07):
     - Chorus: the 4-point cubic interpolation of the delayed sound (the linear one before)
         - Less of the high frequencies wavering with the delay time sweep (about 1 dB at 12 kHz; 0 to -3 dB before)
