@@ -308,8 +308,8 @@ inputs:
   - { entry: 44, key: OUTPUT_L,    label: L,              name: Final Output L, name_ja: 最終出力 L, source: DELAY_1_OUTPUT_L }
   - { entry: 45, key: OUTPUT_R,    label: R,              name: Final Output R, name_ja: 最終出力 R, source: DELAY_1_OUTPUT_R }
   # Appended, so that no entry before it moves: LFO 1 S&H In, held at the start of each cycle and at
-  # a Reset; nothing on it in the default patch (Noise 1 White on it for the random steps).
-  - { entry: 46, module: LFO_1,       key: S_H_IN,         label: S&H In,         name: S&H In,         source: NONE }
+  # a Reset; Noise 1 White on it in the default patch, so that Out S&H is ready as the random steps.
+  - { entry: 46, module: LFO_1,       key: S_H_IN,         label: S&H In,         name: S&H In,         source: NOISE_1_OUTPUT_WHITE }
 
 # Controls, listed in the order of their entries, which is the editor's but for a control with
 # `after` (below), each by its entry: a parameter is one entry of NRPN

@@ -124,7 +124,7 @@ static const uint16_t g_spms1_default_nrpn[][2] = {
   {171,  80},  // Delay 1 Audio In R <- CHORUS_1_OUTPUT_R
   {172,  84},  // L <- DELAY_1_OUTPUT_L
   {173,  85},  // R <- DELAY_1_OUTPUT_R
-  {174,   0},  // LFO 1 S&H In <- NONE
+  {174,  64},  // LFO 1 S&H In <- NOISE_1_OUTPUT_WHITE
   {256, 127},  // Pitch 1 Glide <- OWN
   {257, 127},  // Pitch 1 Out 1 Glide Sw <- OWN
   {258, 127},  // Pitch 1 Out 2 Glide Sw <- OWN

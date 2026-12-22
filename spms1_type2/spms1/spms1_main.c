@@ -7650,7 +7650,7 @@ static void sp_spms1_write_default_patch(sp_int lv_midi_ch) {
 #line 671 "spms1_patch.rb"
   (set_midi_nrpn_value(((uint8_t)(lv_midi_ch)), ((int32_t)(173LL)), ((uint8_t)(85LL))), (sp_int)0);
 #line 672 "spms1_patch.rb"
-  (set_midi_nrpn_value(((uint8_t)(lv_midi_ch)), ((int32_t)(174LL)), ((uint8_t)(0LL))), (sp_int)0);
+  (set_midi_nrpn_value(((uint8_t)(lv_midi_ch)), ((int32_t)(174LL)), ((uint8_t)(64LL))), (sp_int)0);
 #line 674 "spms1_patch.rb"
   (set_midi_nrpn_value(((uint8_t)(lv_midi_ch)), ((int32_t)(256LL)), ((uint8_t)(127LL))), (sp_int)0);
 #line 675 "spms1_patch.rb"
