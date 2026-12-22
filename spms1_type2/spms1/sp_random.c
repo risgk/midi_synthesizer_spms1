@@ -1,6 +1,7 @@
 /* sp_random.c -- the shared Kernel-level PRNG stream and the Random
    instance methods (see sp_random.h). */
-#include <time.h>
+#include "spnl/time.h"
+#include <stdlib.h>
 #include <string.h>
 #include "sp_random.h"
 #include "sp_crypto.h"   /* sp_crypto_entropy: the one secure source */
@@ -14,7 +15,9 @@
 #define SP_PCG_MULT 6364136223846793005ULL
 #define SP_PCG_INC  1442695040888963407ULL
 
-uint32_t sp_pcg32_adv(uint64_t *state) {
+/* Internal always-inlined step so hot loops (including -fPIC builds) keep the
+   64-bit state in a register without PLT/call overhead. */
+static SP_INLINE uint32_t sp_pcg32_step(uint64_t *state) {
   uint64_t old = *state;
   *state = old * SP_PCG_MULT + SP_PCG_INC;
   /* output: xorshift-high folds the state, then a random rotate */
@@ -23,20 +26,25 @@ uint32_t sp_pcg32_adv(uint64_t *state) {
   return (xs >> rot) | (xs << ((32 - rot) & 31));
 }
 
+uint32_t sp_pcg32_adv(uint64_t *state) {
+  return sp_pcg32_step(state);
+}
+
 /* The PCG init sequence: zero the state, step, add the seed, then mix.
    The extra mixing rounds keep nearby seeds from producing correlated
    early output. */
 void sp_pcg_seed(uint64_t *state, uint64_t seed) {
   *state = 0;
-  (void)sp_pcg32_adv(state);
+  (void)sp_pcg32_step(state);
   *state += seed;
-  for (int i = 0; i < 10; i++) (void)sp_pcg32_adv(state);
+  for (int i = 0; i < 10; i++) (void)sp_pcg32_step(state);
 }
 
 /* Per-worker (SP_TLS) in the threaded build: the generator has no
    internal lock, so a shared stream would race across workers. */
 static SP_TLS uint64_t sp_krand_state;
 static SP_TLS int sp_krand_seeded;
+static SP_TLS sp_int sp_kernel_seed;
 
 void sp_krand_srand(uint64_t seed) {
   sp_pcg_seed(&sp_krand_state, seed);
@@ -45,31 +53,15 @@ void sp_krand_srand(uint64_t seed) {
 
 uint64_t sp_krand_next(void) {
   if (!sp_krand_seeded) {
-    /* Auto-seed on first draw, mirroring CRuby's startup seeding so
-       unseeded rand/shuffle/sample vary per run. time() alone repeats
-       within a second; mix in clock() and the per-worker state address. */
-    sp_krand_srand((uint64_t)time(NULL) ^ ((uint64_t)clock() << 24) ^
-                   (uint64_t)(uintptr_t)&sp_krand_state);
+    /* Auto-seed on first draw from OS entropy and record the seed so an
+       initial srand() returns the seed that actually drove prior draws,
+       mirroring CRuby 4.0. */
+    sp_int init = sp_Random_new_seed();
+    sp_kernel_seed = init;
+    sp_krand_srand((uint64_t)init);
   }
-  uint64_t hi = sp_pcg32_adv(&sp_krand_state);
-  return (hi << 32) | sp_pcg32_adv(&sp_krand_state);
-}
-
-sp_int sp_krand_below(sp_int n) {
-  if (n <= 0) return 0;
-  /* uniform in [0, n) without modulo bias: reject draws below the
-     wrap-around threshold (0 for powers of two, so the loop is rare) */
-  uint64_t umax = (uint64_t)n;
-  uint64_t threshold = (uint64_t)(-(int64_t)umax) % umax;
-  uint64_t r;
-  do {
-    r = sp_krand_next();
-  } while (r < threshold);
-  return (sp_int)(r % umax);
-}
-
-sp_float sp_krand_float(void) {
-  return (sp_float)(sp_krand_next() >> 11) / (sp_float)(1ULL << 53);
+  uint64_t hi = sp_pcg32_step(&sp_krand_state);
+  return (hi << 32) | sp_pcg32_step(&sp_krand_state);
 }
 
 /* ---- Random instance methods ---- */
@@ -77,7 +69,7 @@ sp_float sp_krand_float(void) {
 /* The default stream is a static, not a GC allocation -- but the class-method
    forms (`Random.bytes`, `Random.rand`) hand it to the same entry points an
    instance uses, and those root their receiver, which puts a .bss address on
-   the mark path. Lay a 0xfd skip byte directly before it so sp_gc_mark's
+   the mark path. Lay the SP_STATIC_GUARD byte directly before it so sp_gc_mark's
    tag-byte protocol bails out instead of reading whatever precedes it as a GC
    header: under SPINEL_GC_STRESS=1 that read reached a bogus scan hook and
    crashed inside the mark walk. Same shape, and the same reason, as the root
@@ -86,10 +78,93 @@ sp_float sp_krand_float(void) {
 static SP_TLS struct { char guard[_Alignof(sp_Random)]; sp_Random r; } sp_random_default_box
     = { .guard = { [_Alignof(sp_Random) - 1] = (char)SP_STATIC_GUARD } };
 #define sp_random_default (sp_random_default_box.r)
-uint64_t sp_random_next(sp_Random *r) {SP_GC_ROOT(r);
+
+/* Resolve the underlying PCG state pointer for `r`, lazily auto-seeding the
+   per-worker default Kernel stream once if needed. */
+static SP_INLINE uint64_t *sp_random_state(sp_Random *r) {
+  if (r == &sp_random_default) {
+    if (!sp_krand_seeded) {
+      sp_int init = sp_Random_new_seed();
+      sp_kernel_seed = init;
+      sp_krand_srand((uint64_t)init);
+    }
+    return &sp_krand_state;
+  }
+  return &r->state;
+}
+
+/* Fill `dst[0..len-1]` with little-endian bytes drawn 4 bytes per PCG32 step,
+   keeping the 64-bit state register-resident across the loop (preventing
+   char* aliasing reloads). */
+static void sp_random_fill_bytes(uint64_t *state, unsigned char *dst, size_t len) {
+  uint64_t s = *state;
+  size_t i = 0;
+  for (; i + 4 <= len; i += 4) {
+    uint32_t w = sp_pcg32_step(&s);
+    dst[i]     = (unsigned char)(w);
+    dst[i + 1] = (unsigned char)(w >> 8);
+    dst[i + 2] = (unsigned char)(w >> 16);
+    dst[i + 3] = (unsigned char)(w >> 24);
+  }
+  if (i < len) {
+    uint32_t w = sp_pcg32_step(&s);
+    for (; i < len; i++, w >>= 8) dst[i] = (unsigned char)(w & 0xffu);
+  }
+  *state = s;
+}
+
+static uint64_t sp_random_raw_next(sp_Random *r) {
   if (r == &sp_random_default) return sp_krand_next();
-  uint64_t hi = sp_pcg32_adv(&r->state);
-  return (hi << 32) | sp_pcg32_adv(&r->state);
+  uint64_t hi = sp_pcg32_step(&r->state);
+  return (hi << 32) | sp_pcg32_step(&r->state);
+}
+
+/* Uniform uint64_t in [0, bound) for bound >= 1 without modulo bias.
+   Uses Lemire's nearly divisionless method when 128-bit multiplication is
+   available (SP_HAVE_INT128), and standard 64-bit rejection sampling as the
+   portable fallback. Degenerate bound <= 1 returns 0 without advancing the
+   stream, matching CRuby 4.0. */
+static uint64_t sp_random_below_u64(sp_Random *r, uint64_t bound) {
+  if (bound <= 1) return 0;
+#if SP_HAVE_INT128
+  sp_uint128 m = (sp_uint128)sp_random_raw_next(r) * (sp_uint128)bound;
+  uint64_t l = (uint64_t)m;
+  if (l < bound) {
+    uint64_t t = ((uint64_t)0 - bound) % bound;
+    while (l < t) {
+      m = (sp_uint128)sp_random_raw_next(r) * (sp_uint128)bound;
+      l = (uint64_t)m;
+    }
+  }
+  return (uint64_t)(m >> 64);
+#else
+  uint64_t threshold = ((uint64_t)0 - bound) % bound;
+  uint64_t x;
+  do {
+    x = sp_random_raw_next(r);
+  } while (x < threshold);
+  return x % bound;
+#endif
+}
+
+sp_int sp_krand_below(sp_int n) {
+  if (n <= 1) return 0;
+  return (sp_int)sp_random_below_u64(&sp_random_default, (uint64_t)n);
+}
+
+/* A Float in [0, 1) from the top bits of a draw: 53 for a double, 24 for a
+   float, whose 53-bit integer near 2**53 would round up to 1.0 */
+#if SP_USE_FLOAT32
+#define SP_RAND_UNIT(x) ((sp_float)((x) >> 40) / (sp_float)(1UL << 24))
+#else
+#define SP_RAND_UNIT(x) ((sp_float)((x) >> 11) / (sp_float)(1ULL << 53))
+#endif
+sp_float sp_krand_float(void) {
+  return SP_RAND_UNIT(sp_krand_next());
+}
+
+uint64_t sp_random_next(sp_Random *r) {SP_GC_ROOT(r);
+  return sp_random_raw_next(r);
 }
 sp_Random *sp_Random_new(sp_int seed) {
   sp_Random *r = (sp_Random *)sp_gc_alloc(sizeof(sp_Random), NULL, NULL);
@@ -117,7 +192,7 @@ sp_Random *sp_Random_new_float(sp_float f) {
     s = (uint64_t)(int64_t)f;
   }
   else {
-    uint64_t bits; memcpy(&bits, &f, sizeof bits);
+    uint64_t bits; SP_FLT_BITS(bits, f);
     s = bits;
   }
   sp_Random *r = (sp_Random *)sp_gc_alloc(sizeof(sp_Random), NULL, NULL);
@@ -134,17 +209,36 @@ sp_bool sp_Random_eq(sp_Random *a, sp_Random *b) {
   if (!a || !b) return FALSE;
   return (a->state == b->state && a->seed == b->seed) ? TRUE : FALSE;
 }
-/* Random.new with no seed: OS-entropy-ish auto seed. time() alone made two
-   instances created in the same second identical; mix in a per-thread counter
-   and the object address so every instance gets its own stream. */
+/* Random.new with no seed: seed from OS entropy via sp_Random_new_seed so
+   every instance gets an independent stream and Random.new(r.seed) reproduces
+   it, matching CRuby 4.0. */
 sp_Random *sp_Random_new_auto(void) {
-  static SP_TLS uint64_t sp_random_auto_ctr = 0;
+  sp_int seed = sp_Random_new_seed();
   sp_Random *r = (sp_Random *)sp_gc_alloc(sizeof(sp_Random), NULL, NULL);
-  uint64_t e = (((uint64_t)time(NULL)) << 20) ^ (++sp_random_auto_ctr * 0x9E3779B97F4A7C15ULL) ^
-               (uint64_t)(uintptr_t)r;
-  sp_pcg_seed(&r->state, e);
-  r->seed = (sp_int)(e >> 1);
+  sp_pcg_seed(&r->state, (uint64_t)seed);
+  r->seed = seed;
   return r;
+}
+/* Draw a uniform integer in [rg.first, rg.last] (or [rg.first, rg.last) when
+   rg.excl). Returns 1 and writes *out, or returns 0 when the range is empty.
+   Uses unsigned difference arithmetic so signed overflow/underflow UB and
+   full-span (+1 wrap-to-zero) cannot occur on either 32-bit or 64-bit sp_int. */
+int sp_Random_try_rand_range(sp_Random *r, sp_Range rg, sp_int *out) {SP_GC_ROOT(r);
+  sp_int lo = rg.first, hi = rg.last;
+  if (rg.excl) {
+    if (lo >= hi) return 0;
+    if (!r) { *out = lo; return 1; }
+    uint64_t bound = (uint64_t)hi - (uint64_t)lo;
+    *out = (sp_int)((uintptr_t)lo + (uintptr_t)sp_random_below_u64(r, bound));
+    return 1;
+  }
+  if (lo > hi) return 0;
+  if (!r) { *out = lo; return 1; }
+  uint64_t span = (uint64_t)hi - (uint64_t)lo;
+  uint64_t delta = (span == UINT64_MAX) ? sp_random_raw_next(r)
+                                        : sp_random_below_u64(r, span + 1);
+  *out = (sp_int)((uintptr_t)lo + (uintptr_t)delta);
+  return 1;
 }
 /* Random#rand(Range): an integer in the (int-endpoint) range, empty raises. */
 sp_int sp_Random_rand_range(sp_Random *r, sp_Range rg) {SP_GC_ROOT(r);
@@ -152,19 +246,19 @@ sp_int sp_Random_rand_range(sp_Random *r, sp_Range rg) {SP_GC_ROOT(r);
   /* an open side has no span: CRuby's Errno::EDOM */
   if (rg.nobeg || rg.noend)
     sp_raise_cls("Errno::EDOM", "Numerical argument out of domain");
-  sp_int lo = rg.first, hi = rg.excl ? rg.last - 1 : rg.last;
-  if (hi < lo) sp_raise_cls("ArgumentError", sp_sprintf("invalid argument - %s", sp_Range_inspect(&rg)));
-  if (!r) return lo;
-  return lo + (sp_int)(sp_random_next(r) % ((uint64_t)(hi - lo) + 1));
+  sp_int out;
+  if (!sp_Random_try_rand_range(r, rg, &out))
+    sp_raise_cls("ArgumentError", sp_sprintf("invalid argument - %s", sp_Range_inspect(&rg)));
+  return out;
 }
 sp_int sp_Random_rand_int(sp_Random *r, sp_int n) {SP_GC_ROOT(r);
   if (n <= 0) sp_raise_cls("ArgumentError", sp_sprintf("invalid argument - %lld", (long long)n));
   if (!r) return 0;
-  return (sp_int)(sp_random_next(r) % (uint64_t)n);
+  return (sp_int)sp_random_below_u64(r, (uint64_t)n);
 }
 sp_float sp_Random_rand_float(sp_Random *r) {SP_GC_ROOT(r);
   if (!r) return 0.0;
-  return (sp_float)(sp_random_next(r) >> 11) / (sp_float)(1ULL << 53);
+  return SP_RAND_UNIT(sp_random_next(r));
 }
 /* Random#rand(Float bound): a random Float in [0, bound). A non-positive bound
    raises ArgumentError like the Integer form (MRI validates both). */
@@ -187,30 +281,79 @@ sp_Random *sp_random_default_get(void) {
    does. sp_str_set_len alone was not enough: #length counts UTF-8 units, and a
    short draw is valid UTF-8 by chance often enough that Random.bytes(8).length
    answered less than 8 about three times in a thousand. That is #3474, which
-   fixed urandom eight lines below and left this one. */
+   fixed sp_Random_urandom below and left this one. */
 const char *sp_Random_bytes(sp_Random *r, sp_int n) {SP_GC_ROOT(r);
   if (n < 0) sp_raise_cls("ArgumentError", "negative string size (or size too big)");
   char *b = sp_str_alloc((size_t)n);
-  for (sp_int i = 0; i < n; i++) b[i] = (char)(sp_random_next(r) & 0xff);
+  if (n > 0) {
+    if (!r) memset(b, 0, (size_t)n);
+    else sp_random_fill_bytes(sp_random_state(r), (unsigned char *)b, (size_t)n);
+  }
   b[n] = 0;
   sp_str_set_len(b, (size_t)n);
   sp_str_mark_binary(b);
   return b;
 }
-/* Random#rand(Float range): a Float in [lo, hi) (or [lo, hi] for an inclusive
-   range, though the float boundary is effectively open). */
-sp_float sp_Random_rand_float_range(sp_Random *r, sp_float lo, sp_float hi) {SP_GC_ROOT(r);
-  if (isnan(lo) || isinf(lo) || isnan(hi) || isinf(hi))
+/* Random#rand(Float range): a Float in [lo, hi] (or [lo, hi) when excl).
+   Validates finite bounds and non-empty ordering, scales large spans via
+   halved endpoints so -Float::MAX..Float::MAX never overflows to Inf, and
+   clamps rounding at the endpoints to preserve the interval invariant. */
+sp_float sp_Random_rand_float_range_excl(sp_Random *r, sp_float lo, sp_float hi, int excl) {SP_GC_ROOT(r);
+  if (!isfinite(lo) || !isfinite(hi))
     sp_raise_cls("Errno::EDOM", "Numerical argument out of domain");
-  return lo + sp_Random_rand_float(r) * (hi - lo);
+  if (hi < lo || (excl && hi == lo)) {
+    const char *sep = excl ? "..." : "..";
+    const char *lo_s = sp_float_to_s(lo);
+    SP_GC_ROOT_STR(lo_s);
+    const char *hi_s = sp_float_to_s(hi);
+    SP_GC_ROOT_STR(hi_s);
+    sp_raise_cls("ArgumentError", sp_sprintf("invalid argument - %s%s%s", lo_s, sep, hi_s));
+  }
+  if (lo == hi) return lo + 0.0;
+  if (!r) return lo;
+  sp_float u = sp_Random_rand_float(r);
+  sp_float span = hi - lo;
+  sp_float val;
+  if (isfinite(span)) {
+    val = lo + u * span;
+  }
+  else {
+    sp_float half_lo = lo * 0.5;
+    sp_float half_hi = hi * 0.5;
+    sp_float half_val = half_lo + u * (half_hi - half_lo);
+    if (half_val < half_lo) half_val = half_lo;
+    if (half_val > half_hi) half_val = half_hi;
+    val = half_val * 2.0;
+  }
+  if (val < lo) val = lo;
+  if (excl) {
+    if (val >= hi) val = nextafter(hi, lo);
+  }
+  else if (val > hi) {
+    val = hi;
+  }
+  return val;
 }
-/* Random.new_seed: a fresh nonneg seed drawn from the default stream. */
+sp_float sp_Random_rand_float_range(sp_Random *r, sp_float lo, sp_float hi) {
+  return sp_Random_rand_float_range_excl(r, lo, hi, 0);
+}
+/* Random.new_seed: a fresh positive seed drawn from OS entropy
+   (sp_crypto_entropy), independent of the default PRNG stream. */
 sp_int sp_Random_new_seed(void) {
-  sp_int s = (sp_int)(sp_random_next(sp_random_default_get()) >> 1);
-  return s < 0 ? -s : s;
+  static SP_TLS uint64_t sp_seed_fallback_ctr = 0;
+  uint64_t raw = 0;
+  if (!sp_crypto_entropy((unsigned char *)&raw, (int)sizeof(raw))) {
+    uint64_t s = (uint64_t)time(NULL) ^ ((uint64_t)clock() << 24) ^
+                 (++sp_seed_fallback_ctr * 0x9E3779B97F4A7C15ULL) ^
+                 (uint64_t)(uintptr_t)&raw;
+    sp_pcg_seed(&s, s);
+    raw = ((uint64_t)sp_pcg32_adv(&s) << 32) | sp_pcg32_adv(&s);
+  }
+  sp_int seed = (sp_int)(raw & (uint64_t)INTPTR_MAX);
+  return seed == 0 ? 1 : seed;
 }
-/* Random.urandom(n): n random bytes as a String (spinel has no real OS entropy
-   source wired up, so this draws from a freshly time-seeded stream). */
+/* Random.urandom(n): n bytes from the OS entropy source (sp_crypto_entropy) as
+   a String. Raises RuntimeError when sp_crypto_entropy has no secure source. */
 const char *sp_Random_urandom(sp_int n) {
   if (n < 0) sp_raise_cls("ArgumentError", "negative string size");
   /* CRuby's Random.urandom IS the OS entropy source, and this was a PCG seeded
@@ -238,6 +381,7 @@ const char *sp_Random_urandom(sp_int n) {
 /* Random#inspect / #to_s: CRuby's default object rendering (the seed is not
    part of it; the address matches CRuby's zero-padded 16-digit form). */
 const char *sp_Random_inspect(sp_Random *r) {SP_GC_ROOT(r);
+  if (!r) return SPL("nil");   /* (a nil slot of a Random, `p @rng` while it is nil) */
   /* and its instance variables, as CRuby lists an object's */
   void *t = sp_ivtbl_inspect_fn ? sp_ivtbl_get(r) : NULL;
   if (t) return sp_sprintf("#<Random:0x%016llx%s>", (unsigned long long)(uintptr_t)r, sp_ivtbl_inspect_fn(t));
@@ -247,41 +391,46 @@ const char *sp_Random_inspect(sp_Random *r) {SP_GC_ROOT(r);
    seed, which srand returns (CRuby returns the prior seed, not the new
    one). Every rand form -- bare/int/range, shuffle, sample, the Random
    default instance -- draws from that one stream, so a single srand makes
-   them all reproducible. */
-static SP_TLS sp_int sp_kernel_seed = 0;
+   them all reproducible. An unseeded stream initializes its prior seed from
+   OS entropy so the first srand() returns a non-zero seed, matching CRuby 4.0. */
 sp_int sp_kernel_srand(sp_int seed) {
+  if (!sp_krand_seeded) {
+    sp_kernel_seed = sp_Random_new_seed();
+  }
   sp_int prev = sp_kernel_seed;
   sp_kernel_seed = seed;
   sp_krand_srand((uint64_t)seed);
   return prev;
 }
-/* Random#rand(Bignum bound): a uniform Bigint in [0, bound). Composed from
-   32-bit chunks of the instance stream; accumulating two extra chunks past
-   the bound keeps the modulo bias around 2^-64. A non-positive bound raises
-   ArgumentError like the sp_int form (#3058). */
-typedef struct sp_Bigint sp_Bigint;
-extern sp_Bigint *sp_bigint_new_int(int64_t v);
-extern sp_Bigint *sp_bigint_mul(sp_Bigint *a, sp_Bigint *b);
-extern sp_Bigint *sp_bigint_add(sp_Bigint *a, sp_Bigint *b);
-extern sp_Bigint *sp_bigint_mod(sp_Bigint *a, sp_Bigint *b);
-extern int sp_bigint_cmp(sp_Bigint *a, sp_Bigint *b);
-extern const char *sp_bigint_to_s(sp_Bigint *b);
+/* Random#rand(Bignum bound): a uniform Bigint in [0, bound) with zero modulo
+   bias, via rejection sampling on `bits = sp_bigint_bit_length(bound)` drawn
+   directly into a little-endian byte buffer (stack for <= 1024 bits, heap
+   fallback above). Since 2^(bits - 1) <= bound < 2^bits, each draw succeeds
+   with probability >= 1/2 (expected <= 2 draws), avoiding per-word Bigint
+   multiplications and final modulo. A non-positive bound raises ArgumentError
+   like the sp_int form (#3058). */
+extern sp_Bigint *sp_bigint_from_le_bytes(int negative, const unsigned char *bytes, size_t n);
 sp_Bigint *sp_bigint_rand(sp_Random *r, sp_Bigint *bound) {SP_GC_ROOT(r);
   SP_GC_ROOT(bound);
-  sp_Bigint *zero = sp_bigint_new_int(0);
-  SP_GC_ROOT(zero);
-  if (sp_bigint_cmp(bound, zero) <= 0)
+  if (sp_bigint_sign(bound) <= 0)
     sp_raise_cls("ArgumentError", sp_sprintf("invalid argument - %s", sp_bigint_to_s(bound)));
-  sp_Bigint *acc = zero;
-  SP_GC_ROOT(acc);
-  sp_Bigint *b32 = sp_bigint_new_int((int64_t)1 << 32);
-  SP_GC_ROOT(b32);
-  int extra = 2;
-  while (extra > 0) {
-    sp_Bigint *chunk = sp_bigint_new_int((int64_t)(sp_random_next(r) & 0xffffffffULL));
-    SP_GC_ROOT(chunk);
-    acc = sp_bigint_add(sp_bigint_mul(acc, b32), chunk);
-    if (sp_bigint_cmp(acc, bound) >= 0) extra--;
+  if (!r) return sp_bigint_new_int(0);
+  intptr_t bits = sp_bigint_bit_length(bound);
+  if (bits <= 0) return sp_bigint_new_int(0);
+  size_t nbytes = ((size_t)bits + 7u) >> 3;
+  unsigned int rem_bits = (unsigned int)(bits & 7);
+  unsigned char top_mask = rem_bits ? (unsigned char)((1u << rem_bits) - 1u) : 0xffu;
+  unsigned char sb[128];
+  unsigned char *buf = (nbytes <= sizeof(sb)) ? sb : (unsigned char *)malloc(nbytes);
+  if (!buf) sp_raise_cls("NoMemoryError", "failed to allocate memory");
+  uint64_t *state = sp_random_state(r);
+  sp_Bigint *cand;
+  for (;;) {
+    sp_random_fill_bytes(state, buf, nbytes);
+    buf[nbytes - 1] &= top_mask;
+    cand = sp_bigint_from_le_bytes(0, buf, nbytes);
+    if (sp_bigint_cmp(cand, bound) < 0) break;
   }
-  return sp_bigint_mod(acc, bound);
+  if (buf != sb) free(buf);
+  return cand;
 }

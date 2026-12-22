@@ -19,18 +19,22 @@ for arg in "$@"; do
   esac
 done
 
-# On Windows (MSYS2 names its shells MINGW64_NT-..., UCRT64_NT-..., ...) the runtime is built and
-# linked with -flto. --gc-sections drops nothing there: the unwind table (.pdata) names every
-# function, and with them the linker kept the calls of the parts SPINEL_BARE_METAL leaves out,
-# which LTO drops before any code is made.
+# On Windows (MSYS2 names its shells MINGW64_NT-..., UCRT64_NT-..., ...) the runtime is built
+# with Spinel's own Windows port (sim_spinel/win32, see spinel_mcu/update.sh), the flags Spinel
+# builds it with (its win32.mk), and the port's code.
 runtime_flags=
-link_flags=
+win32_sources=
+libs=
 case "$(uname -s)" in
-  *_NT*) runtime_flags="-flto"; link_flags="-flto -O2" ;;
+  *_NT*)
+    runtime_flags="-Isim_spinel/win32 -D_FILE_OFFSET_BITS=64 -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00"
+    win32_sources=$(ls sim_spinel/win32/*.c)
+    ;;
 esac
 case "$(uname -s)" in
   MINGW*|MSYS*)
     exe=build/sim_render/spms1_render.exe
+    libs="-lws2_32 -lbcrypt -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic"
     strip_unused="-Wl,--gc-sections"
     ;;
   Darwin)
@@ -46,7 +50,7 @@ esac
 # Spinel runs in a scratch directory on copies under the same names, so that the #line directives
 # in its output name the files as a run in the sketch folder, spms1, would. The type seeds in
 # spms1/sig go with them; spms1/sig/spms1_filter.rbs says why they are needed.
-spinel_script='set -e; dir=$1; tmp=$(mktemp -d); cp "$dir"/spms1_*.rb "$tmp"/; cp -R "$dir"/sig "$tmp"/; cd "$tmp"; spinel spms1_main.rb -c --rbs sig; cp spms1_main.c "$dir"/; rm -rf "$tmp"'
+spinel_script='set -e; dir=$1; tmp=$(mktemp -d); cp "$dir"/spms1_*.rb "$tmp"/; cp -R "$dir"/sig "$tmp"/; cd "$tmp"; spinel spms1_main.rb -c --rbs sig --ext-init Spms1_main --ext-entry Spms1.process_buffer; cp spms1_main.c "$dir"/; rm -rf "$tmp"'
 if [ "$use_spinel" = 1 ]; then
   if command -v spinel > /dev/null 2>&1; then
     bash -c "$spinel_script" _ "$(pwd)/spms1"
@@ -63,18 +67,27 @@ cc=${CC:-cc}
 command -v "$cc" > /dev/null || cc=gcc
 
 # The runtime is built as the sketch has it, warnings included, so they are not shown, with the
-# same compatibility header as the PC simulator, and with the check for dropped GC roots (see
+# same compatibility header as the PC simulator, and with the check for GC roots past sp_gc_roots (see
 # sp_gc.h), which the sketch leaves out. Its objects are rebuilt only when their source or
 # any header is newer; spms1_main.c always is.
 newest_header=$(ls -t spms1/*.h sim_spinel/host_compat.h | head -n 1)
-for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c; do
+for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c spms1/unicase.c $win32_sources; do
   obj="build/sim_render/$(basename "$src" .c).o"
   if [ "$src" = spms1/spms1_main.c ] || [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ "$newest_header" -nt "$obj" ]; then
     "$cc" -O2 -w -ffunction-sections -fdata-sections $runtime_flags -include sim_spinel/host_compat.h -Ispms1 \
       -DSP_GC_ROOT_OVERFLOW_CHECK -c "$src" -o "$obj"
   fi
 done
-"$cc" -O2 -Wall -Ispms1 -c sim_render/spms1_render.c -o build/sim_render/spms1_render_host.o
-"$cc" $link_flags -o "$exe" build/sim_render/*.o -lm $strip_unused
+# The MIDI handlers in Ruby, as the sketch runs them (spms1_control.c): mruby/c, the VM and the
+# bytecode, rebuilt as the runtime is.
+mkdir -p build/sim_render/mrubyc
+for src in spms1/src/mrubyc/*.c spms1/spms1_control.c spms1/spms1_control_bytecode.c; do
+  obj="build/sim_render/mrubyc/$(basename "$src" .c).o"
+  if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ "$newest_header" -nt "$obj" ]; then
+    "$cc" -O2 -w -ffunction-sections -fdata-sections -c "$src" -o "$obj"
+  fi
+done
+"$cc" -O2 -Wall -Ispms1 -DSPMS1_CONTROL_MRUBYC -c sim_render/spms1_render.c -o build/sim_render/spms1_render_host.o
+"$cc" -o "$exe" build/sim_render/*.o build/sim_render/mrubyc/*.o $libs -lm $strip_unused
 
 echo "Built $exe"

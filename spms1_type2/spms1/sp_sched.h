@@ -18,10 +18,7 @@
 #ifndef SP_SCHED_H
 #define SP_SCHED_H
 
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: no poll (no threads) */
-#include <poll.h>
-#endif
+#include "spnl/poll.h"
 #include "sp_fiber.h"
 
 typedef enum { SP_TH_RUNNABLE, SP_TH_RUNNING, SP_TH_BLOCKED, SP_TH_DEAD } sp_thread_state;
@@ -37,6 +34,15 @@ typedef struct sp_ev_waiter {
 /* (#8702) a one-word spin lock guarding one object's waiter list. */
 typedef int sp_wlock;
 
+/* Doubly-linked FIFO waiter queue (Mutex, ConditionVariable, Queue, Thread#join).
+   Push back/front, pop front, arbitrary unlink, and count are all O(1) under
+   the owning object's wait lock. */
+typedef struct sp_waitq {
+  struct sp_thread *head;
+  struct sp_thread *tail;
+  sp_int            count;
+} sp_waitq;
+
 typedef struct sp_thread {
 #ifdef SP_CEXT
   void (*cext_unblock)(void *);
@@ -49,6 +55,8 @@ typedef struct sp_thread {
   sp_RbVal          arg;         /* Thread.new(arg) -> the block's first param, on first run */
   sp_RbVal          retval;      /* block result (copied from fiber->yielded_value at death) */
   sp_RbVal          name;        /* #name / #name= (a string or nil) */
+  struct sp_mutex **held;        /* the Mutexes it holds, released at its death as CRuby's are */
+  int               nheld, held_cap;
   int               priority;    /* #priority: -3..3, a hint as in CRuby; inherited at spawn */
   const char       *birth_file;  /* creation site for #inspect (#3126); rodata */
   sp_int           birth_line;
@@ -57,10 +65,14 @@ typedef struct sp_thread {
   const char       *exc_cls, *exc_msg;
   void             *exc_obj;
   unsigned char     report_on_exception;
+  unsigned char     abort_on_exception;
   unsigned char     off_cpu;     /* set by the worker once this thread has fully switched off its
                                     stack; a waker may only enqueue it once off_cpu, otherwise it
                                     could be run on a second worker mid-context-switch */
   unsigned char     wake_pending; /* a wake arrived while still on-cpu; the worker enqueues it */
+  unsigned char     wait_span;   /* inside a wait Ruby sees as one sleep that the runtime
+                                    makes of several parks (sp_sched_wait_span: a FIFO's
+                                    open), so #status answers "sleep" between them too */
   unsigned char     internal;    /* the runtime's own (the trap thread, lib/sp_cold.c): left out
                                     of Thread.list, as CRuby has no such Ruby thread */
   unsigned char     repark_front;  /* next sp_sched_block puts this thread at the HEAD of the wait
@@ -68,14 +80,23 @@ typedef struct sp_thread {
                                       its place in the arrival order */
   unsigned char     preempt_request; /* sysmon set this thread over its timeslice; it yields at its
                                         next safepoint poll (cooperative preemption, §5) */
-  short             home_wid;      /* worker this thread FIRST ran on, -1 before its first run.
+  unsigned char     in_trap;     /* the depth of trap procs this thread runs (sp_trap_call):
+                                    Mutex#lock raises ThreadError inside one, as CRuby's does */
+  unsigned short    exit_spins;  /* the yields (Thread.pass, a preemption) it made while main's
+                                    exit drain waited for it: past SP_EXIT_SPIN_LIMIT the drain
+                                    stops waiting for it (sp_sched.c, sched_exit_spin) */
+  short             home_wid;      /* worker this thread is pinned to: the one it first ran on,
+                                      or the one sched_place_unstarted queued it on (`placed`);
+                                      -1 while it may run anywhere.
                                       A started green thread is pinned there: its live C frames
                                       hold compiler-cached addresses of that worker's __thread
                                       data (GC shadow stack, exception stack, ...), so resuming
                                       it on another worker corrupts both workers' TLS. */
+  unsigned char     placed;        /* queued on home_wid by placement and not yet run: a worker
+                                      going into a blocking call gives it back (sched_unplace_locked) */
   double            readied_at;  /* SPINEL_SCHED_STATS=2: when it was last put on a run queue */
   struct sp_thread *rq_next;     /* run-queue link while RUNNABLE */
-  struct sp_thread *joiners;     /* threads parked in #join/#value on this one */
+  sp_waitq          joiners;     /* threads parked in #join/#value on this one */
   sp_wlock          join_wl;     /* guards joiners: its death drains them under it (#8702) */
   sp_ev_waiter      ev0;         /* its entry in the per-DESCRIPTOR waiter list for io_fd: a
                                     readiness event names an fd, and every thread parked on
@@ -86,10 +107,13 @@ typedef struct sp_thread {
                                     is -1 while it is in use (#4528) */
   int               io_nset;
   struct sp_thread *wait_next;   /* link within the wait list it is parked on */
-  struct sp_thread **wait_head;  /* head of that wait list, so #kill/#raise can unpark it */
+  struct sp_thread *wait_prev;   /* predecessor in wait_q, for O(1) arbitrary unlink */
+  sp_waitq         *wait_q;      /* primitive waiter queue it is parked on, or NULL */
+  struct sp_thread **wait_head;  /* head of an I/O or sleep wait list, so #kill/#raise can unpark it */
   struct sp_thread *io_prev;     /* the waiter before it on the I/O waiter list, for an O(1) unlink */
   struct sp_thread *all_next, *all_prev;  /* registry of live threads (GC roots) */
-  void             *tls;         /* thread-local storage (Thread#[] / #[]=); lazily allocated */
+  void             *tls;         /* fiber-local storage (Thread#[] / #[]=); lazily allocated */
+  void             *tvars;       /* thread-local variables (Thread#thread_variable_*); lazily allocated */
   /* (the two words read and written atomically are aligned to their size: a
      32-bit target aligns a uint64_t to 4, where clang makes each access a
      call into libatomic, which the runtime does not link) */
@@ -123,7 +147,8 @@ void       sp_sched_init(void);
    a green thread and enqueue it RUNNABLE. It runs the next time the current
    thread yields, or at drain. Returns the thread (boxed SP_BUILTIN_THREAD). */
 sp_thread *sp_Thread_spawn_fiber(sp_Fiber *f, sp_RbVal arg);
-void sp_thread_set_internal(sp_thread *t);
+/* A thread of the runtime's own (sp_thread.internal), enqueued RUNNABLE. */
+sp_thread *sp_Thread_spawn_internal(sp_Fiber *f);
 sp_thread *sp_Thread_spawn_fiber_at(sp_Fiber *f, sp_RbVal arg, const char *file, sp_int line);
 
 /* #join: block until the thread has finished, re-raise its unhandled exception
@@ -142,10 +167,12 @@ void       sp_sched_sleep_forever(void);  /* a bare Kernel#sleep */
 /* Kernel#sleep(seconds): park the calling thread and free its OS worker for other
    green threads; a monitor thread wakes it after the duration. Falls back to a
    plain blocking sleep only in the single-threaded build (spinel_rt.h). */
-void       sp_sched_sleep(sp_float seconds);
+void       sp_sched_sleep(double seconds);
 int        sp_sched_other_threads_live(void);
+int        sp_sched_fork(void);   /* fork(2) that leaves the child a sound scheduler (#10516) */
 int        sp_sched_threads_started(void);   /* the worker pool is up: Process.daemon refuses to fork */
 int        sp_sched_wait_child(int pid, int *status);
+int        sp_sched_wait_child_flags(int pid, int *status, int flags);   /* the same with waitpid(2) flags (WNOHANG: no wait, 0 for a running child) */
 void       sp_sleep(sp_float s);   /* Kernel#sleep; relocated from spinel_rt.h to lib/sp_cold.c */
 void       sp_sleep_forever(void);  /* a bare Kernel#sleep, until Thread#wakeup */
 /* Scheduler-aware blocking I/O: park the calling green thread until `fd` is ready
@@ -184,11 +211,20 @@ int        sp_sched_wait_io_timeout(int fd, short events, double timeout_s);
 int        sp_sched_wait_io_unless(int fd, short events, const unsigned char *cancel);
 int        sp_sched_wait_io_timeout_unless(int fd, short events, double timeout_s, const unsigned char *cancel);
 sp_thread *sp_Thread_current(void);       /* Thread.current */
+/* Mark the current thread as inside one wait (on != 0) or out of it: a wait
+   the runtime makes of several timed parks and re-polls answers #status
+   "sleep" even while the thread is awake between them, as CRuby's thread is
+   asleep for the whole blocking call. */
+void sp_sched_wait_span(int on);
 sp_bool   sp_Thread_alive(sp_thread *t); /* #alive? */
 sp_bool   sp_Thread_set_report_default(sp_bool v);  /* Thread.report_on_exception= */
 sp_bool   sp_Thread_get_report_default(void);        /* Thread.report_on_exception */
 sp_bool   sp_Thread_set_report(sp_thread *t, sp_bool v); /* #report_on_exception= */
 sp_bool   sp_Thread_get_report(sp_thread *t);            /* #report_on_exception */
+sp_bool   sp_Thread_set_abort_default(sp_bool v);   /* Thread.abort_on_exception= */
+sp_bool   sp_Thread_get_abort_default(void);         /* Thread.abort_on_exception */
+sp_bool   sp_Thread_set_abort(sp_thread *t, sp_bool v);  /* #abort_on_exception= */
+sp_bool   sp_Thread_get_abort(sp_thread *t);             /* #abort_on_exception */
 sp_thread *sp_Thread_main(void);          /* Thread.main */
 sp_int    sp_Thread_list_count(void);     /* Thread.list (built by the TU) */
 sp_thread *sp_Thread_list_at(sp_int i);
@@ -201,9 +237,13 @@ const char *sp_Thread_inspect(sp_thread *t); /* #inspect / #to_s */
 sp_RbVal   sp_Thread_tls_get(sp_thread *t, sp_sym k);              /* Thread#[] */
 sp_RbVal   sp_Thread_tls_set(sp_thread *t, sp_sym k, sp_RbVal v);  /* Thread#[]= */
 sp_bool   sp_Thread_tls_key(sp_thread *t, sp_sym k);             /* Thread#key? */
+sp_RbVal   sp_Thread_tvar_get(sp_thread *t, sp_sym k);             /* Thread#thread_variable_get */
+sp_RbVal   sp_Thread_tvar_set(sp_thread *t, sp_sym k, sp_RbVal v); /* Thread#thread_variable_set */
+sp_bool   sp_Thread_tvar_key(sp_thread *t, sp_sym k);            /* Thread#thread_variable? */
 
 /* Run any remaining runnable threads to completion. Emitted at the end of
    main() so a fire-and-forget Thread still runs its body. */
+void       sp_sched_drain_runnable(void);
 void       sp_sched_drain(void);
 
 /* Safepoint (design 5.1). codegen emits, at loop back-edges of a threaded
@@ -244,9 +284,26 @@ int sp_cext_native_register(void (*)(void *), void *, int);
 void sp_cext_native_unregister(void);
 #endif
 void sp_native_leave(void);
+/* An ffi_callback's trampoline around the method: back in the world for it, if
+   the callback came from inside a blocking call, and out again after it. */
+int sp_native_callback_enter(void);
+void sp_native_callback_leave(int depth);
 #else
 static inline void sp_native_enter(void) {}
 static inline void sp_native_leave(void) {}
+static inline int sp_native_callback_enter(void) { return 0; }
+static inline void sp_native_callback_leave(int depth) { (void)depth; }
+#endif
+
+/* An ffi_func declared `offload: true` (spinel's own, #11804): fn(arg) runs
+   on an offload OS thread, and the calling green thread waits for it as for
+   I/O, its worker free for its other threads; a #raise or #kill sent to it is
+   held until the call is back. Without the threaded runtime (or where it has
+   no offload threads) fn runs in place. */
+#if defined(SP_THREADS) && !defined(_WIN32)
+void sp_offload_call(void (*fn)(void *), void *arg);
+#else
+static inline void sp_offload_call(void (*fn)(void *), void *arg) { fn(arg); }
 #endif
 
 /* Optional hook the generated TU installs so a worker parking at a safepoint
@@ -263,8 +320,8 @@ typedef struct sp_queue {
   sp_RbVal         *buf;          /* ring buffer of queued values */
   sp_int           head, len, cap;
   sp_int           max;          /* SizedQueue capacity; 0 = unbounded Queue */
-  struct sp_thread *pop_waiters;  /* threads blocked in #pop on an empty queue */
-  struct sp_thread *push_waiters; /* threads blocked in #push on a full SizedQueue */
+  sp_waitq          pop_waiters;  /* threads blocked in #pop on an empty queue */
+  sp_waitq          push_waiters; /* threads blocked in #push on a full SizedQueue */
   int               closed;
   sp_wlock          wl;           /* (#8702) guards all of the above */
 } sp_queue;
@@ -281,6 +338,8 @@ sp_RbVal   sp_Queue_pop_timeout(sp_queue *q, double seconds); /* nil on timeout 
 sp_int    sp_Queue_size(sp_queue *q);              /* #size / #length */
 sp_bool   sp_Queue_empty(sp_queue *q);             /* #empty? */
 sp_int    sp_Queue_max(sp_queue *q);               /* SizedQueue#max */
+sp_int    sp_Queue_set_max(sp_queue *q, sp_int max);   /* SizedQueue#max= */
+void      sp_Queue_max_writable(sp_queue *q);   /* raises for a plain Queue */
 void       sp_Queue_close(sp_queue *q);             /* #close */
 sp_bool   sp_Queue_closed(sp_queue *q);            /* #closed? */
 sp_int    sp_Queue_num_waiting(sp_queue *q);       /* #num_waiting */
@@ -291,7 +350,8 @@ void       sp_Queue_clear(sp_queue *q);             /* #clear */
  * GC scan over its owner/waiter pointers. */
 typedef struct sp_mutex {
   struct sp_thread *owner;     /* NULL = unlocked */
-  struct sp_thread *waiters;   /* threads blocked in #lock */
+  _Alignas(8) unsigned long long owner_fiber; /* the uid of owner's Fiber that holds it: owned? is per Fiber, as CRuby's */
+  sp_waitq          waiters;   /* threads blocked in #lock */
   /* Monitor is a REENTRANT mutex, and that is the whole reason it exists:
      `m.synchronize { m.synchronize { } }` is the ordinary way to write a
      method that is safe to call from another synchronized method of the same
@@ -312,7 +372,10 @@ sp_mutex  *sp_Monitor_new(void);              /* a Mutex with reentrancy on */
 const char *sp_Mutex_class_name(sp_mutex *m); /* "Monitor" or "Thread::Mutex" */
 const char *sp_Queue_class_name(sp_queue *q);  /* "Thread::SizedQueue" or "Thread::Queue" */
 void       sp_Mutex_lock(sp_mutex *m);
+void       sp_sched_trap_enter(void);   /* sp_trap_call runs a trap proc */
+void       sp_sched_trap_leave(void);
 void       sp_Mutex_unlock(sp_mutex *m);
+void       sp_Monitor_exit(sp_mutex *m);   /* Monitor#exit: raises for a non-owner Fiber */
 sp_RbVal   sp_Mutex_sleep(sp_mutex *m, int has_timeout, double timeout);  /* #sleep / #sleep(t) */
 sp_bool   sp_Mutex_try_lock(sp_mutex *m);   /* #try_lock: true if acquired */
 sp_bool   sp_Mutex_locked(sp_mutex *m);     /* #locked? */
@@ -320,7 +383,7 @@ sp_bool   sp_Mutex_owned(sp_mutex *m);      /* #owned? */
 
 /* ---- ConditionVariable (wait/signal/broadcast over a Mutex) ---- */
 typedef struct sp_condvar {
-  struct sp_thread *waiters;   /* threads blocked in #wait */
+  sp_waitq          waiters;   /* threads blocked in #wait */
   sp_wlock wl;                 /* guards `waiters` (#8702) */
 } sp_condvar;
 

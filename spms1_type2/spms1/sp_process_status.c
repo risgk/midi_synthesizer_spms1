@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs <sys/wait.h> and processes */
 /* sp_process_status.c -- Process::Status runtime.
  *
  * The runtime is deliberately tiny: a heap-allocated struct holding
@@ -14,9 +12,9 @@
  */
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <string.h>
-#include <sys/wait.h>
+#include "spnl/sys/wait.h"
 
 #include "sp_alloc.h"   /* sp_RbVal, sp_gc_alloc, sp_raise_cls */
 #include "sp_process_status.h"
@@ -89,6 +87,11 @@ int sp_process_status_coredump_p(sp_int s) {
   return WCOREDUMP(st) ? 1 : 0;
 }
 
+int sp_process_status_stopped_p(sp_int s) {
+  int st = (int)s;
+  return WIFSTOPPED(st) ? 1 : 0;
+}
+
 /* Tri-state, because CRuby's is: true when the process exited with status 0,
    false when it exited with anything else, and NIL when it did not exit
    normally at all. -1 is that nil; the call site boxes it. */
@@ -124,6 +127,12 @@ sp_oint sp_process_status_termsig(sp_int s) {
   int st = (int)s;
   if (!WIFSIGNALED(st)) return sp_oint_nil();
   return sp_oint_of((sp_int)WTERMSIG(st));
+}
+
+sp_oint sp_process_status_stopsig(sp_int s) {
+  int st = (int)s;
+  if (!WIFSTOPPED(st)) return sp_oint_nil();
+  return sp_oint_of((sp_int)WSTOPSIG(st));
 }
 
 /* ---- boxed-struct pid access ---- */
@@ -209,4 +218,3 @@ const char *sp_process_status_str(sp_ProcessStatus *p, int is_inspect) {
   if (!p) return sp_str_dup_external(is_inspect ? "nil" : "");
   return sp_str_dup_external(sp_process_status_to_s(p->pid, p->status, is_inspect));
 }
-#endif /* !SPINEL_BARE_METAL */

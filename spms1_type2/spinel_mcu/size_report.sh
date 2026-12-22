@@ -45,7 +45,7 @@ section_size() {
 
 measure() {
   case "$2" in
-    core) symbol_size "$1" Spms1_main ;;
+    core) symbol_size "$1" sp_Spms1_s_process_buffer ;;
     ram) echo $(( $(section_size "$1" .data) + $(section_size "$1" .bss) )) ;;
     flash) echo $(( $(section_size "$1" .text) + $(section_size "$1" .rodata) )) ;;
   esac
@@ -56,7 +56,7 @@ echo "|---|---:|---:|---:|"
 warnings=
 for what in core ram flash; do
   case "$what" in
-    core) label='Synth core in RAM (Spms1_main)' ;;
+    core) label='Synth core in RAM (sp_Spms1_s_process_buffer)' ;;
     ram) label='RAM, static (.data + .bss)' ;;
     flash) label='Flash (.text + .rodata)' ;;
   esac
@@ -75,6 +75,6 @@ for what in core ram flash; do
   fi
 done
 [ "$(measure "$after" core)" -gt 0 ] ||
-  warnings="${warnings}WARNING: Spms1_main is not in $after (renamed or no longer in RAM?)
+  warnings="${warnings}WARNING: sp_Spms1_s_process_buffer is not in $after (renamed or no longer in RAM?)
 "
 printf '%s' "$warnings"

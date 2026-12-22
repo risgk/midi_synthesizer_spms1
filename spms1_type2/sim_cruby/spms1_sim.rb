@@ -273,6 +273,9 @@ select_midi_input(options[:midi_in])
 at_exit { Spms1::C.stop_audio }
 begin
   load File.join(__dir__, '..', 'spms1', 'spms1_main.rb')
+  # The loop of spms1_main.rb runs only where it is the program, so the buffers are asked for here,
+  # as the sketch's loop1 does.
+  loop { Spms1.process_buffer }
 rescue Interrupt
   $stderr.puts
 end

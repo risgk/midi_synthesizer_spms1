@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.14.0
+MIDI Synthesizer SPMS-1 (type-2) v0.15.0
 ========================================
 
 - MIDI Synthesizer made with Spinel (Ruby AOT Compiler)
@@ -18,7 +18,7 @@ Features
 - Oscillator: a sawtooth-to-pulse morph with pulse width (CC#47), and pulse width modulation (PWM) on two inputs of its own, beside the pitch's two, the envelope and the LFO by default on each pair, on CC#8 and 103; and the sawtooth and the pulse on outputs of their own too, and on Osc 1 a sine sub an octave down
 - Hard sync: Osc 2 restarts where Sync In, Osc 1's sawtooth by default, rises through zero, at the point between two samples it crosses, with the step rounded off by PolyBLEP as a wrap's is (Sync Sw, CC#112)
 - Envelopes: two ADS envelopes, EG 2 on the amp's Mod 2 In, an organ's at power-up, on CC#52, 53 and 54, with the release switch of both on CC#105
-- LFO: triangle (PolyBLAMP) and unipolar square (PolyBLEP), each on an output of its own, and a main output crossfading from one to the other (Wave, CC#33); a reset input, on Note Gate by default, that restarts it at each note with Reset Sw (CC#113) on
+- LFO: triangle (PolyBLAMP) and unipolar square (PolyBLEP), each on an output of its own, and a main output crossfading from one to the other (Wave, CC#33); a reset input, on Note Gate by default, that restarts it at each note with Reset Sw (CC#113) on; a sample and hold (S&H In, held at each cycle and reset, on Out S&H)
 - Filters: two ZDF/TPT State Variable Filters (with a nonlinear leak on the band pass integrator, solved by the one-step Newton method), each with low pass, band reject, high pass and band pass outputs and a main output mixing them, LP to BR to HP to BP to LP (Mode, CC#39), and two audio inputs, each with a gain; in series on the same CCs by default, a low pass of the fourth order (24 dB/oct), the first with a resonance of its own, with no CC
 - Amp: two audio inputs, each with a gain of up to +12 dB (CC#15), with a look-ahead limiter that holds the peaks under the one-unit clamp, rounded off rather than cut (Limiter Sw, no CC, on at power-up), and ahead of it a distortion, x1 to x32 into a soft clip with ADAA, not symmetric, and a tone that follows the drive, on CC#95
 - Chorus: mono in, stereo out, as a module in the run order
@@ -32,11 +32,11 @@ Required Hardware
 
 - Raspberry Pi Pico 2 (RP2350)
     - [Raspberry Pi Pico 2](https://www.raspberrypi.com/products/raspberry-pi-pico-2/)
-    - I2S DAC hardware (48 kHz/24 bit): uncomment `SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO`
+    - I2S DAC hardware (48 kHz/24 bit, the default of the sketch)
         - Pimoroni [Pico Audio Pack](https://shop.pimoroni.com/products/pico-audio-pack) (PIM544)
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC Module)
-    - Or PWM Audio output, without a DAC (the default of the sketch)
+    - Or PWM Audio output, without a DAC: uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S`
         - L on GP28 and R on GP27, as on the Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553)
         - Connect the pins to a line input of an amplifier or an active speaker. Do not connect headphones or a
           passive speaker to the pins: a large current may flow and damage the Pico or the devices
@@ -64,7 +64,7 @@ Required Software for Modification
       tools stay in this folder, outside it
 - Arduino-Pico = Raspberry Pi Pico/RP2040/RP2350 (by Earle F. Philhower, III) core
     - Additional Board Manager URL: <https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json>
-    - This sketch is tested with version 6.4.0: <https://github.com/earlephilhower/arduino-pico/releases/tag/6.4.0>
+    - This sketch is tested with version 6.5.0: <https://github.com/earlephilhower/arduino-pico/releases/tag/6.5.0>
     - Info: <https://github.com/earlephilhower/arduino-pico>
     - Board: "Raspberry Pi Pico 2", with USB Stack: "Adafruit TinyUSB" in the "Tools" menu
     - Flash Size: "4MB (no FS)", the default: the programs saved are kept below the file system, and a build with one
@@ -73,11 +73,15 @@ Required Software for Modification
     - This sketch is tested with version 5.0.2: <https://github.com/FortySevenEffects/arduino_midi_library/releases/tag/5.0.2>
     - Info: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
-    - Release: 2026.10.25 <https://github.com/matz/spinel/tree/2026.10.25>
-    - The Spinel output file "spms1_main.c" needs no editing. "spinel_rt_mcu_head.h" in this sketch,
-      included at the top of "spinel_rt.h", carries `#define main __attribute__((section(".time_critical"), flatten)) Spms1_main`,
-      which renames it and puts the synth core in RAM at the same time. Renaming it by hand
-      instead leaves the macro with nothing to match, and the core runs from flash
+    - Release: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
+    - The Spinel output file "spms1_main.c" needs no editing. Spinel writes it with
+      `--ext-init Spms1_main --ext-entry Spms1.process_buffer`: `Spms1_main()` sets the synth up, and
+      `sp_Spms1_s_process_buffer()` makes a buffer and returns, which the sketch's `loop1()` calls
+      through `Spms1_main_try`, as the contract of Spinel's header says, so that a Ruby raise comes
+      back as its class name and message ("spms1/spms1_run.h", shared with the hosts but SPMS-1 Web).
+      "spinel_rt_mcu_cold.h" in this sketch, included at the end of "spinel_rt.h", declares
+      `sp_Spms1_s_process_buffer` with `__attribute__((section(".time_critical"), flatten))`, which puts
+      the synth core in RAM
     - What the core calls while it plays, the MIDI accessors in "spms1_midi_state.h" and the audio
       output in "spms1.ino", is put in RAM as well, with `SPMS1_RAM_FUNC`. From flash it would be
       fetched through the XIP cache, which core 0's MIDI and USB code shares, and a burst of MIDI
@@ -91,12 +95,17 @@ Required Software for Modification
       way, each one instruction (`vmaxnm.f32` or `vminnm.f32`) where Ruby would compare and select;
       so is the delay line of the chorus (since v0.14.0), a C array as the signal bus, so that the four
       samples a tap its cubic interpolation reads are four loads (the interpolation itself is in Ruby)
-    - "spms1_main.c" is generated in "spms1" with `spinel spms1_main.rb -c --rbs sig`, then changed by
+    - "spms1_main.c" is generated in "spms1" with
+      `spinel spms1_main.rb -c --rbs sig --ext-init Spms1_main --ext-entry Spms1.process_buffer`, then changed by
       `sh spinel_mcu/after_spinel.sh spms1/spms1_main.c` (run from "spms1_type2"; "sim_render/build.sh"
       does both), which says why. The type seeds
       in "spms1/sig" keep the filter states, the parameter smoothing and the bus writes unboxed;
       "spms1/sig/spms1_filter.rbs", "spms1/sig/spms1_dsp.rbs" and "spms1/sig/spms1_framework.rbs" say
       why they are needed
+- mruby/c (vendored in "spms1/src/mrubyc"; nothing to install)
+    - Commit: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
+    - The VM that runs the MIDI handlers, "spms1_control.rb", on core 0. To change the handlers, mrbc from mruby is
+      needed too (see [MIDI Handlers in Ruby](./spms1_development.md#midi-handlers-in-ruby))
 - Ruby (CRuby), to change the patch's numbers or the default patch, or to add a module: they are
   kept in "spms1_patch.yaml", and `ruby patch_gen/spms1_patch_gen.rb` writes them out to
   "spms1/spms1_patch.rb" (read by "spms1/spms1_main.rb"), the default patch of "spms1/spms1_default_patch.h"
@@ -149,6 +158,8 @@ its programs #0-7, which Program Change #0-7 puts back.
 ### Web Editor
 
 - Cross-platform web-based parameter controller via Web MIDI API: "spms1_editor.html"
+    - While the page has scrolled the header away, the tabs show at the top right of the window too. The Controls and Patch
+      tabs come back where they were scrolled
     - If Web MIDI is not available or not allowed, a note under the MIDI settings says so; SPMS-1 Web (Built-in)
       can still be played
     - Its Controls tab shows a slider for each parameter, those with no CC in blue; these are
@@ -183,11 +194,18 @@ its programs #0-7, which Program Change #0-7 puts back.
     - Its Reset Values sets each CC value and each parameter's value with no CC back to what the patch had as it was
       loaded or saved last (Load, Recall, a Program Change followed, Store, Save to Device, Init), or with Shift to
       those of Init (the default patch), and sends them, as every change is sent; the wiring is kept
+    - Its Scope tab shows the waveform and the spectrum of SPMS-1 Web, or of an audio input (e.g. the device through
+      an audio interface): the waveform over 1 to 8 cycles of the last note or 2 to 50 ms, with a Gain (Auto, or x1
+      to x32); the spectrum with the frequencies Linear or Log and the levels in dB, Linear or Normalized (the
+      highest at 1), with marks of the harmonics of the last note above it and of where those above the Nyquist
+      frequency fold back to under it; Freeze stops it. With Beside Controls, the Scope shows on the right half of the
+      Controls tab too, with the same settings (from 801 px wide). The settings are remembered
 - Built-in software keyboard for note input and testing
     - Beside the keys, a pitch bend wheel, from -8192 to +8191, springs back to the center when let go,
       a mod wheel moves the CC that Mod Wheel is on in the patch, and a breath wheel the CC that Breath is on
     - Click its heading to hide it, so the patch editor or the controls take its height; the editor remembers
-      which, and the keys of the PC keyboard do not play while it is hidden
+      which, and the keys of the PC keyboard still play while it is hidden (Z and X shift their octave), with the octave
+      buttons, Hold and Panic left in its bar; Hold stays on as it is hidden
     - Panic sends All Sound Off and centers Pitch Bend. The editor follows the Channel Mode messages
       arriving at MIDI In as the synth takes them (below), and CC#120 to 127 cannot be given to a
       parameter
@@ -463,7 +481,49 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-- Base Release: 2026.10.25 <https://github.com/matz/spinel/tree/2026.10.25>
-- Target files: `spms1/spinel_rt*.h*`, `spms1/mruby_shim.h*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spinel_mcu/*`
+- Base Release: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
+- Target files: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - Note: Some files for runtime are modified for MCU by ISGK Instruments (Ryo Ishigaki)
 
+
+mruby/c License
+---------------
+
+```
+BSD 3-Clause License
+
+Copyright (C) 2015-     Kyushu Institute of Technology All right reserved.
+Copyright (C) 2015-2026 Shimane IT Open-Innovation Center.All right reserved.
+Copyright (C) 2026-     Shimane Institute for Industrial Technology.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+- Base Commit: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
+- Target files: `spms1/src/mrubyc/*`
+    - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
+      go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
+    - The UF2 files in "bin" contain mruby/c. SPMS-1 Web does not

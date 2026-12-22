@@ -14,16 +14,33 @@
    object-link table so cyclic / shared references round-trip. */
 #include "sp_gc.h"   /* sp_RbVal, sp_sym, sp_int, sp_float */
 
+/* Object-link and symbol-link open-addressed hash table slots (internal to
+   lib/sp_marshal.c). */
+typedef struct {
+  void *ptr;        /* NULL = empty slot (identity-less records only bump link_next) */
+  int id;
+} sp_mar_link;
+
+typedef struct {
+  size_t off;       /* byte offset into sp_mar_buf.sym_pool */
+  size_t len;       /* byte length (supports embedded NULs) */
+  uint32_t hash;    /* cached FNV-1a hash */
+  int id_plus1;     /* 0 = empty slot, else symbol index + 1 */
+} sp_mar_wsym;
+
 /* Dump buffer + wire-emit primitives. Public so the codegen-generated
    per-class object dumper (registered as sp_marshal_v.obj_dump) can write the
    `o` form through them. */
 typedef struct sp_mar_buf_s {
   char *p; size_t len, cap;
-  /* object-link table: pointer identity -> link id, plus the next id. */
-  void **lptr; int *lid; int nl, cl; int link_next;
+  /* object-link table: power-of-2 open-addressed pointer -> link id map,
+     plus the next link id. */
+  sp_mar_link *links; size_t nl, cl; int link_next;
   /* symbol-link table: every symbol is written in full once; a repeat emits
      `;<index>` (indices count symbols only, separate from object links). */
-  char **wsyms; int nws, cws;
+  sp_mar_wsym *wsyms; size_t nws, cws;
+  char *sym_pool; size_t sym_pool_len, sym_pool_cap;
+  int e_sym_id_plus1;  /* cached symbol-link id + 1 for "E" (0 = not yet written) */
 } sp_mar_buf;
 void sp_mar_b(sp_mar_buf *b, unsigned char c);
 void sp_mar_sym(sp_mar_buf *b, const char *name);
@@ -32,6 +49,10 @@ void sp_mar_w(sp_mar_buf *b, sp_RbVal v);
 /* An Array's or Hash's own record (`[` or `{`), its link already taken: the
    body of a builtin subclass instance's `C` record (#7449). */
 void sp_mar_w_body(sp_mar_buf *b, sp_RbVal v);
+void sp_mar_w_bsub(sp_mar_buf *b, const char *nm, sp_RbVal v, long niv);
+/* ...and its record's end after those ivars: a Time subclass instance's
+   Time ivars and its link id; nothing for any other builtin. */
+void sp_mar_w_bsub_end(sp_mar_buf *b, sp_RbVal v);
 /* An exception's `o` record up to its own ivars: the class, `nivar` + 2, its
    message and its backtrace (an sp_Exception or a subclass laid out like one). */
 void sp_mar_w_exc_head(sp_mar_buf *b, const char *cls, void *p, long nivar);
@@ -44,20 +65,37 @@ typedef struct {
   void     (*arr_push)(sp_RbVal arr, sp_RbVal v);
   sp_RbVal (*hash_new)(void);
   void     (*hash_set)(sp_RbVal h, sp_RbVal k, sp_RbVal v);
-  sp_RbVal (*box_complex)(sp_float re, sp_float im);
+  sp_RbVal (*box_complex)(sp_float re, sp_float im, int fl);   /* fl: SP_CPLX_RE_F / SP_CPLX_IM_F */
   sp_RbVal (*box_rational)(sp_int num, sp_int den);
   int      (*obj_dump)(sp_mar_buf *b, int cls_id, void *p);   /* generated; writes `o` */
   /* into nil: a new object of the class; into an object: its ivars set
      from iv (a boxed PolyArray of name, value pairs) */
   sp_RbVal (*obj_load)(const char *clsname, sp_RbVal into, sp_RbVal iv, int *ok);
+  /* custom marshal_load (U): into nil allocates an instance and verifies
+     marshal_load exists; into an instance invokes its marshal_load(data) */
+  sp_RbVal (*user_load)(const char *clsname, sp_RbVal into, sp_RbVal data);
   void     (*raise)(const char *cls, const char *msg);
   sp_RbVal (*hash_default)(sp_RbVal h, int *has_proc);    /* nil for none */
   void     (*hash_set_default)(sp_RbVal h, sp_RbVal d);   /* on a hash_new one */
   void     (*any_push)(sp_RbVal arr, sp_RbVal v);   /* push into a boxed Array of any kind */
+  /* set by a host that loads a Struct or Data (`S`): obj_load then gets the
+     member names, unprefixed, in iv */
+  int      records;
+  /* a class or module value's name, *module set for a module; NULL for an
+     anonymous one, with *shown its #<Class:0x...>. And the class or module
+     a name names, 0 for none */
+  const char *(*cls_name)(sp_RbVal cls, int *module, const char **shown);
+  int      (*cls_of_name)(const char *name, sp_RbVal *cls, int *module);
 } sp_marshal_vt;
 extern sp_marshal_vt sp_marshal_v;
 
 const char *sp_marshal_dump(sp_RbVal v);
 sp_RbVal sp_marshal_load(const char *s, sp_int len);
+/* the typed copy this load already made of loaded container v for ivar kind `kind`, or NULL */
+void *sp_mar_memo_get(sp_RbVal v, int kind);
+/* records dst as that copy, which bx boxes (from the address of a slot that
+   holds it), and answers it */
+typedef sp_RbVal (*sp_mar_boxfn)(void *, const uint8_t *);
+void *sp_mar_memo_put(sp_RbVal v, int kind, sp_mar_boxfn bx, void *dst);
 void sp_marshal_mark_active(void);   /* mark the in-flight load tables (lib/sp_marshal.c) */
 #endif /* SP_MARSHAL_H */

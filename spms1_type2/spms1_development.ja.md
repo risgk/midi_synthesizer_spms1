@@ -10,11 +10,13 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
 - 代わりに UART も使えます: `SPMS1_DEBUG_PRINT_USE_USB_SERIAL` をコメントアウトしてください
     - 速度: 115200 bps
     - GP0 ピンと GP1 ピンを UART0 TX と UART0 RX に使います
-- 常に有効です (`SPMS1_USE_DEBUG_PRINT`)。出力は core 0 が行うので、シンセへの影響はわずかです
+- デフォルトで有効です (`SPMS1_USE_DEBUG_PRINT`)。出力は core 0 が行うので、シンセへの影響はわずかです
 - core 0 のループ 256 回 (約 0.3 秒) ごとに表示します:
     - `min` と `max`: 64 サンプルのバッファ 1 つの処理時間 (us)。前回の表示からの値で、持ち時間は 1333 us です。
       `min` はシンセだけの時間で、`max` との差は core 0 や割り込みからの干渉です
-    - `gc roots` と `peak`: 使っている GC ルートの数 (サンプリング)。`sp_gc_roots` の大きさを決める目安です
+    - `gc roots` と `peak`: 使っている GC ルートの数 (サンプリング)。`sp_gc_roots` の大きさを決める目安です。続く
+      `midi max` は、前回の表示から core 0 の Ruby のハンドラ (「Ruby の MIDI ハンドラ」を参照) が MIDI メッセージ 1 つに
+      かけた最長の時間 (us)、`failed` はその VM が動いていれば 0 です (止まると 1-4 になり、MIDI は処理されません)
     - `underruns`: 起動から出力の DMA がシンセを追い越した回数。音が鳴っていればそのたびにクリックが
       聞こえます。0 のままであるべきです。出力への書き込みは `min` と `max` が測る範囲の後にあり (PWM Audio で
       1 バッファ約 40 us、I2S ではそれより少ない)、バッファが持ち時間を超えたことはまずここに現れます
@@ -24,7 +26,7 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
 
 ## 実行時の構成
 
-- core 1 がシンセ (`Spms1_main`、RAM 上) を動かします。64 サンプル (48 kHz で 1.33 ms) のバッファごとに処理し、
+- core 1 がシンセ (`Spms1.process_buffer`、RAM 上) を動かします。64 サンプル (48 kHz で 1.33 ms) のバッファごとに処理し、
   出力には 2 バッファを積みます。64 のままにしているのは、小さくするとサンプルあたりの負荷が増え、core 0 からの
   干渉に対する余裕も減るためです
 - バッファ 1 つの処理は、平均で 1333 us 未満であれば足ります。それを超えるのはときどきだけにします。遅いバッファの
@@ -35,7 +37,8 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
   ほぼ同じになるよう作っているので (「モジュールの書き方」を参照)、見るべきは最大値で、超えたことがあるかは
   `underruns` で分かります
 - core 0 は MIDI を読み、1 ms 休みます (`delay(1)`)。1 回に USB MIDI を 4 バイト、UART MIDI を 8 バイト読み、
-  31250 bps で届く約 3.2 バイトを上回ります。メッセージは次のバッファで反映されます
+  31250 bps で届く約 3.2 バイトを上回ります。メッセージは次のバッファで反映されます。各メッセージは mruby/c 上の
+  Ruby で処理し (「Ruby の MIDI ハンドラ」を参照)、終わってから次を読みます
 - Mute (NRPN 117/0) は出力を 4 ms でフェードアウト・インし、少なくとも 9 バッファ無音を保ちます。コーラスと
   リミッターの先読みはこの間に流れ切ります。モジュールは動き続けます
 - Save (NRPN 117/2) は出力が無音になってから core 1 が書き込みます。リングバッファ全体を無音で埋め、フラッシュの
@@ -57,7 +60,8 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
 
 C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケッチ自身の "spms1_midi_state.h"
 ("spms1_main.rb" が読むテーブルと、それを埋めるハンドラ) で MIDI を扱うので、そこを変えれば実機とすべての
-ホストに一度に反映されます。シグナルバスと実行順もスケッチの "spms1_bus.h" のものを、CC の値と NRPN のテーブルの読み出しも
+ホストに一度に反映されます。sim_spinel と sim_render はスケッチと同じく Ruby のハンドラを mruby/c で動かし、
+SPMS-1 Web は同じハンドラをシンセと一緒に Spinel でコンパイルして動かします (「Ruby の MIDI ハンドラ」を参照)。シグナルバスと実行順もスケッチの "spms1_bus.h" のものを、CC の値と NRPN のテーブルの読み出しも
 "spms1_midi_state.h" が読み込む "spms1_midi_read.h" のものを使います。"sim_cruby" は
 両方を Ruby で書いた写しを "sim_cruby/spms1_c_midi.rb" に持っています。
 
@@ -102,13 +106,12 @@ C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケ
       (例: `1.5 80 3C 40`)。省略すると、ノート 60 を 0 秒から 1 秒まで鳴らします
     - `--seconds N` (デフォルト 4) と `--out FILE` (デフォルト "spms1_render.wav")
     - ピークとサンプルのハッシュを表示するので、2 つのレンダリングの違いがすぐ分かります。
-      エディタの "Init" パッチは、パッチなしと同じハッシュになります。ハッシュは同じコンパイラ同士で
-      比べてください: "spinel_rt_mcu_head.h" の `single-precision-constant` を GCC は (実機と同じく) 守り、
-      clang は無視するので、両者では下位のビットが変わります
+      エディタの "Init" パッチは、パッチなしと同じハッシュになります。GCC と clang は同じ結果になります
+      (Float のリテラルが C の中で float になっているため: `SP_FLT`)
     - GC も確認し、次のどちらかに反すると終了コード 1 で終わります ("compare_with_cruby.sh" と
       GitHub Actions のワークフローも失敗します): シンセが鳴っている間に何も確保しないこと
-      (実機では GC が音を途切れさせます)、"sp_gc.h" が MCU 向けに決めた `sp_gc_roots` の大きさ
-      (`SP_GC_STACK_MAX`) が足りずに GC ルートが落とされないこと。前のリリースがボックス化しなかった値を
+      (実機では GC が音を途切れさせます)、newlib ポートが MCU 向けに決めた `sp_gc_roots` の
+      大きさ (`SP_GC_STACK_MAX`) を超えて GC ルートがヒープに置かれないこと。前のリリースがボックス化しなかった値を
       ボックス化するリリースは前者で分かります。後者は実機に負担をかけないよう、ここでだけ
       `SP_GC_ROOT_OVERFLOW_CHECK` 付きで確認します
     - ビルドは "sim_spinel" と同じく、先に Spinel で "spms1_main.c" を再生成します (`--no-spinel` で省略)
@@ -121,6 +124,63 @@ C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケ
       例外はコーラスです。LFO の位相のずれが、揺らしている遅延時間のずれになるので、レンダリングの数秒後に
       弾いた高い音は、精度の差だけで -25 dB を超えることがあります (6 秒後の C7 で約 -21 dB)。通す必要のある
       レンダリングは 4 秒程度にするか、コーラスの Mix か Depth を 0 にして外してください
+
+
+## Ruby の MIDI ハンドラ
+
+MIDI は Ruby で処理します。"spms1/spms1_control.rb" を、実機では core 0 の mruby/c で動かし (core 1 は他の .rb
+ファイルから Spinel が作ったシンセを動かします)、SPMS-1 Web ではシンセと一緒に Spinel でコンパイルします。ハンドラは、
+シンセが読む "spms1_midi_state.h" のテーブルを、そこにある C のハンドラと同じように埋めます。対象は、ノート (1 音の
+レガートを含む)、CC (NRPN と Channel Mode を含む)、システムのエントリ、プログラム・チェンジ、ピッチベンド、NRPN の値と
+名前の SysEx です。テーブルと、パッチ全体の処理 (Reset、Save、Load、フラッシュ) は C に残し、ハンドラはモジュール
+`Host` から呼びます。そのメソッドは "spms1_midi_state.h" にある同じ名前の C の関数です。
+
+- ファイルと、それを動かすもの:
+
+  | ファイル | mruby/c (core 0。sim_spinel、sim_render) | Spinel (シンセ。SPMS-1 Web) |
+  |---|---|---|
+  | "spms1_control.rb": ハンドラと、`Host.receive_midi_message` が -1 を返すまでメッセージを受け取る `midi_receive` | 使う | 使う ("spms1_main.rb" が require) |
+  | "spms1_control_loop.rb": `while true; midi_receive; end` | 使う | 使わない |
+  | `Host` | C で定義 ("spms1_control.c") | "spms1_control_host.rb" で宣言 (`ffi_func`) |
+  | メッセージの来かた | 1 つごとに VM を再開し、なくなると `Host.receive_midi_message` で VM が止まる。呼び出しが戻る前に、呼んだコアで処理 | シンセが各バッファの最初に `midi_receive` を呼ぶ。キュー (`SPMS1_CONTROL_QUEUE`) に溜めたバイトを、そこで 1 メッセージずつパース |
+
+- 実機と sim_spinel、sim_render では、シンセからの呼び出しはメッセージを受け取りません (`receive_midi_message` が
+  -1 を返す)。メッセージは従来どおり次のバッファで反映され、core 1 も変わりません (見積もりはどちらも 1358 / 1360 us)。
+  SPMS-1 Web は `SPMS1_CONTROL_QUEUE` を定義します。MIDI は、シンセが次のブロックを待っている間、つまり Spinel の
+  コードの呼び出しの途中に届き、そこで別の呼び出しはできないので、ハンドラはシンセ自身の呼び出しの中で動かします。
+  どちらも定義しないホストは "spms1_midi_state.h" の C のハンドラを動かします。"sim_cruby/spms1_c_midi.rb" はその
+  CRuby 向けの写しです。ハンドラを変えるときは "spms1_control.rb" と "spms1_midi_state.h" の両方を変えます
+- ハンドラはトップレベルのメソッド (`midi_*`) で、定数もトップレベルです。mruby/c はモジュールのメソッドからの定数を、
+  入れ子の名前を毎回文字列で作って探すので、メッセージごとに約 30% 多くかかっていました
+- "spms1_control.rb" か "spms1_control_loop.rb" を変えたら `sh spms1/control_gen.sh` を実行します (mruby 4.x の
+  mrbc を PATH に置くか `MRBC=...`。置いてあるものは 4.1.1 で作りました)。スケッチが読み込むバイトコード
+  "spms1/spms1_control_bytecode.c" を書き出します。ここに置いておくので、スケッチのビルドに mrbc は要りません。
+  そのあと、シンセの .rb ファイルを変えたときと同じく "spms1/spms1_main.c" を作り直します
+    - mrbc は、Ruby をバイトコードに変換する [mruby](https://github.com/mruby/mruby) のコンパイラです。GitHub Actions の
+      ワークフロー (Linux) と同じく、Git、Ruby (rake を含む)、C コンパイラでソースからビルドします:
+
+      ```
+      git clone --depth 1 -b 4.1.1 https://github.com/mruby/mruby.git
+      cd mruby
+      rake
+      ```
+
+      そのあと "spms1_type2" で `MRBC=<mruby のフォルダ>/build/host/bin/mrbc sh spms1/control_gen.sh` を実行します
+    - macOS では `brew install mruby` に mrbc が入っています (2026 年 12 月時点で 4.1.1)。Windows 向けは、mruby のリリースは
+      ソースで、MSYS2 のパッケージは 3.4.0 (2026 年 12 月時点) です。3.4.0 のバイトコードは、ここの mruby/c が読む形式
+      (mruby 4.x の RITE0400) より古いものです。ビルドを試したのは Linux だけです
+- mruby/c は "spms1/src/mrubyc" に取り込んでいます。どのコミットか、何を変えたか ("vm_config.h" の先頭の設定と
+  "hal.h") は、その README にあります。更新したら `ruby mrubyc_mcu/mark_ram.rb` を実行します。ハンドラが通る
+  mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。シンセと同じ理由です。フラッシュ上では
+  core 1 と共有する XIP キャッシュを通るため core 1 の `max` が約 17 us 増え、RAM に置くと約 6 us でした。
+  バイトコードも RAM にコピーします
+- コスト: RAM が約 40 KB 増えます (VM の 16 KB (使うのは約 9 KB)、バイトコード、RAM に置くコード)。core 0 では
+  ノートや CC が約 8,000 命令 (数十 us)、114 個の NRPN の値の SysEx が実機で約 0.75 ms かかります (C では数十 us)。
+  core 1 は変わりません (見積もり 1358 / 1360 us。実機で min 1230 us、max 1240 us、C では 1228 / 1234 us)。
+  シンセ側のハンドラの写しは実機では動きませんが、フラッシュを約 2 KB 使います
+- sim_render の出力と、ランダムなメッセージ 5 万個 (SysEx、Save、Load、名前、プログラム・チェンジを含む) のそれぞれの
+  後のテーブルは、C のハンドラ、mruby/c、Spinel のどれでも同じになります。SPMS-1 Web の出力も、ノート、ピッチベンド、
+  CC、NRPN、SysEx をランダムに 400 回送って、サンプル単位で同じです
 
 
 ## モジュールの追加
@@ -166,7 +226,7 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 素直な直線的な Ruby なので、Spinel も同じものにコンパイルします。モジュールにかかるのは、
 そのモジュール自身のコードの分だけです。そのうちパラメータの部分 (ソース、CC、setter。バッファごとに 1 回) は
 独立した関数 `spms1_apply_parameters` に入り、同じく patch_gen が書く "spms1/spms1_parameters.h" が、
-これを `Spms1_main` の外に置き (`noinline`)、RAM に置き、それ自体を flatten します。`Spms1_main` に
+これを `Spms1.process_buffer` の外に置き (`noinline`)、RAM に置き、それ自体を flatten します。`Spms1.process_buffer` に
 その flatten でインライン展開されると、これがレジスタに抱える値がサンプルごとのループを圧迫し、
 パラメータを足すたびにループが長くなっていました。エディタと "spms1_patching.ja.md"、"spms1_patching.md" の NRPN の表にも反映されます。
 
@@ -210,7 +270,7 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 
 "sim_load" は、Raspberry Pi Pico 2 の実機なしで、シンセが各オーディオバッファの時間をどれだけ使うかを見積もります。
 `sh sim_load/estimate.sh [--profile]` で、GitHub Actions のワークフローと同じく arduino-cli でスケッチをビルドし、
-その `Spms1_main` を Cortex-M33 のエミュレータ (Unicorn) で動かして、`start_debug_measure` から
+そのシンセ (`Spms1.process_buffer`) を Cortex-M33 のエミュレータ (Unicorn) で動かして、`start_debug_measure` から
 `stop_debug_measure` まで (実機の Debug Print が測る区間) の命令数を数えます。デフォルトのパッチで、ノートを
 押したままの状態です。
 
@@ -242,34 +302,30 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 
 | 版 | ノートあり (平均 / 最大) | ノートなし (平均 / 最大) |
 | :-- | --: | --: |
-| v0.14.0 | 202341 / 202651 サイクル、1317 us (99%) | 202040 / 202235 サイクル、1315 us (99%) |
+| v0.15.0 | 208574 / 208884 サイクル、1358 us (102%) | 208417 / 208612 サイクル、1357 us (102%) |
 
-プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.14.0
-で 6593 命令、10882 サイクル、71 us です。
+プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.15.0
+で 6595 命令、10883 サイクル、71 us です。
 
-見積もりは実機の Debug Print より大きめです。v0.13.0 に向けた途中の版 (494e0f1。カットオフの上の方で LP の飽和を 1/4 残した版) では
-10% ほど (見積もりは平均 1317 us、実機は I2S で min 1192 us、max 1196 us、約 90%、`underruns` 0、`gc roots` 1、ピーク 2)。v0.12.0 に向けた途中の版 (f1d96c6。フィルター係数のうちレゾナンスによる部分を制御レートに戻した版) では
-11% ほど (見積もりは平均 1316 us、実機は I2S で min 1185 us、max 1190 us、約 89%、`underruns` 0、`gc roots` 1)。その前の版 (フィルターの Mod In と
-LFO の Level Mod In、Reset In を毎サンプル読み、フィルター係数もすべて毎サンプル計算する) では
-11% ほど (見積もりは平均 1388 us、実機は I2S で min 1244 us、max 1248 us、約 94%、`underruns` 0、Program Change、パッチ送信、Get Patch 中も
-`underruns` 0、`gc roots` 1。PWM Audio では min 1241 us、max 1247 us、同じテストで `underruns` 0)。v0.11.0 では 11% ほど (実機は I2S で min 1133 us、
-max 1136 us、約 85%、`underruns` 0、`gc roots` 1 か 2)、Spinel 2026.10.25 の v0.9.0 では 11% ほど (実機は I2S で min 1121 us、
-max 1124 us、PWM Audio で min 1122 us、max 1127 us、約 84%、`underruns` 0、`gc roots` 1 か 2)。v0.10.0 では、シンセ本体が v0.9.0 と同じなので v0.9.0 と同じです。v0.7.2 と v0.7.1 では、シンセ本体が v0.6.1 と同じなので v0.6.1 と同じです。v0.7.0 では 10% ほど (Filter Drive の入力クリップあり。
-見積もりは平均 1290 us、最大 1292 us。実機は I2S で min 1149 us、max 1153 us、約 86%、`underruns` 0、`gc roots` 34)、v0.6.1 では 10% ほど (実機は I2S で min 1119 us、max 1122 us、約 84%、
-`underruns` 0、`gc roots` 34)、v0.4.0 では 8% ほど (実機は min 1253 us、max 1256 us、約 94%)、
-v0.5.0 に向けた develop (95e0fd1、Drive と Distortion が x1〜x16、15/16 のメイクアップ、レゾナンスによる出力レベルあり。
-見積もりは平均 1233 us、最大 1235 us) では 11% ほどです (実機は I2S で min 1101 us、max 1105 us、約 83%、`underruns` 0。
-v0.5.0 では Out Wet と x32 までのドライブが加わり、見積もりで約 7 us 増えて、実機は I2S で min 1108 us、max 1112 us、
-約 83%、`underruns` 0 です。
-Amp 1 Distortion とそのトーン、ゼロより下の肩を入れた 59e3665 では、見積もり 1208 us と 1211 us に対して、I2S で
-min 1088 us、max 1091 us、約 82%。トーンと肩を入れる前の 3085c13 では、
-見積もり 1197 us と 1199 us に対して、I2S で min 1079 us、max 1083 us、PWM Audio で min 1079 us、max 1081 us。
-ディストーションを入れる前の 5b5dc07 では、見積もり 1157 us と 1159 us に対して、I2S で min 1042 us、max 1045 us、
-PWM Audio で min 1038 us、max 1043 us、約 78% で、MIDI のノートオン・オフを繰り返してもほとんど動きません)。なので、表の値は実機でバッファにかかる時間そのものではありません。持ち時間を超えているかは実機の `underruns` で分かります。
+見積もりは実機の Debug Print より 10% ほど大きめなので、ここの表の値は実機でバッファにかかる時間そのものではありません。
+持ち時間を超えているかは実機の `underruns` で分かります (次の表ではすべて 0):
 
-負荷は実機で 90% ほど (1333 us のうち 1200 us) までに抑えます。実機でときどき加わる処理 (コア 0、割り込み、出力への
+| 版 | 見積もり (平均) | 実機、I2S (min / max) | 実機、PWM Audio (min / max) | I2S の max / 1333 us |
+| :-- | --: | --: | --: | --: |
+| v0.15.0 | 1358 us | 1232 / 1238 us | - | 93% |
+| v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
+| v0.13.0 (494e0f1, 途中の版) | 1317 us | 1192 / 1196 us | - | 90% |
+| v0.12.0 (f1d96c6, 途中の版) | 1316 us | 1185 / 1190 us | - | 89% |
+| v0.12.0 の途中の版 (フィルター係数をすべて毎サンプル計算) | 1388 us | 1244 / 1248 us | 1241 / 1247 us | 94% |
+| v0.11.0 | 1270 us | 1133 / 1136 us | - | 85% |
+| v0.9.0, v0.10.0 | 1248 us | 1121 / 1124 us | 1122 / 1127 us | 84% |
+| v0.7.0 | 1290 us | 1149 / 1153 us | - | 86% |
+| v0.6.1, v0.7.1, v0.7.2 | 1250 us | 1119 / 1122 us | - | 84% |
+| v0.5.0 | 1240 us | 1108 / 1112 us | - | 83% |
+
+負荷は実機で 90% ほど (1333 us のうち 1200 us) に抑えます。実機でときどき加わる処理 (コア 0、割り込み、出力への
 書き込み) の分の余裕を残すためです。実機は見積もりより 10% ほど小さいので、見積もりではおよそ 100% (1333 us) に
-あたり、負荷を増やす変更はこれを目安に確かめます。v0.7.2 と v0.7.1 では、v0.6.1 と同じく実機で約 78 us (バッファの約 6%) の余裕があります (実機の max 1122 us)。
+あたり、負荷を増やす変更はこれを目安に確かめます。v0.15.0 は Spinel のランタイムとエントリーのぶんでこれを少し超え、余裕は約 95 us (7%) です。
 
 `--modules` による各モジュールの負荷です (同じ版、ノートあり)。「単体」は
 そのモジュールのメソッド (process、出力、smooth_parameters) のサイクル、「共通込み」はそれに共通部分の分担
@@ -278,21 +334,21 @@ PWM Audio で min 1038 us、max 1043 us、約 78% で、MIDI のノートオン�
 
 | モジュール | 単体 | 共通込み |
 | :-- | --: | --: |
-| Filter 1 | 11.6% (154 us) | 13.4% (179 us) |
-| Filter 2 | 11.6% (154 us) | 13.4% (179 us) |
-| Osc 2 (Sync あり) | 9.3% (124 us) | 10.7% (143 us) |
-| Amp 1 (Distortion あり) | 8.9% (118 us) | 10.0% (133 us) |
-| Osc 1 | 6.0% (80 us) | 7.3% (98 us) |
-| Delay 1 | 5.9% (79 us) | 7.2% (96 us) |
-| Chorus 1 | 6.0% (80 us) | 6.8% (91 us) |
-| LFO 1 | 3.7% (49 us) | 4.7% (63 us) |
+| Filter 1 | 11.5% (154 us) | 13.4% (178 us) |
+| Filter 2 | 11.5% (154 us) | 13.4% (178 us) |
+| Osc 2 (Sync あり) | 9.4% (126 us) | 11.0% (146 us) |
+| Amp 1 (Distortion あり) | 8.9% (119 us) | 10.1% (134 us) |
+| Osc 1 | 6.2% (82 us) | 7.6% (101 us) |
+| Delay 1 | 5.9% (79 us) | 7.3% (98 us) |
+| Chorus 1 | 6.3% (84 us) | 7.2% (96 us) |
+| LFO 1 | 4.2% (56 us) | 5.4% (73 us) |
 | Pitch 1 | 2.2% (29 us) | 3.3% (44 us) |
-| Mixer 1 | 1.5% (20 us) | 2.6% (35 us) |
-| Mixer 2 | 1.5% (20 us) | 2.6% (35 us) |
-| Noise 1 | 1.9% (25 us) | 2.5% (34 us) |
-| EG 1 | 1.9% (25 us) | 2.5% (33 us) |
-| EG 2 | 1.9% (25 us) | 2.5% (33 us) |
-| 残りの共通部分 | | 9.1% (121 us) |
+| Mixer 1 | 1.5% (20 us) | 2.7% (36 us) |
+| Mixer 2 | 1.5% (20 us) | 2.7% (36 us) |
+| Noise 1 | 1.9% (25 us) | 2.6% (35 us) |
+| EG 1 | 1.9% (25 us) | 2.6% (34 us) |
+| EG 2 | 1.8% (24 us) | 2.5% (33 us) |
+| 残りの共通部分 | | 10.2% (136 us) |
 
 
 ## エイリアシングの測定
@@ -322,16 +378,18 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 "../.github/workflows/spms1-type2.yml" の "SPMS-1 (type-2) Build (UF2 and Web)" を手動で実行します
 (リリース時など、Actions タブの "Run workflow" で)。毎回、以下をすべて行います:
 
-- UF2: "spms1/spms1.ino" を Arduino-Pico 6.4.0 で PWM Audio 版と I2S 版にコンパイルし、UF2 ファイルを
+- UF2: "spms1/spms1.ino" を Arduino-Pico 6.5.0 で PWM Audio 版と I2S 版にコンパイルし、UF2 ファイルを
   成果物 (artifact) として残します
 - SPMS-1 Web: "spms1_web_synth.js" をビルド・テストし、成果物として残します
 - シミュレーター: "sim_spinel" と "sim_render" を Linux、macOS、Windows でビルドしてレンダリングし、
   Linux では CRuby とのレンダリングの比較もします (デフォルトのパッチ、例のスコア (例のパッチあり・なし)、プログラムの
   スコア "sim_render/examples/score_programs_example.txt": Save と、それを呼び出すプログラム・チェンジ、保存のない
   プログラムへのもの、連続したもの、クリアしたプログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
-  ファイルが最新かを確認します ("patch_gen/spms1_patch_gen.rb --check")。また、ランタイムの関数と変数がどこで宣言されても
+  ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、MIDI ハンドラのバイトコードが "spms1_control.rb" を
+  mrbc (mruby 4.1.1、ビルドしてキャッシュ) で変換したものと同じか ("spms1/control_gen.sh")、"mrubyc_mcu/mark_ram.rb" で
+  付け足す印がないかを確認します。また、ランタイムの関数と変数がどこで宣言されても
   同じ型かも確認します ("spinel_mcu/lto_type_check.sh")。片側で float、もう片側で double と宣言された関数は、
-  ほかでは気づけません (MCU 向けに `#define double float` でランタイムを float にしているため、起こりやすい誤りです)
+  ほかでは気づけません (MCU 向けに `sp_float` でランタイムを float にしているため、起こりやすい誤りです)
 - Spinel: README が指定するリリース (Spinel の "Release:") をビルドし、"spms1_main.c" が .rb ファイルから作られるものと一致するかを確認します。
   また、ランタイムのファイルがそのリリースに "spinel_mcu/spinel_mcu.patch" を当てたものかを確認します (下記参照)
 - "commit_package" を選び、上記がすべて通ると、UF2 ファイル ("bin") と "spms1_web_synth.js" を選んだブランチに
@@ -376,57 +434,61 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 プログラムの動きを変えません:
 
 - Float は double でなく 32 ビットの float です。RP2350 の FPU は単精度だけなので。"sp_types.h" の
-  `SPINEL_FLOAT32` ("spinel_mcu/spinel_mcu.patch" による) が決め、生成コードの Float リテラルを float に
-  し ("spinel_rt_mcu_head.h")、生成コードの `double` を `float` と読み替えます ("spinel_rt_mcu_cold.h")。
+  `SP_USE_FLOAT32` (Spinel のスイッチ。"spinel_mcu/spinel_mcu.patch" でここでは 1) が決めます。
   結果は CRuby とは精度のぶん違い、sim_cruby の比較はそれを見込んでいます。これがないと、Float の
   演算はすべてソフトウェアになります
 - Integer の `+ - *` は Bignum に広がらず、ポインタ幅 (RP2350 では 32 ビット) で桁あふれのまま回ります。
   `spinel --int-overflow=wrap` と同じです ("spinel_rt_mcu_head.h" の `SP_INT_OVERFLOW_MODE_WRAP`)。シンセの
   整数は 32 ビットに遠く届かない添字やカウンタです。これがないと、検査が毎サンプルのコードの命令の
   約 8% になります
-- OS が要るもの (ファイル、プロセス、ソケット、Fiber、スレッド。下記の `SPINEL_BARE_METAL` 参照) は
-  ありません。GC のバッファは SRAM に合わせてあり、GC ルートを 1024 より深く重ねるプログラムは
-  残りを失います。sim_render はそれを報告します ("sp_gc.h" 参照)
+- OS が要るものは、OS のないシステムと同じく失敗します: Spinel の newlib ポート (下記) が、ボードにない
+  呼び出し (ファイル、プロセス、ソケットなど) に ENOSYS を返すので、`File.open` は `Errno::ENOSYS` を
+  出します。ランタイムはシグナルなしでビルドされます。表は SRAM に合わせてあり、GC ルートが 256 を超えると
+  残りはヒープに置かれます。シンセが鳴っている間は何もヒープから確保してはいけないので、sim_render は
+  それを報告します ("sp_gc.h" 参照)
 
 
 ## Spinel の更新
 
-"spms1" のランタイムのファイルは、README が指定するリリースの Spinel の `lib` (と `lib/regexp`) のすべてです。
-MCU 向けの変更は 2 か所にまとめてあります:
+"spms1" のランタイムのファイルは、README が指定するリリースの Spinel の `lib` (と `lib/regexp`) のすべてと、
+実機向けの Spinel の newlib ポート (下記) を、Arduino のビルドが受け付ける形にしたものです
+(`spinel_mcu/update.sh` が書き出します。そちらを参照)。MCU 向けの変更は 2 か所にまとめてあります:
 
-- "spinel_rt_mcu_head.h"、"spinel_rt_mcu_libm.h"、"spinel_rt_mcu_cold.h": MCU 向けに足すもの --
+- "spinel_rt_mcu_head.h"、"spinel_rt_mcu_cold.h": MCU 向けに足すもの --
   シンセ本体のセクションと pragma、オーバーフロー検査なしの Integer 演算 (`SP_INT_OVERFLOW_MODE_WRAP`。
-  `spinel --int-overflow=wrap` と同じ)、数学関数の float 版、そして "spinel_rt.h" の最後で生成コードを
-  float のランタイムにつなぐもの (下記) とスケッチの "spms1_bus.h"、"spms1_dsp.h"、"spms1_midi_read.h"、"spms1_parameters.h"。"spinel_rt.h" にはそれぞれの `#include` 行だけがあります
-- "spinel_mcu/spinel_mcu.patch": Spinel 自身のファイルへの変更 -- Float を表す `double` を `sp_float`
-  で書いたランタイム、POSIX 部分の `#if 0` による除外 (中身がリリースで変わってもパッチが
-  当たりやすいように)、全体が POSIX 前提のファイルの `SPINEL_BARE_METAL` による除外 (下記)、
-  SRAM に収まる GC のバッファ、配列の読み書き (`sp_FloatArray_get`/`set`、`sp_IntArray_get`) で範囲内の
-  場合を他の検査より先に置くこと (残りの検査はそのまま関数の外へ。アクセスの動きは同じで、コストだけが
-  変わります)、Float#to_i ("sp_alloc.h" の `sp_float_to_i_checked`) をインラインにし、整数演算のオーバー
-  フロー検査と同じく検査を外すこと (NaN、無限大、Integer の範囲を超える Float でも例外を出さず、プロセッサの
-  変換結果になります。マイコンでは例外でも音が止まるだけなので同じことで、検査が使っていたバッファあたり
-  31 us がなくなります)。変更するファイルの隣には、
-  リリースのままのコピー "NAME.orig" があります
-- "sp_cold_bare_metal.c" と "spinel_mcu/sp_cold_bare_metal.patch": ベアメタル向けの "sp_cold.c" (下記)。
-  リリースの "sp_cold.c" とは分けてあり、そちらは丸ごと外すこと以外は元のままです
+  `spinel --int-overflow=wrap` と同じ)、そして "spinel_rt.h" の最後で生成コードを
+  ランタイムにつなぐものとスケッチの "spms1_bus.h"、"spms1_dsp.h"、"spms1_midi_read.h"、"spms1_parameters.h"。"spinel_rt.h" にはそれぞれの `#include` 行だけがあります
+- "spinel_mcu/spinel_mcu.patch": Spinel 自身のファイルへの変更 -- "sp_types.h" で、newlib ポートの設定
+  ("spnl/newlib/sp_newlib_config.h"。Spinel のビルドでは `-include` で渡すもの) を読み込み、
+  `SP_USE_FLOAT32` を 1 にすること。Float#to_i ("sp_alloc.h" の `sp_float_to_i_checked`) の範囲検査をビット列で
+  行い、例外を出す呼び出しを戻らないものにすること (結果は同じで、検査がバッファあたり約 76 us から約 21 us に
+  なります。そちらを参照)。"sp_array.h" で、型付き Array の遅い読み出し (`*_oget_slow`) を、実際そうであるとおり pure と
+  宣言すること (その呼び出しの前後の読み出しが、レジスタに置いた値を読み直さずに済み、バッファあたり約 26 us 軽くなります)。"sp_gc.h" で、配列を超えた
+  GC ルートの検査 (sim_render 用)。"sp_newlib.c" を実機 (`ARDUINO`) でだけビルドし、newlib の malloc が
+  問い合わせるページサイズを返すこと (そうしないと代わりの `sysconf` が newlib 自身のものに取って代わり、
+  確保がすべて失敗します) と、宣言だけあって実体のない newlib (`_POSIX_TIMERS` が 0。Arduino-Pico のもの)
+  向けの `clock_gettime`。変更するファイルの隣には、リリースのままのコピー "NAME.orig" があります
+- "NAME.inc" ごとの "NAME_inc.h" ("sp_unicase_map.inc" など、ランタイムが読み込む表やコード): 中身は
+  同じで、Arduino のビルドがスケッチと一緒にコピーする名前にしたもの (.inc ファイルはコピーされないため)。
+  `spinel_mcu/update.sh` が書き出し、パッチでランタイムがこちらを読み込むようにしています
 
-RP2350 の FPU は単精度だけなので、Float は float です。ランタイム全体を "sp_types.h" の
-`SPINEL_FLOAT32` が決めます: ここでは 1 で、0 にすると Spinel のとおり double になり、結果は CRuby と
-同じです。生成コードはキャストや一時変数でまだ `double` と書き、Float の定数に `DBL_EPSILON` などを
-使うので、"spinel_rt_mcu_cold.h" の最後に `#define double float` と `DBL_*` の代わりの `FLT_*` があり、
-これは生成コードにだけ効きます。`Float#to_s` は、同じ float に読み戻せる最短の桁を出します
+RP2350 の FPU は単精度だけなので、Float は float です。ランタイム全体と生成コードを Spinel 自身の
+スイッチ `SP_USE_FLOAT32` が決めます: "sp_types.h" でここでは 1 にしていて、0 にすると Spinel の既定の
+とおり double になり、結果は CRuby と同じです。Spinel は Float を `sp_float`、リテラルを `SP_FLT(0.5)`、
+Float と Math の定数を `SP_FLT_EPSILON` や `SP_FLT_PI` などと書き、スイッチがあるとそれらは float
+(`0.5f`、`FLT_EPSILON`) になり、"sp_float32_math.h" が数学関数の float 版 (`sinf`) を呼ぶので、
+`#define double float` も `single-precision-constant` も要りません。精度以外に float で変わる点は
+Spinel の "docs/float32.md" にあります。`Float#to_s` は、同じ float に読み戻せる最短の桁を出します
 (`0.1`、`0.33333334`)。
 
-シンセの下に OS はありません。"sp_types.h" の `SPINEL_BARE_METAL` (ここでは 1) が、ランタイムのうち
-C ライブラリより多くを必要とするものを外します: POSIX が全体の前提のファイル ("sp_cold.c"、"sp_fiber.c"、
-"sp_io.c"、"sp_net.c"、"sp_process.c"、"sp_process_status.c"、"sp_sched.c"、"sp_system.c") を丸ごと。
-"sp_cold.c" の代わりには "sp_cold_bare_metal.c" をビルドします。これは "sp_cold.c" から、C ライブラリより
-多くを必要とする関数 (ファイル、ディレクトリ、プロセス、ソケット、外したファイルを使うもの) を外したもので、
-リリースを取り込むときに "spinel_mcu/sp_cold_bare_metal.patch" で作られます。シンセが毎サンプル呼ぶ
-`Float#to_i` は、そこで "sp_alloc.h" のインライン関数にしてあり、flash から呼ばれずにシンセ本体へ
-展開されます。残りはそのままビルドし、シンセが使わないものはリンカが捨てます。シミュレーターと
-SPMS-1 Web も同じようにランタイムをビルドします。
+シンセの下に OS はありません。C ライブラリは newlib で、Spinel 自身の newlib ポート (`lib/newlib`。Spinel の
+"docs/newlib.md" 参照) が、newlib にない POSIX の部分を補います: ヘッダーは "spnl/newlib" にあり
+(ランタイムは "spnl/NAME.h" を通して読みます。`ARDUINO` が定義される実機ではポートのもの、シミュレーター
+ではコンピューター自身のもの)、ボードにない呼び出しの代わりは "sp_newlib.c" にあって ENOSYS で失敗します。
+そのため、ランタイムはすべてそのままビルドし、シンセが使わないものはリンカが捨てます。
+シミュレーターと SPMS-1 Web は同じランタイムをコンピューターの C ライブラリでビルドし、Windows では
+Spinel の Windows ポート (`lib/win32`。Spinel の "docs/windows.md" 参照) も使います。update.sh が
+リリースのまま "sim_spinel/win32" にコピーします。
 
 新しいリリースは GitHub Actions で取り込むので、特定の OS は要りません:
 
@@ -439,11 +501,11 @@ SPMS-1 Web も同じようにランタイムをビルドします。
    UF2 をビルドします (`sp_float` が `float` でなくなるとビルドが止まります)。何もコミットせず、
    変わったものを成果物 (artifact) として残します
 2. 実行結果のまとめを見ます。"spinel_mcu/size_report.sh" が 2 つのビルドを比べ、RAM 上のシンセ本体
-   (`Spms1_main`)、RAM、flash がどれだけ増えたかを表示し、2% を超えると警告します。本体が大きく
+   (`sp_Spms1_s_process_buffer`)、RAM、flash がどれだけ増えたかを表示し、2% を超えると警告します。本体が大きく
    なると 1 サンプルあたりの命令が増えますが、音にもシミュレーターにも表れません。リリースが
-   `lib` に足したファイルもここに出ます (ほかと同じくコピーされます): POSIX を必要とするものは
-   ビルドできないので、ほかと同じく `SPINEL_BARE_METAL` で外します ("NAME.orig" にコピーし、中身を
-   `#include "sp_types.h"` `#if !SPINEL_BARE_METAL` と `#endif` で囲み、`sh spinel_mcu/update.sh save`)
+   `lib` に足したファイル (それらが読み込む .inc ファイルも) もここに出ます (ほかと同じくコピーされます)。
+   newlib ポートはそれらを実機でビルドできるようにするためのもので、ポートが補わないものが要るファイルは
+   UF2 のビルドで失敗します
 3. 成果物の "spinel-TAG.diff" をリポジトリの最上位で当て (`git apply spinel-TAG.diff`)、
    コミットして、ビルド用のワークフローを実行します。その Spinel ジョブが結果を確認します
    (`sh spinel_mcu/update.sh check`)
@@ -451,6 +513,8 @@ SPMS-1 Web も同じようにランタイムをビルドします。
    入っています。diff を当てた後で手で変更し、`sh spinel_mcu/update.sh save` でパッチを書き直します
    (diff だけで動きます。Windows では Git Bash にあります)。そのうえで、ブランチで手順 1 を
    もう一度実行します
+   - newlib ポートが補わないものは、実機のビルドでだけわかります: シミュレーターはランタイムを
+     コンピューターの C ライブラリでビルドします
 
 手動実行のワークフローは GitHub がデフォルトブランチのものを使うので、デフォルトブランチに
 入ってから実行できます。実行するブランチはそのとき選べます。
@@ -465,9 +529,6 @@ Spinel を使います)、`sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (`
 Arduino-Pico コアのツールが必要です。動作を確認しているのは Linux だけです。Windows では Git Bash に
 すべてあり、macOS では `brew install gpatch` で GNU patch が入ります。
 
-パッチの大半は、Spinel 自体にいくつかのビルドオプションがあれば不要になります。それを提案する Issue の
-**下書き** が "spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" にあります (**未投稿**)。
-
 
 ## 生成コードの確認
 
@@ -477,11 +538,12 @@ Ruby でブランチレスに書いても、バイナリがブランチレスに
 Spinel の出力を単体でコンパイルします。
 
 ```
-arm-none-eabi-gcc -c -g -mcpu=cortex-m33 -mthumb -march=armv8-m.main+fp+dsp -mfloat-abi=softfp -mcmse -std=gnu23 -Os -I. -o out.o spms1_main.c
+arm-none-eabi-gcc -c -g -mcpu=cortex-m33 -mthumb -march=armv8-m.main+fp+dsp -mfloat-abi=softfp -mcmse -std=gnu23 -Os -DARDUINO -I. -o out.o spms1_main.c
 ```
 
 コンパイラは Arduino-Pico コアに同梱されており、`packages/rp2040/tools/pqt-gcc` の下にあります。
-1 分ほどかかります。あとは `arm-none-eabi-objdump -d out.o` で `Spms1_main` の中の条件分岐を数え、
+`-DARDUINO` で、Arduino のビルドと同じく Spinel の newlib ポートのヘッダー ("spnl") を読みます。
+あとは `arm-none-eabi-objdump -d out.o` で `sp_Spms1_s_process_buffer` の中の条件分岐を数え、
 `arm-none-eabi-objdump --dwarf=decodedline out.o` でアドレスを元の Ruby の行に戻せます。生成された
 C が `.rb` を指す `#line` を持っているので、対応は最後まで残ります。
 
@@ -490,13 +552,13 @@ C が `.rb` を指す `#line` を持っているので、対応は最後まで�
 - 上の `-Os` は実際の設定ではありません。"spinel_rt_mcu_head.h" が `#pragma GCC optimize ("O3")` を
   持っており、この翻訳単位ではコマンドラインの指定を上書きします。`-O3` を渡しても `-Os` を
   渡しても結果は変わりません
-- シンセ本体は `.text` にありません。"spinel_rt_mcu_head.h" の `#define main` が `.time_critical` に
+- シンセ本体は `.text` にありません。"spinel_rt_mcu_cold.h" の宣言が `.time_critical` に
   置きます。2 つのビルドが同じコードだと示すには、それぞれに
   `arm-none-eabi-objcopy -O binary --only-section=.time_critical` をかけてバイト比較します。
   コメントだけの変更は "spms1_main.c" の `#line` を全部動かして他は何も変えませんが、その確認も
   この方法です
-- 単体コンパイルは実際のファームウェア より 2000 命令ほど軽く出ます。本番のビルドでは `flatten` が
-  スケッチ側の関数まで `Spms1_main` に取り込むからです。単体ビルド同士の差分は信用できますが、
+- 単体コンパイルは実際のファームウェアより 200 命令ほど短く出ます。本番のビルドでは `flatten` が
+  スケッチ側の関数までシンセ本体に取り込むからです。単体ビルド同士の差分は信用できますが、
   絶対値は信用できません。絶対値は Arduino のビルドキャッシュに残る `.elf` から取ります
-- テスト用の小さな関数でうまくコンパイルされる書き方が、1 万 2000 命令の `Spms1_main` に
+- テスト用の小さな関数でうまくコンパイルされる書き方が、約 9000 命令のシンセ本体に
   インライン展開されたあとも同じとは限りません。小さなファイルではなく、実物で測ります

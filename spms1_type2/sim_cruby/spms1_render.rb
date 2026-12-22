@@ -101,3 +101,6 @@ Spms1::C.events = events
 Spms1::C.total_frames = [(options[:seconds] * 48000.0).round, 1].max
 Spms1::C.out_path = options[:out]
 load File.join(__dir__, '..', 'spms1', 'spms1_main.rb')
+# The loop of spms1_main.rb runs only where it is the program, so the buffers are asked for here, as
+# the sketch's loop1 does.
+loop { Spms1.process_buffer }

@@ -64,7 +64,8 @@
     "DELAY_1_AUDIO_IN_L": "CHORUS_1_OUTPUT_L",
     "DELAY_1_AUDIO_IN_R": "CHORUS_1_OUTPUT_R",
     "OUTPUT_L": "DELAY_1_OUTPUT_L",
-    "OUTPUT_R": "DELAY_1_OUTPUT_R"
+    "OUTPUT_R": "DELAY_1_OUTPUT_R",
+    "LFO_1_S_H_IN": "NONE"
   },
   "params": {
     "PITCH_1_GLIDE": "PITCH_1_GLIDE",
@@ -315,7 +316,7 @@
     "89": 4,
     "90": 64,
     "92": 64,
-    "93": 34,
+    "93": 64,
     "94": 34,
     "95": 4,
     "102": 4,
@@ -424,7 +425,7 @@
     "AMP_1_DISTORTION": 4,
     "AMP_1_MOD_1_2_MIX": 4,
     "AMP_1_LIMITER_SW": 124,
-    "CHORUS_1_MIX": 34,
+    "CHORUS_1_MIX": 64,
     "CHORUS_1_RATE": 64,
     "CHORUS_1_DEPTH": 64,
     "DELAY_1_MIX": 34,

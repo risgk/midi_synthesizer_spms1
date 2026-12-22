@@ -13,10 +13,12 @@
    (marked by the GC scan hook, so the backing allocation outlives every
    view) and resolves its base pointer through `source->data + off` on every
    access -- a source resize can move the allocation and the views stay
-   valid, where CRuby's stored-pointer slices would dangle. */
+   valid. For a String source, a view keeps the String alive and validates
+   that the original allocation and the view's range are still current. */
 #include "sp_types.h"
 #include "sp_gc.h"
 #include "sp_alloc.h"
+#include <string.h>
 
 /* Flag bits: the public constants share CRuby's values; SLICE is CRuby's
    internal display-only flag (no public constant). */
@@ -39,6 +41,8 @@ struct sp_IOBuffer_s {
   uint32_t flags;
   void *map_base;            /* IO::Buffer.map: the mmap'd region `data` points into
                                 (page-aligned), NULL for a malloc'd allocation */
+  struct sp_String_s *borrowed_string; /* String retained by the private root */
+  int64_t string_capacity;   /* String growth moves its bytes and increases this */
   size_t map_len;            /* ...and its length, for munmap */
 };
 
@@ -74,10 +78,10 @@ SP_COLD double sp_IOBuffer_get_f(sp_IOBuffer *b, sp_int ty, sp_int off);
 /* The same reads inline, for the generated program (which includes this
    header when it uses IO::Buffer). `ty` is a literal at every call site, so
    the width, byte order and sign fold away and a read is a bounds check and
-   a load. An owned buffer and an in-range offset take that path; a slice, a
-   freed or transferred buffer, or a negative or out-of-range offset calls
-   sp_IOBuffer_get_i / _get_f, which raise as before. The 64-bit integers
-   never come here: they read boxed, through sp_IOBuffer_get_x.
+   a load. An in-range offset on an owned buffer or a valid slice takes that
+   path. Invalid views and offsets take the checked read. The unsigned
+   64-bit integers (and on a 32-bit target every integer of 32 bits or more)
+   read boxed through sp_IOBuffer_get_x.
    Width, order and sign follow iob_types in sp_iobuffer.c: the integers
    after U8/S8 come in (u, s, U, S) groups, the floats are (f32, f64, F32,
    F64), and an odd integer code is a signed type. */
@@ -89,21 +93,19 @@ static inline int sp_iob_big_endian(sp_int ty) {
   if (ty >= SP_IOB_TY_f32) return ty >= SP_IOB_TY_F32;
   return ty >= SP_IOB_TY_u16 && ((ty - SP_IOB_TY_u16) & 2);
 }
-/* the value's bytes, or NULL for every case the out-of-line read handles.
-   A slice's `data` is always NULL (see the struct), so the `data` test also
-   sends every slice to the out-of-line read. */
-static inline const uint8_t *sp_iob_inline_ptr(sp_IOBuffer *b, sp_int off, int width) {
-  if (SP_LIKELY(b->data && (uint64_t)off < (uint64_t)b->size &&
-                (uint64_t)b->size - (uint64_t)off >= (uint64_t)width))
-    return b->data + off;
-  return NULL;
-}
-/* byte-assembled, as iob_load is: host-endian agnostic */
+/* the width-byte value at p, in the byte order be names: one unaligned load
+   (memcpy) and a byte swap when that order is not the host's, so a cached
+   loop's reads are a word each and the vectorizer can see through them. The
+   width is always 1, 2, 4 or 8 (sp_iob_width). */
+#define SP_IOB_HOST_BE (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
 static inline uint64_t sp_iob_load(const uint8_t *p, int width, int be) {
-  uint64_t v = 0;
-  if (be) for (int i = 0; i < width; i++) v = (v << 8) | p[i];
-  else    for (int i = 0; i < width; i++) v |= (uint64_t)p[i] << (8 * i);
-  return v;
+  int sw = be != SP_IOB_HOST_BE;
+  switch (width) {
+  case 1: return p[0];
+  case 2: { uint16_t x; memcpy(&x, p, 2); return sw ? __builtin_bswap16(x) : x; }
+  case 4: { uint32_t x; memcpy(&x, p, 4); return sw ? __builtin_bswap32(x) : x; }
+  default: { uint64_t x; memcpy(&x, p, 8); return sw ? __builtin_bswap64(x) : x; }
+  }
 }
 /* the value at p, its type a literal */
 static inline sp_int sp_iob_decode_i(const uint8_t *p, sp_int ty) {
@@ -118,18 +120,20 @@ static inline double sp_iob_decode_f(const uint8_t *p, sp_int ty) {
   if (w == 4) { union { uint32_t u; float f; } u; u.u = (uint32_t)raw; return u.f; }
   union { uint64_t u; double f; } u; u.u = raw; return u.f;
 }
-static inline sp_int sp_IOBuffer_load_i(sp_IOBuffer *b, sp_int ty, sp_int off) {
-  const uint8_t *p = sp_iob_inline_ptr(b, off, sp_iob_width(ty));
-  if (SP_UNLIKELY(!p)) return sp_IOBuffer_get_i(b, ty, off);
-  return sp_iob_decode_i(p, ty);
-}
-static inline double sp_IOBuffer_load_f(sp_IOBuffer *b, sp_int ty, sp_int off) {
-  const uint8_t *p = sp_iob_inline_ptr(b, off, sp_iob_width(ty));
-  if (SP_UNLIKELY(!p)) return sp_IOBuffer_get_f(b, ty, off);
-  return sp_iob_decode_f(p, ty);
-}
 /* IO::Buffer#size, inline for the same program (a slice's is its own) */
 static inline sp_int sp_IOBuffer_size_inline(sp_IOBuffer *b) { return (sp_int)b->size; }
+static inline uint8_t *sp_iob_slice_base(sp_IOBuffer *b) {
+  sp_IOBuffer *source = b->source;
+  struct sp_String_s *string = source->borrowed_string;
+  if (string) {
+    char *data = string->data;
+    if (string->cap != source->string_capacity || b->off > string->len - b->size)
+      return NULL;
+    return (uint8_t *)data + b->off;
+  }
+  if (!source->data || b->off > source->size - b->size) return NULL;
+  return source->data + b->off;
+}
 /* A loop's cached view of a buffer (the header cache, src/codegen_stmt.c):
    the bytes a read of b sees and how many -- an owned buffer's, or a valid
    slice's within its source. NULL and 0 for nil, a freed or transferred
@@ -139,16 +143,43 @@ static inline sp_int sp_IOBuffer_size_inline(sp_IOBuffer *b) { return (sp_int)b-
 static inline uint8_t *sp_iob_view(sp_IOBuffer *b, sp_int *len) {
   *len = 0;
   if (!b) return NULL;
+#if INTPTR_MAX < INT64_MAX
+  /* Let checked reads handle views whose full length does not fit sp_int. */
+  if (b->size > INTPTR_MAX) return NULL;
+#endif
   if (b->data) { *len = b->size; return b->data; }
-  if (b->source && b->source->data && b->off <= b->source->size - b->size) {
-    *len = b->size;
-    return b->source->data + b->off;
-  }
-  return NULL;
+  uint8_t *data = b->source ? sp_iob_slice_base(b) : NULL;
+  if (data) *len = b->size;
+  return data;
 }
 /* Does a value of type ty at off lie within a view of len bytes? */
 static inline int sp_iob_fits(sp_int len, sp_int off, sp_int ty) {
   return (uint64_t)off < (uint64_t)len && (uint64_t)len - (uint64_t)off >= (uint64_t)sp_iob_width(ty);
+}
+/* Check the owning buffer directly. Resolve a slice's backing on each read. */
+static inline const uint8_t *sp_iob_inline_ptr(sp_IOBuffer *b, sp_int off, sp_int ty) {
+  if (SP_LIKELY(b && b->data)) {
+#if INTPTR_MAX < INT64_MAX
+    if (b->size > INTPTR_MAX) return NULL;
+#endif
+    if (SP_LIKELY((uint64_t)off < (uint64_t)b->size &&
+                  (uint64_t)b->size - (uint64_t)off >= (uint64_t)sp_iob_width(ty)))
+      return b->data + off;
+    return NULL;
+  }
+  sp_int len;
+  const uint8_t *base = sp_iob_view(b, &len);
+  return sp_iob_fits(len, off, ty) ? base + off : NULL;
+}
+static inline sp_int sp_IOBuffer_load_i(sp_IOBuffer *b, sp_int ty, sp_int off) {
+  const uint8_t *p = sp_iob_inline_ptr(b, off, ty);
+  if (SP_UNLIKELY(!p)) return sp_IOBuffer_get_i(b, ty, off);
+  return sp_iob_decode_i(p, ty);
+}
+static inline double sp_IOBuffer_load_f(sp_IOBuffer *b, sp_int ty, sp_int off) {
+  const uint8_t *p = sp_iob_inline_ptr(b, off, ty);
+  if (SP_UNLIKELY(!p)) return sp_IOBuffer_get_f(b, ty, off);
+  return sp_iob_decode_f(p, ty);
 }
 sp_int sp_IOBuffer_set_i(sp_IOBuffer *b, sp_int ty, sp_int off, sp_int v);
 sp_int sp_IOBuffer_set_f(sp_IOBuffer *b, sp_int ty, sp_int off, double v);
@@ -164,9 +195,15 @@ sp_int sp_IOBuffer_set_v(sp_IOBuffer *b, sp_int ty, sp_int off, sp_RbVal v);
    invalid!", before the offset) and raises as before; both answer what
    the out-of-line write answers. The 64-bit integers come here too: any
    sp_int fits them. */
+/* the low width bytes of v at p, as sp_iob_load reads them back */
 static inline void sp_iob_store(uint8_t *p, int width, int be, uint64_t v) {
-  if (be) for (int i = 0; i < width; i++) p[i] = (uint8_t)(v >> (8 * (width - 1 - i)));
-  else    for (int i = 0; i < width; i++) p[i] = (uint8_t)(v >> (8 * i));
+  int sw = be != SP_IOB_HOST_BE;
+  switch (width) {
+  case 1: p[0] = (uint8_t)v; return;
+  case 2: { uint16_t x = (uint16_t)v; if (sw) x = __builtin_bswap16(x); memcpy(p, &x, 2); return; }
+  case 4: { uint32_t x = (uint32_t)v; if (sw) x = __builtin_bswap32(x); memcpy(p, &x, 4); return; }
+  default: { uint64_t x = sw ? __builtin_bswap64(v) : v; memcpy(p, &x, 8); return; }
+  }
 }
 /* an 8/16-bit store wraps and a 64-bit one holds any sp_int; a 32-bit one
    takes [-2^31, 2^31-1] signed, [-2^31, 2^32-1] unsigned */
@@ -190,7 +227,8 @@ static inline sp_int sp_iob_put_f(uint8_t *d, sp_int wl, sp_int ty, sp_int off, 
 /* how many of a view's len bytes a write may store into: none of a
    read-only buffer's (a slice carries its root's READONLY) */
 static inline sp_int sp_iob_view_wlen(sp_IOBuffer *b, sp_int len) {
-  return b && !(b->flags & SP_IOB_READONLY) ? len : 0;
+  return b && !(b->flags & SP_IOB_READONLY) &&
+         !(b->source && b->source->borrowed_string) ? len : 0;
 }
 /* an owned buffer's bytes: a slice's data is NULL (see the struct), so a
    slice takes the out-of-line write */
@@ -230,6 +268,8 @@ sp_IOBuffer *sp_IOBuffer_transfer(sp_IOBuffer *b);
 sp_IOBuffer *sp_IOBuffer_free_m(sp_IOBuffer *b);
 sp_IOBuffer *sp_IOBuffer_dup_m(sp_IOBuffer *b);
 sp_IOBuffer *sp_IOBuffer_become_for(sp_IOBuffer *b, const char *s);
+sp_IOBuffer *sp_IOBuffer_borrow_string(sp_IOBuffer *owner, const char *s);
+sp_IOBuffer *sp_IOBuffer_end_borrow(sp_IOBuffer *owner);
 
 /* comparison */
 sp_int sp_IOBuffer_cmp(sp_IOBuffer *b, sp_RbVal other);
@@ -285,8 +325,8 @@ sp_IOBuffer *sp_IOBuffer_become_map(sp_IOBuffer *b, sp_RbVal io, sp_int size, sp
 /* FFI: the base address C receives for a buffer in an ffi_func pointer
    argument; `writing` is 0 only for :buffer_in. The _ptr form takes a boxed
    argument and passes anything but an IO::Buffer through as its pointer. */
-void *sp_IOBuffer_ffi_base(sp_IOBuffer *b, sp_int writing);
-void *sp_IOBuffer_ffi_ptr(sp_RbVal v, sp_int cls_id, sp_int writing);
+void *sp_IOBuffer_ffi_base(sp_IOBuffer *b, sp_int writing, void **string_data);
+void *sp_IOBuffer_ffi_ptr(sp_RbVal v, sp_int cls_id, sp_int writing, void **string_data);
 sp_int sp_IOBuffer_ffi_hold(sp_IOBuffer *b);
 void sp_IOBuffer_ffi_release(sp_IOBuffer *b, sp_int m);
 sp_int sp_IOBuffer_ffi_hold_v(sp_RbVal v, sp_int cls_id);

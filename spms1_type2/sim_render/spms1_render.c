@@ -18,7 +18,7 @@
  *
  * It also checks what the synth relies on to keep time on the device, and exits with 1 if either
  * fails: that nothing is allocated while it plays, which a collection would interrupt, and that
- * no GC root was dropped for want of room in sp_gc_roots (sized for the MCU in sp_gc.h).
+ * no GC root went past sp_gc_roots (sized for the MCU by the newlib port) onto the heap.
  */
 #include <ctype.h>
 #include <math.h>
@@ -31,7 +31,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern int Spms1_main(int argc, char **argv);
 
 // The device runs the synth with flush-to-zero (FPSCR.FZ, see setup1 in spms1.ino), which makes a
 // denormal result or operand 0.0; the host is set to do the same, so that a render matches it and
@@ -60,10 +59,15 @@ char *crypt(const char *key, const char *salt) {
 /* ---- MIDI state, the sketch's own ---- */
 
 #include "spms1_midi_state.h"
+/* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
+#include "spms1_run.h"
 
 /* The GC's counters and root stack, watched while the synth plays (see watch_gc) */
 #include "sp_gc.h"
-extern size_t sp_str_heap_bytes;
+
+/* Set by the runtime when a root did not fit in sp_gc_roots: sp_gc.h declares it only under
+   SP_GC_ROOT_OVERFLOW_CHECK, which the runtime is built with here, so it is defined here. */
+int sp_gc_root_overflow;
 
 /* ---- The patch and the score ---- */
 
@@ -237,12 +241,12 @@ static void write_sample(float v, int channel) {
 
 static double to_dbfs(float v) { return (v > 0.0f) ? 20.0 * log10(v) : -INFINITY; }
 
-/* The runtime's own counters: the object heap's bytes, the string heap's young bytes, and the
-   collections run. Allocating moves the first or the second, and a collection the third, so
-   none of them moving while the synth plays means it allocates nothing. Not every allocation
+/* The runtime's own counters: the heap's bytes (strings are objects in it too) and the
+   collections run. Allocating moves the first, and a collection the second, so
+   neither moving while the synth plays means it allocates nothing. Not every allocation
    moves them (the runtime reuses some memory between collections), so the frames counted are a
    lower bound; one that allocates every frame is still caught within a few buffers. */
-typedef struct { size_t bytes, str_bytes; int cycle; } GcCounters;
+typedef struct { size_t bytes; int cycle; } GcCounters;
 static GcCounters g_gc;
 static bool g_gc_started;
 static long g_gc_alloc_frames;
@@ -250,7 +254,7 @@ static long g_gc_first_alloc_frame = -1;
 static int g_gc_nroots_peak;
 
 static GcCounters gc_counters(void) {
-  GcCounters c = {sp_gc_bytes, sp_str_heap_bytes, sp_gc_cycle};
+  GcCounters c = {sp_gc_bytes, sp_gc_cycle};
   return c;
 }
 
@@ -259,7 +263,7 @@ static GcCounters gc_counters(void) {
    the peak, where sp_gc_root_overflow is exact. */
 static void watch_gc(long frame) {
   GcCounters c = gc_counters();
-  if (g_gc_started && (c.bytes != g_gc.bytes || c.str_bytes != g_gc.str_bytes || c.cycle != g_gc.cycle)) {
+  if (g_gc_started && (c.bytes != g_gc.bytes || c.cycle != g_gc.cycle)) {
     if (g_gc_first_alloc_frame < 0) g_gc_first_alloc_frame = frame;
     g_gc_alloc_frames++;
   }
@@ -281,7 +285,7 @@ static bool report_gc(void) {
   }
   printf("; roots %d of %d at most (sampled)\n", g_gc_nroots_peak, SP_GC_STACK_MAX);
   if (sp_gc_root_overflow) {
-    printf("GC: FAILED: a root did not fit in sp_gc_roots and was dropped: raise SP_GC_STACK_MAX in sp_gc.h\n");
+    printf("GC: FAILED: a root did not fit in sp_gc_roots and went onto the heap: raise SP_GC_STACK_MAX (spnl/newlib/sp_newlib_config.h)\n");
     ok = false;
   }
   return ok;
@@ -344,6 +348,12 @@ int main(int argc, char **argv) {
   }
 
   spms1_flush_to_zero();
-  char *spinel_argv[] = {argv[0], NULL};
-  return Spms1_main(1, spinel_argv);
+  Spms1_main();
+  for (;;) {
+    const char *cls, *msg;
+    if (spms1_process_buffer(&cls, &msg)) {
+      fprintf(stderr, "%s (%s)\n", msg, cls);
+      return 1;
+    }
+  }
 }

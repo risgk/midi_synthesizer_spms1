@@ -9,7 +9,9 @@ module Spms1
   # triangle is above zero and 0.0 while it is below, so it gates, or trills up from the note,
   # rather than swinging about zero as the triangle does. It puts out both at once, each on an
   # output of its own, with Out, which process returns, crossfading from one to the other by Wave.
-  # Each of the three has an inverted output beside it, the same negated.
+  # Each of the three has an inverted output beside it, the same negated. And it samples S&H In at
+  # the start of each cycle and at a Reset, and holds it to the next, on Out S&H (times the level):
+  # with Noise 1 White on it, a random step at the rate.
   class LFO
     # Blend at the reference rate on the line below, for each of two cascaded stages. The two move
     # together: their product is what fixes the time constant, so changing one without the other
@@ -74,6 +76,8 @@ module Spms1
       @output_triangle = 0.0
       @output_square = 0.0
       @output = 0.0
+      # What S&H In held; Out S&H is it times the level.
+      @sample_hold = 0.0
       # Not derived here: process assigns them on its first call, before anything reads them.
       @dt = 0.0
       @blamp_scale = 0.0
@@ -149,11 +153,14 @@ module Spms1
     # Level Mod In to the level's, so the wheel adds to the level up to its top and no further.
     # Reset In restarts the cycle where it rises above zero, as a gate does at a note on, with Reset
     # Sw on.
-    def process(control_tick, rate_modulation_input = 0.0, level_modulation_input = 0.0, reset_input = 0.0)
+    # S&H In is taken where the cycle starts, as the phase wraps, and where Reset In restarts it, by
+    # a multiply rather than a branch, so that it costs the same at every sample.
+    def process(control_tick, rate_modulation_input = 0.0, level_modulation_input = 0.0, reset_input = 0.0, sample_hold_input = 0.0)
       # The reset and the level read every sample (since v0.12.0), so that an audio-rate source on them is not
       # sampled at the control rate
       reset_high = (reset_input > 0.0) ? @reset_switch : 0.0
-      @phase -= (reset_high - reset_high * @reset_high) * @phase
+      reset_edge = reset_high - reset_high * @reset_high
+      @phase -= reset_edge * @phase
       @reset_high = reset_high
       total_amount = @current_amount + (level_modulation_input * @current_level_modulation_depth)
       @total_amount = Dsp.clamp(total_amount, 0.0, 1.0)
@@ -211,9 +218,19 @@ module Spms1
       @output = output
 
       @phase += @dt
-      @phase -= (@phase < 1.0) ? 0.0 : 1.0
+      wrap = (@phase < 1.0) ? 0.0 : 1.0
+      @phase -= wrap
+      # S&H: 1.0 at a wrap or a reset, 0.0 otherwise.
+      take = C.float_max(wrap, reset_edge)
+      @sample_hold += take * (sample_hold_input - @sample_hold)
 
       output
+    end
+
+    # Out S&H: what S&H In held, times the level, taken here rather than stored by process, which
+    # would cost a store a sample.
+    def output_sample_hold
+      @sample_hold * @total_amount
     end
 
     # Out Inv: Out of the last process, negated.

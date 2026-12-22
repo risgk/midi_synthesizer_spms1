@@ -5,7 +5,7 @@
 #ifndef MRUBY_SHIM_H
 #define MRUBY_SHIM_H
 
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
@@ -22,12 +22,7 @@
 /* Basic mruby types */
 typedef int64_t mrb_int;
 typedef uint64_t mrb_uint;
-/* For the MCU: as sp_types.h decides */
-#if !defined(SPINEL_FLOAT32) || SPINEL_FLOAT32
-typedef float mrb_float;
-#else
 typedef double mrb_float;
-#endif
 typedef int mrb_bool;
 #define TRUE 1
 #define FALSE 0
@@ -56,6 +51,7 @@ typedef struct mrb_state {
    Other classes still hard-exit — they're internal invariants
    (allocation overflow) where graceful handling buys little. */
 extern void sp_bigint_raise_zerodiv(const char *msg);
+extern __attribute__((noreturn)) void sp_raise_cls(const char *cls, const char *msg);
 #define E_RANGE_ERROR 1
 #define E_RUNTIME_ERROR 2
 #define E_ARGUMENT_ERROR 3
@@ -63,6 +59,7 @@ extern void sp_bigint_raise_zerodiv(const char *msg);
 #define E_ZERODIV_ERROR 5
 #define mrb_raise(mrb, cls, msg) do { \
   if ((cls) == E_ZERODIV_ERROR) { sp_bigint_raise_zerodiv(msg); } \
+  else if ((cls) == E_RANGE_ERROR) { sp_raise_cls("RangeError", msg); } \
   else { fprintf(stderr, "%s\n", msg); exit(1); } \
 } while(0)
 #define mrb_int_zerodiv(mrb) sp_bigint_raise_zerodiv("divided by 0")
@@ -111,9 +108,15 @@ static inline mrb_value mrb_nil_value(void) {
   mrb_value v; v.tt = MRB_TT_FALSE; v.value.i = 0; return v;
 }
 
-/* MRB_ENSURE stub - execute body, no exception handling */
+/* MRB_ENSURE stub: run body, then the cleanup block that follows the macro.
+ * A single for-statement, so the block is entered exactly once and after the
+ * body returns.  There is still no exception handling: a raise inside the
+ * body leaves through sp_raise and skips the cleanup.  It used to expand
+ * to `{ body } if(0) { cleanup }`, which dropped every cleanup block and
+ * leaked the scratch mpz_t's of the callers. */
 #define MRB_ENSURE(mrb, exc, body, data) \
-  { mrb_value exc = body(mrb, data); (void)exc; } if(0)
+  for (int mrb_ensure_once_ = ((exc) = (body)((mrb), (data)), (void)(exc), 1); \
+       mrb_ensure_once_; mrb_ensure_once_ = 0)
 
 /* Bigint object creation */
 struct RBasic {

@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: the regexp engine (mruby-regexp, through its shim headers), which a synth does not use */
 /*
 ** re_spinel.c - the regexp engine's entry points for spinel
 **
@@ -8,16 +6,18 @@
 ** the mruby API the engine calls, answered with the C library, and the
 ** re_compile / spinel_re_exec / re_free surface the runtime (lib/sp_re.c, the
 ** strscan package) and the compiler's literal check (src/re_lit_check.c)
-** have always called. A compiled pattern is handed out as the engine's
-** mrb_regexp_pattern inside a record that also keeps the pattern text, for
-** Regexp#source and #inspect.
+** have always called. A compiled pattern is the engine's mrb_regexp_pattern
+** inside a record that also keeps the pattern text, for Regexp#source and
+** #inspect. What re_compile hands out is a Regexp's own object, which points
+** at the record (see sp_re_obj): the callers pass it back as they got it and
+** read nothing through it.
 */
 #include <stdarg.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <stdbool.h>
 #include "re_spinel.h"
-#include <mruby/string.h>
-#include <mruby/error.h>
+#include "sprs/mruby/string.h"
+#include "sprs/mruby/error.h"
 
 #ifdef SP_THREADS
 # define RE_TLS _Thread_local
@@ -172,11 +172,23 @@ void sp_re_set_error_handler(void (*fn)(const char *msg)) {
 
 static RE_TLS char re_errbuf[1024];
 
+/* The record re_compile is filling. A compile that raises longjmps past
+   re_compile, so the raise frees the record and what the engine hung off
+   it (see mrb_re_compile in re_internal.h). */
+struct sp_re_record;
+static RE_TLS struct sp_re_record *re_compiling;
+static void re_record_free(struct sp_re_record *r);
+
 static __attribute__((noreturn)) void re_raise_msg(const char *msg, size_t len) {
   if (len >= sizeof re_errbuf) len = sizeof re_errbuf - 1;
   memcpy(re_errbuf, msg, len);
   re_errbuf[len] = 0;
   re_strs_release();   /* the message is copied out: nothing reads the list now */
+  if (re_compiling) {
+    struct sp_re_record *r = re_compiling;
+    re_compiling = NULL;
+    re_record_free(r);
+  }
   if (sp_re_error_handler) sp_re_error_handler(re_errbuf);
   fprintf(stderr, "RegexpError: %s\n", re_errbuf);
   exit(1);
@@ -205,7 +217,7 @@ void mrb_re_flags_cat(mrb_state *mrb, mrb_value str, uint32_t flags) {
 
 /* ---- UTF-8 ---- */
 
-#include "re_spinel_utf8.inc"
+#include "re_spinel_utf8_inc.h"
 
 int re_utf8_charlen(const char *s, const char *end) {
   return (int)mrb_re_charlen(s, end, FALSE);
@@ -213,25 +225,146 @@ int re_utf8_charlen(const char *s, const char *end) {
 
 /* ---- spinel's surface ---- */
 
-/* The engine's pattern and the text it was compiled from. The pattern is the
-   first member, so a pattern pointer is the record's. */
-typedef struct {
+/* The engine's pattern and the text it was compiled from. */
+typedef struct sp_re_record {
   mrb_regexp_pattern pat;
   char *source;
   uint32_t source_len;
+  uint32_t key_flags;   /* the flags re_compile was called with, for re_tab */
+  uint64_t hash;        /* of the source and key_flags, for re_tab */
   /* the group names as C strings: the engine keeps each as a pointer and a
      length into one arena, with nothing between them, and spinel's side
      reads a name up to its NUL */
   char **names;
+  uint32_t nobj;        /* the Regexps that point here; written under the re_tab lock */
 } sp_re_record;
 
+/* A Regexp: what re_compile returns, as a mrb_regexp_pattern pointer the
+   runtime passes around and compares for identity. Two compiles of one
+   source and flags are two of these with one record, so `equal?` and
+   `object_id` are each object's own while the compiled program is made
+   once. The record stays while a Regexp points at it. */
+typedef struct { sp_re_record *rec; } sp_re_obj;
+static inline sp_re_record *re_rec(const void *vpat) {
+  return vpat ? ((const sp_re_obj *)vpat)->rec : NULL;
+}
+static inline const mrb_regexp_pattern *re_prog(const mrb_regexp_pattern *pat) {
+  return &((const sp_re_obj *)pat)->rec->pat;
+}
+
+/* ---- the patterns compiled so far ----
+   A Regexp the program compiles has no owner to free it (the runtime holds
+   it as a plain pointer the collector does not follow), so a compile of a
+   source and flags seen before makes a Regexp of the record made then:
+   `/#{w}/` in a loop makes one record per distinct w, and one sp_re_obj
+   per compile. re_free takes a record out of the table once its last Regexp
+   is freed, for the compiler's literal check, which frees the Regexp it
+   makes. Open addressing with linear
+   probing; the lock is held for a lookup or an insert, never across a
+   compile, which may raise. */
+static sp_re_record **re_tab;
+static size_t re_tab_cap, re_tab_n;
+#ifdef SP_THREADS
+static int re_tab_busy;
+static void re_tab_lock(void) {
+  while (__atomic_exchange_n(&re_tab_busy, 1, __ATOMIC_ACQUIRE)) {}
+}
+static void re_tab_unlock(void) { __atomic_store_n(&re_tab_busy, 0, __ATOMIC_RELEASE); }
+#else
+static void re_tab_lock(void) {}
+static void re_tab_unlock(void) {}
+#endif
+
+static uint64_t re_key_hash(const char *s, mrb_int len, uint32_t flags) {
+  uint64_t h = 1469598103934665603ULL;
+  for (mrb_int i = 0; i < len; i++) { h ^= (unsigned char)s[i]; h *= 1099511628211ULL; }
+  h ^= flags; h *= 1099511628211ULL;
+  return h;
+}
+static sp_re_record *re_tab_get(const char *s, mrb_int len, uint32_t flags, uint64_t h) {
+  if (!re_tab) return NULL;
+  size_t mask = re_tab_cap - 1;
+  for (size_t i = (size_t)h & mask; re_tab[i]; i = (i + 1) & mask) {
+    sp_re_record *r = re_tab[i];
+    if (r->hash == h && r->key_flags == flags && r->source_len == (uint32_t)len &&
+        memcmp(r->source, s, (size_t)len) == 0)
+      return r;
+  }
+  return NULL;
+}
+static void re_tab_slot(sp_re_record **tab, size_t cap, sp_re_record *r) {
+  size_t i = (size_t)r->hash & (cap - 1);
+  while (tab[i]) i = (i + 1) & (cap - 1);
+  tab[i] = r;
+}
+static void re_tab_put(sp_re_record *r) {
+  if ((re_tab_n + 1) * 2 > re_tab_cap) {
+    size_t cap = re_tab_cap ? re_tab_cap * 2 : 64;
+    sp_re_record **tab = (sp_re_record **)mrb_calloc(NULL, cap, sizeof *tab);
+    for (size_t i = 0; i < re_tab_cap; i++) if (re_tab[i]) re_tab_slot(tab, cap, re_tab[i]);
+    free(re_tab);
+    re_tab = tab;
+    re_tab_cap = cap;
+  }
+  re_tab_slot(re_tab, re_tab_cap, r);
+  re_tab_n++;
+}
+/* takes r out, moving each later record of its run back into the gap a
+   lookup would otherwise stop at */
+static void re_tab_del(sp_re_record *r) {
+  if (!re_tab) return;
+  size_t mask = re_tab_cap - 1, i = (size_t)r->hash & mask;
+  while (re_tab[i] && re_tab[i] != r) i = (i + 1) & mask;
+  if (!re_tab[i]) return;
+  for (size_t j = (i + 1) & mask; re_tab[j]; j = (j + 1) & mask) {
+    size_t k = (size_t)re_tab[j]->hash & mask;
+    if (((j - k) & mask) >= ((j - i) & mask)) { re_tab[i] = re_tab[j]; i = j; }
+  }
+  re_tab[i] = NULL;
+  re_tab_n--;
+}
+
+static void re_record_free(sp_re_record *r) {
+  free(r->source);
+  if (r->names) {
+    for (uint16_t i = 0; i < r->pat.num_named; i++) free(r->names[i]);
+    free(r->names);
+  }
+  /* mrb_re_free() releases the pattern block too, which is the record */
+  mrb_re_free(&re_mrb, &r->pat);
+}
+
+/* A new Regexp of the record r, which the caller has counted (r->nobj)
+   under the lock */
+static mrb_regexp_pattern *re_obj_new(sp_re_record *r) {
+  sp_re_obj *o = (sp_re_obj *)mrb_malloc(NULL, sizeof *o);
+  o->rec = r;
+  return (mrb_regexp_pattern *)o;
+}
+
 mrb_regexp_pattern *re_compile(const char *pattern, mrb_int len, uint32_t flags) {
+  for (mrb_int i = 0; i < len; i++) {
+    if ((unsigned char)pattern[i] >= 0x80) {
+      flags |= RE_FLAG_FIXEDENCODING;
+      break;
+    }
+  }
+  uint64_t h = re_key_hash(pattern, len, flags);
+  re_tab_lock();
+  sp_re_record *hit = re_tab_get(pattern, len, flags, h);
+  if (hit) hit->nobj++;
+  re_tab_unlock();
+  if (hit) return re_obj_new(hit);
   sp_re_record *r = (sp_re_record *)mrb_calloc(NULL, 1, sizeof *r);
   r->source = (char *)mrb_malloc(NULL, (size_t)len + 1);
   memcpy(r->source, pattern, (size_t)len);
   r->source[len] = 0;
   r->source_len = (uint32_t)len;
+  r->key_flags = flags;
+  r->hash = h;
+  re_compiling = r;
   mrb_re_compile(&re_mrb, &r->pat, pattern, len, flags, FALSE);
+  re_compiling = NULL;
   re_strs_release();
   if (r->pat.num_named) {
     r->names = (char **)mrb_calloc(NULL, r->pat.num_named, sizeof(char *));
@@ -242,32 +375,132 @@ mrb_regexp_pattern *re_compile(const char *pattern, mrb_int len, uint32_t flags)
       r->names[i][nc->name_len] = 0;
     }
   }
-  return &r->pat;
+  /* another thread may have compiled the same pattern meanwhile */
+  re_tab_lock();
+  hit = re_tab_get(pattern, len, flags, h);
+  if (hit) hit->nobj++;
+  else { re_tab_put(r); r->nobj = 1; }
+  re_tab_unlock();
+  if (hit) { re_record_free(r); r = hit; }
+  return re_obj_new(r);
 }
 
 void re_free(mrb_regexp_pattern *pat) {
   if (!pat) return;
-  sp_re_record *r = (sp_re_record *)pat;
-  free(r->source);
-  if (r->names) {
-    for (uint16_t i = 0; i < pat->num_named; i++) free(r->names[i]);
-    free(r->names);
-  }
-  /* mrb_re_free() releases the pattern block too, which is the record */
-  mrb_re_free(&re_mrb, pat);
+  sp_re_record *r = re_rec(pat);
+  free(pat);
+  re_tab_lock();
+  int last = --r->nobj == 0;
+  if (last) re_tab_del(r);
+  re_tab_unlock();
+  if (last) re_record_free(r);
 }
 
 /* A search that stops at one of the engine's limits has no answer to give:
    what it found by then is neither a shorter nor a later match. mruby raises
    RegexpError there, and so does this; the engine used to answer no match. */
+__attribute__((noreturn)) void spinel_re_raise_err(int err) {
+  if (err == RE_NOMEM) re_nomem();
+  const char *m = err == RE_OVER_STEP_LIMIT ? "step limit over (MRB_REGEXP_STEP_LIMIT)"
+                                            : "stack limit over (MRB_REGEXP_STACK_LIMIT)";
+  re_raise_msg(m, strlen(m));
+}
+
 int spinel_re_exec(const mrb_regexp_pattern *pat, const char *str, mrb_int len, mrb_int start,
             int *captures, int captures_size, int binary) {
-  int n = mrb_re_exec(&re_mrb, pat, str, len, start, captures, captures_size, (mrb_bool)(binary != 0));
+  int n = mrb_re_exec(&re_mrb, re_prog(pat), str, len, start, captures, captures_size, (mrb_bool)(binary != 0));
   if (n >= 0) return n;
+  spinel_re_raise_err(n);
+}
+
+/* Fast-reject (and literal fast-accept) when an exec_range probe is pinned to a
+   single start position (start == start_limit): mirrors the engine's own
+   prefix / first_bytes pre-checks without scanning the rest of the subject. */
+static inline int re_single_pos_fast(const mrb_regexp_pattern *p, const char *str,
+                                     mrb_int len, mrb_int start,
+                                     int *captures, int captures_size, int binary,
+                                     int *handled) {
+  *handled = 0;
+  if (start < 0 || start > len) return 0;
+  if (p->prefix_len > 0 && p->is_literal != 2) {
+    if (len - start < (mrb_int)p->prefix_len ||
+        memcmp(str + start, RE_PAT_PREFIX(p), p->prefix_len) != 0) {
+      *handled = 1;
+      return 0;
+    }
+    if (p->is_literal == 1 && (start == 0 || binary)) {
+      if (captures && captures_size >= 2) {
+        captures[0] = (int)start;
+        captures[1] = (int)(start + p->prefix_len);
+      }
+      *handled = 1;
+      return 2;
+    }
+  } else if (p->has_first_bytes) {
+    if (start >= len) { *handled = 1; return 0; }
+    uint8_t b = (uint8_t)str[start];
+    int ok;
+    if (p->first_byte_count > 0) {
+      ok = 0;
+      for (uint8_t i = 0; i < p->first_byte_count; i++) {
+        if (b == p->first_byte[i]) { ok = 1; break; }
+      }
+    } else {
+      ok = (p->first_bytes[b >> 3] & (1u << (b & 7))) != 0;
+    }
+    if (!ok) {
+      *handled = 1;
+      return 0;
+    }
+  }
+  return 0;
+}
+
+int spinel_re_exec_range(const mrb_regexp_pattern *pat, const char *str, mrb_int len,
+                         mrb_int start, mrb_int start_limit, mrb_int gpos,
+                         int *captures, int captures_size, int binary) {
+  const mrb_regexp_pattern *p = re_prog(pat);
+  if (start == start_limit) {
+    int handled;
+    int r = re_single_pos_fast(p, str, len, start, captures, captures_size, binary, &handled);
+    if (handled) return r;
+  }
+  int n = mrb_re_exec_range(&re_mrb, p, str, len, start, start_limit, gpos,
+                            captures, captures_size, (mrb_bool)(binary != 0));
+  if (n >= 0) return n;
+  spinel_re_raise_err(n);
+}
+
+/* Non-raising range probe with explicit start_limit and \G position `gpos`.
+   Returns >0 on match (setting *attempt), 0 on miss, or a negative engine
+   limit code (RE_OVER_STEP_LIMIT / RE_OVER_STACK_LIMIT); OOM aborts immediately. */
+int re_exec_attempt_range_raw(const mrb_regexp_pattern *pat, const char *str, mrb_int len,
+                              mrb_int start, mrb_int start_limit, mrb_int gpos,
+                              int *captures, int captures_size, int binary, int *attempt) {
+  const mrb_regexp_pattern *p = re_prog(pat);
+  if (start == start_limit) {
+    int handled;
+    int r = re_single_pos_fast(p, str, len, start, captures, captures_size, binary, &handled);
+    if (handled) {
+      *attempt = r > 0 ? (int)start : -1;
+      return r;
+    }
+  }
+  uint16_t keep_slot = p->keep_slot;
+  if (!keep_slot) {
+    int n = mrb_re_exec_range(&re_mrb, p, str, len, start, start_limit, gpos,
+                              captures, captures_size, (mrb_bool)(binary != 0));
+    if (n == RE_NOMEM) re_nomem();
+    *attempt = n > 0 && captures_size > 0 ? captures[0] : -1;
+    return n;
+  }
+  int full[RE_MAX_CAPTURES * 2 + 2];
+  int n = mrb_re_exec_range(&re_mrb, p, str, len, start, start_limit, gpos,
+                            full, keep_slot + 2, (mrb_bool)(binary != 0));
   if (n == RE_NOMEM) re_nomem();
-  const char *m = n == RE_OVER_STEP_LIMIT ? "step limit over (MRB_REGEXP_STEP_LIMIT)"
-                                           : "stack limit over (MRB_REGEXP_STACK_LIMIT)";
-  re_raise_msg(m, strlen(m));
+  *attempt = n > 0 ? full[keep_slot] : -1;
+  if (n > 0) memcpy(captures, full, sizeof(int) * (size_t)(n < captures_size ? n : captures_size));
+  return n;
 }
 
 /* spinel_re_exec, answering besides where the attempt that matched began: group
@@ -277,14 +510,15 @@ int spinel_re_exec(const mrb_regexp_pattern *pat, const char *str, mrb_int len, 
    be too short to hold, so the search is made into one that is not. */
 int re_exec_attempt(const mrb_regexp_pattern *pat, const char *str, mrb_int len, mrb_int start,
                     int *captures, int captures_size, int binary, int *attempt) {
-  if (!pat->keep_slot) {
+  uint16_t keep_slot = re_prog(pat)->keep_slot;
+  if (!keep_slot) {
     int n = spinel_re_exec(pat, str, len, start, captures, captures_size, binary);
     *attempt = n > 0 && captures_size > 0 ? captures[0] : -1;
     return n;
   }
   int full[RE_MAX_CAPTURES * 2 + 2];
-  int n = spinel_re_exec(pat, str, len, start, full, pat->keep_slot + 2, binary);
-  *attempt = n > 0 ? full[pat->keep_slot] : -1;
+  int n = spinel_re_exec(pat, str, len, start, full, keep_slot + 2, binary);
+  *attempt = n > 0 ? full[keep_slot] : -1;
   if (n > 0) memcpy(captures, full, sizeof(int) * (size_t)(n < captures_size ? n : captures_size));
   return n;
 }
@@ -292,12 +526,12 @@ int re_exec_attempt(const mrb_regexp_pattern *pat, const char *str, mrb_int len,
 /* ---- named captures ---- */
 
 int re_num_named(const mrb_regexp_pattern *pat) {
-  return pat ? (int)pat->num_named : 0;
+  return pat ? (int)re_prog(pat)->num_named : 0;
 }
 const char *re_named_name(const mrb_regexp_pattern *pat, int i, int *group_out) {
-  if (!pat || i < 0 || i >= (int)pat->num_named) return NULL;
-  if (group_out) *group_out = (int)pat->named_captures[i].group;
-  return ((const sp_re_record *)pat)->names[i];
+  if (!pat || i < 0 || i >= (int)re_prog(pat)->num_named) return NULL;
+  if (group_out) *group_out = (int)re_prog(pat)->named_captures[i].group;
+  return re_rec(pat)->names[i];
 }
 /* group index -> its name (NUL-terminated copy in a static rotating buffer),
    or NULL when the group is positional. For MatchData#inspect. */
@@ -305,6 +539,7 @@ const char *re_group_name(const mrb_regexp_pattern *pat, int group) {
   static RE_TLS char buf[4][64];
   static RE_TLS int rot = 0;
   if (!pat) return NULL;
+  pat = re_prog(pat);
   for (int k = 0; k < pat->num_named; k++) {
     if (pat->named_captures[k].group == group) {
       size_t n = pat->named_captures[k].name_len;
@@ -321,6 +556,7 @@ const char *re_group_name(const mrb_regexp_pattern *pat, int group) {
    declared group, so keep scanning and take the final match. */
 int re_named_group(const mrb_regexp_pattern *pat, const char *name) {
   if (!pat || !name) return -1;
+  pat = re_prog(pat);
   size_t nlen = strlen(name);
   int group = -1;
   for (uint16_t i = 0; i < pat->num_named; i++) {
@@ -334,58 +570,93 @@ int re_named_group(const mrb_regexp_pattern *pat, const char *name) {
 /* ---- Regexp's readers ---- */
 
 const char *sp_re_source(void *vpat) {
-  sp_re_record *r = (sp_re_record *)vpat;
+  sp_re_record *r = re_rec(vpat);
   return (r && r->source) ? r->source : "";
 }
 /* ...and its byte length: the text may hold a NUL, which a strlen stops at */
 uint32_t sp_re_source_len(void *vpat) {
-  sp_re_record *r = (sp_re_record *)vpat;
+  sp_re_record *r = re_rec(vpat);
   return (r && r->source) ? r->source_len : 0;
 }
 /* Regexp#options: CRuby's public option bits IGNORECASE=1, EXTENDED=2,
-   MULTILINE=4 (the /m "dot matches newline", RE_FLAG_DOTALL here). Returns
-   the runtime's sp_int (intptr_t), as sp_re.h declares it. */
+   MULTILINE=4 (the /m "dot matches newline", RE_FLAG_DOTALL here),
+   FIXEDENCODING=16, NOENCODING=32. Returns the runtime's sp_int (intptr_t),
+   as sp_re.h declares it. */
 intptr_t sp_re_options(void *vpat) {
-  mrb_regexp_pattern *pat = (mrb_regexp_pattern *)vpat;
-  uint32_t f = pat ? pat->flags : 0;
+  sp_re_record *r = re_rec(vpat);
+  uint32_t f = r ? r->pat.flags : 0;
   intptr_t o = 0;
-  if (f & RE_FLAG_IGNORECASE) o |= 1;
-  if (f & RE_FLAG_EXTENDED)   o |= 2;
-  if (f & RE_FLAG_DOTALL)     o |= 4;
+  if (f & RE_FLAG_IGNORECASE)    o |= 1;
+  if (f & RE_FLAG_EXTENDED)      o |= 2;
+  if (f & RE_FLAG_DOTALL)        o |= 4;
+  if (f & RE_FLAG_FIXEDENCODING) o |= 16;
+  if (f & RE_FLAG_NOENCODING)    o |= 32;
   return o;
 }
-/* Regexp#== / #eql? is source AND options: /ab/ and /ab/i differ (#3631).
+bool sp_re_fixed_encoding_p(void *vpat) {
+  sp_re_record *r = re_rec(vpat);
+  return (r && (r->pat.flags & RE_FLAG_FIXEDENCODING)) ? true : false;
+}
+/* 0 = US-ASCII, 1 = UTF-8, 2 = ASCII-8BIT (BINARY), 3 = EUC-JP, 4 = Windows-31J. */
+int sp_re_encoding_kind(void *vpat) {
+  sp_re_record *r = re_rec(vpat);
+  uint32_t f = r ? r->pat.flags : 0;
+  if (f & RE_FLAG_ENC_EUCJP) return 3;
+  if (f & RE_FLAG_ENC_SJIS)  return 4;
+  if (f & RE_FLAG_ENC_BINARY) return 2;
+  if (f & RE_FLAG_NOENCODING)
+    return (f & RE_FLAG_FIXEDENCODING) ? 2 : 0;
+  return (f & RE_FLAG_FIXEDENCODING) ? 1 : 0;
+}
+/* The flags a Regexp.union takes from one Regexp operand: a BINARY one makes
+   the union BINARY and fixed, with no //n of its own (options 16), as CRuby's
+   rb_reg_s_union answers. */
+uint32_t sp_re_union_flag(void *vpat) {
+  return sp_re_encoding_kind(vpat) == 2 ? (RE_FLAG_ENC_BINARY | RE_FLAG_FIXEDENCODING) : 0;
+}
+/* Regexp#== / #eql? is source, mix options, fixed_encoding? and encoding:
+   /ab/ and /ab/i differ (#3631); /a/ == /a/n is true, /a/ == /a/u is false.
    Declared sp_bool (a C bool) by the runtime. */
 bool sp_re_eq(void *a, void *b) {
   if (a == b) return 1;
   if (!a || !b) return 0;
   uint32_t la = sp_re_source_len(a), lb = sp_re_source_len(b);
   return la == lb && memcmp(sp_re_source(a), sp_re_source(b), la) == 0 &&
-         sp_re_options(a) == sp_re_options(b);
+         (sp_re_options(a) & 7) == (sp_re_options(b) & 7) &&
+         sp_re_fixed_encoding_p(a) == sp_re_fixed_encoding_p(b) &&
+         sp_re_encoding_kind(a) == sp_re_encoding_kind(b);
 }
 bool sp_re_casefold_p(void *vpat) {
-  mrb_regexp_pattern *pat = (mrb_regexp_pattern *)vpat;
-  return (pat && (pat->flags & RE_FLAG_IGNORECASE)) ? true : false;
+  sp_re_record *r = re_rec(vpat);
+  return (r && (r->pat.flags & RE_FLAG_IGNORECASE)) ? true : false;
 }
 /* The engine's own flag word, for re-compiling a copy (Regexp.new(re)) with
    the source pattern's exact options. */
 uint32_t sp_re_raw_flags(void *vpat) {
-  mrb_regexp_pattern *pat = (mrb_regexp_pattern *)vpat;
-  return pat ? pat->flags : 0;
+  sp_re_record *r = re_rec(vpat);
+  return r ? r->pat.flags : 0;
 }
 /* The public Regexp option bits Regexp.new's second argument carries, as the
    flag bits re_compile takes (#3055). */
 uint32_t sp_re_opts_to_flags(intptr_t o) {
   uint32_t f = 0;
-  if (o & 1) f |= RE_FLAG_IGNORECASE;
-  if (o & 2) f |= RE_FLAG_EXTENDED;
-  if (o & 4) f |= RE_FLAG_DOTALL;   /* Ruby MULTILINE == "dot matches newline" */
+  if (o & 1)  f |= RE_FLAG_IGNORECASE;
+  if (o & 2)  f |= RE_FLAG_EXTENDED;
+  if (o & 4)  f |= RE_FLAG_DOTALL;   /* Ruby MULTILINE == "dot matches newline" */
+  if (o & 16) f |= RE_FLAG_FIXEDENCODING;
+  if (o & 32) f |= RE_FLAG_NOENCODING;
   return f;
 }
-#else   /* for the MCU: no regexp engine, so no pattern for these to be asked of */
-#include "sp_re.h"
-const char *sp_re_source(void *pat) { (void)pat; return ""; }
-uint32_t sp_re_source_len(void *pat) { (void)pat; return 0; }
-uint32_t sp_re_raw_flags(void *pat) { (void)pat; return 0; }
-const char *re_group_name(const mrb_regexp_pattern *pat, int group) { (void)pat; (void)group; return NULL; }
-#endif /* !SPINEL_BARE_METAL */
+/* Is the codepoint above ASCII a digit (2) or a letter (1) by the types the
+   POSIX brackets read (Unicode's decimal digits and Alphabetic), or neither
+   (0)? String#succ steps those (lib/sp_str_cold.c). A build without the
+   Unicode type table has none above ASCII. */
+int sp_re_char_alnum(uint32_t cp) {
+#ifdef RE_UNICODE_CTYPE
+  uint16_t t = mrb_re_ctype(cp);
+  return (t & RE_CTYPE_DIGIT) ? 2 : (t & RE_CTYPE_ALPHA) ? 1 : 0;
+#else
+  (void)cp;
+  return 0;
+#endif
+}

@@ -112,6 +112,22 @@
       font-weight: 600;
       cursor: pointer;
     }
+    /* The tabs at the top right while the header is scrolled away (initTabsFloat), smaller, over the
+       page; the Scope beside the controls then sticks under them (--sticky-top). */
+    .tabs-float {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      z-index: 20;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    .tabs-float .tab-btn { padding: 3px 10px; font-size: 0.8rem; }
+    :root { --sticky-top: 10px; }
+    body.tabs-floating { --sticky-top: 50px; }
     .tab-btn.active {
       background: var(--primary-color);
       border-color: var(--primary-color);
@@ -130,7 +146,7 @@
     }
     .midi-bar .form-group {
       margin-bottom: 0;
-      flex: 1 1 220px;
+      flex: 1 1 160px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -156,10 +172,18 @@
     }
     /* A long device name is cut short; its title gives it in full. */
     .midi-bar .form-group select {
+      flex: 1 1 0;
+      width: 0;
       min-width: 0;
       text-overflow: ellipsis;
     }
+    /* Send Patch, Get Patch and Mute, close together, so that they stay on the line with the selects. */
+    .midi-btns {
+      display: flex;
+      gap: 6px;
+    }
     .midi-bar .form-group.narrow select {
+      flex: 0 0 auto;
       width: auto;
     }
     .midi-bar .check {
@@ -411,36 +435,36 @@
     @container (min-width: 380px) {
       .slider-label { flex: 0 0 140px; min-width: 0; }
     }
-    /* In four columns the CC number goes on the line of the name, and the panels are packed
+    /* In four columns (not with the Scope beside, which leaves the controls half the window) the CC number goes on the line of the name, and the panels are packed
        tighter, so the soft keyboard fits a full HD window under them even with a bookmarks bar. */
     @media (min-width: 1872px) {
-      .slider-label .ctl-sub { display: inline; }
-      .control-row { gap: 6px; }
-      .editor-column { gap: 12px; }
+      body:not(.scope-beside) .slider-label .ctl-sub { display: inline; }
+      body:not(.scope-beside) .control-row { gap: 6px; }
+      body:not(.scope-beside) .editor-column { gap: 12px; }
       /* More on the left than the right, for the favorite's star, and as much in all. */
-      .editor-column .panel { padding: 8px 8px 8px 12px; }
-      .fav-toggle { left: -12px; font-size: 0.7rem; }
-      .slider-knob-zone.fav::before { inset: -3px -8px -3px -12px; }
-      .editor-column .panel h2 { margin-bottom: 4px; }
-      #init-values { padding: 6px; }
+      body:not(.scope-beside) .editor-column .panel { padding: 8px 8px 8px 12px; }
+      body:not(.scope-beside) .fav-toggle { left: -12px; font-size: 0.7rem; }
+      body:not(.scope-beside) .slider-knob-zone.fav::before { inset: -3px -8px -3px -12px; }
+      body:not(.scope-beside) .editor-column .panel h2 { margin-bottom: 4px; }
+      body:not(.scope-beside) #init-values { padding: 6px; }
       /* A quarter of a full HD window leaves the slider less than a name, so the gaps and the
          numbers beside it are narrower: enough that the thumb travels at least 120 pixels, a
          pixel a step from 4 to 124. */
-      .editor-grid { column-gap: 10px; }
-      .slider-knob-zone, .slider-input-wrapper { gap: 4px; }
+      body:not(.scope-beside) .editor-grid { column-gap: 10px; }
+      body:not(.scope-beside) .slider-knob-zone, body:not(.scope-beside) .slider-input-wrapper { gap: 4px; }
       /* One width for every name, the longest's, so every slider is as long as the others; a
          name longer still, with the source of a routed parameter, wraps onto a second line, and
          is cut short only past that, rather than shortening its slider. */
-      .slider-label {
+      body:not(.scope-beside) .slider-label {
         flex: 0 0 200px; min-width: 0; overflow: hidden;
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
       }
-      .slider-label .cc-num, .slider-label .ctl-hint { font-size: 0.65rem; }
+      body:not(.scope-beside) .slider-label .cc-num, body:not(.scope-beside) .slider-label .ctl-hint { font-size: 0.65rem; }
       /* Under the wrapper, so as to outrank the rules for the two further down. */
-      .slider-input-wrapper .slider-value { min-width: 24px; font-size: 0.85rem; }
-      .slider-input-wrapper .slider-norm { min-width: 34px; font-size: 0.65rem; }
+      body:not(.scope-beside) .slider-input-wrapper .slider-value { min-width: 24px; font-size: 0.85rem; }
+      body:not(.scope-beside) .slider-input-wrapper .slider-norm { min-width: 34px; font-size: 0.65rem; }
       /* One row, which takes the extra height of the tab. */
-      .editor-grid { align-content: stretch; }
+      body:not(.scope-beside) .editor-grid { align-content: stretch; }
     }
     @media (min-width: 1280px) {
       /* The page around the panels is packed tighter, so that the controls and the soft
@@ -661,19 +685,13 @@
     .side .panel > h2 .fold-toggle {
       white-space: nowrap;
     }
-    /* Hidden, the bar keeps only the heading and Panic, which a note left on still needs. */
-    #kbd-panel.collapsed .keyboard-frame,
-    #kbd-panel.collapsed #kbd-oct-down,
-    #kbd-panel.collapsed #kbd-oct-up,
-    #kbd-panel.collapsed .kbd-hint,
-    #kbd-panel.collapsed .kbd-hold {
+    /* Hidden, the bar keeps all but the keys: the PC keys still play, with the octave buttons and
+       Hold, and Panic turns off what is left on. */
+    #kbd-panel.collapsed .keyboard-frame {
       display: none;
     }
     #kbd-panel.collapsed .kbd-bar {
       margin-bottom: 0;
-    }
-    #kbd-panel.collapsed .kbd-panic {
-      margin-left: auto;
     }
     /* A ResizeObserver sees no size on an inline box, so kbFitScale would never hear of a change. */
     #kbd-label {
@@ -835,6 +853,14 @@
       border-top: none;
       border-radius: 0 0 4px 4px;
       z-index: 1;
+    }
+    /* The line between two white keys is the left border of the upper one alone, 2px: the 1px borders of
+       both would come apart into two lines where the edges fall between the pixels */
+    .key.white.after-white {
+      border-left-width: 2px;
+    }
+    .key.white.before-white {
+      border-right: none;
     }
     /* A key held lights up whole: a white key pale Ruby, with a thicker line at the bottom and its
        label in bold, and a black key Ruby with a glow */
@@ -1610,17 +1636,99 @@
        tabs, and does not move when the tab changes: stuck there on the Controls tab, and with the
        canvas sized by fitTabArea to end it there on the Patch tab. */
     body { padding-bottom: 0; }
+
+    /* Scope: the waveform above the spectrum, sized by fitTabArea to end above the soft keyboard. */
+    #tab-scope:not([hidden]) {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 16px 16px;
+    }
+    .scope-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: 0.85rem;
+    }
+    .scope-bar .form-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 0;
+    }
+    .scope-bar .form-group label { margin-bottom: 0; white-space: nowrap; }
+    .scope-bar .form-group select { width: auto; min-width: 0; max-width: 260px; text-overflow: ellipsis; }
+    .scope-bar .check { margin-bottom: 0; }
+    /* Each part as wide as its longest text (scopeFixStatus), so that a longer note name or level
+       does not make the bar wrap where it did not before. */
+    .scope-status { color: #666; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .scope-status span { display: inline-block; text-align: right; }
+    .scope-status span + span { margin-left: 12px; }
+    .scope-views {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 1fr 2fr;
+      gap: 10px;
+    }
+    /* The Scope beside the controls (Beside Controls, from 801px): the controls on the left, in two
+       columns from 1800px, where each has the 430px a slider row needs, and in one below; the Scope
+       on the right, as high as the window leaves above the soft keyboard (fitTabArea), kept in
+       sight while the page scrolls. */
+    @media (min-width: 801px) {
+      body.scope-beside #tab-controls:not([hidden]) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 16px;
+        align-items: start;
+      }
+      body.scope-beside .editor-grid { grid-template-columns: 1fr; }
+      body.scope-beside #tab-controls > #tab-scope {
+        position: sticky;
+        top: var(--sticky-top);
+        transition: height 0.15s ease-out, top 0.15s ease-out;
+      }
+    }
+    @media (min-width: 1800px) {
+      body.scope-beside .editor-grid { grid-template-columns: 1fr 1fr; }
+    }
+    /* Beside the controls, in half the window, the bar is packed tighter, smaller text and thinner
+       selects and buttons, so that it takes fewer lines and leaves the graphs the height. */
+    body.scope-beside #tab-controls > #tab-scope { padding: 8px 10px 10px; gap: 6px; }
+    body.scope-beside #tab-controls > #tab-scope .scope-bar { gap: 4px 8px; font-size: 0.75rem; }
+    body.scope-beside #tab-controls > #tab-scope .scope-bar .form-group { gap: 3px; }
+    body.scope-beside #tab-controls > #tab-scope .scope-bar select { padding: 2px 4px; font-size: 0.75rem; }
+    body.scope-beside #tab-controls > #tab-scope .scope-bar .btn { padding: 2px 8px; font-size: 0.75rem; }
+    body.scope-beside #tab-controls > #tab-scope .scope-views { gap: 6px; }
+    .scope-views canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 80px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: #fff;
+    }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>SPMS-1 (type-2) Editor<span class="version">v0.14.0</span><span class="github-link">(<a href="https://github.com/risgk/midi_synthesizer_spms1" target="_blank" rel="noopener">View on GitHub</a>)</span></h1>
+  <h1>SPMS-1 (type-2) Editor<span class="version">v0.15.0</span><span class="github-link">(<a href="https://github.com/risgk/midi_synthesizer_spms1" target="_blank" rel="noopener">View on GitHub</a>)</span></h1>
   <nav class="tabs">
     <button class="tab-btn active" data-tab="controls">Controls</button>
     <button class="tab-btn" data-tab="patch">Patch</button>
+    <button class="tab-btn" data-tab="scope">Scope</button>
   </nav>
 </header>
+
+<!-- The tabs again, at the top right of the window, while the page has scrolled the header away. -->
+<nav class="tabs tabs-float" id="tabs-float" aria-label="Tabs" hidden>
+  <button class="tab-btn active" data-tab="controls">Controls</button>
+  <button class="tab-btn" data-tab="patch">Patch</button>
+  <button class="tab-btn" data-tab="scope">Scope</button>
+</nav>
 
 <div class="panel midi-panel">
   <div class="midi-bar">
@@ -1640,9 +1748,11 @@
         <option value="">(None)</option>
       </select>
     </div>
+    <div class="midi-btns">
     <button class="btn primary" id="btn-send" title="Send the whole patch again: NRPN and CC values, between Mute on and off. Every change is sent as it is made.">Send Patch</button>
     <button class="btn" id="btn-get" title="Get the patch that the synth has by MIDI In (NRPN Dump): the NRPN entries, the CC values and the name. Undo goes back (and sends it)">Get Patch</button>
     <button class="btn" id="btn-mute" aria-pressed="false" title="Mute the synth (NRPN Mute), to change its patch unheard; turned off, it sounds again about 15 ms later">Mute</button>
+    </div>
   </div>
   <div class="midi-note" id="midi-note" hidden></div>
 </div>
@@ -1659,6 +1769,68 @@
       <button class="btn" id="reset-layout" title="Put the panels back where they were at first. A panel is moved by dragging its heading, with the columns two or four to a row, or by its arrows in one column; where they are is kept in this browser, for every patch. Undo puts them back as they were.">Reset Layout</button>
     </div>
     <button class="btn primary" id="init-values" title="Set each CC value and each value of a parameter with no CC back to what the patch had as it was loaded or saved last (Load, Recall, a Program Change followed, Store, Save to Device, Init), and send them; the wiring is kept. With Shift, to those of Init (the default patch)">Reset Values</button>
+  </div>
+</div>
+
+<div class="panel" id="tab-scope" hidden>
+  <div class="scope-bar">
+    <div class="form-group">
+      <label for="scope-source">Source</label>
+      <select id="scope-source" title="What to look at: the sound of SPMS-1 Web (chosen in MIDI Out), or an audio input, e.g. a device through an audio interface">
+        <option value="synth">SPMS-1 Web</option>
+        <option value="input">Audio Input</option>
+      </select>
+      <select id="scope-device" aria-label="Audio input device" hidden></select>
+    </div>
+    <div class="form-group">
+      <label for="scope-span">Time</label>
+      <select id="scope-span" title="The span of the waveform, from a rising zero crossing: in cycles of the last note played (without Pitch Bend or the oscillator's own pitch settings), or in ms">
+        <option value="1c">1 Cycle</option>
+        <option value="cycles">2 Cycles</option>
+        <option value="4c">4 Cycles</option>
+        <option value="8c">8 Cycles</option>
+        <option value="2">2 ms</option>
+        <option value="5">5 ms</option>
+        <option value="10">10 ms</option>
+        <option value="20">20 ms</option>
+        <option value="50">50 ms</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="scope-gain">Gain</label>
+      <select id="scope-gain" title="The scale of the waveform, and of the spectrum in Linear (not of the sound, nor of the spectrum in dB). Auto fits the peak of the last 0.3 s, and the highest component of the spectrum, each to about 80% of the height, in steps of 2, at once for a louder sound and after a second for a softer one">
+        <option value="auto">Auto</option>
+        <option value="1">&times;1</option>
+        <option value="2">&times;2</option>
+        <option value="4">&times;4</option>
+        <option value="8">&times;8</option>
+        <option value="16">&times;16</option>
+        <option value="32">&times;32</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="scope-axis">Frequency</label>
+      <select id="scope-axis" title="Linear shows the harmonics folding back from the Nyquist frequency as a mirror; Log shows the octaves alike">
+        <option value="lin">Linear</option>
+        <option value="log">Log</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="scope-level">Level</label>
+      <select id="scope-level" title="The scale of the spectrum: dB shows the small aliases as the ear hears them; Linear, with a full-scale sine wave at 1 and scaled up by Gain, shows the harmonics of a sawtooth wave falling as 1, 1/2, 1/3, ...; Normalized, linear, puts the highest component of the last 0.3 s at 1, whatever the volume">
+        <option value="db">dB</option>
+        <option value="lin">Linear</option>
+        <option value="norm">Normalized</option>
+      </select>
+    </div>
+    <label class="check" title="Marks above the spectrum where the harmonics of the last note played are, and below it where those above the Nyquist frequency fold back to (aliasing). The pitch is that of the note alone, without Pitch Bend or the oscillator's own pitch settings"><input type="checkbox" id="scope-harmonics"> Harmonics</label>
+    <button class="btn" id="scope-freeze" aria-pressed="false" title="Stop the picture where it is">Freeze</button>
+    <label class="check" title="Show the Scope on the right half of the Controls tab too, with the same settings, so that it can be watched while the sliders move (in a window over 800px wide; the controls go in two columns from 1800px, and in one below)"><input type="checkbox" id="scope-beside"> Beside Controls</label>
+    <span class="scope-status" id="scope-status"><span id="scope-status-note"></span><span id="scope-status-peak"></span><span id="scope-status-rate"></span></span>
+  </div>
+  <div class="scope-views">
+    <canvas id="scope-wave" aria-label="Waveform"></canvas>
+    <canvas id="scope-spectrum" aria-label="Spectrum"></canvas>
   </div>
 </div>
 
@@ -1776,7 +1948,7 @@
     <h2><button type="button" class="fold-toggle" id="kbd-toggle" aria-expanded="true" title="Show or hide the soft keyboard"><span class="fold-caret" aria-hidden="true">&#9660;</span><span id="kbd-label">Soft Keyboard</span></button></h2>
     <button class="btn" id="kbd-oct-down" title="Octave Down">&#9664;</button>
     <button class="btn" id="kbd-oct-up" title="Octave Up">&#9654;</button>
-    <span class="kbd-hint">PC Keys: A - K, Z / X</span>
+    <span class="kbd-hint">PC Keys: A - K (A = <span id="kbd-hint-octave">C4</span>), Z / X</span>
     <button class="btn kbd-hold" id="kbd-hold" aria-pressed="false" title="The key released keeps its note on, until Hold is turned off">Hold</button>
     <button class="btn kbd-panic" id="kbd-panic" title="All Sound Off, Pitch Bend to the center, and the keys held let go">Panic</button>
   </div>
@@ -1836,7 +2008,7 @@
       {"key":"PITCH_1","id":1,"label":"Pitch 1","outs":[{"sig":"PITCH_1_OUTPUT_1","label":"Out 1"},{"sig":"PITCH_1_OUTPUT_2","label":"Out 2"}]},
       {"key":"EG_1","id":2,"label":"EG 1","outs":[{"sig":"EG_1_OUTPUT","label":"Out"},{"sig":"EG_1_OUTPUT_INV","label":"Out Inv"}]},
       {"key":"EG_2","id":3,"label":"EG 2","outs":[{"sig":"EG_2_OUTPUT","label":"Out"},{"sig":"EG_2_OUTPUT_INV","label":"Out Inv"}]},
-      {"key":"LFO_1","id":4,"label":"LFO 1","outs":[{"sig":"LFO_1_OUTPUT","label":"Out"},{"sig":"LFO_1_OUTPUT_INV","label":"Out Inv"},{"sig":"LFO_1_OUTPUT_TRIANGLE","label":"Out Triangle"},{"sig":"LFO_1_OUTPUT_TRIANGLE_INV","label":"Out Triangle Inv"},{"sig":"LFO_1_OUTPUT_SQUARE","label":"Out Square"},{"sig":"LFO_1_OUTPUT_SQUARE_INV","label":"Out Square Inv"}]},
+      {"key":"LFO_1","id":4,"label":"LFO 1","outs":[{"sig":"LFO_1_OUTPUT","label":"Out"},{"sig":"LFO_1_OUTPUT_INV","label":"Out Inv"},{"sig":"LFO_1_OUTPUT_TRIANGLE","label":"Out Triangle"},{"sig":"LFO_1_OUTPUT_TRIANGLE_INV","label":"Out Triangle Inv"},{"sig":"LFO_1_OUTPUT_SQUARE","label":"Out Square"},{"sig":"LFO_1_OUTPUT_SQUARE_INV","label":"Out Square Inv"},{"sig":"LFO_1_OUTPUT_S_H","label":"Out S&H"}]},
       {"key":"MIXER_1","id":5,"label":"Mixer 1","outs":[{"sig":"MIXER_1_OUTPUT","label":"Out"},{"sig":"MIXER_1_OUTPUT_INV","label":"Out Inv"}]},
       {"key":"OSC_1","id":6,"label":"Osc 1","outs":[{"sig":"OSC_1_OUTPUT","label":"Out"},{"sig":"OSC_1_OUTPUT_SAW","label":"Out Saw"},{"sig":"OSC_1_OUTPUT_PULSE","label":"Out Pulse"},{"sig":"OSC_1_OUTPUT_SUB","label":"Out Sub"}]},
       {"key":"OSC_2","id":7,"label":"Osc 2","outs":[{"sig":"OSC_2_OUTPUT","label":"Out"},{"sig":"OSC_2_OUTPUT_SAW","label":"Out Saw"},{"sig":"OSC_2_OUTPUT_PULSE","label":"Out Pulse"}]},
@@ -1895,6 +2067,7 @@
       {"entry":43,"module":"DELAY_1","key":"AUDIO_IN_R","label":"Audio In R","source":"CHORUS_1_OUTPUT_R"},
       {"entry":44,"module":null,"key":"OUTPUT_L","label":"L","source":"DELAY_1_OUTPUT_L"},
       {"entry":45,"module":null,"key":"OUTPUT_R","label":"R","source":"DELAY_1_OUTPUT_R"},
+      {"entry":46,"module":"LFO_1","key":"S_H_IN","label":"S&H In","source":"NONE"},
     ],
     controls: [
       {"entry":0,"module":"PITCH_1","key":"GLIDE","label":"Glide","bipolar":false,"cc":5,"value":4,"controller":false,"performance":false,"favorite":true,"slots":[["PITCH_1_GLIDE","Glide",false]]},
@@ -1991,7 +2164,7 @@
       {"entry":91,"module":"AMP_1","key":"DISTORTION","label":"Distortion","bipolar":false,"cc":95,"value":4,"controller":false,"performance":false,"hint":"x1 to x32","favorite":true,"slots":[["AMP_1_DISTORTION","Distortion",false]]},
       {"entry":92,"module":"AMP_1","key":"MOD_1_2_MIX","label":"Mod 1/2 Mix","bipolar":false,"cc":36,"value":4,"controller":false,"performance":false,"hintInputs":["MOD_1_IN","MOD_2_IN"],"favorite":true,"slots":[["AMP_1_MOD_1_2_MIX","Mod 1/2 Mix",false]]},
       {"entry":93,"module":"AMP_1","key":"LIMITER_SW","label":"Limiter Sw","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["AMP_1_LIMITER_SW","Limiter Sw",false]]},
-      {"entry":94,"module":"CHORUS_1","key":"MIX","label":"Mix","bipolar":false,"cc":93,"value":34,"controller":false,"performance":false,"hint":"Dry to Wet","favorite":true,"slots":[["CHORUS_1_MIX","Mix",false]]},
+      {"entry":94,"module":"CHORUS_1","key":"MIX","label":"Mix","bipolar":false,"cc":93,"value":64,"controller":false,"performance":false,"hint":"Dry to Wet","favorite":true,"slots":[["CHORUS_1_MIX","Mix",false]]},
       {"entry":95,"module":"CHORUS_1","key":"RATE","label":"Rate","bipolar":false,"cc":58,"value":64,"controller":false,"performance":false,"favorite":true,"slots":[["CHORUS_1_RATE","Rate",false]]},
       {"entry":96,"module":"CHORUS_1","key":"DEPTH","label":"Depth","bipolar":false,"cc":59,"value":64,"controller":false,"performance":false,"favorite":true,"slots":[["CHORUS_1_DEPTH","Depth",false]]},
       {"entry":97,"module":"DELAY_1","key":"MIX","label":"Mix","bipolar":false,"cc":94,"value":34,"controller":false,"performance":false,"hint":"Dry to Wet","favorite":true,"slots":[["DELAY_1_MIX","Mix",false]]},
@@ -2092,9 +2265,10 @@
       {"id":86,"key":"DELAY_1_OUTPUT_MONO"},
       {"id":87,"key":"DELAY_1_OUTPUT_WET_L"},
       {"id":88,"key":"DELAY_1_OUTPUT_WET_R"},
+      {"id":89,"key":"LFO_1_OUTPUT_S_H"},
     ],
     defaultOrder: ["PITCH_1","EG_1","EG_2","LFO_1","MIXER_1","OSC_1","OSC_2","NOISE_1","MIXER_2","FILTER_1","FILTER_2","AMP_1","CHORUS_1","DELAY_1"],
-    specHash: 0x64C594D9,
+    specHash: 0x2C7E51D2,
   };
   // patch_gen end
 
@@ -3963,6 +4137,7 @@
       else if (data1 !== n.pitch) n.prev = n.pitch;
       n.pitch = data1;
       n.gate = 1;
+      if (ch === exportOptions().ch) scopeNote(data1);
       n.pending = null;
       n.heldBy = null;
     } else if (cmd === 0x80 || cmd === 0x90) {
@@ -5153,24 +5328,44 @@
     kbSetCenter(kbPrefs.center);
   }
 
-  // The center of the visible area, in semitones of the upper half from C-1.
+  // The center of the visible area, in semitones of the upper half from C-1. Where the keyboard
+  // was put (by the octave buttons, Z and X, or as it was), it is that place, which a wide window
+  // may not scroll to, the keys ending first: so the PC keys still go up and down to the ends, as
+  // they do in a narrow window. A hidden keyboard has no width to scroll, so it is that place too.
+  let kbSetScroll = null;  // where kbSetCenter scrolled to, the last time
   function kbGetCenter() {
+    if (kbPrefs.hidden) return kbPrefs.center;
     const scroll = document.getElementById('kb-scroll');
+    if (kbSetScroll !== null && Math.abs(scroll.scrollLeft - kbSetScroll) < 1) return kbPrefs.center;
     return (scroll.scrollLeft + scroll.clientWidth / 2) / kbKeyWidth();
   }
 
   function kbSetCenter(center) {
     const scroll = document.getElementById('kb-scroll');
     scroll.scrollLeft = center * kbKeyWidth() - scroll.clientWidth / 2;
+    kbSetScroll = scroll.scrollLeft;
     kbUpdateScrollbar();
+    kbUpdateHint();
   }
 
-  // To the 37 keys from the next C to the left or to the right of where the keyboard is, the
-  // last of them ending at C9.
+  // The note the A key plays, in the hint beside the heading, so that the octave of the PC keys is
+  // known with the keyboard hidden too.
+  function kbPcBase() {
+    return Math.round((kbGetCenter() - KB_CENTER_OFFSET) / 12) * 12 + 12;
+  }
+  function kbUpdateHint() {
+    const base = kbPcBase();
+    const text = 'C' + (Math.floor(base / 12) - 1);
+    const span = document.getElementById('kbd-hint-octave');
+    if (span.textContent !== text) span.textContent = text;
+  }
+
+  // To the 37 keys from the next C to the left or to the right of where the keyboard is, with A of
+  // the PC keys from C-1 to C8 (K playing C9, the last key); the keyboard scrolls as far as it can.
   function kbShiftOctave(delta) {
     const position = (kbGetCenter() - KB_CENTER_OFFSET) / 12;  // in octaves from C-1
     let octave = delta < 0 ? Math.ceil(position - 0.01) + delta : Math.floor(position + 0.01) + delta;
-    octave = Math.max(0, Math.min(Math.floor((KB_NOTE_MAX - 36) / 12), octave));
+    octave = Math.max(-1, Math.min(Math.floor(KB_NOTE_MAX / 12) - 2, octave));
     kbPrefs.center = octave * 12 + KB_CENTER_OFFSET;
     kbSetCenter(kbPrefs.center);
     saveKbPrefs();
@@ -5218,13 +5413,13 @@
     }
   }
 
-  // Not while the keyboard is hidden, nor while typing in a field or choosing in a select, which
-  // picks an item by its letter, and not with Ctrl, Alt or Command, which belong to the
-  // browser's shortcuts.
+  // Also while the keyboard is hidden, as when the Scope takes its height; not while typing in a
+  // field or choosing in a select, which picks an item by its letter, and not with Ctrl, Alt or
+  // Command, which belong to the browser's shortcuts.
   function kbPcKeyEnabled(e) {
     const t = e.target;
     const tag = t.tagName;
-    return !kbPrefs.hidden && !e.ctrlKey && !e.altKey && !e.metaKey &&
+    return !e.ctrlKey && !e.altKey && !e.metaKey &&
       tag !== 'SELECT' && tag !== 'TEXTAREA' && !t.isContentEditable &&
       !(tag === 'INPUT' && t.type !== 'range' && t.type !== 'button' && t.type !== 'checkbox');
   }
@@ -5243,14 +5438,16 @@
       return key;
     }
 
+    const isWhite = note => note >= 0 && note <= KB_NOTE_MAX && !names[note % 12].includes('#');
     for (let note = 0; note <= KB_NOTE_MAX; note++) {
-      const white = !names[note % 12].includes('#');
-      const upper = createKey(note, 'key upper ' + (white ? 'white' : 'black'));
+      const white = isWhite(note);
+      const upper = createKey(note, 'key upper ' + (white ? 'white' : 'black') +
+        (white && isWhite(note - 1) ? ' after-white' : '') + (white && isWhite(note + 1) ? ' before-white' : ''));
       upper.style.left = `calc(${note} * var(--kbd-key-width))`;
       kbKeys[note] = [upper];
       if (white) {
         const [left, width] = lowerLeftWidth(note);
-        const lower = createKey(note, 'key lower white');
+        const lower = createKey(note, 'key lower white' + (note > 0 ? ' after-white' : '') + (note < KB_NOTE_MAX ? ' before-white' : ''));
         lower.style.left = `calc(${left} * var(--kbd-key-width))`;
         lower.style.width = `calc(${width} * var(--kbd-key-width))`;
         if (note % 12 === 0) {
@@ -5319,7 +5516,7 @@
       kbReleaseFocus(e);
       const id = 'key:' + e.code;
       if (e.repeat || kbPointers.has(id)) return;
-      const note = Math.round((kbGetCenter() - KB_CENTER_OFFSET) / 12) * 12 + 12 + offset;
+      const note = kbPcBase() + offset;
       if (note >= 0 && note <= KB_NOTE_MAX) kbPress(id, note);
     });
     document.addEventListener('keyup', e => kbRelease('key:' + e.code));
@@ -5337,6 +5534,7 @@
       // A hidden keyboard has no width, so where it scrolls to then is not a position to keep.
       if (kbPrefs.hidden) return;
       kbUpdateScrollbar();
+      kbUpdateHint();
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => { kbPrefs.center = kbGetCenter(); saveKbPrefs(); }, 200);
     });
@@ -5375,13 +5573,12 @@
     kbSetVisible(!kbPrefs.hidden);
   }
 
-  // Shown or hidden, as the last time. Hiding lets go of the keys held and of Hold, so that no
-  // note is left on with nothing in sight to turn it off. A hidden keyboard cannot be scrolled,
+  // Shown or hidden, as the last time. Hiding lets go of the keys held by the pointer, which can no
+  // longer be let go of; Hold stays, as its button and the PC keys do. A hidden keyboard cannot be scrolled,
   // so its position is set again when it is shown. The tab above takes the height it leaves.
   function kbSetVisible(visible) {
     if (!visible) {
       [...kbPointers.keys()].forEach(kbRelease);
-      kbSetHold(false);
     }
     document.getElementById('kbd-panel').classList.toggle('collapsed', !visible);
     document.getElementById('kbd-toggle').setAttribute('aria-expanded', String(visible));
@@ -5397,6 +5594,528 @@
       if (!viewTouched) fitView();
       renderWires();
     }
+  }
+
+  // ---- Scope ---------------------------------------------------------------------------------
+  // The waveform and the spectrum of the sound of SPMS-1 Web (the AnalyserNode that it feeds as
+  // it feeds the speakers), or of an audio input (e.g. the device through an audio interface),
+  // drawn while the Scope tab is shown. An audio input is opened only while it is shown.
+
+  const SCOPE_KEY = 'spms1-type2-editor-scope';
+  const SCOPE_DB_MIN = -120;
+  const SCOPE_DB_MAX = 0;
+  // The AnalyserNode gives 20 log10 of each bin over the size of the FFT, with the Blackman window,
+  // where a full-scale sine wave reads 20 log10(0.42 / 2), so that much is added: it reads 0 dB.
+  const SCOPE_DB_OFFSET = -20 * Math.log10(0.42 / 2);
+  const scope = {
+    prefs: { source: 'synth', deviceId: '', span: 'cycles', gain: 'auto', axis: 'lin', level: 'db', harmonics: true, beside: false },
+    gain: 1,             // The scale of the waveform now
+    gainUpSince: 0,      // Since when (ms) Auto would have the scale up, or 0
+    specGain: { gain: 1, upSince: 0 },  // The same for the spectrum in Linear
+    specPeaks: [],       // [time (ms), the highest bin] of the frames of the last 0.3 s
+    specPeak: 0,         // The highest of them
+    note: null,          // The last note played on the MIDI channel, for the harmonics and 2 Cycles
+    visible: false,
+    frozen: false,
+    raf: 0,
+    input: null,         // { context, stream, analyser } while an audio input is open
+    inputError: '',
+    time: null,
+    freq: null,
+  };
+
+  function saveScopePrefs() {
+    try { localStorage.setItem(SCOPE_KEY, JSON.stringify(scope.prefs)); } catch (e) { /* storage unavailable */ }
+  }
+
+  function scopeNote(note) {
+    scope.note = note;
+  }
+
+  function scopeNoteName(note) {
+    return ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][note % 12] + (Math.floor(note / 12) - 1);
+  }
+
+  function scopeNoteHz(note) {
+    return 440 * Math.pow(2, (note - 69) / 12);
+  }
+
+  function scopeAnalyser() {
+    if (scope.prefs.source === 'input') return scope.input ? scope.input.analyser : null;
+    return (window.Spms1WebSynth && window.Spms1WebSynth.getAnalyser) ? window.Spms1WebSynth.getAnalyser() : null;
+  }
+
+  async function scopeListDevices() {
+    const select = document.getElementById('scope-device');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    select.innerHTML = '';
+    devices.forEach((d, i) => {
+      const option = document.createElement('option');
+      option.value = d.deviceId;
+      option.textContent = d.label || ('Input ' + (i + 1));
+      select.appendChild(option);
+    });
+    if (devices.some(d => d.deviceId === scope.prefs.deviceId)) select.value = scope.prefs.deviceId;
+    select.title = select.selectedOptions[0] ? select.selectedOptions[0].textContent : '';
+  }
+
+  // No echo cancellation, noise suppression or gain control, which would change what is shown.
+  async function scopeOpenInput() {
+    scopeCloseInput();
+    scope.inputError = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      scope.inputError = 'No audio input in this browser';
+      return;
+    }
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 };
+    if (scope.prefs.deviceId) audio.deviceId = { exact: scope.prefs.deviceId };
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: audio });
+    } catch (e) {
+      if (scope.prefs.deviceId && e.name === 'OverconstrainedError') {
+        scope.prefs.deviceId = '';
+        return scopeOpenInput();
+      }
+      scope.inputError = 'Audio input: ' + (e.name === 'NotAllowedError' ? 'not allowed' : e.message || e.name);
+      return;
+    }
+    if (!scope.visible || scope.prefs.source !== 'input') {
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+    let context;
+    try {
+      context = new AudioContext({ sampleRate: 48000 });
+    } catch (e) {
+      context = new AudioContext();
+    }
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 16384;
+    analyser.smoothingTimeConstant = 0;
+    context.createMediaStreamSource(stream).connect(analyser);
+    context.resume();
+    scope.input = { context: context, stream: stream, analyser: analyser };
+    const track = stream.getAudioTracks()[0];
+    const settings = track && track.getSettings ? track.getSettings() : {};
+    if (settings.deviceId) {
+      scope.prefs.deviceId = settings.deviceId;
+      saveScopePrefs();
+    }
+    await scopeListDevices();
+  }
+
+  function scopeCloseInput() {
+    if (!scope.input) return;
+    scope.input.stream.getTracks().forEach(t => t.stop());
+    scope.input.context.close();
+    scope.input = null;
+  }
+
+  function scopeApplySource() {
+    const input = scope.prefs.source === 'input';
+    document.getElementById('scope-device').hidden = !input;
+    if (input && scope.visible) scopeOpenInput();
+    else scopeCloseInput();
+  }
+
+  function scopeShow(visible) {
+    if (scope.visible === visible) return;
+    scope.visible = visible;
+    if (visible) {
+      scopeApplySource();
+      if (!scope.raf) scope.raf = requestAnimationFrame(scopeFrame);
+    } else {
+      scopeCloseInput();
+      if (scope.raf) cancelAnimationFrame(scope.raf);
+      scope.raf = 0;
+    }
+  }
+
+  function scopeSetFrozen(frozen) {
+    scope.frozen = frozen;
+    const button = document.getElementById('scope-freeze');
+    button.classList.toggle('primary', frozen);
+    button.setAttribute('aria-pressed', String(frozen));
+  }
+
+  // The canvas at the pixels of the screen, with its context in CSS pixels.
+  function scopeCanvas(id) {
+    const canvas = document.getElementById(id);
+    const ratio = window.devicePixelRatio || 1;
+    const w = Math.max(1, canvas.clientWidth);
+    const h = Math.max(1, canvas.clientHeight);
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+    }
+    const g = canvas.getContext('2d');
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.font = '11px system-ui, sans-serif';
+    return { g: g, w: w, h: h };
+  }
+
+  function scopeMessage(c, text) {
+    c.g.fillStyle = '#999';
+    c.g.textAlign = 'center';
+    c.g.textBaseline = 'middle';
+    c.g.fillText(text, c.w / 2, c.h / 2);
+  }
+
+  const SCOPE_STATUS_LONGEST = ['Last note: C#-1 (12543.9 Hz)', 'Peak: -100.0 dBFS', '192 kHz'];
+  const SCOPE_STATUS_IDS = ['scope-status-note', 'scope-status-peak', 'scope-status-rate'];
+
+  function scopeStatus(...texts) {
+    SCOPE_STATUS_IDS.forEach((id, i) => {
+      const span = document.getElementById(id);
+      if (span.textContent !== texts[i]) span.textContent = texts[i];
+    });
+  }
+
+  // Sets each part of the status to the width of its longest text, measured in the status's font
+  // on a canvas, as the Scope may be hidden; again once the fonts are in.
+  function scopeFixStatus() {
+    const style = getComputedStyle(document.getElementById('scope-status'));
+    const g = document.createElement('canvas').getContext('2d');
+    g.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    SCOPE_STATUS_IDS.forEach((id, i) => {
+      document.getElementById(id).style.width = Math.ceil(g.measureText(SCOPE_STATUS_LONGEST[i]).width * 1.05) + 2 + 'px';
+    });
+  }
+
+  function scopeFrame() {
+    scope.raf = requestAnimationFrame(scopeFrame);
+    if (scope.frozen && scope.time) return;
+    const analyser = scopeAnalyser();
+    const wave = scopeCanvas('scope-wave');
+    const spectrum = scopeCanvas('scope-spectrum');
+    const noteText = scope.note === null ? '' : 'Last note: ' + scopeNoteName(scope.note) + ' (' + scopeNoteHz(scope.note).toFixed(1) + ' Hz)';
+    if (!analyser) {
+      let text;
+      if (scope.prefs.source === 'input') text = scope.inputError || 'Opening the audio input...';
+      else if (!window.Spms1WebSynth) text = 'SPMS-1 Web is not in this page';
+      else text = 'Choose SPMS-1 Web in MIDI Out, and play';
+      scopeMessage(wave, text);
+      scopeMessage(spectrum, text);
+      scopeStatus(noteText, '', '');
+      scope.time = null;
+      return;
+    }
+    const n = analyser.fftSize;
+    const rate = analyser.context.sampleRate;
+    if (!scope.time || scope.time.length !== n) {
+      scope.time = new Float32Array(n);
+      scope.freq = new Float32Array(n / 2);
+    }
+    analyser.getFloatTimeDomainData(scope.time);
+    analyser.getFloatFrequencyData(scope.freq);  // Before scopeUpdateGain, which reads it
+    let peak = 0;
+    for (let i = n - Math.round(rate * 0.1); i < n; i++) peak = Math.max(peak, Math.abs(scope.time[i]));
+    scopeUpdateGain(scope.time, rate);
+    scopeStatus(noteText, 'Peak: ' + (peak > 0 ? (20 * Math.log10(peak)).toFixed(1) + ' dBFS' : '-inf'), (rate / 1000) + ' kHz');
+    scopeDrawWave(wave, scope.time, rate);
+    scopeDrawSpectrum(spectrum, scope.freq, rate);
+  }
+
+  const SCOPE_GAINS = [1, 2, 4, 8, 16, 32];
+  const SCOPE_SPEC_GAINS = [1, 2, 4, 8, 16, 32, 64];
+
+  // Auto: the highest step that keeps the peak within 80% of the height; down at once, so that a
+  // louder sound never runs off, and up only after it has been wanted for a second, so that a sound
+  // dying away does not make it jump; left as it is in silence (below -60 dB). state is
+  // { gain, upSince }.
+  function scopeAutoGain(state, peak, steps) {
+    if (peak < 0.001) {
+      state.upSince = 0;
+      return;
+    }
+    let wanted = 1;
+    steps.forEach(g => { if (peak * g <= 0.8) wanted = g; });
+    const now = performance.now();
+    if (wanted < state.gain) {
+      state.gain = wanted;
+      state.upSince = 0;
+    } else if (wanted > state.gain) {
+      if (!state.upSince) state.upSince = now;
+      if (now - state.upSince >= 1000) {
+        state.gain = wanted;
+        state.upSince = 0;
+      }
+    } else {
+      state.upSince = 0;
+    }
+  }
+
+  // The waveform's, from the peak of the last 0.3 s; the spectrum's in Linear, from its highest
+  // bin, as one harmonic is much smaller than the peak of the waveform. A fixed Gain sets both.
+  // The highest bin of the last 0.3 s is kept for Linear (Normalized) too, which puts it at 1.
+  function scopeUpdateGain(data, rate) {
+    scope.specPeak = 0;
+    if (scope.freq && scope.prefs.level !== 'db') {
+      let db = -Infinity;
+      for (let i = 0; i < scope.freq.length; i++) db = Math.max(db, scope.freq[i]);
+      const now = performance.now();
+      scope.specPeaks.push([now, Math.pow(10, (db + SCOPE_DB_OFFSET) / 20)]);
+      while (scope.specPeaks[0][0] < now - 300) scope.specPeaks.shift();
+      scope.specPeak = Math.max(...scope.specPeaks.map(p => p[1]));
+    }
+    if (scope.prefs.gain !== 'auto') {
+      scope.gain = scope.specGain.gain = Number(scope.prefs.gain);
+      scope.gainUpSince = scope.specGain.upSince = 0;
+      return;
+    }
+    let peak = 0;
+    for (let i = data.length - Math.round(rate * 0.3); i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+    const wave = { gain: scope.gain, upSince: scope.gainUpSince };
+    scopeAutoGain(wave, peak, SCOPE_GAINS);
+    scope.gain = wave.gain;
+    scope.gainUpSince = wave.upSince;
+    if (scope.prefs.level === 'lin') scopeAutoGain(scope.specGain, scope.specPeak, SCOPE_SPEC_GAINS);
+  }
+
+  function scopeDrawWave(c, data, rate) {
+    const g = c.g;
+    const n = data.length;
+    let span;
+    const cycles = { '1c': 1, 'cycles': 2, '4c': 4, '8c': 8 }[scope.prefs.span];
+    if (cycles) {
+      span = Math.round(cycles * rate / scopeNoteHz(scope.note === null ? 60 : scope.note));
+    } else {
+      span = Math.round(Number(scope.prefs.span) * rate / 1000);
+    }
+    span = Math.max(16, Math.min(span, n >> 1));
+    // The latest rising zero crossing that leaves the span in the buffer, with a little hysteresis,
+    // so that a periodic waveform stands still.
+    let start = n - span;
+    for (let i = n - span; i > n - span - Math.min(n - span - 1, Math.round(rate * 0.05)); i--) {
+      if (data[i - 1] < 0 && data[i] >= 0) {
+        let low = false;
+        for (let j = i - 1; j > Math.max(0, i - 2048); j--) {
+          if (data[j] < -0.01) { low = true; break; }
+          if (data[j] > 0.01) break;
+        }
+        if (low) { start = i; break; }
+      }
+    }
+    const mid = c.h / 2;
+    const full = c.h / 2 - 6;     // Where +-1 / gain is drawn
+    const amp = full * scope.gain;
+    g.strokeStyle = '#e1e4e6';
+    g.lineWidth = 1;
+    g.beginPath();
+    [mid - full, mid, mid + full].forEach(y => { g.moveTo(0, Math.round(y) + 0.5); g.lineTo(c.w, Math.round(y) + 0.5); });
+    for (let k = 1; k < 10; k++) { const x = Math.round(c.w * k / 10) + 0.5; g.moveTo(x, 0); g.lineTo(x, c.h); }
+    g.stroke();
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, c.w, c.h);
+    g.clip();
+    g.strokeStyle = '#E0115F';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    if (span >= c.w) {
+      // A pixel column shows the lowest and the highest sample in it.
+      for (let x = 0; x < c.w; x++) {
+        const a = start + Math.floor(x * span / c.w);
+        const b = Math.max(a + 1, start + Math.floor((x + 1) * span / c.w));
+        let lo = Infinity, hi = -Infinity;
+        for (let i = a; i < b; i++) { lo = Math.min(lo, data[i]); hi = Math.max(hi, data[i]); }
+        g.moveTo(x + 0.5, mid - hi * amp);
+        g.lineTo(x + 0.5, mid - lo * amp + 0.5);
+        if (x + 1 < c.w) g.lineTo(x + 1.5, mid - data[b] * amp);
+      }
+    } else {
+      for (let i = 0; i <= span; i++) {
+        const x = i * c.w / span;
+        const y = mid - data[start + i] * amp;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+    }
+    g.stroke();
+    g.restore();
+    g.fillStyle = '#666';
+    g.textAlign = 'left';
+    g.textBaseline = 'top';
+    g.fillText((span / rate * 1000).toFixed(span / rate < 0.01 ? 2 : 1) + ' ms   \u00d7' + scope.gain +
+               (scope.prefs.gain === 'auto' ? ' (Auto)' : ''), 6, 4);
+    const level = String(1 / scope.gain);
+    g.textAlign = 'right';
+    g.fillStyle = '#888';
+    g.textBaseline = 'top';
+    g.fillText('+' + level, c.w - 6, mid - full + 2);
+    g.textBaseline = 'bottom';
+    g.fillText('-' + level, c.w - 6, mid + full - 2);
+  }
+
+  function scopeDrawSpectrum(c, data, rate) {
+    const g = c.g;
+    const bins = data.length;
+    const binHz = rate / (bins * 2);
+    const nyquist = rate / 2;
+    const log = scope.prefs.axis === 'log';
+    const fMin = 20;
+    // The marks of the harmonics go above the plot, those of the aliases under it, above the
+    // labels of the frequencies.
+    const top = 18, bottom = c.h - 30;
+    const xOf = f => log ? c.w * Math.log(f / fMin) / Math.log(nyquist / fMin) : c.w * f / nyquist;
+    const fOf = x => log ? fMin * Math.pow(nyquist / fMin, x / c.w) : nyquist * x / c.w;
+    const linear = scope.prefs.level === 'lin';
+    const normalized = scope.prefs.level === 'norm';
+    // dB; Linear with a full-scale sine wave at 1, scaled up by Gain (the top is 1 / Gain); or
+    // Linear (Normalized) with the highest component of the last 0.3 s at 1.
+    const scale = normalized ? (scope.specPeak > 1e-6 ? 1 / scope.specPeak : 1) : scope.specGain.gain;
+    const yOf = db => (linear || normalized) ? bottom - (bottom - top) * Math.pow(10, db / 20) * scale
+                             : top + (bottom - top) * (SCOPE_DB_MAX - db) / (SCOPE_DB_MAX - SCOPE_DB_MIN);
+    const kHz = f => f >= 1000 ? (f / 1000) + 'k' : String(f);
+
+    // The grid: every 20 dB, and every 2 kHz (Linear) or at 1, 2 and 5 of each decade (Log).
+    g.strokeStyle = '#e1e4e6';
+    g.lineWidth = 1;
+    g.fillStyle = '#888';
+    g.beginPath();
+    g.textAlign = 'left';
+    g.textBaseline = 'bottom';
+    g.textBaseline = 'top';
+    // In a low plot, as beside the controls, every other line is labeled, so that the labels do not
+    // run into each other.
+    const roomy = (bottom - top) / 6 >= 16;
+    if (linear || normalized) {
+      for (let a = 10; a >= 0; a -= 2) {
+        const y = Math.round(bottom - (bottom - top) * a / 10) + 0.5;
+        g.moveTo(0, y); g.lineTo(c.w, y);
+        if (a > 0 && (roomy || a % 4 === 0)) g.fillText(String(normalized ? a / 10 : a / 10 / scope.specGain.gain), 4, y + 2);
+      }
+      if (normalized) {
+        // 1/2, 1/3 and 1/4, where the harmonics of a sawtooth wave reach.
+        g.stroke();
+        g.beginPath();
+        g.setLineDash([4, 4]);
+        [2, 3, 4].forEach(k => {
+          const y = Math.round(bottom - (bottom - top) / k) + 0.5;
+          g.moveTo(0, y); g.lineTo(c.w, y);
+          g.fillText('1/' + k, 40, y + 2);
+        });
+        g.stroke();
+        g.setLineDash([]);
+        g.beginPath();
+      }
+    } else {
+      for (let db = SCOPE_DB_MAX; db >= SCOPE_DB_MIN; db -= 20) {
+        const y = Math.round(yOf(db)) + 0.5;
+        g.moveTo(0, y); g.lineTo(c.w, y);
+        if (db > SCOPE_DB_MIN && (roomy || db % 40 === 0)) g.fillText(db + ' dB', 4, y + 2);
+      }
+    }
+    const ticks = [];
+    if (log) {
+      for (let d = 10; d < nyquist; d *= 10) [1, 2, 5].forEach(m => { if (d * m >= fMin && d * m < nyquist) ticks.push(d * m); });
+    } else {
+      for (let f = 2000; f < nyquist; f += 2000) ticks.push(f);
+    }
+    g.textAlign = 'center';
+    g.textBaseline = 'top';
+    ticks.forEach(f => {
+      const x = Math.round(xOf(f)) + 0.5;
+      g.moveTo(x, top); g.lineTo(x, bottom);
+      g.fillText(kHz(f) + 'Hz', x, bottom + 15);
+    });
+    g.stroke();
+
+    // The spectrum: a pixel column shows the highest bin in it, or one between two bins.
+    g.beginPath();
+    g.moveTo(0, bottom);
+    for (let x = 0; x <= c.w; x++) {
+      const b0 = fOf(x) / binHz;
+      const b1 = fOf(x + 1) / binHz;
+      let db;
+      if (b1 - b0 >= 1) {
+        db = -Infinity;
+        for (let b = Math.floor(b0); b < Math.min(bins, Math.ceil(b1)); b++) db = Math.max(db, data[b]);
+      } else {
+        const i = Math.min(bins - 2, Math.floor(b0));
+        db = data[i] + (data[i + 1] - data[i]) * (b0 - i);
+      }
+      db += SCOPE_DB_OFFSET;
+      if (!isFinite(db)) db = SCOPE_DB_MIN;
+      g.lineTo(x, Math.min(bottom, Math.max(top, yOf(db))));
+    }
+    g.lineTo(c.w, bottom);
+    g.closePath();
+    g.fillStyle = 'rgba(224, 17, 95, 0.15)';
+    g.fill();
+    g.strokeStyle = '#E0115F';
+    g.lineWidth = 1.2;
+    g.stroke();
+
+    // The harmonics of the last note (above), and where those between the Nyquist frequency and
+    // the sample rate fold back to (below), the strongest of the aliases.
+    if (scope.prefs.harmonics && scope.note !== null) {
+      const f0 = scopeNoteHz(scope.note);
+      const spacing = xOf(Math.min(nyquist, f0 * 2)) - xOf(f0);
+      g.lineWidth = 1;
+      g.beginPath();
+      g.strokeStyle = '#1f77b4';
+      for (let k = 1; k * f0 < nyquist; k++) {
+        const x = Math.round(xOf(k * f0)) + 0.5;
+        if (x < 0) continue;
+        g.moveTo(x, 4); g.lineTo(x, top - 3);
+      }
+      g.stroke();
+      if (spacing >= 3) {
+        g.beginPath();
+        g.strokeStyle = '#ff8c00';
+        for (let k = Math.ceil(nyquist / f0); k * f0 < rate; k++) {
+          const f = rate - k * f0;
+          if (log && f < fMin) continue;
+          const x = Math.round(xOf(f)) + 0.5;
+          g.moveTo(x, bottom + 3); g.lineTo(x, bottom + 12);
+        }
+        g.stroke();
+      }
+    }
+    // The legend, in the corner the spectrum seldom reaches.
+    const legend = ['Nyquist: ' + kHz(nyquist) + 'Hz' + (linear ? '   \u00d7' + scope.specGain.gain + (scope.prefs.gain === 'auto' ? ' (Auto)' : '') : '') +
+                    (normalized ? '   The highest at 1' : '')];
+    if (scope.prefs.harmonics && scope.note !== null) legend.push('Harmonics (marks above)', 'Folded back (marks below)');
+    g.font = '12px system-ui, sans-serif';
+    g.textAlign = 'right';
+    g.textBaseline = 'top';
+    legend.forEach((text, i) => {
+      g.fillStyle = ['#888', '#1f77b4', '#e07b00'][i];
+      g.fillText(text, c.w - 8, top + 4 + i * 16);
+    });
+  }
+
+  function initScope() {
+    try { Object.assign(scope.prefs, JSON.parse(localStorage.getItem(SCOPE_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
+    const source = document.getElementById('scope-source');
+    const device = document.getElementById('scope-device');
+    const span = document.getElementById('scope-span');
+    const gain = document.getElementById('scope-gain');
+    const axis = document.getElementById('scope-axis');
+    const level = document.getElementById('scope-level');
+    const harmonics = document.getElementById('scope-harmonics');
+    scopeFixStatus();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scopeFixStatus);
+    const beside = document.getElementById('scope-beside');
+    beside.checked = scope.prefs.beside;
+    beside.addEventListener('change', () => { scope.prefs.beside = beside.checked; saveScopePrefs(); scopePlace(); });
+    source.value = scope.prefs.source;
+    span.value = scope.prefs.span;
+    gain.value = scope.prefs.gain;
+    axis.value = scope.prefs.axis;
+    level.value = scope.prefs.level;
+    harmonics.checked = scope.prefs.harmonics;
+    source.addEventListener('change', () => { scope.prefs.source = source.value; saveScopePrefs(); scope.time = null; scopeApplySource(); });
+    device.addEventListener('change', () => { scope.prefs.deviceId = device.value; saveScopePrefs(); scope.time = null; scopeApplySource(); });
+    span.addEventListener('change', () => { scope.prefs.span = span.value; saveScopePrefs(); });
+    gain.addEventListener('change', () => { scope.prefs.gain = gain.value; saveScopePrefs(); scopeUpdateGain(scope.time || new Float32Array(16384), 48000); });
+    axis.addEventListener('change', () => { scope.prefs.axis = axis.value; saveScopePrefs(); });
+    level.addEventListener('change', () => { scope.prefs.level = level.value; saveScopePrefs(); });
+    harmonics.addEventListener('change', () => { scope.prefs.harmonics = harmonics.checked; saveScopePrefs(); });
+    document.getElementById('scope-freeze').addEventListener('click', () => scopeSetFrozen(!scope.frozen));
   }
 
   // ---- Tabs ----------------------------------------------------------------------------------
@@ -5416,14 +6135,55 @@
   }
   WIDE_HEADER.addEventListener('change', () => { placeMIDIPanel(); fitTabArea(); });
 
+  let currentTab = 'controls';
+
+  // The Scope goes on its own tab, and with Beside Controls on the right half of the Controls tab
+  // as well: the one element moved between the two, so that it keeps one set of settings.
+  const SCOPE_BESIDE_MEDIA = window.matchMedia('(min-width: 801px)');
+  function scopePlace() {
+    const beside = scope.prefs.beside && SCOPE_BESIDE_MEDIA.matches;
+    const tab = document.getElementById('tab-scope');
+    const controls = document.getElementById('tab-controls');
+    document.body.classList.toggle('scope-beside', beside);
+    if (beside && currentTab === 'controls') {
+      if (tab.parentNode !== controls) controls.appendChild(tab);
+      tab.hidden = false;
+    } else {
+      if (tab.parentNode === controls) controls.after(tab);
+      tab.hidden = currentTab !== 'scope';
+    }
+    scopeFixStatus();
+    fitTabArea();
+    scopeShow(!tab.hidden);
+  }
+  SCOPE_BESIDE_MEDIA.addEventListener('change', scopePlace);
+
+  // Where the page was scrolled on each tab, put back on coming back to it: the Controls tab and
+  // the Patch tab scroll; the Scope tab is fitted to the window, at the top. Not kept past the
+  // page.
+  const tabScroll = { controls: 0, patch: 0, scope: 0 };
+  let sideScroll = 0;
+
   function showTab(name) {
+    const changed = name !== currentTab;
+    // The side column of Patch scrolls on its own, and hiding the tab sets it back to the top.
+    const side = document.querySelector('#tab-patch .side');
+    if (changed) {
+      tabScroll[currentTab] = window.scrollY;
+      if (currentTab === 'patch') sideScroll = side.scrollTop;
+    }
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.getElementById('tab-controls').hidden = name !== 'controls';
     document.getElementById('tab-patch').hidden = name !== 'patch';
-    fitTabArea();
+    currentTab = name;
+    scopePlace();
     if (name === 'patch') {
       if (!viewTouched) fitView();
       renderWires();
+    }
+    if (changed) {
+      window.scrollTo(0, tabScroll[name] || 0);
+      if (name === 'patch') side.scrollTop = sideScroll;
     }
     try { localStorage.setItem(TAB_KEY, name); } catch (e) { /* storage unavailable */ }
   }
@@ -5440,11 +6200,14 @@
     const controls = document.getElementById('tab-controls');
     const app = document.getElementById('tab-patch');
     const canvas = document.getElementById('canvas');
+    const scopeTab = document.getElementById('tab-scope');
     controls.style.minHeight = '';
     app.style.height = '';
     canvas.style.height = '';
+    scopeTab.style.height = '';
     // In one column the patch area has no box of its own, but the canvas starts where it would.
-    const top = (controls.hidden ? canvas : controls).getBoundingClientRect().top + window.scrollY;
+    const shown = !controls.hidden ? controls : (!scopeTab.hidden ? scopeTab : canvas);
+    const top = shown.getBoundingClientRect().top + window.scrollY;
     const keyboard = document.getElementById('kbd-panel').offsetHeight;
     // The gap above the keyboard and the margin under the page, as the window size sets them.
     const body = getComputedStyle(document.body);
@@ -5455,6 +6218,9 @@
     const narrow = matchMedia('(max-width: 800px)').matches;
     if (!controls.hidden) {
       if (!narrow) controls.style.minHeight = height + 'px';
+      scopeFitBeside();
+    } else if (!scopeTab.hidden) {
+      scopeTab.style.height = Math.max(320, height) + 'px';
     } else if (!app.hidden) {
       if (app.classList.contains('wide') || narrow) {
         // On a phone the header, the MIDI settings and the keyboard leave little of the window,
@@ -5467,6 +6233,32 @@
     }
   }
   window.addEventListener('resize', fitTabArea);
+
+  // The Scope beside the controls has two heights: from under the header to the soft keyboard as
+  // the page opens, and, once the page has scrolled the header away and it sticks, from the top of
+  // the window to the keyboard. It changes between them at once (with a short transition in the
+  // CSS), not with every pixel scrolled, so that its scales do not stretch as the page scrolls.
+  // Whether it sticks is taken from the Controls tab's top, so that its own height does not move it.
+  function scopeFitBeside() {
+    const tab = document.getElementById('tab-scope');
+    const controls = document.getElementById('tab-controls');
+    if (tab.hidden || tab.parentNode !== controls) return;
+    const keyboard = document.getElementById('kbd-panel').offsetHeight;
+    const body = getComputedStyle(document.body);
+    const around = (parseFloat(body.rowGap) || 0) + (parseFloat(body.paddingBottom) || 0);
+    const rectTop = controls.getBoundingClientRect().top;
+    // --sticky-top itself, as the top of the Scope moves to it in a transition.
+    const stickyTop = parseFloat(getComputedStyle(document.body).getPropertyValue('--sticky-top')) || 10;
+    const top = rectTop <= stickyTop ? stickyTop : rectTop + window.scrollY;
+    const height = Math.max(320, Math.round(window.innerHeight - top - around - keyboard)) + 'px';
+    if (tab.style.height !== height) tab.style.height = height;
+  }
+  let scopeFitPending = false;
+  window.addEventListener('scroll', () => {
+    if (scopeFitPending) return;
+    scopeFitPending = true;
+    requestAnimationFrame(() => { scopeFitPending = false; scopeFitBeside(); });
+  }, { passive: true });
   // The soft keyboard takes its height only once its keys are fitted, and what is above the tabs
   // may wrap once the fonts are in, both after the first fit; fitted again, the page would
   // otherwise run past the window by the difference (22 px at 1920 x 1080).
@@ -5477,6 +6269,20 @@
   }
 
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  // The floating tabs show while the header is out of the window, and the Scope beside the
+  // controls then sticks under them.
+  function initTabsFloat() {
+    if (!window.IntersectionObserver) return;
+    const float = document.getElementById('tabs-float');
+    new IntersectionObserver(entries => {
+      const away = !entries[entries.length - 1].isIntersecting;
+      float.hidden = !away;
+      document.body.classList.toggle('tabs-floating', away);
+      scopeFitBeside();
+    }).observe(document.querySelector('header'));
+  }
+  initTabsFloat();
 
   const WIDE_KEY = 'spms1-type2-editor-wide';
 
@@ -5545,7 +6351,8 @@
     let wide = false;
     try { wide = localStorage.getItem(WIDE_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     setWide(wide);
-    showTab(tab === 'patch' ? 'patch' : 'controls');
+    initScope();
+    showTab(['patch', 'scope'].includes(tab) ? tab : 'controls');
     initMIDI();
   });
 </script>

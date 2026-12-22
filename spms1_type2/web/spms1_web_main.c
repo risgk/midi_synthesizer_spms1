@@ -3,29 +3,38 @@
  * (spms1_web_synth_processor.js)
  *
  * Runs spms1_main.c, the Spinel output the sketch runs, as WebAssembly. This file stands in for
- * spms1.ino: the MIDI tables and handlers are the sketch's, and write_to_audio_buffer hands
- * the samples to the AudioWorkletProcessor.
+ * spms1.ino: the MIDI tables are the sketch's, and so are the MIDI handlers in Ruby
+ * (spms1_control.rb), which the synth runs here, compiled by Spinel with it, at the start of each
+ * buffer, where the sketch has mruby/c run them on core 0; write_to_audio_buffer hands the samples
+ * to the AudioWorkletProcessor.
  *
- * Spms1_main never returns: its `while true` loop writes each sample out and, on the device, blocks while
- * the output is full. Here the build runs Binaryen's Asyncify on the WebAssembly, so that
- * spms1_web_yield, imported from the AudioWorkletProcessor, can unwind Spms1_main out to it once
- * a block is filled, and rewind it back to the same place for the next block.
+ * spms1_web_run never returns: after Spms1_main sets the synth up, it calls sp_Spms1_s_process_buffer
+ * a buffer at a time, which writes each sample out and, on the device, blocks while the output is
+ * full. Here the build runs Binaryen's Asyncify on the WebAssembly, so that spms1_web_yield,
+ * imported from the AudioWorkletProcessor, can unwind it out to it once a block is filled, and
+ * rewind it back to the same place for the next block. (A block of the AudioWorkletProcessor is
+ * not a buffer of the synth, so Asyncify stays.)
  */
 #include <stdint.h>
 
 #include <emscripten/emscripten.h>
 
-extern int Spms1_main(int argc, char **argv);
 
 
 /* ---- MIDI state, the sketch's own ---- */
 
+/* The MIDI comes while Spms1_main is unwound (see spms1_web_yield), in the middle of a call to
+   Spinel's code, which cannot take another: the bytes are kept, for the handlers in Ruby to take
+   at the start of the next buffer (Host.receive_midi_message, spms1_midi_state.h). */
+#define SPMS1_CONTROL_QUEUE
 #include "spms1_midi_state.h"
+/* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
+#include "spms1_run.h"
 
 /* The editor sends several messages in one send() (an NRPN is three CCs), so the bytes are parsed
-   as a stream. */
+   as a stream, when the handlers take them. */
 EMSCRIPTEN_KEEPALIVE void spms1_web_midi_byte(int byte) {
-  spms1_midi_parse_byte((uint8_t)byte);
+  spms1_control_queue_byte((uint8_t)byte);
 }
 
 /* ---- Audio, the sketch's side of the ffi_func interface ---- */
@@ -99,7 +108,14 @@ EMSCRIPTEN_KEEPALIVE void spms1_web_begin_block(int numFrames) {
   g_block_frames = 0;
 }
 
-/* Starts Spms1_main the first time, and is called again to rewind it after that. */
+/* Starts the synth the first time, and is called again to rewind it after that. */
 EMSCRIPTEN_KEEPALIVE void spms1_web_run(void) {
-  Spms1_main(0, NULL);
+  Spms1_main();
+  for (;;) {
+    /* Called directly, not through spms1_process_buffer as the sketch does: Spms1_main_try calls
+       the entry through a pointer, which Asyncify, built with asyncify-ignore-indirect
+       (spms1_web_build.js), cannot unwind through. It would give nothing here anyway: setjmp takes
+       the path of no exception, and a raise traps (spms1_web_compat.h). */
+    sp_Spms1_s_process_buffer();
+  }
 }

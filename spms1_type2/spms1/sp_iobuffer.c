@@ -1,5 +1,3 @@
-#include "sp_types.h"   /* for the MCU: SPINEL_BARE_METAL */
-#if !SPINEL_BARE_METAL   /* for the MCU: needs <sys/mman.h> and the file descriptors (IO::Buffer) */
 /* sp_iobuffer.c -- IO::Buffer, CRuby 4.x semantics (see sp_iobuffer.h for
    the memory model). Bound through packages/io/io/buffer.rb; that file is
    spliced into any program referencing `IO::Buffer`, so this object is
@@ -11,18 +9,20 @@
    range plus Bignums up to the unsigned bound. Messages mirror CRuby's,
    including the "integer ... to" (fixnum) / "bignum ... into" wording. */
 #include "sp_iobuffer.h"
+#include "sp_string.h"
 #include "sp_io.h"       /* the IO integration: sp_File, the readiness parks */
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
+#include "spnl/stdio.h"
 #include <math.h>
 #include <unistd.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
+#include "spnl/sys/mman.h"
+#include "spnl/sys/stat.h"
 
 extern const char *sp_sprintf(const char *fmt, ...);
+extern const char *sp_poly_class_name(sp_RbVal v);
 extern SP_NORETURN void sp_raise_cls(const char *cls, const char *msg);
 
 /* sp_bigint.c helpers (sp_bigint.h is mruby-shim territory; the u64 pair is
@@ -53,10 +53,16 @@ static int iob_slice_invalid(sp_IOBuffer *b);
    CRuby validates them as reads (iob_io_span). The typed setters split it
    (iob_value_wptr) so that a write looks at the slice once. */
 static void iob_readonly(sp_IOBuffer *b) {
-  if (b->flags & SP_IOB_READONLY) sp_raise_cls("IO::Buffer::AccessError", "Buffer is not writable!");
+  if ((b->flags & SP_IOB_READONLY) || (b->source && sp_gc_is_frozen(b->source->borrowed_string)))
+    sp_raise_cls("IO::Buffer::AccessError", "Buffer is not writable!");
+}
+static void iob_string_changed(sp_IOBuffer *b) {
+  if (b->source && b->source->borrowed_string)
+    sp_fd_publish(b->source->borrowed_string);
 }
 static void iob_writable_slice(sp_IOBuffer *b) {
   if (iob_slice_invalid(b)) sp_raise_cls("IO::Buffer::InvalidatedError", "Buffer is invalid!");
+  iob_string_changed(b);
 }
 static void iob_writable(sp_IOBuffer *b) {
   iob_readonly(b);
@@ -65,13 +71,13 @@ static void iob_writable(sp_IOBuffer *b) {
 
 /* the value's Ruby spelling for TypeError messages (nil/true/false read as
    themselves, like CRuby's) */
-static const char *iob_val_name(sp_RbVal v) {
+static const char *iob_val_name(sp_RbVal v) { v = sp_arr_res(v);
+  if (sp_rbval_is_string(v)) return sp_poly_class_name(v);
   switch (v.tag) {
     case SP_TAG_NIL:  return "nil";
     case SP_TAG_BOOL: return v.v.i ? "true" : "false";
     case SP_TAG_INT: case SP_TAG_BIGINT: return "Integer";
     case SP_TAG_FLT:  return "Float";
-    case SP_TAG_STR:  return "String";
     case SP_TAG_SYM:  return "Symbol";
     case SP_TAG_CLASS: return "Class";
     case SP_TAG_OBJ:
@@ -81,8 +87,8 @@ static const char *iob_val_name(sp_RbVal v) {
         case SP_BUILTIN_SYM_ARRAY: case SP_BUILTIN_POLY_ARRAY:
           return "Array";
         case SP_BUILTIN_STR_INT_HASH: case SP_BUILTIN_STR_STR_HASH:
-        case SP_BUILTIN_INT_STR_HASH: case SP_BUILTIN_SYM_INT_HASH:
-        case SP_BUILTIN_SYM_STR_HASH: case SP_BUILTIN_STR_POLY_HASH:
+        case SP_BUILTIN_INT_STR_HASH: case SP_BUILTIN_INT_INT_HASH:
+        case SP_BUILTIN_STR_POLY_HASH:
         case SP_BUILTIN_SYM_POLY_HASH: case SP_BUILTIN_POLY_POLY_HASH:
           return "Hash";
         case SP_BUILTIN_RANGE: return "Range";
@@ -98,20 +104,18 @@ static const char *iob_val_name(sp_RbVal v) {
 /* ---- base pointer + bounds ---- */
 
 static uint8_t *iob_base(sp_IOBuffer *b) {
-  if (b->source) return b->source->data ? b->source->data + b->off : NULL;
-  return b->data;
+  return b->source ? sp_iob_slice_base(b) : b->data;
 }
 
-/* A slice whose root was freed, transferred, or shrunk below the view's
-   range must not be read through: CRuby raises InvalidatedError there, and
-   the stale base would be NULL or past the live allocation. */
+/* A slice can lose its backing bytes when its source changes. */
 static int iob_slice_invalid(sp_IOBuffer *b) {
-  return b->source && (!b->source->data || b->off > b->source->size - b->size);
+  return b->source && !sp_iob_slice_base(b);
 }
 static uint8_t *iob_ptr(sp_IOBuffer *b) {
-  if (iob_slice_invalid(b))
+  uint8_t *base = iob_base(b);
+  if (b->source && !base)
     sp_raise_cls("IO::Buffer::InvalidatedError", "Buffer has been invalidated!");
-  return iob_base(b);
+  return base;
 }
 
 /* Overflow-safe: `off + len > size` wraps for large operands, so compare
@@ -139,9 +143,40 @@ static const IobType iob_types[SP_IOB_TY__COUNT] = {
 
 int sp_IOBuffer_type_of(const char *name) {
   if (!name) return -1;
-  for (int i = 0; i < SP_IOB_TY__COUNT; i++)
-    if (strcmp(iob_types[i].name, name) == 0) return i;
-  return -1;
+  switch (name[0]) {
+    case 'U':
+      if (name[1] == '8' && name[2] == '\0') return SP_IOB_TY_U8;
+      if (name[1] == '1' && name[2] == '6' && name[3] == '\0') return SP_IOB_TY_U16;
+      if (name[1] == '3' && name[2] == '2' && name[3] == '\0') return SP_IOB_TY_U32;
+      if (name[1] == '6' && name[2] == '4' && name[3] == '\0') return SP_IOB_TY_U64;
+      return -1;
+    case 'S':
+      if (name[1] == '8' && name[2] == '\0') return SP_IOB_TY_S8;
+      if (name[1] == '1' && name[2] == '6' && name[3] == '\0') return SP_IOB_TY_S16;
+      if (name[1] == '3' && name[2] == '2' && name[3] == '\0') return SP_IOB_TY_S32;
+      if (name[1] == '6' && name[2] == '4' && name[3] == '\0') return SP_IOB_TY_S64;
+      return -1;
+    case 'u':
+      if (name[1] == '1' && name[2] == '6' && name[3] == '\0') return SP_IOB_TY_u16;
+      if (name[1] == '3' && name[2] == '2' && name[3] == '\0') return SP_IOB_TY_u32;
+      if (name[1] == '6' && name[2] == '4' && name[3] == '\0') return SP_IOB_TY_u64;
+      return -1;
+    case 's':
+      if (name[1] == '1' && name[2] == '6' && name[3] == '\0') return SP_IOB_TY_s16;
+      if (name[1] == '3' && name[2] == '2' && name[3] == '\0') return SP_IOB_TY_s32;
+      if (name[1] == '6' && name[2] == '4' && name[3] == '\0') return SP_IOB_TY_s64;
+      return -1;
+    case 'f':
+      if (name[1] == '3' && name[2] == '2' && name[3] == '\0') return SP_IOB_TY_f32;
+      if (name[1] == '6' && name[2] == '4' && name[3] == '\0') return SP_IOB_TY_f64;
+      return -1;
+    case 'F':
+      if (name[1] == '3' && name[2] == '2' && name[3] == '\0') return SP_IOB_TY_F32;
+      if (name[1] == '6' && name[2] == '4' && name[3] == '\0') return SP_IOB_TY_F64;
+      return -1;
+    default:
+      return -1;
+  }
 }
 
 static int iob_decode_type(sp_RbVal type) {
@@ -179,19 +214,6 @@ static uint8_t *iob_value_wptr(sp_IOBuffer *b, int64_t off, int width) {
   }
   iob_writable_slice(b);
   return iob_base(b) + off;
-}
-
-/* ---- raw loads/stores (byte-assembled: host-endian agnostic) ---- */
-
-static uint64_t iob_load(const uint8_t *p, int width, int be) {
-  uint64_t v = 0;
-  if (be) for (int i = 0; i < width; i++) v = (v << 8) | p[i];
-  else    for (int i = 0; i < width; i++) v |= (uint64_t)p[i] << (8 * i);
-  return v;
-}
-static void iob_store(uint8_t *p, int width, int be, uint64_t v) {
-  if (be) for (int i = 0; i < width; i++) p[i] = (uint8_t)(v >> (8 * (width - 1 - i)));
-  else    for (int i = 0; i < width; i++) p[i] = (uint8_t)(v >> (8 * i));
 }
 
 /* ---- value conversion (CRuby NUM2* semantics + messages) ---- */
@@ -291,11 +313,11 @@ static sp_RbVal iob_get_core(sp_IOBuffer *b, int ty, int64_t off) {
   iob_readable(b);
   const uint8_t *p = iob_value_ptr(b, off, t->width);
   if (t->flt) {
-    uint64_t raw = iob_load(p, t->width, t->be);
+    uint64_t raw = sp_iob_load(p, t->width, t->be);
     if (t->width == 4) { union { uint32_t u; float f; } u; u.u = (uint32_t)raw; return sp_box_float(u.f); }
     union { uint64_t u; double f; } u; u.u = raw; return sp_box_float(u.f);
   }
-  uint64_t raw = iob_load(p, t->width, t->be);
+  uint64_t raw = sp_iob_load(p, t->width, t->be);
   /* A loaded value goes out as a machine int when it fits sp_int, and as a
      Bignum otherwise. That is by the WIDTH OF sp_int, not of the field: on a
      32-bit build a U32 above 2**31-1 is a Bignum the same way a u64 above
@@ -329,10 +351,10 @@ static sp_int iob_set_core(sp_IOBuffer *b, int ty, int64_t off, sp_RbVal val) {
     uint64_t raw;
     if (t->width == 4) { union { uint32_t u; float f; } u; u.f = (float)f; raw = u.u; }
     else { union { uint64_t u; double f; } u; u.f = f; raw = u.u; }
-    iob_store(p, t->width, t->be, raw);
+    sp_iob_store(p, t->width, t->be, raw);
   }
   else {
-    iob_store(p, t->width, t->be, iob_int_operand(ty, val));
+    sp_iob_store(p, t->width, t->be, iob_int_operand(ty, val));
   }
   return off + t->width;
 }
@@ -342,6 +364,7 @@ static sp_int iob_set_core(sp_IOBuffer *b, int ty, int64_t off, sp_RbVal val) {
 static void iob_scan(void *p) {
   sp_IOBuffer *b = (sp_IOBuffer *)p;
   if (b->source) sp_gc_mark(b->source);
+  if (b->borrowed_string) sp_gc_mark(b->borrowed_string);
 }
 /* The bytes this buffer's own malloc holds: a slice's data is NULL, a
    mapping is the file's pages, not the heap's. They are counted to the
@@ -370,8 +393,13 @@ static sp_IOBuffer *iob_alloc_obj(sp_int cls_id) {
 }
 
 sp_int sp_IOBuffer_page_size(void) {
+  static sp_int cached_page_size = 0;
+  sp_int v = SP_ATOMIC_LOAD(&cached_page_size, __ATOMIC_RELAXED);
+  if (SP_LIKELY(v > 0)) return v;
   long ps = sysconf(_SC_PAGESIZE);
-  return ps > 0 ? (sp_int)ps : 4096;
+  v = ps > 0 ? (sp_int)ps : 4096;
+  SP_ATOMIC_STORE(&cached_page_size, v, __ATOMIC_RELAXED);
+  return v;
 }
 
 static void iob_allocate(sp_IOBuffer *b, int64_t size, uint32_t flags, int flags_given) {
@@ -385,7 +413,7 @@ static void iob_allocate(sp_IOBuffer *b, int64_t size, uint32_t flags, int flags
   b->size = size;
   if (size > 0) {
     b->data = (uint8_t *)calloc(1, (size_t)size);
-    if (!b->data) sp_oom_die();
+    if (!b->data) sp_raise_cls("IO::Buffer::AllocationError", "Could not allocate buffer!");
     sp_gc_payload_resize(b, 0, (size_t)size);
   }
 }
@@ -421,6 +449,37 @@ sp_IOBuffer *sp_IOBuffer_become_for(sp_IOBuffer *b, const char *s) {
   return b;
 }
 
+/* The private root releases the temporary String lock at block exit.
+   Slices and transfers keep the root, and through it the String, alive. */
+sp_IOBuffer *sp_IOBuffer_borrow_string(sp_IOBuffer *owner, const char *s) {
+  SP_GC_ROOT(owner);
+  SP_GC_ROOT_STR(s);
+  if (owner->data || owner->source || owner->borrowed_string) iob_arg("Borrow owner is already in use");
+  sp_String *string = sp_String_new_shared(s);
+  SP_GC_ROOT(string);
+  if (string->temporarily_locked) sp_raise_locked_str();
+  sp_IOBuffer *view = iob_alloc_obj(owner->cls_id);
+  const int readonly = sp_String_is_frozen(string);
+  if (!readonly) string->temporarily_locked = 1;
+  sp_gc_wb(owner);
+  owner->borrowed_string = string;
+  owner->string_capacity = string->cap;
+  view->source = owner;
+  view->size = string->len;
+  view->flags = SP_IOB_EXTERNAL | (readonly ? SP_IOB_READONLY : 0);
+  return view;
+}
+
+sp_IOBuffer *sp_IOBuffer_end_borrow(sp_IOBuffer *owner) {
+  sp_String *string = owner->borrowed_string;
+  if (!string) return owner;
+  if (string->temporarily_locked) {
+    sp_fd_publish(string);
+    string->temporarily_locked = 0;
+  }
+  return owner;
+}
+
 /* ---- generic + typed accessors ---- */
 
 sp_RbVal sp_IOBuffer_get_value(sp_IOBuffer *b, sp_RbVal type, sp_int off) {
@@ -442,7 +501,7 @@ sp_int sp_IOBuffer_get_i(sp_IOBuffer *b, sp_int ty, sp_int off) {
   const IobType *t = &iob_types[ty];
   iob_readable(b);
   const uint8_t *p = iob_value_ptr(b, off, t->width);
-  uint64_t raw = iob_load(p, t->width, t->be);
+  uint64_t raw = sp_iob_load(p, t->width, t->be);
   if (t->sign) { int shift = 64 - 8 * t->width; return (int64_t)(raw << shift) >> shift; }
   return (sp_int)raw;
 }
@@ -453,7 +512,7 @@ double sp_IOBuffer_get_f(sp_IOBuffer *b, sp_int ty, sp_int off) {
   const IobType *t = &iob_types[ty];
   iob_readable(b);
   const uint8_t *p = iob_value_ptr(b, off, t->width);
-  uint64_t raw = iob_load(p, t->width, t->be);
+  uint64_t raw = sp_iob_load(p, t->width, t->be);
   if (t->width == 4) { union { uint32_t u; float f; } u; u.u = (uint32_t)raw; return u.f; }
   union { uint64_t u; double f; } u; u.u = raw; return u.f;
 }
@@ -494,7 +553,8 @@ static const char *iob_get_string(sp_IOBuffer *b, int64_t off, int64_t len, int 
   if (len < 0) iob_arg("Length can't be negative!");
   if (off > b->size || len > b->size - off) iob_arg("Specified offset+length is bigger than the buffer size!");
   char *r = sp_str_alloc_raw((size_t)len + 1);
-  if (len > 0) memcpy(r, iob_ptr(b) + off, (size_t)len);
+  const uint8_t *base = iob_ptr(b);
+  if (len > 0) memcpy(r, base + off, (size_t)len);
   r[len] = '\0';
   sp_str_set_len(r, (size_t)len);
   sp_str_mark_binary(r);
@@ -711,22 +771,125 @@ sp_bool sp_IOBuffer_eq(sp_IOBuffer *b, sp_RbVal other) {
 
 /* ---- rendering ---- */
 
-/* One hexdump line into `out` (which has room): "0x%08x  " + width slots of
-   "%02x " (or three spaces past the end) + the printable-ASCII column. */
+#ifndef SP_IO_STR_MAX_LEN
+#define SP_IO_STR_MAX_LEN ((size_t)SP_STR_SIZE_MASK - sizeof(sp_str_hdr) - 2)
+#endif
+
+static const char IOB_HEX[] = "0123456789abcdef";
+
+static inline size_t iob_addr_digits(uint64_t addr) {
+  if (SP_LIKELY(addr <= 0xFFFFFFFFULL)) return 8;
+  size_t d = 8;
+  uint64_t v = addr >> 32;
+  while (v) { d++; v >>= 4; }
+  return d;
+}
+
+static inline char *iob_w_addr(char *w, uint64_t addr) {
+  w[0] = '0';
+  w[1] = 'x';
+  w += 2;
+  if (SP_LIKELY(addr <= 0xFFFFFFFFULL)) {
+    uint32_t a = (uint32_t)addr;
+    w[0] = IOB_HEX[(a >> 28) & 0xF];
+    w[1] = IOB_HEX[(a >> 24) & 0xF];
+    w[2] = IOB_HEX[(a >> 20) & 0xF];
+    w[3] = IOB_HEX[(a >> 16) & 0xF];
+    w[4] = IOB_HEX[(a >> 12) & 0xF];
+    w[5] = IOB_HEX[(a >> 8) & 0xF];
+    w[6] = IOB_HEX[(a >> 4) & 0xF];
+    w[7] = IOB_HEX[a & 0xF];
+    w[8] = ' ';
+    return w + 9;
+  }
+  char tmp[16];
+  int n = 0;
+  uint64_t v = addr;
+  while (v) { tmp[n++] = IOB_HEX[v & 0xF]; v >>= 4; }
+  while (n > 0) *w++ = tmp[--n];
+  *w++ = ' ';
+  return w;
+}
+
+/* One hexdump line into `out` (which has exact room): "0x%08x  " + width slots
+   of "%02x " (or three spaces past the end) + the printable-ASCII column. */
 static size_t iob_hexline(char *out, const uint8_t *base, int64_t addr, int64_t end, int64_t width) {
-  char *w = out;
-  w += sprintf(w, "0x%08llx ", (unsigned long long)addr);
-  for (int64_t i = 0; i < width; i++) {
-    if (addr + i < end) w += sprintf(w, " %02x", base[addr + i]);
-    else { memcpy(w, "   ", 3); w += 3; }
+  char *w = iob_w_addr(out, (uint64_t)addr);
+  int64_t rem = end - addr;
+  int64_t chunk = rem < width ? rem : width;
+  const uint8_t *p = base + addr;
+  for (int64_t i = 0; i < chunk; i++) {
+    uint8_t c = p[i];
+    w[0] = ' ';
+    w[1] = IOB_HEX[c >> 4];
+    w[2] = IOB_HEX[c & 0x0F];
+    w += 3;
+  }
+  if (chunk < width) {
+    size_t pad = (size_t)(width - chunk) * 3;
+    memset(w, ' ', pad);
+    w += pad;
   }
   *w++ = ' ';
-  for (int64_t i = 0; i < width && addr + i < end; i++) {
-    uint8_t c = base[addr + i];
+  for (int64_t i = 0; i < chunk; i++) {
+    uint8_t c = p[i];
     *w++ = (c >= 0x20 && c < 0x7f) ? (char)c : '.';
   }
-  *w = '\0';
   return (size_t)(w - out);
+}
+
+/* Exact byte length of iob_hexdump_into(dst, base, off, len, width).
+   Preconditions: off >= 0, len >= 0, width >= 1, off + len <= INT64_MAX.
+   `width` is caller data, so every derived size is overflow-checked and
+   bounded by SP_IO_STR_MAX_LEN before allocation. */
+static size_t iob_hexdump_exact_len(int64_t off, int64_t len, int64_t width) {
+  if (len == 0) return 0;
+  uint64_t ulen = (uint64_t)len;
+  uint64_t uwidth = (uint64_t)width;
+  /* ceiling division without the additive form: len + width - 1 itself
+     overflows for a near-INT64_MAX width */
+  uint64_t nlines = ulen / uwidth + (ulen % uwidth != 0);
+  uint64_t w3, fixed_per_line, fixed_total, addr_digits = 0, total;
+  if (sp_ckd_mul_u64(uwidth, 3ULL, &w3) ||
+      sp_ckd_add_u64(w3, 4ULL, &fixed_per_line) ||
+      sp_ckd_mul_u64(nlines, fixed_per_line, &fixed_total))
+    sp_oom_die();
+  uint64_t last_addr = (uint64_t)off + (nlines - 1) * uwidth;
+  if (SP_LIKELY(last_addr <= 0xFFFFFFFFULL)) {
+    if (sp_ckd_mul_u64(nlines, 8ULL, &addr_digits)) sp_oom_die();
+  } else {
+    uint64_t cur = (uint64_t)off;
+    uint64_t rem = nlines;
+    while (rem > 0) {
+      size_t d = iob_addr_digits(cur);
+      uint64_t limit = d == 16 ? UINT64_MAX : ((1ULL << (d * 4)) - 1);
+      uint64_t count = (limit - cur) / uwidth + 1;
+      if (count > rem) count = rem;
+      uint64_t add;
+      if (sp_ckd_mul_u64(count, (uint64_t)d, &add) ||
+          sp_ckd_add_u64(addr_digits, add, &addr_digits))
+        sp_oom_die();
+      rem -= count;
+      if (rem > 0) cur += count * uwidth;
+    }
+  }
+  if (sp_ckd_add_u64(fixed_total, addr_digits, &total) ||
+      sp_ckd_add_u64(total, nlines - 1, &total) ||
+      sp_ckd_add_u64(total, ulen, &total) ||
+      total > (uint64_t)SP_IO_STR_MAX_LEN)
+    sp_oom_die();
+  return (size_t)total;
+}
+
+static size_t iob_hexdump_into(char *dst, const uint8_t *base, int64_t off, int64_t len, int64_t width) {
+  int64_t end = off + len;
+  size_t used = 0;
+  for (int64_t a = off; a < end; a += width) {
+    if (a > off) dst[used++] = '\n';
+    used += iob_hexline(dst + used, base, a, end, width);
+    if (width >= end - a) break;
+  }
+  return used;
 }
 
 static const char *iob_hexdump(sp_IOBuffer *b, int64_t off, int64_t len, int64_t width, int len_given) {
@@ -741,34 +904,13 @@ static const char *iob_hexdump(sp_IOBuffer *b, int64_t off, int64_t len, int64_t
   if (len < 0) iob_arg("Length can't be negative!");
   if (off > b->size) off = b->size;
   if (len > b->size - off) len = b->size - off;
-  int64_t end = off + len;
-  /* ceiling division without the additive form: len + width - 1 itself
-     overflows for a near-INT64_MAX width */
-  int64_t nlines = len / width + (len % width != 0);
-  /* per line: the address prefix ("0x" + up to 16 hex digits + two spaces),
-     width * 3 hex slots, a separator, width ASCII chars, the newline and
-     NUL -- and `width` is caller data, so every derived size is checked
-     before it reaches malloc (a huge width made the product wrap and the
-     sprintf write past a too-small block). */
-  uint64_t line_max, total;
-  if (sp_ckd_mul_u64((uint64_t)width, (uint64_t)4, &line_max) ||
-      sp_ckd_add_u64(line_max, (uint64_t)40, &line_max) ||
-      sp_ckd_mul_u64((uint64_t)(nlines > 0 ? nlines : 1), line_max, &total) ||
-      total > (uint64_t)1 << 40)
-    sp_oom_die();
-  char *tmp = (char *)malloc((size_t)total);
-  if (!tmp) sp_oom_die();
-  size_t used = 0;
-  const uint8_t *base = iob_base(b);
-  for (int64_t a = off; a < end; a += width) {
-    if (a > off) tmp[used++] = '\n';
-    used += iob_hexline(tmp + used, base, a, end, width);
-  }
-  char *r = sp_str_alloc_raw(used + 1);
-  memcpy(r, tmp, used);
+  size_t exact = iob_hexdump_exact_len(off, len, width);
+  char *r = sp_str_alloc_raw(exact + 1);
+  const uint8_t *base = iob_ptr(b);
+  size_t used = iob_hexdump_into(r, base, off, len, width);
   r[used] = '\0';
   sp_str_set_len(r, used);
-  free(tmp);
+  sp_str_mark_ascii7(r);
   return r;
 }
 const char *sp_IOBuffer_hexdump0(sp_IOBuffer *b) { return iob_hexdump(b, 0, 0, 16, 0); }
@@ -777,16 +919,18 @@ const char *sp_IOBuffer_hexdump2(sp_IOBuffer *b, sp_int off, sp_int len) { retur
 const char *sp_IOBuffer_hexdump3(sp_IOBuffer *b, sp_int off, sp_int len, sp_int width) { return iob_hexdump(b, off, len, width, 1); }
 
 static size_t iob_header(sp_IOBuffer *b, char *out, size_t cap) {
-  uint8_t *base = iob_base(b);
+  /* Show a slice's address even when a buffer resize put it out of range. */
+  uintptr_t base = b->source && b->source->data
+      ? (uintptr_t)b->source->data + (uintptr_t)b->off : (uintptr_t)iob_base(b);
   size_t n = (size_t)snprintf(out, cap, "#<IO::Buffer 0x%016llx+%lld",
-                              (unsigned long long)(uintptr_t)base, (long long)b->size);
+                              (unsigned long long)base, (long long)b->size);
   static const struct { uint32_t bit; const char *name; } FLAGS[] = {
     {0, "NULL"}, {SP_IOB_EXTERNAL, "EXTERNAL"}, {SP_IOB_INTERNAL, "INTERNAL"},
     {SP_IOB_MAPPED, "MAPPED"}, {SP_IOB_SHARED, "SHARED"}, {SP_IOB_LOCKED, "LOCKED"},
     {SP_IOB_PRIVATE, "PRIVATE"}, {SP_IOB_READONLY, "READONLY"}, {SP_IOB_SLICE, "SLICE"},
   };
   for (size_t i = 0; i < sizeof FLAGS / sizeof FLAGS[0]; i++) {
-    int on = i == 0 ? base == NULL : (b->flags & FLAGS[i].bit) != 0;
+    int on = i == 0 ? base == 0 : (b->flags & FLAGS[i].bit) != 0;
     if (on) n += (size_t)snprintf(out + n, cap - n, " %s", FLAGS[i].name);
   }
   n += (size_t)snprintf(out + n, cap - n, ">");
@@ -800,6 +944,7 @@ const char *sp_IOBuffer_to_s(sp_IOBuffer *b) {
   char *r = sp_str_alloc_raw(n + 1);
   memcpy(r, hd, n + 1);
   sp_str_set_len(r, n);
+  sp_str_mark_ascii7(r);
   return r;
 }
 
@@ -812,22 +957,23 @@ const char *sp_IOBuffer_inspect(sp_IOBuffer *b) {
     char *r0 = sp_str_alloc_raw(n + 1);
     memcpy(r0, hd, n + 1);
     sp_str_set_len(r0, n);
+    sp_str_mark_ascii7(r0);
     return r0;
   }
-  const char *dump = iob_hexdump(b, 0, shown, 16, 1);
-  SP_GC_ROOT_STR(dump);
-  size_t dn = sp_str_byte_len(dump);
+  size_t dn = iob_hexdump_exact_len(0, shown, 16);
   char tail[64];
   tail[0] = '\0';
   if (b->size > shown)
     snprintf(tail, sizeof tail, "\n(and %lld more bytes not printed)", (long long)(b->size - shown));
   size_t tn = strlen(tail);
   char *r = sp_str_alloc_raw(n + 1 + dn + tn + 1);
+  const uint8_t *base = iob_ptr(b);
   memcpy(r, hd, n);
   r[n] = '\n';
-  memcpy(r + n + 1, dump, dn);
-  memcpy(r + n + 1 + dn, tail, tn + 1);
-  sp_str_set_len(r, n + 1 + dn + tn);
+  size_t used = iob_hexdump_into(r + n + 1, base, 0, shown, 16);
+  memcpy(r + n + 1 + used, tail, tn + 1);
+  sp_str_set_len(r, n + 1 + used + tn);
+  sp_str_mark_ascii7(r);
   return r;
 }
 
@@ -848,14 +994,140 @@ sp_bool sp_IOBuffer_private_p(sp_IOBuffer *b) { return (b->flags & SP_IOB_PRIVAT
 
 /* ---- bitwise ---- */
 
-typedef uint8_t (*iob_bop)(uint8_t, uint8_t);
-static uint8_t bop_and(uint8_t a, uint8_t c) { return a & c; }
-static uint8_t bop_or(uint8_t a, uint8_t c) { return a | c; }
-static uint8_t bop_xor(uint8_t a, uint8_t c) { return a ^ c; }
+enum { IOB_OP_AND, IOB_OP_OR, IOB_OP_XOR };
+
+/* Tile short masks (< 128 bytes) into a 256-byte stack buffer so the chunk
+   loop runs wide enough to auto-vectorize without per-byte division. */
+static const uint8_t *iob_tile_mask(const uint8_t *mask, size_t n, size_t *mp,
+                                    uint8_t tile[256]) {
+  size_t m = *mp;
+  if (m < 128 && n > m) {
+    size_t reps = 256 / m;
+    if (n < 256) {
+      size_t need = (n + m - 1) / m;
+      if (need < reps) reps = need;
+    }
+    for (size_t r = 0; r < reps; r++) memcpy(tile + r * m, mask, m);
+    *mp = reps * m;
+    return tile;
+  }
+  return mask;
+}
+
+/* Out-of-place bitwise op on freshly allocated dst (cannot alias src or mask). */
+static void iob_bitop_out(uint8_t *restrict dst, const uint8_t *src,
+                          const uint8_t *mask, size_t n, size_t m, int op) {
+  if (m == 1) {
+    uint8_t k = mask[0];
+    switch (op) {
+      case IOB_OP_AND: for (size_t i = 0; i < n; i++) dst[i] = src[i] & k; return;
+      case IOB_OP_OR:  for (size_t i = 0; i < n; i++) dst[i] = src[i] | k; return;
+      default:         for (size_t i = 0; i < n; i++) dst[i] = src[i] ^ k; return;
+    }
+  }
+  uint8_t tile[256];
+  mask = iob_tile_mask(mask, n, &m, tile);
+  switch (op) {
+    case IOB_OP_AND:
+      for (size_t off = 0; off < n; ) {
+        size_t rem = n - off, chunk = rem < m ? rem : m;
+        for (size_t j = 0; j < chunk; j++) dst[off + j] = src[off + j] & mask[j];
+        off += chunk;
+      }
+      break;
+    case IOB_OP_OR:
+      for (size_t off = 0; off < n; ) {
+        size_t rem = n - off, chunk = rem < m ? rem : m;
+        for (size_t j = 0; j < chunk; j++) dst[off + j] = src[off + j] | mask[j];
+        off += chunk;
+      }
+      break;
+    default:
+      for (size_t off = 0; off < n; ) {
+        size_t rem = n - off, chunk = rem < m ? rem : m;
+        for (size_t j = 0; j < chunk; j++) dst[off + j] = src[off + j] ^ mask[j];
+        off += chunk;
+      }
+      break;
+  }
+}
+
+/* In-place bitwise op when [dst, dst + n) and [mask, mask + m) are disjoint. */
+static void iob_bitop_ip_disjoint(uint8_t *restrict dst, const uint8_t *mask,
+                                  size_t n, size_t m, int op) {
+  if (m == 1) {
+    uint8_t k = mask[0];
+    switch (op) {
+      case IOB_OP_AND: for (size_t i = 0; i < n; i++) dst[i] &= k; return;
+      case IOB_OP_OR:  for (size_t i = 0; i < n; i++) dst[i] |= k; return;
+      default:         for (size_t i = 0; i < n; i++) dst[i] ^= k; return;
+    }
+  }
+  uint8_t tile[256];
+  mask = iob_tile_mask(mask, n, &m, tile);
+  switch (op) {
+    case IOB_OP_AND:
+      for (size_t off = 0; off < n; ) {
+        size_t rem = n - off, chunk = rem < m ? rem : m;
+        for (size_t j = 0; j < chunk; j++) dst[off + j] &= mask[j];
+        off += chunk;
+      }
+      break;
+    case IOB_OP_OR:
+      for (size_t off = 0; off < n; ) {
+        size_t rem = n - off, chunk = rem < m ? rem : m;
+        for (size_t j = 0; j < chunk; j++) dst[off + j] |= mask[j];
+        off += chunk;
+      }
+      break;
+    default:
+      for (size_t off = 0; off < n; ) {
+        size_t rem = n - off, chunk = rem < m ? rem : m;
+        for (size_t j = 0; j < chunk; j++) dst[off + j] ^= mask[j];
+        off += chunk;
+      }
+      break;
+  }
+}
+
+/* In-place bitwise op when dst and mask overlap (or may alias the same file
+   bytes through distinct MAP_SHARED virtual addresses): preserve exact
+   sequential byte-by-byte evaluation order without indirect calls or modulo.
+   Volatile accesses prevent the compiler from hoisting mask loads across dst
+   stores or inserting a virtual-address alias check to vectorize the loop. */
+static void iob_bitop_ip_overlap(volatile uint8_t *dst,
+                                 const volatile uint8_t *mask,
+                                 size_t n, size_t m, int op) {
+  size_t j = 0;
+  switch (op) {
+    case IOB_OP_AND:
+      for (size_t i = 0; i < n; i++) {
+        dst[i] = (uint8_t)(dst[i] & mask[j]);
+        if (++j == m) j = 0;
+      }
+      break;
+    case IOB_OP_OR:
+      for (size_t i = 0; i < n; i++) {
+        dst[i] = (uint8_t)(dst[i] | mask[j]);
+        if (++j == m) j = 0;
+      }
+      break;
+    default:
+      for (size_t i = 0; i < n; i++) {
+        dst[i] = (uint8_t)(dst[i] ^ mask[j]);
+        if (++j == m) j = 0;
+      }
+      break;
+  }
+}
+
+static void iob_not_out(uint8_t *restrict dst, const uint8_t *restrict src, size_t n) {
+  for (size_t i = 0; i < n; i++) dst[i] = (uint8_t)~src[i];
+}
 
 /* The mask (second operand) TILES: the result is self-sized, and the mask
    repeats over it. An empty mask has nothing to repeat: MaskError. */
-static sp_IOBuffer *iob_bitop(sp_IOBuffer *b, sp_RbVal otherv, iob_bop op) {
+static sp_IOBuffer *iob_bitop(sp_IOBuffer *b, sp_RbVal otherv, int op) {
   sp_IOBuffer *o = iob_other(b, otherv);
   SP_GC_ROOT(b);
   SP_GC_ROOT(o);
@@ -865,52 +1137,73 @@ static sp_IOBuffer *iob_bitop(sp_IOBuffer *b, sp_RbVal otherv, iob_bop op) {
   int64_t n = b->size;
   sp_IOBuffer *r = iob_alloc_obj(b->cls_id);
   if (n > 0) {
-    r->data = (uint8_t *)malloc((size_t)n);
-    if (!r->data) sp_oom_die();
     const uint8_t *pa = iob_ptr(b), *pb = iob_ptr(o);
-    for (int64_t i = 0; i < n; i++) r->data[i] = op(pa[i], pb[i % o->size]);
+    uint8_t *dst = (uint8_t *)malloc((size_t)n);
+    if (!dst) sp_oom_die();
+    iob_bitop_out(dst, pa, pb, (size_t)n, (size_t)o->size, op);
+    r->data = dst;
     r->size = n;
     sp_gc_payload_resize(r, 0, (size_t)n);
     r->flags = SP_IOB_INTERNAL;
   }
   return r;
 }
-sp_IOBuffer *sp_IOBuffer_and(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop(b, other, bop_and); }
-sp_IOBuffer *sp_IOBuffer_or(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop(b, other, bop_or); }
-sp_IOBuffer *sp_IOBuffer_xor(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop(b, other, bop_xor); }
+sp_IOBuffer *sp_IOBuffer_and(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop(b, other, IOB_OP_AND); }
+sp_IOBuffer *sp_IOBuffer_or(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop(b, other, IOB_OP_OR); }
+sp_IOBuffer *sp_IOBuffer_xor(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop(b, other, IOB_OP_XOR); }
 sp_IOBuffer *sp_IOBuffer_not(sp_IOBuffer *b) {
   SP_GC_ROOT(b);
   iob_readable(b);
   sp_IOBuffer *r = iob_alloc_obj(b->cls_id);
-  if (b->size > 0 && (b->source ? iob_ptr(b) : b->data)) {
-    r->data = (uint8_t *)malloc((size_t)b->size);
-    if (!r->data) sp_oom_die();
-    const uint8_t *p = iob_base(b);
-    for (int64_t i = 0; i < b->size; i++) r->data[i] = (uint8_t)~p[i];
-    r->size = b->size;
-    sp_gc_payload_resize(r, 0, (size_t)r->size);
+  int64_t n = b->size;
+  const uint8_t *p = n > 0 ? (b->source ? iob_ptr(b) : b->data) : NULL;
+  if (p) {
+    uint8_t *dst = (uint8_t *)malloc((size_t)n);
+    if (!dst) sp_oom_die();
+    iob_not_out(dst, p, (size_t)n);
+    r->data = dst;
+    r->size = n;
+    sp_gc_payload_resize(r, 0, (size_t)n);
     r->flags = SP_IOB_INTERNAL;
   }
   return r;
 }
 
-static sp_IOBuffer *iob_bitop_ip(sp_IOBuffer *b, sp_RbVal otherv, iob_bop op) {
+static sp_IOBuffer *iob_bitop_ip(sp_IOBuffer *b, sp_RbVal otherv, int op) {
   sp_IOBuffer *o = iob_other(b, otherv);
   iob_readable(o);
   if (o->size == 0) sp_raise_cls("IO::Buffer::MaskError", "Zero-length mask given!");
   iob_writable(b);
   uint8_t *pa = iob_ptr(b);
   const uint8_t *pb = iob_ptr(o);
-  for (int64_t i = 0; i < b->size; i++) pa[i] = op(pa[i], pb[i % o->size]);
+  int64_t n = b->size;
+  if (n <= 0) return b;
+  size_t un = (size_t)n, um = (size_t)o->size;
+  sp_IOBuffer *rb = b->source ? b->source : b;
+  sp_IOBuffer *ro = o->source ? o->source : o;
+  /* Two file mappings can alias the same underlying bytes at distinct virtual
+     addresses when the destination writes through a MAP_SHARED mapping
+     (including when the mask is an untouched MAP_PRIVATE view of the same
+     file). */
+  int shared_alias = rb->map_base != NULL && (rb->flags & SP_IOB_SHARED) && ro->map_base != NULL;
+  uintptr_t ua = (uintptr_t)pa, ub = (uintptr_t)pb;
+  if (!shared_alias && (ua < ub ? ub - ua >= un : ua - ub >= um))
+    iob_bitop_ip_disjoint(pa, pb, un, um, op);
+  else
+    iob_bitop_ip_overlap(pa, pb, un, um, op);
   return b;
 }
-sp_IOBuffer *sp_IOBuffer_and_ip(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop_ip(b, other, bop_and); }
-sp_IOBuffer *sp_IOBuffer_or_ip(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop_ip(b, other, bop_or); }
-sp_IOBuffer *sp_IOBuffer_xor_ip(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop_ip(b, other, bop_xor); }
+sp_IOBuffer *sp_IOBuffer_and_ip(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop_ip(b, other, IOB_OP_AND); }
+sp_IOBuffer *sp_IOBuffer_or_ip(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop_ip(b, other, IOB_OP_OR); }
+sp_IOBuffer *sp_IOBuffer_xor_ip(sp_IOBuffer *b, sp_RbVal other) { return iob_bitop_ip(b, other, IOB_OP_XOR); }
 sp_IOBuffer *sp_IOBuffer_not_ip(sp_IOBuffer *b) {
   iob_writable(b);
-  uint8_t *p = b->size > 0 ? iob_ptr(b) : NULL;
-  for (int64_t i = 0; i < b->size; i++) p[i] = (uint8_t)~p[i];
+  int64_t n = b->size;
+  if (n > 0) {
+    uint8_t *p = iob_ptr(b);
+    size_t un = (size_t)n;
+    for (size_t i = 0; i < un; i++) p[i] = (uint8_t)~p[i];
+  }
   return b;
 }
 
@@ -934,10 +1227,13 @@ sp_IOBuffer *sp_IOBuffer_unlock(sp_IOBuffer *b) {
    a writing slot, "Buffer has been invalidated!" in :buffer_in), and
    AccessError for a read-only buffer in a slot other than :buffer_in. A
    nil (a buffer-typed local that holds none) is NULL, as it is for :ptr. */
-void *sp_IOBuffer_ffi_base(sp_IOBuffer *b, sp_int writing) {
+void *sp_IOBuffer_ffi_base(sp_IOBuffer *b, sp_int writing, void **string_data) {
   if (!b) return NULL;
   if (writing) iob_writable(b);
   uint8_t *p = iob_ptr(b);          /* an invalidated slice raises first */
+  /* Keep this allocation alive even if a callback moves the String.
+     The caller's raw GC root also marks retired String allocations. */
+  if (b->source && b->source->borrowed_string) *string_data = p - b->off;
   return b->size > 0 ? p : NULL;    /* a zero-size view is a null buffer too */
 }
 /* Held across a `blocking: true` call, during which other threads run: the
@@ -966,9 +1262,9 @@ void sp_IOBuffer_ffi_release_v(sp_RbVal v, sp_int cls_id, sp_int m) {
 }
 /* a boxed pointer argument: an IO::Buffer (class `cls_id`) gives its base,
    anything else its raw pointer as before */
-void *sp_IOBuffer_ffi_ptr(sp_RbVal v, sp_int cls_id, sp_int writing) {
+void *sp_IOBuffer_ffi_ptr(sp_RbVal v, sp_int cls_id, sp_int writing, void **string_data) {
   if (v.tag == SP_TAG_OBJ && v.cls_id == cls_id && v.v.p)
-    return sp_IOBuffer_ffi_base((sp_IOBuffer *)v.v.p, writing);
+    return sp_IOBuffer_ffi_base((sp_IOBuffer *)v.v.p, writing, string_data);
   return v.v.p;
 }
 
@@ -1004,8 +1300,9 @@ static uint8_t *iob_io_span(sp_IOBuffer *b, sp_int *length, sp_int offset, int w
      only bounds the check, so `b.read(io, 5)` into a 16-byte buffer reads
      16, and `b.write(io, 5)` from an 11-byte one writes 11 */
   *length = b->size - offset;
-  if (writing && (b->flags & SP_IOB_READONLY)) sp_raise_cls("IO::Buffer::AccessError", "Buffer is not writable!");
+  if (writing) iob_readonly(b);
   if (!base) sp_raise_cls("IO::Buffer::AccessError", "Buffer is not allocated!");
+  if (writing) iob_string_changed(b);
   return base + offset;
 }
 sp_int sp_IOBuffer_read_io(sp_IOBuffer *b, sp_RbVal io, sp_int length, sp_int offset) {
@@ -1015,10 +1312,19 @@ sp_int sp_IOBuffer_read_io(sp_IOBuffer *b, sp_RbVal io, sp_int length, sp_int of
   if (length == 0) return 0;
   /* what stdio already holds is data the stream has delivered: take it
      first, or a raw read would step over it */
-  size_t pend = sp_io_stdio_buffered(f->fp);
+  if (f->own_buf) {   /* the handle reads into its own buffer: what it holds, or one fill */
+    for (;;) {
+      if (!sp_io_pending(f) && !sp_io_rbuf_fill(f)) return 0;
+      at = iob_io_span(b, &length, offset, 1);   /* the fill can park and raise, as below */
+      size_t pend = sp_io_pending(f), want = (size_t)length < pend ? (size_t)length : pend;
+      size_t got = sp_io_rbuf_take(f, at, want);
+      if (got) return (sp_int)got;   /* else another reader took them first */
+    }
+  }
+  size_t pend = sp_io_pending(f);
   if (pend > 0) {
     size_t want = (size_t)length < pend ? (size_t)length : pend;
-    return (sp_int)SP_SIG_BLOCKING(fread(at, 1, want, f->fp));
+    return (sp_int)sp_io_fread(f, at, want);
   }
   sp_io_wait_readable(f);
   at = iob_io_span(b, &length, offset, 1);   /* the park can raise, never move a locked buffer */
@@ -1038,7 +1344,11 @@ sp_int sp_IOBuffer_write_io(sp_IOBuffer *b, sp_RbVal io, sp_int length, sp_int o
     ssize_t n = write(fd, at, (size_t)length);
     if (n >= 0) return (sp_int)n;
     if (errno == EINTR) continue;
-    if (errno == EAGAIN || errno == EWOULDBLOCK) { sp_io_wait_writable(f); continue; }
+    if (errno == EAGAIN || errno == EWOULDBLOCK) {
+      sp_io_wait_writable(f);
+      at = iob_io_span(b, &length, offset, 0);
+      continue;
+    }
     return -(sp_int)errno;
   }
 }
@@ -1106,4 +1416,3 @@ sp_IOBuffer *sp_IOBuffer_become_map(sp_IOBuffer *b, sp_RbVal io, sp_int size, sp
   b->data = (uint8_t *)m + (offset - page);
   return b;
 }
-#endif /* !SPINEL_BARE_METAL */

@@ -413,29 +413,30 @@ Level 1 が 1.0 のまま 6 dB 強く駆動していました）。そのため�
 
 | CC#98 | モジュール入力 | | CC#98 | モジュール入力 |
 | ----- | ------ | - | ----- | ------ |
-| 0 | Pitch 1 Pitch In | | 23 | Mixer 2 In 1 |
-| 1 | Pitch 1 Gate In | | 24 | Mixer 2 In 2 |
-| 2 | Pitch 1 Bend In | | 25 | Mixer 2 In 3 |
-| 3 | EG 1 Gate In | | 26 | Mixer 2 In 4 |
-| 4 | EG 2 Gate In | | 27 | Filter 1 Audio In 1 |
-| 5 | LFO 1 Rate Mod In | | 28 | Filter 1 Audio In 2 |
-| 6 | LFO 1 Level Mod In | | 29 | Filter 1 Pitch In |
-| 7 | LFO 1 Reset In | | 30 | Filter 1 Mod 1 In |
-| 8 | Mixer 1 In 1 | | 31 | Filter 1 Mod 2 In |
-| 9 | Mixer 1 In 2 | | 32 | Filter 2 Audio In 1 |
-| 10 | Mixer 1 In 3 | | 33 | Filter 2 Audio In 2 |
-| 11 | Mixer 1 In 4 | | 34 | Filter 2 Pitch In |
-| 12 | Osc 1 Pitch In | | 35 | Filter 2 Mod 1 In |
-| 13 | Osc 1 Pitch Mod 1 In | | 36 | Filter 2 Mod 2 In |
-| 14 | Osc 1 Pitch Mod 2 In | | 37 | Amp 1 Audio In 1 |
-| 15 | Osc 1 PW Mod 1 In | | 38 | Amp 1 Audio In 2 |
-| 16 | Osc 1 PW Mod 2 In | | 39 | Amp 1 Mod 1 In |
-| 17 | Osc 2 Pitch In | | 40 | Amp 1 Mod 2 In |
-| 18 | Osc 2 Pitch Mod 1 In | | 41 | Chorus 1 Audio In |
-| 19 | Osc 2 Pitch Mod 2 In | | 42 | Delay 1 Audio In L |
-| 20 | Osc 2 PW Mod 1 In | | 43 | Delay 1 Audio In R |
-| 21 | Osc 2 PW Mod 2 In | | 44 | 最終出力 L |
-| 22 | Osc 2 Sync In | | 45 | 最終出力 R |
+| 0 | Pitch 1 Pitch In | | 24 | Mixer 2 In 2 |
+| 1 | Pitch 1 Gate In | | 25 | Mixer 2 In 3 |
+| 2 | Pitch 1 Bend In | | 26 | Mixer 2 In 4 |
+| 3 | EG 1 Gate In | | 27 | Filter 1 Audio In 1 |
+| 4 | EG 2 Gate In | | 28 | Filter 1 Audio In 2 |
+| 5 | LFO 1 Rate Mod In | | 29 | Filter 1 Pitch In |
+| 6 | LFO 1 Level Mod In | | 30 | Filter 1 Mod 1 In |
+| 7 | LFO 1 Reset In | | 31 | Filter 1 Mod 2 In |
+| 8 | Mixer 1 In 1 | | 32 | Filter 2 Audio In 1 |
+| 9 | Mixer 1 In 2 | | 33 | Filter 2 Audio In 2 |
+| 10 | Mixer 1 In 3 | | 34 | Filter 2 Pitch In |
+| 11 | Mixer 1 In 4 | | 35 | Filter 2 Mod 1 In |
+| 12 | Osc 1 Pitch In | | 36 | Filter 2 Mod 2 In |
+| 13 | Osc 1 Pitch Mod 1 In | | 37 | Amp 1 Audio In 1 |
+| 14 | Osc 1 Pitch Mod 2 In | | 38 | Amp 1 Audio In 2 |
+| 15 | Osc 1 PW Mod 1 In | | 39 | Amp 1 Mod 1 In |
+| 16 | Osc 1 PW Mod 2 In | | 40 | Amp 1 Mod 2 In |
+| 17 | Osc 2 Pitch In | | 41 | Chorus 1 Audio In |
+| 18 | Osc 2 Pitch Mod 1 In | | 42 | Delay 1 Audio In L |
+| 19 | Osc 2 Pitch Mod 2 In | | 43 | Delay 1 Audio In R |
+| 20 | Osc 2 PW Mod 1 In | | 44 | 最終出力 L |
+| 21 | Osc 2 PW Mod 2 In | | 45 | 最終出力 R |
+| 22 | Osc 2 Sync In | | 46 | LFO 1 S&H In |
+| 23 | Mixer 2 In 1 | |  |  |
 
 <!-- patch_gen end -->
 
@@ -571,7 +572,7 @@ Level 1 が 1.0 のまま 6 dB 強く駆動していました）。そのため�
 | 26 | General 1 Neg | | 56 | Osc 1 Output ± | | 86 | Delay 1 Output Mono ± |
 | 27 | General 1 Mid | | 57 | Osc 1 Output Saw ± | | 87 | Delay 1 Output Wet L ± |
 | 28 | General 1 Pos | | 58 | Osc 1 Output Pulse ± | | 88 | Delay 1 Output Wet R ± |
-| 29 | General 2 | | 59 | Osc 1 Output Sub ± | |  |  |
+| 29 | General 2 | | 59 | Osc 1 Output Sub ± | | 89 | LFO 1 Output S&H ± |
 
 <!-- patch_gen end -->
 
@@ -708,6 +709,13 @@ LFO 1 Reset In は、0 から上がったところで LFO の周期を最初か�
 Reset In を受け、それ未満では無視します。起動時はオフ（値 4）なので、オンにするまで LFO は自由に回ります。
 Reset In は毎サンプル読まれます（v0.12.0 から。それまでは 4 サンプルごと）。オーディオをつなぐと、上がった
 サンプルで周期をやり直します。
+
+LFO 1 S&H In (v0.15.0 から) は、周期の頭と Reset In で周期をやり直すところでサンプルされ、次まで保持されます。
+Out S&H は保持した値に Level を掛けて出します (段のまま、スルーなし)。Noise 1 White をつなぐと、Out S&H は
+Rate の速さでランダムな値に移るサンプル＆ホールドになります。Reset Sw がオンならノートごとにも新しい値になります。
+デフォルトのパッチでは S&H In は何にもつながっていません。MIDI では、Noise 1 White を S&H In に、Out S&H を
+Osc 1 Pitch Mod 2 In につなぎ、CC#13 を上げるとビブラートの速さでランダムな音程になります:
+CC#99 = 113、CC#98 = 46、CC#6 = 64、CC#98 = 14、CC#6 = 89、そして CC#13
 
 EG 1 Level も、同じレンジで同じようにエンベロープの出力に掛かります。CC がなく、
 1.0 を保持するので、エンベロープはそのまま出ます。エンベロープは 0.0〜1.0 の片側にだけ振れます。
@@ -909,8 +917,8 @@ Chorus 1 の 3 つのパラメータはユニポーラで、1/120 刻みで動�
 それぞれのタップが 5.33 ms を挟んで揺れる幅で、値 4 の 0 から、値 64 の 2.63 ms を通って、値 124 の 5.25 ms
 までの直線です。Mix は左右それぞれのクロスフェードのタップの割合で、値 4 でドライ入力だけ、値 64 で半々、
 値 124 でタップだけになり、左右で逆向きに揺れる
-ビブラートになります。起動時は Rate と Depth が値 64、Mix が値 34（0.25）で、軽めのコーラスです。コーラスを 1.0 に収めているのはクロスフェードなので、
-デフォルトではドライ信号が 2.5 dB 下がり、タップとの和がその一部を補います。
+ビブラートになります。起動時は Rate と Depth が値 64、Mix も値 64（0.5）で、半々です。コーラスを 1.0 に収めているのはクロスフェードなので、
+デフォルトではドライ信号が 6 dB 下がり、タップとの和がその一部を補います。
 
 Delay 1 の 3 つのパラメータはユニポーラで、ほかのユニポーラのつまみと同じく 1/120 刻みで動きます。Time は
 1 ステップ 2.83 ms の直線で値 4 の 0 から値 124 の 340 ms までを取り、下は 2.83 ms でクリップします。

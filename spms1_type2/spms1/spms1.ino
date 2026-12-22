@@ -30,17 +30,17 @@
 #define SPMS1_UART_MIDI_TX_PIN              (4)
 #define SPMS1_UART_MIDI_RX_PIN              (5)
 
-// for Pimoroni Pico VGA Demo Base (PIM553)
-#define SPMS1_PWM_AUDIO_L_PIN               (28)
-#define SPMS1_PWM_AUDIO_R_PIN               (27)
-
-//#define SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO
-
 // for Pimoroni Pico Audio Pack (PIM544)
 #define SPMS1_I2S_DAC_MUTE_OFF_PIN          (22)  // Comment out if GP22 is used for something else
 #define SPMS1_I2S_DATA_PIN                  (9)
 #define SPMS1_I2S_BCLK_PIN                  (10)  // LRCLK is SPMS1_I2S_BCLK_PIN + 1
 #define SPMS1_I2S_SWAP_LEFT_AND_RIGHT       (false)
+
+//#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S
+
+// for Pimoroni Pico VGA Demo Base (PIM553)
+#define SPMS1_PWM_AUDIO_L_PIN               (28)
+#define SPMS1_PWM_AUDIO_R_PIN               (27)
 
 ////////////////////////////////////////////////////////////////
 
@@ -70,13 +70,13 @@ SerialPIO g_uart_midi_serial(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, 256
 MIDI_CREATE_CUSTOM_INSTANCE(HardwareSerial, SPMS1_UART_MIDI_SERIAL, UART_MIDI, MySettings);
 #endif
 
-#if !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 #include "spms1_pico2_pwm_audio.h"
 SPMS1_PWMAudioOutput g_pwm_output(SPMS1_PWM_AUDIO_L_PIN, SPMS1_PWM_AUDIO_R_PIN);
-#else  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 #include "spms1_pico2_i2s.h"
 SPMS1_I2SOutput g_i2s_output;
-#endif  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 // The programs kept by Save (NRPN 117/2), each in a 4 KB sector of the flash, below the file
 // system (none, as built here) and the EEPROM's sector at the end of the flash; and the patch that
@@ -135,7 +135,6 @@ void handleSystemExclusive(byte* array, unsigned size);
 
 extern "C" {
 
-extern int Spms1_main(int argc, char **argv);
 
 // How many GC roots the synth actually has pushed. sp_gc_roots is sized by SP_GC_STACK_MAX in
 // sp_gc.h and costs 4 bytes a slot whether used or not, so this says how much of it is real.
@@ -143,8 +142,8 @@ extern int Spms1_main(int argc, char **argv);
 // writes. Diagnostic only.
 extern int sp_gc_nroots;
 
-// What core 1 calls from the synth while it plays goes in RAM, as Spms1_main does
-// (spinel_rt_mcu_head.h). From flash it would be fetched through the XIP cache, which core 0's
+// What core 1 calls from the synth while it plays goes in RAM, as sp_Spms1_s_process_buffer does
+// (spinel_rt_mcu_cold.h). From flash it would be fetched through the XIP cache, which core 0's
 // MIDI and USB code shares: a burst of MIDI evicts it, and the misses land on the synth's buffer.
 #if defined(ARDUINO_ARCH_RP2040)
 #define SPMS1_RAM_FUNC __attribute__((section(".time_critical.spms1")))
@@ -156,7 +155,19 @@ extern int sp_gc_nroots;
 // The patch images are kept in the flash here, below, not in RAM.
 #define SPMS1_STORAGE_PROVIDED
 #define SPMS1_DUMP_PROVIDED
+// The handlers in Ruby, run by mruby/c on this core (spms1_control.c), in place of the C ones.
+#define SPMS1_CONTROL_MRUBYC
 #include "spms1_midi_state.h"
+void spms1_control_init(void);
+extern volatile int32_t g_spms1_control_failed;
+extern uint32_t g_spms1_control_max_us;
+
+// The clock the time of a message in the handlers is measured by, for Debug Print.
+uint32_t spms1_control_clock_us(void) {
+  return time_us_32();
+}
+// Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them.
+#include "spms1_run.h"
 
 // Dump (NRPN 117/6, see spms1_midi_state.h): asked here, by the port that it came from (1: USB MIDI,
 // 2: UART MIDI, as the handlers of each set g_spms1_midi_rx_port before they pass a message on), and
@@ -215,11 +226,11 @@ void spms1_storage_write(int32_t program, const uint8_t* image) {
   if (memcmp(sector, image, SPMS1_PATCH_IMAGE_WRITTEN) == 0) {
     return;
   }
-#if !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
   SPMS1_AudioRingBuffer& output = g_pwm_output;
-#else  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
   SPMS1_AudioRingBuffer& output = g_i2s_output;
-#endif  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
   for (uint32_t i = 0; i < output.getBufferFrames() + 8; ++i) {
     output.writeSilence();
   }
@@ -261,7 +272,7 @@ uint32_t get_audio_buffer_words() {
   return g_audio_buffer_words;
 }
 
-#if !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 void start_audio() {
   g_pwm_output.setSysClk(g_sample_rate);
@@ -283,7 +294,7 @@ SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
   g_pwm_output.write24(clamped_l << 8, clamped_r << 8);
 }
 
-#else  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 void start_audio() {
   g_i2s_output.setSysClk(g_sample_rate);
@@ -312,7 +323,7 @@ SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
   g_i2s_output.write24(clamped_l << 8, clamped_r << 8);
 }
 
-#endif  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 SPMS1_RAM_FUNC void start_debug_measure(void) {
 #if defined(SPMS1_USE_DEBUG_PRINT)
@@ -474,10 +485,26 @@ void setup1() {
   __asm volatile("vmrs %0, fpscr" : "=r"(fpscr));
   fpscr |= (1u << 24);  // FZ
   __asm volatile("vmsr fpscr, %0" : : "r"(fpscr));
+
+  // The synth set up, on this core: its modules, the default patch, and the audio output started.
+  Spms1_main();
 }
 
+// A Ruby raise out of the synth, its class name and message, for Debug Print; core 1 stops there.
+const char* volatile g_spms1_raise_class = NULL;
+const char* volatile g_spms1_raise_message = NULL;
+
 void loop1() {
-  Spms1_main(0, NULL);
+  // A buffer, and back: write_to_audio_buffer waits while the output is full.
+  const char* cls;
+  const char* msg;
+  if (spms1_process_buffer(&cls, &msg)) {
+    g_spms1_raise_message = msg;
+    g_spms1_raise_class = cls;
+    for (;;) {
+      tight_loop_contents();
+    }
+  }
 }
 
 void setup() {
@@ -518,6 +545,9 @@ void setup() {
   UART_MIDI.turnThruOff();
   gpio_pull_up(SPMS1_UART_MIDI_RX_PIN);  // After the begin, which leaves the RX pin without pulls
 #endif  // defined(SPMS1_USE_UART_MIDI)
+
+  // The handlers' VM, before the first message.
+  spms1_control_init();
 
 #if defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_RASPBERRY_PI_PICO_2)
   pinMode(LED_BUILTIN, OUTPUT);
@@ -579,17 +609,24 @@ void loop() {
     SPMS1_DEBUG_PRINT_SERIAL.print(sp_gc_nroots);
     SPMS1_DEBUG_PRINT_SERIAL.print(" peak ");
     SPMS1_DEBUG_PRINT_SERIAL.print(s_gc_nroots_max);
+    // The longest a message took the handlers in Ruby (core 0) since the last report, and 1-3
+    // if their VM stopped (see spms1_control.c).
+    SPMS1_DEBUG_PRINT_SERIAL.print("  midi max ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_control_max_us);
+    SPMS1_DEBUG_PRINT_SERIAL.print(" failed ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_control_failed);
+    g_spms1_control_max_us = 0;
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
     // The output's DMA passing the writer, since the start: a click each, while anything sounds.
     // The writes to the output come after the span min and max measure, so they show up here first.
     SPMS1_DEBUG_PRINT_SERIAL.print("\e[4;1H\e[K");
     SPMS1_DEBUG_PRINT_SERIAL.print("underruns ");
-#if !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
     SPMS1_DEBUG_PRINT_SERIAL.print(g_pwm_output.getUnderruns());
-#else  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
     SPMS1_DEBUG_PRINT_SERIAL.print(g_i2s_output.getUnderruns());
-#endif  // !defined(SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO)
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
     // The name of the patch the synth has (channel 1, as the synth plays), and that of one of the

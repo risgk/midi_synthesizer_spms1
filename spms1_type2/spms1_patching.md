@@ -443,29 +443,30 @@ Gain 2 brings the level back up.
 
 | CC#98 | Module input | | CC#98 | Module input |
 | ----- | ------ | - | ----- | ------ |
-| 0 | Pitch 1 Pitch In | | 23 | Mixer 2 In 1 |
-| 1 | Pitch 1 Gate In | | 24 | Mixer 2 In 2 |
-| 2 | Pitch 1 Bend In | | 25 | Mixer 2 In 3 |
-| 3 | EG 1 Gate In | | 26 | Mixer 2 In 4 |
-| 4 | EG 2 Gate In | | 27 | Filter 1 Audio In 1 |
-| 5 | LFO 1 Rate Mod In | | 28 | Filter 1 Audio In 2 |
-| 6 | LFO 1 Level Mod In | | 29 | Filter 1 Pitch In |
-| 7 | LFO 1 Reset In | | 30 | Filter 1 Mod 1 In |
-| 8 | Mixer 1 In 1 | | 31 | Filter 1 Mod 2 In |
-| 9 | Mixer 1 In 2 | | 32 | Filter 2 Audio In 1 |
-| 10 | Mixer 1 In 3 | | 33 | Filter 2 Audio In 2 |
-| 11 | Mixer 1 In 4 | | 34 | Filter 2 Pitch In |
-| 12 | Osc 1 Pitch In | | 35 | Filter 2 Mod 1 In |
-| 13 | Osc 1 Pitch Mod 1 In | | 36 | Filter 2 Mod 2 In |
-| 14 | Osc 1 Pitch Mod 2 In | | 37 | Amp 1 Audio In 1 |
-| 15 | Osc 1 PW Mod 1 In | | 38 | Amp 1 Audio In 2 |
-| 16 | Osc 1 PW Mod 2 In | | 39 | Amp 1 Mod 1 In |
-| 17 | Osc 2 Pitch In | | 40 | Amp 1 Mod 2 In |
-| 18 | Osc 2 Pitch Mod 1 In | | 41 | Chorus 1 Audio In |
-| 19 | Osc 2 Pitch Mod 2 In | | 42 | Delay 1 Audio In L |
-| 20 | Osc 2 PW Mod 1 In | | 43 | Delay 1 Audio In R |
-| 21 | Osc 2 PW Mod 2 In | | 44 | Final Output L |
-| 22 | Osc 2 Sync In | | 45 | Final Output R |
+| 0 | Pitch 1 Pitch In | | 24 | Mixer 2 In 2 |
+| 1 | Pitch 1 Gate In | | 25 | Mixer 2 In 3 |
+| 2 | Pitch 1 Bend In | | 26 | Mixer 2 In 4 |
+| 3 | EG 1 Gate In | | 27 | Filter 1 Audio In 1 |
+| 4 | EG 2 Gate In | | 28 | Filter 1 Audio In 2 |
+| 5 | LFO 1 Rate Mod In | | 29 | Filter 1 Pitch In |
+| 6 | LFO 1 Level Mod In | | 30 | Filter 1 Mod 1 In |
+| 7 | LFO 1 Reset In | | 31 | Filter 1 Mod 2 In |
+| 8 | Mixer 1 In 1 | | 32 | Filter 2 Audio In 1 |
+| 9 | Mixer 1 In 2 | | 33 | Filter 2 Audio In 2 |
+| 10 | Mixer 1 In 3 | | 34 | Filter 2 Pitch In |
+| 11 | Mixer 1 In 4 | | 35 | Filter 2 Mod 1 In |
+| 12 | Osc 1 Pitch In | | 36 | Filter 2 Mod 2 In |
+| 13 | Osc 1 Pitch Mod 1 In | | 37 | Amp 1 Audio In 1 |
+| 14 | Osc 1 Pitch Mod 2 In | | 38 | Amp 1 Audio In 2 |
+| 15 | Osc 1 PW Mod 1 In | | 39 | Amp 1 Mod 1 In |
+| 16 | Osc 1 PW Mod 2 In | | 40 | Amp 1 Mod 2 In |
+| 17 | Osc 2 Pitch In | | 41 | Chorus 1 Audio In |
+| 18 | Osc 2 Pitch Mod 1 In | | 42 | Delay 1 Audio In L |
+| 19 | Osc 2 Pitch Mod 2 In | | 43 | Delay 1 Audio In R |
+| 20 | Osc 2 PW Mod 1 In | | 44 | Final Output L |
+| 21 | Osc 2 PW Mod 2 In | | 45 | Final Output R |
+| 22 | Osc 2 Sync In | | 46 | LFO 1 S&H In |
+| 23 | Mixer 2 In 1 | |  |  |
 
 <!-- patch_gen end -->
 
@@ -606,7 +607,7 @@ have none there. See below.
 | 26 | General 1 Neg | | 56 | Osc 1 Output ± | | 86 | Delay 1 Output Mono ± |
 | 27 | General 1 Mid | | 57 | Osc 1 Output Saw ± | | 87 | Delay 1 Output Wet L ± |
 | 28 | General 1 Pos | | 58 | Osc 1 Output Pulse ± | | 88 | Delay 1 Output Wet R ± |
-| 29 | General 2 | | 59 | Osc 1 Output Sub ± | |  |  |
+| 29 | General 2 | | 59 | Osc 1 Output Sub ± | | 89 | LFO 1 Output S&H ± |
 
 <!-- patch_gen end -->
 
@@ -757,6 +758,13 @@ vibrato the same way (key sync), but only with LFO 1 Reset Sw on: on CC#113, it 
 at value 64 and above and ignores it below, and powers up off (value 4), so the LFO runs free until
 it is turned on. Reset In is read every sample (since v0.12.0; every fourth before), so an audio
 signal on it restarts the cycle on the sample it rises.
+
+LFO 1 S&H In (since v0.15.0) is sampled at the start of each cycle and where Reset In restarts it,
+and held to the next: Out S&H puts out what it holds, times Level, in steps with no slew. With Noise
+1 White on it, Out S&H steps to a random value at the rate, a sample and hold; with Reset Sw on, a
+new one at each note as well. The default patch leaves S&H In unrouted. As MIDI, Noise 1 White on
+S&H In and Out S&H on Osc 1 Pitch Mod 2 In, for random notes as fast as the vibrato with CC#13 up:
+CC#99 = 113, CC#98 = 46, CC#6 = 64; CC#98 = 14, CC#6 = 89; then CC#13
 
 EG 1 Level scales the envelope's output the same way, over the same range. It has no CC, and
 holds 1.0, which passes the envelope through as it is. The
@@ -997,8 +1005,8 @@ number, a semitone a step, as LFO 1 Rate is: 0.015 Hz at value 4, 0.48 Hz at val
 value 124, the default divided and multiplied by 32. Depth is how far each tap swings either side of 5.33 ms, in a straight line from not at
 all at value 4, through 2.63 ms at value 64, to 5.25 ms at value 124. Mix is each tap's share of its side's
 crossfade: the dry input alone at value 4, half and half at value 64, and only the taps at value 124, a vibrato on each side, the two moving opposite ways.
-Rate and Depth power up at value 64, and Mix at value 34, 0.25, a light chorus. The halves of the crossfade are what hold the chorus to one unit, so
-at the default the dry signal is 2.5 dB down, and the sum with the tap makes up some of it.
+Rate and Depth power up at value 64, and Mix at value 64 too, 0.5, half and half. The halves of the crossfade are what hold the chorus to one unit, so
+at the default the dry signal is 6 dB down, and the sum with the tap makes up some of it.
 
 The three Delay 1 parameters are unipolar and move in steps of 1/120, as every unipolar dial
 does. Time runs in a straight line, 2.83 ms a step, from 0 at value 4 to 340 ms at value 124, and is

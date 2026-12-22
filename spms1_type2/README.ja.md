@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.14.0
+MIDI Synthesizer SPMS-1 (type-2) v0.15.0
 ========================================
 
 - Spinel (Ruby AOT コンパイラ) で作った MIDI シンセサイザー
@@ -18,7 +18,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
 - オシレータ: ノコギリ波からパルス波へのモーフ、パルス幅付き (CC#47)。パルス幅のモジュレーション付き (PWM。ピッチ用とは別の 2 つの入力で、デフォルトではどちらの組もエンベロープと LFO。CC#8 と 103)。ノコギリ波、パルス波の個別出力付き。Osc 1 は 1 オクターブ下のサイン波のサブ出力も
 - ハードシンク: Sync In (デフォルトで Osc 1 のノコギリ波) が 0 を上へ横切ったところで、Osc 2 がサンプルの間のその位置からやり直します。やり直しの段差も、周期の始まりと同じく PolyBLEP で丸めます (Sync Sw、CC#112)
 - エンベロープ: ADS エンベロープ 2 つ。EG 2 はアンプの Mod 2 In 用で、起動時はオルガン型。CC#52、53、54。リリースのスイッチは 2 つとも CC#105
-- LFO: 三角波 (PolyBLAMP) とユニポーラの矩形波 (PolyBLEP) の個別出力と、その間をクロスフェードするメイン出力 (Wave、CC#33)。リセット入力付き (デフォルトで Note Gate。Reset Sw、CC#113 をオンにするとノートごとにやり直す)
+- LFO: 三角波 (PolyBLAMP) とユニポーラの矩形波 (PolyBLEP) の個別出力と、その間をクロスフェードするメイン出力 (Wave、CC#33)。リセット入力付き (デフォルトで Note Gate。Reset Sw、CC#113 をオンにするとノートごとにやり直す)。サンプル＆ホールド (S&H In を周期の頭とリセットで保持し、Out S&H に出す)
 - フィルタ: 2 つの ZDF/TPT ステート・バリアブル・フィルタ (BP 積分器の非線形リーク付き、1 ステップ・ニュートン法で解く)。それぞれ LP、BR、HP、BP の 4 出力と、それらを LP → BR → HP → BP → LP と混ぜるメイン出力 (Mode、CC#39)、ゲイン付きの 2 つのオーディオ入力を持つ。デフォルトでは同じ CC で直列につながり、4 次 (24 dB/oct) のローパスになる。1 つ目のレゾナンスは別 (CC なし)
 - アンプ: 2 つのオーディオ入力と、それぞれ最大 +12 dB のゲイン (CC#15)。先読み型のリミッターで、ピークを 1.0 のクランプの手前に、切らずに丸めて収める (Limiter Sw、CC なし、起動時オン)。その手前に、ADAA 付きの左右非対称のソフトクリップへ ×1〜×32 で入れ、ドライブに合わせたトーンを通すディストーション (CC#95)
 - コーラス: モノラル入力・ステレオ出力、実行順に入るモジュール
@@ -32,11 +32,11 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
 
 - Raspberry Pi Pico 2 (RP2350)
     - [Raspberry Pi Pico 2](https://www.raspberrypi.com/products/raspberry-pi-pico-2/)
-    - I2S DAC ハードウェア (48 kHz/24 bit): `SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO` のコメントを外してください
+    - I2S DAC ハードウェア (48 kHz/24 bit、スケッチのデフォルト)
         - Pimoroni [Pico Audio Pack](https://shop.pimoroni.com/products/pico-audio-pack) (PIM544)
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC モジュール)
-    - または PWM Audio 出力 (DAC 不要、スケッチのデフォルト)
+    - または PWM Audio 出力 (DAC 不要): `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` のコメントを外してください
         - L は GP28、R は GP27 で、Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553) と同じです
         - ピンはアンプかアクティブスピーカーのライン入力につないでください。ピンにヘッドホンやパッシブスピーカーはつながないで
           ください: 大きな電流が流れ、Pico や機器を傷めることがあります
@@ -62,7 +62,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
       その外側のこのフォルダにあります
 - Arduino-Pico = Raspberry Pi Pico/RP2040/RP2350 (by Earle F. Philhower, III) コア
     - 追加のボードマネージャ URL: <https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json>
-    - このスケッチはバージョン 6.4.0 で動作確認しています: <https://github.com/earlephilhower/arduino-pico/releases/tag/6.4.0>
+    - このスケッチはバージョン 6.5.0 で動作確認しています: <https://github.com/earlephilhower/arduino-pico/releases/tag/6.5.0>
     - 情報: <https://github.com/earlephilhower/arduino-pico>
     - ボード: "Raspberry Pi Pico 2"、"ツール" メニューの USB Stack: "Adafruit TinyUSB"
     - Flash Size: "4MB (no FS)" (デフォルト)。保存したプログラムはファイルシステムの手前に置くので、ファイルシステムの
@@ -71,12 +71,14 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
     - このスケッチはバージョン 5.0.2 で動作確認しています: <https://github.com/FortySevenEffects/arduino_midi_library/releases/tag/5.0.2>
     - 情報: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
-    - リリース: 2026.10.25 <https://github.com/matz/spinel/tree/2026.10.25>
-    - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。本スケッチの
-      "spinel_rt_mcu_head.h" ("spinel_rt.h" の先頭で読み込み) が
-      `#define main __attribute__((section(".time_critical"), flatten)) Spms1_main` を持っており、改名と
-      シンセ本体の RAM 配置を同時に行います。手で改名すると、このマクロが一致しなく
-      なって属性が付かず、本体が flash から実行されます
+    - リリース: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
+    - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。Spinel で
+      `--ext-init Spms1_main --ext-entry Spms1.process_buffer` を付けて生成します。`Spms1_main()` がシンセを
+      準備し、`sp_Spms1_s_process_buffer()` が 1 バッファを作って戻ります。スケッチの `loop1()` がこれを、Spinel の
+      ヘッダーの約束どおり `Spms1_main_try` を通して呼び、Ruby の raise をクラス名とメッセージとして受け取ります
+      ("spms1/spms1_run.h"。SPMS-1 Web 以外のホストと共有)。
+      本スケッチの "spinel_rt_mcu_cold.h" ("spinel_rt.h" の最後で読み込み) が `sp_Spms1_s_process_buffer` を
+      `__attribute__((section(".time_critical"), flatten))` 付きで宣言し、シンセ本体を RAM に置きます
     - 本体が演奏中に呼ぶ関数 ("spms1_midi_state.h" の MIDI 読み出しと "spms1.ino" の音声出力) も
       `SPMS1_RAM_FUNC` で RAM に置きます。flash にあると、core 0 の MIDI と USB のコードと共有の
       XIP キャッシュ経由で読まれ、MIDI が続くとキャッシュが追い出されてシンセのバッファ処理が遅れます
@@ -89,12 +91,17 @@ MIDI Synthesizer SPMS-1 (type-2) v0.14.0
       比較して選ぶところがそれぞれ 1 命令 (`vmaxnm.f32` か `vminnm.f32`) になります。コーラスのディレイラインも
       ここにあり (v0.14.0 から)、シグナルバスと同じく C 配列なので、3 次補間が 1 タップで読む 4 サンプルは
       ロード 4 つになります (補間そのものは Ruby です)
-    - "spms1_main.c" は "spms1" で `spinel spms1_main.rb -c --rbs sig` を実行して生成し、"spms1_type2" で
+    - "spms1_main.c" は "spms1" で
+      `spinel spms1_main.rb -c --rbs sig --ext-init Spms1_main --ext-entry Spms1.process_buffer` を実行して生成し、"spms1_type2" で
       `sh spinel_mcu/after_spinel.sh spms1/spms1_main.c` を実行して手を加えます (理由はそのスクリプトに
       あります。"sim_render/build.sh" は両方を行います)。"spms1/sig" の
       型シードがフィルタの状態、パラメータのスムージング、バスへの書き込みをボックス化させずに保ちます。
       必要な理由は "spms1/sig/spms1_filter.rbs"、"spms1/sig/spms1_dsp.rbs"、"spms1/sig/spms1_framework.rbs"
       にあります
+- mruby/c ("spms1/src/mrubyc" に同梱。インストールは不要です)
+    - コミット: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
+    - MIDI のハンドラ "spms1_control.rb" をコア 0 で動かす VM です。ハンドラを変更するには、mruby の mrbc も
+      必要です ([Ruby の MIDI ハンドラ](./spms1_development.ja.md#ruby-の-midi-ハンドラ) を参照)
 - Ruby (CRuby): パッチの番号や初期パッチを変えるとき、モジュールを追加するとき。これらは
   "spms1_patch.yaml" にまとめてあり、`ruby patch_gen/spms1_patch_gen.rb` が "spms1/spms1_patch.rb"
   ("spms1/spms1_main.rb" が読み込みます)、"spms1/spms1_default_patch.h" の初期パッチ (Reset 用に
@@ -146,6 +153,8 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
 ### Web エディタ
 
 - Web MIDI API を使う、プラットフォームを問わないパラメータ・コントローラ: "spms1_editor.html"
+    - スクロールでヘッダーが見えなくなると、ウィンドウの右上にもタブを表示します。Controls タブと Patch タブは、
+      戻ったときにスクロール位置も元に戻ります
     - Web MIDI が使えないか許可されないときは、MIDI 設定の下にその旨を表示します。その場合も SPMS-1 Web (Built-in)
       は鳴らせます
     - Controls タブには各パラメータのスライダーが並び、CC のないものは青で表示され、"Show parameters
@@ -178,11 +187,17 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - Reset Values は、各 CC の値と、CC のないパラメータの値を、パッチを最後に読み込んだか保存したとき (Load、Recall、
       追従したプログラム・チェンジ、Store、Save to Device、Init) の値に戻して送ります。Shift を押しながらなら、Init (デフォルトの
       パッチ) の値に戻します。どの変更もすぐ送るのと同じです。結線はそのままです
+    - Scope タブでは、SPMS-1 Web の音か、オーディオ入力 (オーディオインターフェース経由の実機など) の波形とスペクトルを
+      表示します。波形は、最後のノートの 1〜8 周期か 2〜50 ms で、Gain (Auto、または ×1〜×32) をかけられます。スペクトルは、
+      周波数を Linear か Log、レベルを dB、Linear、Normalized (最大の成分を 1) で表示し、最後のノートの倍音の位置を上に、
+      ナイキスト周波数を超えた倍音が折り返す位置を下に印で示します。Freeze で止まります。Beside Controls をオンにすると、
+      同じ設定のまま Controls タブの右半分にも表示します (幅 801 px 以上)。設定は覚えておきます
 - 音を出して試すためのソフトウェア鍵盤を内蔵しています
     - 鍵盤の横にピッチベンドホイール（-8192〜+8191、離すと中央に戻ります）と、パッチで Mod Wheel に割り当てた
       CC を動かすモジュレーションホイールと、Breath に割り当てた CC を動かすブレスホイールがあります
     - 見出しをクリックすると隠れ、パッチエディタやコントロールがその高さまで広がります。どちらの状態かは
-      覚えておき、隠れている間は PC キーボードのキーでは弾けません
+      覚えておき、隠れている間も PC キーボードのキーで弾けます (Z と X でオクターブを変えられます)。バーには
+      オクターブボタン、Hold、Panic が残り、隠しても Hold は切れません
     - Panic は All Sound Off を送り、ピッチベンドを中央に戻します。MIDI In に届いたチャンネルモードメッセージには、
       シンセと同じように (下記) エディタも従います。CC#120〜127 はパラメータに割り当てられません
 - グラフィカルなパッチエディタを Patch タブに内蔵しています
@@ -441,7 +456,49 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-- ベースリリース: 2026.10.25 <https://github.com/matz/spinel/tree/2026.10.25>
-- 対象ファイル: `spms1/spinel_rt*.h*`, `spms1/mruby_shim.h*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spinel_mcu/*`
+- ベースリリース: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
+- 対象ファイル: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - 注: ランタイムの一部のファイルは、MCU 向けに ISGK Instruments (Ryo Ishigaki) が変更しています
 
+
+mruby/c のライセンス
+--------------------
+
+```
+BSD 3-Clause License
+
+Copyright (C) 2015-     Kyushu Institute of Technology All right reserved.
+Copyright (C) 2015-2026 Shimane IT Open-Innovation Center.All right reserved.
+Copyright (C) 2026-     Shimane Institute for Industrial Technology.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+- ベースコミット: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
+- 対象ファイル: `spms1/src/mrubyc/*`
+    - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
+      一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
+    - "bin" の UF2 ファイルには mruby/c が含まれます。SPMS-1 Web には含まれません

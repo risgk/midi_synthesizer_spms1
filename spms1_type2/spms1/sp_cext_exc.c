@@ -4,7 +4,8 @@
 #include "sp_exc.h"
 #include "sp_setjmp.h"
 #include <stdarg.h>
-#include <stdio.h>
+#include <stdlib.h>
+#include "spnl/stdio.h"
 #include <string.h>
 #include <errno.h>
 
@@ -22,6 +23,7 @@ void sp_cext_exception_caught(void *);
 
 VALUE rb_eException, rb_eStandardError, rb_eRuntimeError, rb_eTypeError;
 VALUE rb_eArgError, rb_eRangeError, rb_eNoMemError, rb_eSystemCallError;
+VALUE rb_eNotImpError;
 #define errinfo sp_cext_errinfo
 static int initialized;
 sp_RbVal (*sp_cext_exception_new_fn)(const char *, const char *) = NULL;
@@ -41,6 +43,7 @@ void sp_cext_exceptions_init(void) {
     rb_eRangeError = named_class(&("\xff" "RangeError")[1]);
     rb_eNoMemError = named_class(&("\xff" "NoMemoryError")[1]);
     rb_eSystemCallError = named_class(&("\xff" "SystemCallError")[1]);
+    rb_eNotImpError = named_class(&("\xff" "NotImplementedError")[1]);
 }
 static const char *class_name(VALUE klass) {
     sp_RbVal v = sp_cext_rbval(klass);
@@ -77,12 +80,84 @@ VALUE rb_exc_new(VALUE klass, const char *message, long length) {
 VALUE rb_exc_new_cstr(VALUE klass, const char *message) {
     return rb_exc_new(klass, message, (long)strlen(message));
 }
+const char *sp_poly_to_s(sp_RbVal);
+const char *sp_poly_inspect(sp_RbVal);
+/* printf's conversions, plus CRuby's "%"PRIsVALUE: an integer conversion
+ * followed by \v takes a VALUE and prints its to_s, or its inspect with the
+ * + flag. Each conversion is formatted on its own, so the argument list is
+ * read by the conversion's own type. */
+static void append(char **out, size_t *length, size_t *capacity, const char *text, size_t n) {
+    if (*length + n + 1 > *capacity) {
+        size_t next = (*length + n + 1) * 2;
+        char *grown = realloc(*out, next);
+        if (!grown) { free(*out); sp_raise_cls("NoMemoryError", "exception format allocation failed"); }
+        *out = grown; *capacity = next;
+    }
+    memcpy(*out + *length, text, n); *length += n; (*out)[*length] = 0;
+}
 static const char *format(const char *fmt, va_list args) {
-    va_list measure; va_copy(measure, args);
-    int length = vsnprintf(NULL, 0, fmt, measure); va_end(measure);
-    if (length < 0) sp_raise_cls("ArgumentError", "invalid exception format");
-    char *s = sp_str_alloc((size_t)length);
-    vsnprintf(s, (size_t)length + 1, fmt, args);
+    char *out = NULL; size_t length = 0, capacity = 0;
+    append(&out, &length, &capacity, "", 0);
+    for (const char *p = fmt; *p;) {
+        if (*p != '%') { const char *q = strchr(p, '%'); size_t n = q ? (size_t)(q - p) : strlen(p); append(&out, &length, &capacity, p, n); p += n; continue; }
+        if (p[1] == '%') { append(&out, &length, &capacity, "%", 1); p += 2; continue; }
+        const char *start = p++;
+        int plus = 0;
+        while (*p && strchr("-+ #0", *p)) { if (*p == '+') plus = 1; p++; }
+        int star = 0;
+        if (*p == '*') { star++; p++; } else while (*p >= '0' && *p <= '9') p++;
+        if (*p == '.') { p++; if (*p == '*') { star++; p++; } else while (*p >= '0' && *p <= '9') p++; }
+        int longs = 0, size_t_arg = 0, short_arg = 0;
+        for (;; p++) {
+            if (*p == 'l') longs++;
+            else if (*p == 'z' || *p == 't' || *p == 'j') size_t_arg = 1;
+            else if (*p == 'h') short_arg = 1;
+            else if (*p == 'L' || *p == 'q') longs = 2;
+            else break;
+        }
+        char conversion = *p;
+        if (!conversion) sp_raise_cls("ArgumentError", "invalid exception format");
+        p++;
+        char spec[64]; size_t spec_length = (size_t)(p - start);
+        if (spec_length >= sizeof spec) sp_raise_cls("ArgumentError", "invalid exception format");
+        memcpy(spec, start, spec_length); spec[spec_length] = 0;
+        int widths[2] = {0, 0};
+        for (int i = 0; i < star; i++) widths[i] = va_arg(args, int);
+        if ((conversion == 'i' || conversion == 'd') && *p == '\v') {
+            p++;
+            VALUE value = longs ? (VALUE)va_arg(args, VALUE) : (VALUE)va_arg(args, int);
+            const char *text = plus ? sp_poly_inspect(sp_cext_rbval(value)) : sp_poly_to_s(sp_cext_rbval(value));
+            append(&out, &length, &capacity, text, strlen(text));
+            continue;
+        }
+        char piece[512]; int n;
+#define PIECE(arg) (star == 2 ? snprintf(piece, sizeof piece, spec, widths[0], widths[1], arg) : \
+                    star == 1 ? snprintf(piece, sizeof piece, spec, widths[0], arg) : snprintf(piece, sizeof piece, spec, arg))
+        switch (conversion) {
+        case 'd': case 'i': case 'u': case 'x': case 'X': case 'o': case 'c':
+            if (size_t_arg) n = PIECE(va_arg(args, size_t));
+            else if (longs >= 2) n = PIECE(va_arg(args, long long));
+            else if (longs == 1) n = PIECE(va_arg(args, long));
+            else { (void)short_arg; n = PIECE(va_arg(args, int)); }
+            break;
+        case 'e': case 'E': case 'f': case 'F': case 'g': case 'G': case 'a': case 'A':
+            n = longs >= 2 ? PIECE(va_arg(args, long double)) : PIECE(va_arg(args, double)); break;
+        case 's': {
+            const char *text = va_arg(args, const char *);
+            n = PIECE(text ? text : "(null)");
+            if (n >= (int)sizeof piece && !star && spec_length == 2) { append(&out, &length, &capacity, text, strlen(text)); continue; }
+            break;
+        }
+        case 'p': n = PIECE(va_arg(args, void *)); break;
+        default: sp_raise_cls("ArgumentError", "invalid exception format");
+        }
+#undef PIECE
+        if (n < 0) sp_raise_cls("ArgumentError", "invalid exception format");
+        if (n >= (int)sizeof piece) n = (int)sizeof piece - 1;
+        append(&out, &length, &capacity, piece, (size_t)n);
+    }
+    char *s = sp_str_alloc(length);
+    memcpy(s, out, length + 1); free(out);
     return s;
 }
 void rb_raise(VALUE klass, const char *fmt, ...) {
@@ -92,10 +167,22 @@ void rb_raise(VALUE klass, const char *fmt, ...) {
     SP_GC_ROOT_STR(message);
     rb_exc_raise(new_exception(name, message));
 }
+/* without CRuby's "file:line: " prefix: the Ruby frame that called the extension is not known here */
+void rb_warn(const char *fmt, ...) {
+    va_list args; va_start(args, fmt);
+    const char *message = format(fmt, args); va_end(args);
+    fprintf(stderr, "warning: %s\n", message);
+}
+void rb_warning(const char *fmt, ...) { (void)fmt; }
+void rb_error_arity(int argc, int min, int max) {
+    if (min == max) rb_raise(rb_eArgError, "wrong number of arguments (given %d, expected %d)", argc, min);
+    if (max == UNLIMITED_ARGUMENTS) rb_raise(rb_eArgError, "wrong number of arguments (given %d, expected %d+)", argc, min);
+    rb_raise(rb_eArgError, "wrong number of arguments (given %d, expected %d..%d)", argc, min, max);
+}
 void rb_exc_raise(VALUE value) {
     sp_Exception *e = exception(value);
     sp_cext_set_errinfo(value);
-    sp_fiber_reraise(e->cls_name, sp_exc_message(e), e);
+    sp_fiber_reraise(e->cls_name, sp_exc_raise_msg(e), e);
     abort();
 }
 VALUE rb_errinfo(void) { return errinfo; }

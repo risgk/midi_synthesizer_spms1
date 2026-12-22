@@ -4,6 +4,44 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.15.0 (2026-12-22):
+    - Not compatible:
+        - A patch saved in the flash (NRPN Save) is not loaded, the numbers of the patch being more (the default patch instead);
+          keep it with Get Patch in the editor before updating, and send it again after
+        - The sketch builds for I2S by default (PWM Audio before), with no sound from GP28 and GP27; for PWM Audio, uncomment
+          `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` (`SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO` is gone). The UF2 files are for both, as before
+    - LFO 1: **S&H In and Out S&H added**, a sample and hold: S&H In held at the start of each cycle and at a reset, put out
+      times Level (e.g. Noise 1 White on it for random steps at the rate); nothing on S&H In in the default patch
+    - The default patch: Chorus 1 Mix 64 (half and half; 34 before)
+    - **The MIDI handled in Ruby on core 0**, by mruby/c ("spms1_control.rb"; in C before), while core 1 runs the synth Spinel
+      made; SPMS-1 Web runs the same handlers, compiled by Spinel. The output the same, sample for sample
+        - Debug Print: `midi max`, the longest that a MIDI message took on core 0
+        - The license of mruby/c in the READMEs, beside Spinel's
+    - Built with **Spinel 2026.12.22** (2026.10.25 before); the renders the same, sample for sample
+        - The runtime whole, with Spinel's own newlib port, in place of the MCU's exclusions; Float is float by Spinel's own
+          switch (`SP_USE_FLOAT32`, matz/spinel#16475, which came of this sketch)
+        - Float#to_i raises as Ruby says again (FloatDomainError, RangeError; the MCU left the checks out before)
+        - The synth runs as Spinel entries (`--ext-init`, `--ext-entry`): set up once, then a call a buffer from `loop1()`;
+          a Ruby raise comes back to the sketch
+        - The simulators on Windows built with Spinel's own Windows port; `spinel_mcu/update.sh` and the workflows take a
+          commit or a fork of Spinel too
+    - Built with Arduino-Pico 6.5.0 (6.4.0 before)
+    - The load about 4% more: max 1238 us with I2S on the device, about 93% (1188 us before; `underruns` 0), mostly by Spinel's
+      runtime and entries
+    - Editor: **a Scope tab**, the waveform and the spectrum of SPMS-1 Web or of an audio input (e.g. the device through an audio
+      interface)
+        - The waveform over 1 to 8 cycles of the last note or 2 to 50 ms, with a Gain (Auto, or x1 to x32)
+        - The spectrum with the frequencies Linear or Log, and the levels in dB, Linear, or Normalized
+        - Harmonics: marks where the harmonics of the last note are, and where those over the Nyquist frequency fold back to
+        - Freeze, and Beside Controls: the Scope on the right half of the Controls tab too (from 801 px wide)
+    - Editor: the soft keyboard and the PC keys
+        - The PC keys play with the soft keyboard hidden too, with the octave buttons and Hold in its bar, and the note of the
+          A key shown (e.g. "A = C4"); hiding it no longer turns Hold off
+        - The PC keys from A = C-1 up to A = C8 (K = C9, the last key), at any width of the window
+        - The line between two white keys no longer shows as two thin lines on some displays (e.g. at 125%, 150% and 175% of the
+          display scale of Windows)
+    - Editor: the tabs stay at the top right while the page is scrolled, and the Controls and Patch tabs come back where they were
+      scrolled; the MIDI settings on one line at a window 960 px wide
 - v0.14.0 (2026-12-07):
     - Chorus: the 4-point cubic interpolation of the delayed sound (the linear one before)
         - Less of the high frequencies wavering with the delay time sweep (about 1 dB at 12 kHz; 0 to -3 dB before)

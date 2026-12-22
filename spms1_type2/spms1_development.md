@@ -15,7 +15,9 @@ MIDI Synthesizer SPMS-1 (type-2): Development
     - `min` and `max`: the time of a buffer of 64 samples in us, since the last report, against
       the 1333 us it lasts; `min` is the synth alone, and the gap up to `max` is what core 0 and the
       interrupts take from it
-    - `gc roots` and `peak`: the GC roots in use, sampled, for sizing `sp_gc_roots`
+    - `gc roots` and `peak`: the GC roots in use, sampled, for sizing `sp_gc_roots`; then `midi max`, the
+      longest a MIDI message took core 0's handlers in Ruby (see MIDI Handlers in Ruby) since the last report,
+      in us, and `failed`, 0 while their VM runs (1-4 if it stopped, and the MIDI goes unhandled)
     - `underruns`: how many times the output's DMA has passed the synth since the start, a click
       each while anything sounds; it should stay at 0. The writes to the output come after the span
       `min` and `max` measure, about 40 us a buffer with PWM Audio and less with I2S, so a count
@@ -27,7 +29,7 @@ MIDI Synthesizer SPMS-1 (type-2): Development
 
 ## Runtime
 
-- Core 1 runs the synth (`Spms1_main`, in RAM), a buffer of 64 samples (1.33 ms at 48 kHz) at a
+- Core 1 runs the synth (`Spms1.process_buffer`, in RAM), a buffer of 64 samples (1.33 ms at 48 kHz) at a
   time, with 2 buffers queued for the output. 64 is kept: fewer would cost more per sample, and
   leave less room for what core 0 takes
 - A buffer should take less than 1333 us on average, and more only now and then: the output's
@@ -38,7 +40,8 @@ MIDI Synthesizer SPMS-1 (type-2): Development
   then; truncating them in an instruction instead brought `underruns` to 0. As a buffer takes about the same time whatever comes (see Writing a Module), the maximum
   is what to watch, and `underruns` says whether it ever ran over
 - Core 0 reads MIDI, then sleeps for 1 ms (`delay(1)`): 4 bytes of USB MIDI and 8 of UART MIDI a
-  loop, more than the about 3.2 bytes that 31250 bps brings; a message is taken at the next buffer
+  loop, more than the about 3.2 bytes that 31250 bps brings; a message is taken at the next buffer.
+  Each message is handled in Ruby on mruby/c (see MIDI Handlers in Ruby), before the next is read
 - Mute (NRPN 117/0) fades the output out and in over 4 ms, and holds it silent for 9 buffers at
   least, which flushes the chorus and the limiter's look-ahead; the modules keep running
 - Save (NRPN 117/2) is written once the output is silent, by core 1: silence for the whole ring,
@@ -62,7 +65,9 @@ MIDI Synthesizer SPMS-1 (type-2): Development
 
 The C hosts ("sim_spinel", "sim_render", and SPMS-1 Web in "web") keep the MIDI with the sketch's own
 "spms1_midi_state.h", the tables "spms1_main.rb" reads and the handlers that fill them, so a change
-there reaches the device and all of them at once. They take the signal bus and the run order from the
+there reaches the device and all of them at once. sim_spinel and sim_render run the handlers in Ruby
+on mruby/c, as the sketch does, and SPMS-1 Web runs the same handlers compiled by Spinel with the synth
+(see MIDI Handlers in Ruby). They take the signal bus and the run order from the
 sketch's "spms1_bus.h" as well, and the reads of the CC values and the NRPN table from "spms1_midi_read.h",
 which "spms1_midi_state.h" includes. "sim_cruby" keeps a Ruby copy of both in "sim_cruby/spms1_c_midi.rb".
 
@@ -106,13 +111,12 @@ plugin for the audio).
       e.g. `1.5 80 3C 40`. Without it, note 60 is held from 0 s to 1 s
     - `--seconds N` (default 4) and `--out FILE` (default "spms1_render.wav")
     - It prints the peaks and a hash of the samples, so two renders can be told apart at a glance:
-      the editor's "Init" patch renders to the same hash as no patch at all. Compare hashes from the
-      same compiler only: clang ignores the `single-precision-constant` of "spinel_rt_mcu_head.h", which GCC (as
-      on the device) honors, so the last bits differ between them
+      the editor's "Init" patch renders to the same hash as no patch at all. GCC and clang render the
+      same, the Float literals being float in the C itself (`SP_FLT`)
     - It also checks the GC, and exits with 1 (failing "compare_with_cruby.sh" and the GitHub Actions
       workflow) unless both hold: that nothing is allocated while the synth plays,
-      as a collection would interrupt the audio on the device, and that no GC root is dropped for want
-      of room in `sp_gc_roots`, which "sp_gc.h" sizes for the MCU (`SP_GC_STACK_MAX`). A Spinel
+      as a collection would interrupt the audio on the device, and that no GC root goes past
+      `sp_gc_roots`, which the newlib port sizes for the MCU (`SP_GC_STACK_MAX`), onto the heap. A Spinel
       release that boxes a value the previous one kept unboxed fails the first; the second is checked
       only here, with `SP_GC_ROOT_OVERFLOW_CHECK`, so as to cost the device nothing
     - The build regenerates "spms1_main.c" with Spinel first, as "sim_spinel" does (`--no-spinel` to skip)
@@ -126,6 +130,71 @@ plugin for the audio).
       exception: it turns the drift of its LFO's phase into one of the delay it swings, and a high note
       played some seconds into a render can pass -25 dB from precision alone (C7 at 6 s, about -21 dB).
       Keep a render that has to pass to about 4 s, or take the chorus out of it with its Mix or Depth
+
+
+## MIDI Handlers in Ruby
+
+The MIDI is handled in Ruby: "spms1/spms1_control.rb", run by mruby/c on core 0 of the device, while
+core 1 runs the synth that Spinel made of the other .rb files, and in SPMS-1 Web compiled by Spinel
+with the synth. The handlers fill the tables of "spms1_midi_state.h", which the synth reads, as the C
+handlers there do: notes (with the one-note legato), CCs (the NRPNs and the Channel Mode among them),
+the system entries, Program Change, Pitch Bend, and the SysEx of NRPN values and of the name. The
+tables, and the work on whole patches (Reset, Save, Load, the flash), stay in C, which the handlers
+call through the module `Host`: its methods are the C functions of the same names in
+"spms1_midi_state.h".
+
+- The files, by who runs them:
+
+  | File | mruby/c (core 0; sim_spinel, sim_render) | Spinel (the synth; SPMS-1 Web) |
+  |---|---|---|
+  | "spms1_control.rb": the handlers, and `midi_receive`, which takes the messages until `Host.receive_midi_message` gives -1 | yes | yes, required by "spms1_main.rb" |
+  | "spms1_control_loop.rb": `while true; midi_receive; end` | yes | no |
+  | `Host` | defined in C, "spms1_control.c" | declared by "spms1_control_host.rb" (`ffi_func`) |
+  | Where a message comes from | each one resumes the VM, which stops in `Host.receive_midi_message` with none left; handled before the call returns, on the core that called | the synth calls `midi_receive` at the start of each buffer; the bytes kept in a queue (`SPMS1_CONTROL_QUEUE`) are parsed there one message at a time |
+
+- On the device, and in sim_spinel and sim_render, the synth's call finds no message
+  (`receive_midi_message` gives -1): a message is taken at the next buffer, as before, and core 1
+  is the same (estimated 1358 / 1360 us either way). SPMS-1 Web defines `SPMS1_CONTROL_QUEUE`: its
+  MIDI comes while the synth waits for the next block, in the middle of a call to Spinel's code,
+  which cannot take another, so the handlers run in the synth's own call instead. Any host that
+  defines neither runs the C handlers in "spms1_midi_state.h"; "sim_cruby/spms1_c_midi.rb" is a Ruby
+  copy of those for CRuby. A change to the handlers goes in both "spms1_control.rb" and
+  "spms1_midi_state.h"
+- The handlers are methods of the top level (`midi_*`) and the constants are top-level ones: mruby/c
+  looks a constant up from a module's method by its nested name, made and searched as a string each
+  time, which took each message about 30% more
+- After a change to "spms1_control.rb" or "spms1_control_loop.rb", run `sh spms1/control_gen.sh`
+  (mrbc from mruby 4.x on the PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode
+  the sketch loads, "spms1/spms1_control_bytecode.c", kept here so that building the sketch needs no
+  mrbc. Then regenerate "spms1/spms1_main.c" as after any change to the synth's .rb files
+    - mrbc is the compiler of [mruby](https://github.com/mruby/mruby), from Ruby to the bytecode. Built from the source,
+      as the GitHub Actions workflow does on Linux, with Git, Ruby (with rake) and a C compiler:
+
+      ```
+      git clone --depth 1 -b 4.1.1 https://github.com/mruby/mruby.git
+      cd mruby
+      rake
+      ```
+
+      then, from "spms1_type2", `MRBC=<mruby folder>/build/host/bin/mrbc sh spms1/control_gen.sh`
+    - On macOS, `brew install mruby` has mrbc (4.1.1 as of December 2026). For Windows, mruby's releases are of the source; the
+      package of MSYS2 is 3.4.0 (as of December 2026), whose bytecode is of an older format than mruby/c reads here
+      (RITE0400, of mruby 4.x). Only the build on Linux has been tried
+- mruby/c is vendored in "spms1/src/mrubyc" (its README says which commit, and what is changed:
+  the settings at the top of "vm_config.h", and "hal.h"). After updating it, run
+  `ruby mrubyc_mcu/mark_ram.rb`, which marks again the functions of mruby/c that the handlers run
+  (`MRBC_RAM_FUNC`) to go in RAM on the device, as the synth does: from the flash they went through the
+  XIP cache that core 1 shares, and core 1's `max` grew by about 17 us; in RAM, by about 6 us. The
+  bytecode is copied to RAM as well
+- What it costs: about 40 KB of RAM more (the VM's 16 KB, of which about 9 KB is used, the bytecode,
+  and the code in RAM), and on core 0 a note or a CC about 8,000 instructions (tens of us), a SysEx of
+  114 NRPN values about 0.75 ms on the device, against tens of us for the C. Core 1 is the same
+  (estimated 1358 / 1360 us; min 1230 us, max 1240 us on the device against 1228 / 1234 us with the C).
+  The synth's copy of the handlers, which the device never runs, takes about 2 KB of the flash
+- sim_render's renders, and the tables after each of 50,000 random messages (SysEx, Save, Load,
+  names and Program Change among them), come out the same with the C handlers, with mruby/c and with
+  Spinel; so does SPMS-1 Web's output, sample for sample, for 400 random sends of notes, Pitch Bend,
+  CCs, NRPNs and SysEx
 
 
 ## Adding a Module
@@ -176,8 +245,8 @@ setters and its `when` in the dispatch into "spms1/spms1_main.rb", as plain stra
 same as it would be written by hand, so Spinel compiles it to the same: a module costs what its
 own code costs and no more. The parameters' part of it -- their sources, the CCs and the setters,
 once per buffer -- goes into a function of its own, `spms1_apply_parameters`, which
-"spms1/spms1_parameters.h", written by patch_gen too, declares out of `Spms1_main` (`noinline`), in
-RAM and flattened itself: inlined into `Spms1_main`, as its `flatten` would have it, what it holds
+"spms1/spms1_parameters.h", written by patch_gen too, declares out of `Spms1.process_buffer` (`noinline`), in
+RAM and flattened itself: inlined into it, as its `flatten` would have it, what it holds
 in registers crowded the per-sample loop, which ran longer for every parameter added. The editor and the NRPN tables of "spms1_patching.md" and "spms1_patching.ja.md" take it up as well.
 
 ### Writing a Module
@@ -225,7 +294,7 @@ case can be a little over what "sim_load" measures; the margin left under the bu
 
 "sim_load" estimates how much of each audio buffer the synth takes on the Raspberry Pi Pico 2, without
 the board: `sh sim_load/estimate.sh [--profile]` builds the sketch with arduino-cli, as the GitHub
-Actions workflow does, and runs its `Spms1_main` in an emulator of the Cortex-M33 (Unicorn), counting
+Actions workflow does, and runs its synth (`Spms1.process_buffer`) in an emulator of the Cortex-M33 (Unicorn), counting
 the instructions between `start_debug_measure` and `stop_debug_measure` -- the span Debug Print
 measures on the device -- with the default patch and a note held.
 
@@ -259,38 +328,31 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.14.0 | 202341 / 202651 cycles, 1317 us (99%) | 202040 / 202235 cycles, 1315 us (99%) |
+| v0.15.0 | 208574 / 208884 cycles, 1358 us (102%) | 208417 / 208612 cycles, 1357 us (102%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.14.0
-6593 instructions, 10882 cycles, 71 us.
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.15.0
+6595 instructions, 10883 cycles, 71 us.
 
-The estimate is above Debug Print on the device: about 10% on the way to v0.13.0 (494e0f1), with a quarter of the saturation of the
-low pass left at the top of the cutoff (estimated at 1317 us on average: min 1192 us, max 1196 us with I2S, about 90%, `underruns` 0,
-`gc roots` 1, peak 2); about 11% on the way to v0.12.0 (f1d96c6), with the part of the filters' coefficients by
-the resonance back at the control rate (estimated at 1316 us on average: min 1185 us, max 1190 us with I2S, about 89%, `underruns` 0,
-`gc roots` 1); about 11% before it, with the filters' Mod Ins and the LFO's Level Mod and
-Reset In read every sample and all of the filters' coefficients every sample (estimated at 1388 us on average: min 1244 us, max 1248 us with I2S, about 94%, `underruns` 0, also with
-Program Changes, a patch sent, and Get Patch, `gc roots` 1; min 1241 us, max 1247 us with PWM Audio, `underruns` 0 with it too, the same tested); about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
-about 85%, `underruns` 0, `gc roots` 1 or 2), about 11% at v0.9.0, with Spinel 2026.10.25 (min 1121 us, max
-1124 us with I2S, min 1122 us, max 1127 us with PWM Audio, about 84%, `underruns` 0, `gc roots` 1 or 2); at v0.10.0 as at v0.9.0, the synth core being the same; at v0.7.2 and v0.7.1 as at v0.6.1, the synth core being the same; about 10% at v0.7.0
-(with the input clip of Filter Drive, estimated at 1290 us on average and 1292 us at most: min 1149 us, max 1153 us with I2S,
-about 86%, `underruns` 0, `gc roots` 34), about 10% at v0.6.1 (min 1119 us, max 1122 us with I2S, about
-84%, `underruns` 0, `gc roots` 34), about 8% at v0.4.0 (min 1253 us, max 1256 us, about
-94%), and about 11% on the way to v0.5.0 (develop at 95e0fd1, with the Drive and the Distortion x1 to x16,
-the make-up of 15/16 and the resonance's output level, estimated at 1233 us on average and 1235 us at most:
-on the device min 1101 us and max 1105 us with I2S, about 83%, `underruns` 0; v0.5.0 adds Out Wet and the
-drives up to x32, about 7 us more in the estimate: on the device min 1108 us and max 1112 us with I2S,
-about 83%, `underruns` 0; at 59e3665, with Amp 1
-Distortion and its tone and shoulder below zero, estimated at 1208 us and 1211 us, min 1088 us and max
-1091 us with I2S, about 82%; at 3085c13, with the distortion before them, estimated at 1197 us
-and 1199 us, min 1079 us and max 1083 us with I2S, min 1079 us and max 1081 us with PWM Audio; at 5b5dc07,
-before the distortion, estimated at 1157 us and 1159 us, min 1042 us and max 1045 us with I2S, min 1038 us
-and max 1043 us with PWM Audio, about 78%, which Note On and Off repeated by MIDI moved little). So the table is not what a buffer takes on the device; `underruns` on the device says whether one runs over.
+The estimate is above Debug Print on the device, by about 10%, so the tables here are not what a buffer takes on the device;
+`underruns` there (0 at all of these) says whether one runs over:
 
-The load is to stay at about 90% on the device at most (1200 us of 1333 us), leaving room for what
+| Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
+| :-- | --: | --: | --: | --: |
+| v0.15.0 | 1358 us | 1232 / 1238 us | - | 93% |
+| v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
+| v0.13.0 (494e0f1, on the way to it) | 1317 us | 1192 / 1196 us | - | 90% |
+| v0.12.0 (f1d96c6, on the way to it) | 1316 us | 1185 / 1190 us | - | 89% |
+| On the way to v0.12.0, with all of the filters' coefficients every sample | 1388 us | 1244 / 1248 us | 1241 / 1247 us | 94% |
+| v0.11.0 | 1270 us | 1133 / 1136 us | - | 85% |
+| v0.9.0, v0.10.0 | 1248 us | 1121 / 1124 us | 1122 / 1127 us | 84% |
+| v0.7.0 | 1290 us | 1149 / 1153 us | - | 86% |
+| v0.6.1, v0.7.1, v0.7.2 | 1250 us | 1119 / 1122 us | - | 84% |
+| v0.5.0 | 1240 us | 1108 / 1112 us | - | 83% |
+
+The load is to stay at about 90% on the device (1200 us of 1333 us), leaving room for what
 the device adds now and then (core 0, the interrupts, the writes to the output): as the device takes
 about 10% less than the estimate, that is about 100% in the estimate (1333 us), against which a change
-that adds to the load is checked. At v0.7.2 and v0.7.1 that leaves about 78 us on the device (max 1122 us), about 6% of a buffer, as at v0.6.1.
+that adds to the load is checked. v0.15.0 is a little over it, by Spinel's runtime and entries, and leaves about 95 us (7%).
 
 The load of each module, by `--modules` (the same version, a note held): "own" is
 the cycles of its methods (process, its outputs, smooth_parameters), and "with common" adds its share
@@ -299,21 +361,21 @@ order, split evenly; the common part left is the loop of the samples, the output
 
 | Module | Own | With common |
 | :-- | --: | --: |
-| Filter 1 | 11.6% (154 us) | 13.4% (179 us) |
-| Filter 2 | 11.6% (154 us) | 13.4% (179 us) |
-| Osc 2 (with Sync) | 9.3% (124 us) | 10.7% (143 us) |
-| Amp 1 (with the Distortion) | 8.9% (118 us) | 10.0% (133 us) |
-| Osc 1 | 6.0% (80 us) | 7.3% (98 us) |
-| Delay 1 | 5.9% (79 us) | 7.2% (96 us) |
-| Chorus 1 | 6.0% (80 us) | 6.8% (91 us) |
-| LFO 1 | 3.7% (49 us) | 4.7% (63 us) |
+| Filter 1 | 11.5% (154 us) | 13.4% (178 us) |
+| Filter 2 | 11.5% (154 us) | 13.4% (178 us) |
+| Osc 2 (with Sync) | 9.4% (126 us) | 11.0% (146 us) |
+| Amp 1 (with the Distortion) | 8.9% (119 us) | 10.1% (134 us) |
+| Osc 1 | 6.2% (82 us) | 7.6% (101 us) |
+| Delay 1 | 5.9% (79 us) | 7.3% (98 us) |
+| Chorus 1 | 6.3% (84 us) | 7.2% (96 us) |
+| LFO 1 | 4.2% (56 us) | 5.4% (73 us) |
 | Pitch 1 | 2.2% (29 us) | 3.3% (44 us) |
-| Mixer 1 | 1.5% (20 us) | 2.6% (35 us) |
-| Mixer 2 | 1.5% (20 us) | 2.6% (35 us) |
-| Noise 1 | 1.9% (25 us) | 2.5% (34 us) |
-| EG 1 | 1.9% (25 us) | 2.5% (33 us) |
-| EG 2 | 1.9% (25 us) | 2.5% (33 us) |
-| The common part left | | 9.1% (121 us) |
+| Mixer 1 | 1.5% (20 us) | 2.7% (36 us) |
+| Mixer 2 | 1.5% (20 us) | 2.7% (36 us) |
+| Noise 1 | 1.9% (25 us) | 2.6% (35 us) |
+| EG 1 | 1.9% (25 us) | 2.6% (34 us) |
+| EG 2 | 1.8% (24 us) | 2.5% (33 us) |
+| The common part left | | 10.2% (136 us) |
 
 
 ## Aliasing Measurement
@@ -344,17 +406,19 @@ that one's too, to compare.
 "SPMS-1 (type-2) Build (UF2 and Web)" in "../.github/workflows/spms1-type2.yml", run by hand
 ("Run workflow" in the Actions tab, e.g. at a release); every run does all of the following:
 
-- UF2: compiles "spms1/spms1.ino" for PWM Audio and I2S with Arduino-Pico 6.4.0, and keeps the
+- UF2: compiles "spms1/spms1.ino" for PWM Audio and I2S with Arduino-Pico 6.5.0, and keeps the
   UF2 files as an artifact
 - SPMS-1 Web: builds and tests "spms1_web_synth.js", and keeps it as an artifact
 - Simulators: builds "sim_spinel" and "sim_render" on Linux, macOS and Windows, renders, and compares
   the renders with CRuby on Linux: the default patch, the example score with and without the example
   patch, and the programs' score ("sim_render/examples/score_programs_example.txt": Save, and
   Program Change back, to a program not saved, in a row, and to one cleared). On Linux it first checks that the files generated from
-  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"). On Linux it also checks that every function and variable of the
+  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the MIDI handlers is what
+  mrbc (mruby 4.1.1, built and cached) makes of "spms1_control.rb" ("spms1/control_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
+  has nothing more to mark. On Linux it also checks that every function and variable of the
   runtime has the same type wherever it is declared ("spinel_mcu/lto_type_check.sh"): a function
   declared with float on one side and double on the other goes unnoticed otherwise, which the
-  runtime is prone to, made float for the MCU with `#define double float`
+  runtime is prone to, made float for the MCU through `sp_float`
 - Spinel: builds the release the README names ("Release:" under Spinel) and checks that "spms1_main.c" is what it makes of the .rb files,
   and that the runtime files are the release with "spinel_mcu/spinel_mcu.patch" applied (see below)
 - With "commit_package" checked, and when all of the above pass, the UF2 files ("bin") and
@@ -404,64 +468,68 @@ Each of these is made in one place and named there, and no other change to Spine
 alters what a program does:
 
 - Float is a 32-bit float, not a double, the RP2350 having a single-precision FPU only:
-  `SPINEL_FLOAT32` in "sp_types.h" (through "spinel_mcu/spinel_mcu.patch"), with the Float
-  literals of the generated code taken as float ("spinel_rt_mcu_head.h") and its `double` spelled
-  `float` ("spinel_rt_mcu_cold.h"). Results differ from CRuby's by the precision; sim_cruby's
+  Spinel's `SP_USE_FLOAT32`, which "sp_types.h" makes 1 here (through
+  "spinel_mcu/spinel_mcu.patch"). Results differ from CRuby's by the precision; sim_cruby's
   comparison allows for that. Without it, every Float operation would be done in software
 - Integer `+ - *` wrap at the width of a pointer, 32 bits on the RP2350, rather than growing into a
   Bignum, as `spinel --int-overflow=wrap` builds them (`SP_INT_OVERFLOW_MODE_WRAP` in
   "spinel_rt_mcu_head.h"). The synth's integers are indices and counters far inside 32 bits.
   Without it, the checks are about 8% of the instructions of the per-sample code
-- What needs an OS is not there (files, processes, sockets, fibers, threads; see `SPINEL_BARE_METAL`
-  below), and the GC's buffers are sized for SRAM, so a program that nests more than 1024 GC roots
-  loses the rest, which sim_render reports (see "sp_gc.h")
+- What needs an OS fails as on a system without one: Spinel's newlib port (below) answers the
+  calls the board leaves out (files, processes, sockets, ...) with ENOSYS, so that `File.open`
+  raises `Errno::ENOSYS`, and builds the runtime without signals. Its tables are sized for SRAM:
+  past 256 GC roots, the rest are kept on the heap, which nothing may allocate from while the synth
+  plays; sim_render reports it (see "sp_gc.h")
 
 
 ## Updating Spinel
 
 The runtime files in "spms1" are all of Spinel's `lib` (and `lib/regexp`) of the release the
-README names, with the changes for the MCU kept in two places:
+README names, with Spinel's newlib port for the device (below), in the form the Arduino build takes,
+which `spinel_mcu/update.sh` writes (see there), and the changes for the MCU kept in two places:
 
-- "spinel_rt_mcu_head.h", "spinel_rt_mcu_libm.h" and "spinel_rt_mcu_cold.h": what the MCU adds -- the
+- "spinel_rt_mcu_head.h" and "spinel_rt_mcu_cold.h": what the MCU adds -- the
   section and the pragmas of the synth core, Integer arithmetic without the overflow check
-  (`SP_INT_OVERFLOW_MODE_WRAP`, as `spinel --int-overflow=wrap` builds it), the float versions of
-  the math functions, and, at
-  the end of "spinel_rt.h", what binds the generated code to a float runtime (below) and the
+  (`SP_INT_OVERFLOW_MODE_WRAP`, as `spinel --int-overflow=wrap` builds it), and, at
+  the end of "spinel_rt.h", what binds the generated code to the runtime and the
   sketch's "spms1_bus.h", "spms1_dsp.h", "spms1_midi_read.h" and "spms1_parameters.h".
   "spinel_rt.h" carries only an `#include` line for each
-- "spinel_mcu/spinel_mcu.patch": what is changed in Spinel's own files -- the runtime written in
-  `sp_float` where it said `double` for a Float, the POSIX parts left out with `#if 0` (a release
-  changing what is inside them seldom stops the patch from applying), the files that need POSIX
-  throughout left out whole with `SPINEL_BARE_METAL` (below), the GC's buffers made to fit
-  SRAM, and the in-range path of an Array read or write (`sp_FloatArray_get`/`set`,
-  `sp_IntArray_get`) put ahead of the other checks, which go out of line unchanged, so that what
-  an access does is the same and only its cost moves, and Float#to_i (`sp_float_to_i_checked`, in
-  "sp_alloc.h") inline and without its checks, as Integer arithmetic goes without its overflow
-  check: a NaN, an infinity or a Float past the range of Integer no longer raises (a raise stops
-  the sound on the MCU all the same) but comes out as the processor converts it, and the checks no
-  longer take their 31 us of a buffer. Each file it
-  changes sits next to its released copy, "NAME.orig"
-- "sp_cold_bare_metal.c" and "spinel_mcu/sp_cold_bare_metal.patch": "sp_cold.c" for a bare-metal
-  build (below), kept apart from the released one, which stays as it is but for its being left
-  out whole
+- "spinel_mcu/spinel_mcu.patch": what is changed in Spinel's own files -- in "sp_types.h", the
+  newlib port's settings ("spnl/newlib/sp_newlib_config.h", which a Spinel build passes with
+  `-include`) and `SP_USE_FLOAT32` made 1; Float#to_i (`sp_float_to_i_checked`, in "sp_alloc.h")
+  with Spinel's test done on the bits and a raising call that does not return, the same answers
+  at about 21 us of a buffer rather than about 76 (see there); in "sp_array.h", the slow read of
+  a typed Array (`*_oget_slow`) declared pure, as it is, which keeps the reads around its call
+  from reloading what they hold in registers (about 26 us of a buffer); in
+  "sp_gc.h", the check for GC roots past its array, for sim_render; and "sp_newlib.c" built for the
+  device only (`ARDUINO`), with the page size newlib's malloc asks for (the stand-in `sysconf`
+  would otherwise take the place of newlib's own, and every allocation fail) and a `clock_gettime`
+  for a newlib that declares it but has none (`_POSIX_TIMERS` 0, as Arduino-Pico's has). Each file
+  it changes sits next to its released copy, "NAME.orig"
+- "NAME_inc.h" for each "NAME.inc" (the tables and code the runtime includes, such as
+  "sp_unicase_map.inc"): the same, under a name the Arduino build copies with the sketch, as it
+  leaves .inc files behind. `spinel_mcu/update.sh` writes them, and the patch makes the runtime
+  include them
 
-Float is float, the RP2350 having a single-precision FPU only. `SPINEL_FLOAT32` in "sp_types.h"
-decides it for the whole runtime: 1 here, and 0 gives double, as Spinel has it, with the same
-results as CRuby. The generated code still spells `double` in casts and temporaries and uses
-`DBL_EPSILON` and the like for the Float constants, so "spinel_rt_mcu_cold.h" ends with
-`#define double float` and `FLT_*` for `DBL_*`, which reach the generated code only. `Float#to_s`
+Float is float, the RP2350 having a single-precision FPU only. Spinel's own switch
+`SP_USE_FLOAT32` decides it for the whole runtime and the generated code: "sp_types.h" makes it 1
+here, and 0 gives double, as Spinel has it by default, with the same results as CRuby. Spinel
+spells a Float `sp_float`, its literals `SP_FLT(0.5)` and the constants of Float and Math
+`SP_FLT_EPSILON`, `SP_FLT_PI` and the like, which are float with the switch (`0.5f`,
+`FLT_EPSILON`), and "sp_float32_math.h" calls the float versions of the math functions (`sinf`), so
+no `#define double float` and no `single-precision-constant` are needed. Spinel's
+"docs/float32.md" lists what float changes beyond the precision. `Float#to_s`
 prints the shortest digits that read back as the same float (`0.1`, `0.33333334`).
 
-There is no OS under the synth. `SPINEL_BARE_METAL` in "sp_types.h", 1 here, leaves out what in the
-runtime needs more than the C library: whole, the files that need POSIX throughout ("sp_cold.c",
-"sp_fiber.c", "sp_io.c", "sp_net.c", "sp_process.c", "sp_process_status.c", "sp_sched.c" and
-"sp_system.c"). "sp_cold.c" is built instead as "sp_cold_bare_metal.c", which is "sp_cold.c" with
-the functions that need more than the C library left out (files, directories, processes,
-sockets, and what uses the files left out), made from it by "spinel_mcu/sp_cold_bare_metal.patch"
-when a release is taken. `Float#to_i`, which a synth calls every sample, is inline in
-"sp_alloc.h" there, so that it is inlined into the synth core rather than called from flash. The
-rest is built as it is; the linker drops what the synth does not use. The simulators and SPMS-1
-Web build the runtime the same way.
+There is no OS under the synth. Its C library is newlib, and Spinel's own newlib port (`lib/newlib`,
+see Spinel's "docs/newlib.md") gives what newlib leaves out of POSIX: headers, in "spnl/newlib"
+(which the runtime reaches through "spnl/NAME.h": on the device, where `ARDUINO` is defined, the
+port's, and in the simulators the computer's own), and in "sp_newlib.c" stand-ins for the calls a
+board does not have, which fail with ENOSYS. So the whole runtime is built as it is, and the linker
+drops what the synth does not use. The
+simulators and SPMS-1 Web build the same runtime with the computer's C library, and on Windows with
+Spinel's Windows port (`lib/win32`, see Spinel's "docs/windows.md"), which update.sh copies into
+"sim_spinel/win32" as released.
 
 A new release is taken on GitHub Actions, so it needs no particular OS:
 
@@ -474,12 +542,11 @@ A new release is taken on GitHub Actions, so it needs no particular OS:
    than there is room for; and builds the UF2 before and after, which stops if `sp_float` is no
    longer `float`. Nothing is committed: what it changed is kept as an artifact
 2. Look at the summary of the run. "spinel_mcu/size_report.sh" compares the two builds: how much
-   the synth core in RAM (`Spms1_main`), the RAM and the flash grew, with a warning above 2%. A
+   the synth core in RAM (`sp_Spms1_s_process_buffer`), the RAM and the flash grew, with a warning above 2%. A
    larger core runs more instructions a sample, which neither the sound nor the simulators show.
-   Files the release adds to its `lib` are listed there too, copied in like the rest: one that
-   needs POSIX does not build, and is to be left out with `SPINEL_BARE_METAL` as the others are
-   (copy it to "NAME.orig", put its text between `#include "sp_types.h"` `#if !SPINEL_BARE_METAL`
-   and `#endif`, and `sh spinel_mcu/update.sh save`)
+   Files the release adds to its `lib` (with the .inc files they include) are listed there too,
+   copied in like the rest. The newlib port is there to make them build on the device; one that
+   needs what the port does not give fails the UF2 build
 3. Apply "spinel-TAG.diff" from the artifact at the top of the repository (`git apply
    spinel-TAG.diff`), commit it, and run the build workflow, whose Spinel job checks the result
    (`sh spinel_mcu/update.sh check`)
@@ -487,6 +554,8 @@ A new release is taken on GitHub Actions, so it needs no particular OS:
    everything else. Make the change by hand after applying the diff, and write the patch again with
    `sh spinel_mcu/update.sh save`, which needs only diff (Git Bash has it on Windows). Then run
    step 1 again on the branch
+   - Only the device build shows what the newlib port does not give: the simulators build the
+     runtime with the computer's C library
 
 The workflow can be run only once it is on the default branch, as GitHub runs a manual workflow
 from there; it then runs on whichever branch is chosen.
@@ -501,9 +570,6 @@ cloning it), and `sh spinel_mcu/size_report.sh BEFORE.elf AFTER.elf` (the .elf t
 size_report.sh the tools of the Arduino-Pico core. They are tested on Linux only; on Windows,
 Git Bash has all of them, and on macOS, `brew install gpatch` adds GNU patch.
 
-Most of the patch would go away with a few build options in Spinel itself.
-"spinel_mcu/UPSTREAM_PROPOSAL_DRAFT.md" is a **draft** of an issue proposing them, **not filed**.
-
 
 ## Checking the Generated Code
 
@@ -513,12 +579,13 @@ depends on the whole function. Compile the
 Spinel output on its own, from the sketch folder, "spms1":
 
 ```
-arm-none-eabi-gcc -c -g -mcpu=cortex-m33 -mthumb -march=armv8-m.main+fp+dsp -mfloat-abi=softfp -mcmse -std=gnu23 -Os -I. -o out.o spms1_main.c
+arm-none-eabi-gcc -c -g -mcpu=cortex-m33 -mthumb -march=armv8-m.main+fp+dsp -mfloat-abi=softfp -mcmse -std=gnu23 -Os -DARDUINO -I. -o out.o spms1_main.c
 ```
 
-The compiler ships with the Arduino-Pico core, under `packages/rp2040/tools/pqt-gcc`. It takes
-about a minute. Then `arm-none-eabi-objdump -d out.o` and count the conditional branches inside
-`Spms1_main`, and `arm-none-eabi-objdump --dwarf=decodedline out.o` to map an address back to the
+The compiler ships with the Arduino-Pico core, under `packages/rp2040/tools/pqt-gcc`. `-DARDUINO`
+has the runtime read the headers of Spinel's newlib port ("spnl"), as the Arduino build does.
+Then `arm-none-eabi-objdump -d out.o` and count the conditional branches inside
+`sp_Spms1_s_process_buffer`, and `arm-none-eabi-objdump --dwarf=decodedline out.o` to map an address back to the
 line of Ruby it came from -- the generated C carries `#line` directives that point at the `.rb`
 files, so the mapping survives all the way down.
 
@@ -527,14 +594,14 @@ Four things to know before reading the output:
 - The `-Os` above is not what the synth is built with. "spinel_rt_mcu_head.h" carries
   `#pragma GCC optimize ("O3")`, which overrides whatever is on the command line for that
   translation unit. Passing `-O3` instead changes nothing, and neither does passing `-Os`
-- The synth core is not in `.text`. The `#define main` in "spinel_rt_mcu_head.h" puts it in
+- The synth core is not in `.text`. The declaration in "spinel_rt_mcu_cold.h" puts it in
   `.time_critical`. To prove two builds are the same code,
   `arm-none-eabi-objcopy -O binary --only-section=.time_critical` on each and compare the bytes.
   A comment-only edit moves every `#line` in "spms1_main.c" and nothing else, and this is how to
   confirm it
-- A standalone compile runs about 2000 instructions lighter than the linked firmware, because
-  `flatten` pulls the sketch's own functions into `Spms1_main` when it is built for real.
+- A standalone compile comes out about 200 instructions shorter than the linked firmware, because
+  `flatten` pulls the sketch's own functions into the synth core when it is built for real.
   Differences between two standalone builds are reliable; absolute totals are not. Take those
   from the `.elf` the Arduino build leaves in its sketch cache
-- A shape that compiles well in a test function may not survive inlining into `Spms1_main`, which
-  is about 12000 instructions. Measure the change in the real file, not in a small one
+- A shape that compiles well in a test function may not survive inlining into the synth core, which
+  is about 9000 instructions. Measure the change in the real file, not in a small one

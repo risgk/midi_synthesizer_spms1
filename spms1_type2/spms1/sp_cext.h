@@ -8,6 +8,20 @@ sp_RbVal sp_cext_object_class(sp_RbVal);
 sp_RbVal sp_cext_hash_new(void);
 sp_RbVal sp_cext_plain_object_new(void);
 void sp_cext_hash_set(sp_RbVal, sp_RbVal, sp_RbVal);
+sp_int sp_cext_object_to_int(sp_RbVal);
+int sp_cext_type(sp_RbVal, int (*)(int));
+sp_RbVal sp_cext_hash_get(sp_RbVal, sp_RbVal);
+int sp_cext_hidden_defined(sp_RbVal, sp_sym);
+sp_RbVal sp_cext_hidden_get(sp_RbVal, sp_sym);
+void sp_cext_hidden_set(sp_RbVal, sp_sym, sp_RbVal);
+sp_RbVal sp_cext_freeze(sp_RbVal);
+sp_RbVal sp_cext_ary_delete(sp_RbVal, sp_RbVal);
+double sp_cext_num2dbl(sp_RbVal);
+int sp_cext_integer_pack(sp_RbVal, void *, size_t, size_t);
+sp_RbVal sp_cext_sym2str(sp_sym);
+struct sp_String_s *sp_cext_sym_name_handle(sp_sym);
+sp_RbVal sp_cext_str_plus(sp_RbVal, sp_RbVal);
+sp_RbVal sp_cext_widen_array(sp_RbVal);
 
 /* Internal bridge. The compiler/recorder will use this only for opted-in
  * extensions; an ordinary generated translation unit never includes it. */
@@ -18,8 +32,8 @@ typedef struct {
     int initialized;
     VALUE *constants;
     size_t constant_count;
+    const char *name;   /* the extension's name: its Class.new classes are named by it */
 } sp_cext_extension;
-sp_PolyArray *sp_cext_share_new_array(sp_PolyArray *);
 void sp_cext_init(sp_cext_extension *);
 void sp_cext_lock(void);
 void sp_cext_unlock(void);
@@ -41,6 +55,10 @@ extern void *(*sp_cext_class_alloc_fn)(int);
 extern sp_RbVal (*sp_cext_class_lookup_fn)(const char *);
 extern void *(*sp_cext_object_alloc_fn)(int);
 extern int (*sp_cext_data_class_fn)(int);
+/* catch and throw over the generated unit's catch stack (rb_catch, rb_throw,
+ * rb_iter_break) */
+extern sp_RbVal (*sp_cext_catch_fn)(sp_RbVal, sp_RbVal (*)(void *), void *);
+extern void (*sp_cext_throw_fn)(sp_RbVal, sp_RbVal);
 
 VALUE sp_cext_value(sp_RbVal value);
 sp_RbVal sp_cext_rbval(VALUE value);
@@ -53,6 +71,7 @@ sp_cext_arena_mark sp_cext_arena_enter(void);
 sp_cext_arena_mark sp_cext_arena_snapshot(void);
 void sp_cext_arena_restore(sp_cext_arena_mark mark);
 size_t sp_cext_handle_count(void);
+size_t sp_cext_handle_capacity(void);
 void sp_cext_mark_roots(void);
 void sp_cext_sweep_handles(int full);
 

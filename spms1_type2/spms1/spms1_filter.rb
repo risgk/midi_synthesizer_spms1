@@ -9,9 +9,9 @@ module Spms1
   # what decides how far the band pass runs into the leak, which the resonant peak reaches first:
   # the pass band itself stays nearly clean.
   # This implementation is not oversampled; the nonlinear behavior is kept intentionally simple.
-  # Reference: https://www.discodsp.net/VAFilterDesign_2.1.2.pdf (The Art of VA Filter Design)
-  # Reference: https://www.kvraudio.com/forum/viewtopic.php?t=349859 (Cheap non-linear zero-delay filters)
-  # Reference: https://jatinchowdhury18.medium.com/complex-nonlinearities-episode-4-nonlinear-biquad-filters-ae6b3f23cb0e
+  # Reference: https://www.discodsp.net/VAFilterDesign_2.1.2.pdf (The Art of VA Filter Design, by Vadim Zavalishin)
+  # Reference: https://www.kvraudio.com/forum/viewtopic.php?t=349859 (Cheap non-linear zero-delay filters, by mystran)
+  # Reference: https://jatinchowdhury18.medium.com/complex-nonlinearities-episode-4-nonlinear-biquad-filters-ae6b3f23cb0e (by Jatin Chowdhury)
   # The part of the coefficients by the cutoff is recomputed every sample (since v0.12.0; every 4 samples and ramped
   # between before), so that a modulation at an audio rate (an oscillator on the cutoff) is not sampled at the control
   # rate, which folded back its partials above f_s / 8: a table lookup and a division every sample. The part by the

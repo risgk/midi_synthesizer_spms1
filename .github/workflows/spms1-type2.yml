@@ -21,7 +21,7 @@ permissions:
 
 env:
   ARDUINO_CLI_VERSION: '1.5.1'
-  ARDUINO_PICO_VERSION: '6.4.0'  # The same as "This sketch is tested with version ..." in spms1_type2/README.md
+  ARDUINO_PICO_VERSION: '6.5.0'  # The same as "This sketch is tested with version ..." in spms1_type2/README.md
   MIDI_LIBRARY_VERSION: '5.0.2'
   ARDUINO_PICO_INDEX_URL: 'https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json'
   EMSDK_VERSION: '6.0.12'  # Emscripten, for SPMS-1 Web (the version spms1_type2/web/README.md names)
@@ -52,22 +52,22 @@ jobs:
           arduino-cli core install "rp2040:rp2040@$ARDUINO_PICO_VERSION" --additional-urls "$ARDUINO_PICO_INDEX_URL"
           arduino-cli lib install "MIDI Library@$MIDI_LIBRARY_VERSION"
 
-      - name: Build (PWM Audio and I2S)
+      - name: Build (I2S and PWM Audio)
         id: build
         run: |
           version=$(sed -n '1s/.* v\([0-9.]*\)$/\1/p' README.md)
           echo "name=SPMS-1-type-2-UF2-v$version" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/uf2"
 
-          # PWM Audio (the default)
-          arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/pwm_audio" spms1
-          cp "$RUNNER_TEMP/out/pwm_audio/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_pwm_audio.ino.uf2"
-
-          # I2S: "spms1/spms1.ino" with SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO uncommented
-          sed -i 's|^//#define SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO|#define SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO|' spms1/spms1.ino
-          grep -q '^#define SPMS1_USE_I2S_INSTEAD_OF_PWM_AUDIO' spms1/spms1.ino
+          # I2S (the default)
           arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/i2s" spms1
           cp "$RUNNER_TEMP/out/i2s/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_i2s.ino.uf2"
+
+          # PWM Audio: "spms1/spms1.ino" with SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S uncommented
+          sed -i 's|^//#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|' spms1/spms1.ino
+          grep -q '^#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S' spms1/spms1.ino
+          arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/pwm_audio" spms1
+          cp "$RUNNER_TEMP/out/pwm_audio/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_pwm_audio.ino.uf2"
 
       - uses: actions/upload-artifact@v6
         with:
@@ -116,6 +116,37 @@ jobs:
 
       - name: Check that the files generated from spms1_patch.yaml are up to date
         run: ruby patch_gen/spms1_patch_gen.rb --check
+
+      # mrbc, for the bytecode of the MIDI handlers in Ruby (spms1/control_gen.sh): mruby 4.1.1, the
+      # version the one committed was made with
+      - uses: actions/cache@v6
+        id: mruby-cache
+        with:
+          path: ~/mruby
+          key: mruby-4.1.1-${{ runner.os }}
+
+      - name: Build mrbc (mruby 4.1.1)
+        if: steps.mruby-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 -b 4.1.1 https://github.com/mruby/mruby.git ~/mruby
+          cd ~/mruby
+          rake -j"$(nproc)"
+
+      - name: Check that the bytecode of the MIDI handlers is up to date
+        run: |
+          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/control_gen.sh
+          if ! git diff --exit-code --stat -- spms1/spms1_control_bytecode.c; then
+            echo "::error file=spms1_type2/spms1/spms1_control_bytecode.c::spms1_control_bytecode.c is not what mrbc makes of spms1_control.rb: run spms1/control_gen.sh and commit it"
+            exit 1
+          fi
+
+      - name: Check that the functions of mruby/c the handlers run are marked for RAM
+        run: |
+          ruby mrubyc_mcu/mark_ram.rb
+          if ! git diff --exit-code --stat -- spms1/src/mrubyc; then
+            echo "::error::mrubyc_mcu/mark_ram.rb marks more of spms1/src/mrubyc: run it and commit the result"
+            exit 1
+          fi
 
       - name: Build sim_spinel
         run: |
@@ -188,7 +219,9 @@ jobs:
       - name: Read the Spinel release
         id: release
         run: |
-          echo "tag=$(grep -m1 -oE 'Release: [0-9]{4}\.[0-9]{2}\.[0-9]{2}' README.md | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          echo "tag=$(grep -m1 -oE 'Release: ([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9a-f]{40})' README.md | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          # and its repository, from the link (matz/spinel, or a fork)
+          echo "repo=$(grep -m1 -E 'Release: ' README.md | sed -nE 's|.*<https://github.com/([^/]+/[^/]+)/tree/.*|\1|p')" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@v6
         id: cache
@@ -200,7 +233,10 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         working-directory: ${{ runner.temp }}
         run: |
-          git clone --depth 1 -b "${{ steps.release.outputs.tag }}" https://github.com/matz/spinel.git ~/spinel
+          # fetched by name, so that a commit's full hash does as well as a tag
+          git init -q ~/spinel
+          git -C ~/spinel fetch -q --depth 1 "https://github.com/${{ steps.release.outputs.repo }}.git" "${{ steps.release.outputs.tag }}"
+          git -C ~/spinel checkout -q FETCH_HEAD
           cd ~/spinel
           make deps
           make -j"$(nproc)"

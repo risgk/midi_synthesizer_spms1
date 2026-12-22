@@ -1,8 +1,8 @@
 #!/bin/sh
 # Checks that every function and variable of the runtime has the same type wherever it is declared.
 #
-# The MCU changes make Float float: the runtime in sp_float, and the generated code with
-# #define double float at the end of spinel_rt.h (see spinel_mcu/spinel_mcu.patch). A function
+# The MCU makes Float float: the runtime and the generated code in sp_float, with Spinel's
+# SP_USE_FLOAT32 (see spinel_mcu/spinel_mcu.patch). A function
 # declared with float on one side and double on the other is a bug nothing in a normal build
 # notices: when the runtime too was made float with that #define, sp_float_shortest and
 # sp_read_float were like that, and Float#to_s printed garbage. A link with -flto compares the
@@ -10,7 +10,9 @@
 #
 #   sh spinel_mcu/lto_type_check.sh
 #
-# Builds spms1/spms1_main.c, the runtime in spms1 and sim_render's own file with gcc (-flto), as sim_render does,
+# Builds spms1/spms1_main.c, the runtime in spms1 and sim_render's own file with gcc (-flto -O0: the
+# declarations are compared all the same, and the whole runtime takes over half an hour to optimize
+# as one program), as sim_render does,
 # into build/lto_type_check, and exits with 1 on a mismatch, or on a pointer passed as another
 # type (the address of a float where a double is written). Needs gcc with LTO (on Linux, as in the
 # GitHub Actions workflow; clang has no such check).
@@ -25,11 +27,11 @@ cc=${CC:-gcc}
 log="$out/log.txt"
 : > "$log"
 
-for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c; do
-  "$cc" -O1 -flto -include sim_spinel/host_compat.h -Ispms1 -c "$src" -o "$out/$(basename "$src" .c).o" 2>> "$log"
+for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c spms1/unicase.c; do
+  "$cc" -O0 -flto -include sim_spinel/host_compat.h -Ispms1 -c "$src" -o "$out/$(basename "$src" .c).o" 2>> "$log"
 done
-"$cc" -O1 -flto -Ispms1 -c sim_render/spms1_render.c -o "$out/spms1_render_host.o" 2>> "$log"
-"$cc" -O1 -flto -Wlto-type-mismatch -o "$out/spms1_render" "$out"/*.o -lm 2>> "$log"
+"$cc" -O0 -flto -Ispms1 -c sim_render/spms1_render.c -o "$out/spms1_render_host.o" 2>> "$log"
+"$cc" -O0 -flto -Wlto-type-mismatch -o "$out/spms1_render" "$out"/*.o -lm 2>> "$log"
 
 bad=0
 if grep -q 'incompatible-pointer-types' "$log"; then

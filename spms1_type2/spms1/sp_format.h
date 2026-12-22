@@ -27,6 +27,9 @@ sp_Complex sp_complex_polar(sp_float m, sp_float a, int m_is_f);
 sp_Complex sp_complex_add(sp_Complex a, sp_Complex b);
 sp_Complex sp_complex_sub(sp_Complex a, sp_Complex b);
 sp_Complex sp_complex_mul(sp_Complex a, sp_Complex b);
+sp_Complex sp_complex_mul_r(sp_Complex a, sp_float v, int is_f);
+sp_Complex sp_complex_imul(int64_t n, sp_Complex a);
+sp_Complex sp_complex_fmul(sp_float v, sp_Complex a);
 sp_Complex sp_complex_div(sp_Complex a, sp_Complex b);
 sp_Complex sp_complex_div_real(sp_Complex a, sp_float b);
 sp_Complex sp_complex_div_int(sp_Complex a, sp_int b);
@@ -34,20 +37,25 @@ sp_Complex sp_complex_neg(sp_Complex a);
 sp_Complex sp_complex_conjugate(sp_Complex a);
 sp_Complex sp_complex_pow(sp_Complex a, sp_int e);
 sp_Complex sp_complex_pow_c(sp_Complex z, sp_Complex w);   /* z ** w (general) */
+sp_Complex sp_complex_pow_f(sp_Complex z, sp_float e);   /* z ** a real non-Integer e */
+sp_Complex sp_complex_fdiv(sp_Complex a, sp_Complex b);  /* Complex#fdiv by a Complex */
+double sp_int_fdiv(int64_t x, int64_t y);  /* Integer#fdiv by an Integer, as CRuby's */
 sp_Complex sp_complex_pow_rational(sp_Complex z, sp_Rational w);  /* z ** Rational (#2962) */
 sp_float sp_complex_abs(sp_Complex a);
+sp_Complex sp_complex_math_sqrt(sp_Complex a);   /* Math.sqrt of a Complex */
 sp_float sp_complex_abs2(sp_Complex a);
 sp_bool sp_complex_eq(sp_Complex a, sp_Complex b);
 
 sp_Rational sp_rational_new(sp_int n, sp_int d);
 sp_Rational sp_rational_new_i64(int64_t n, int64_t d);   /* reduced before it is narrowed to sp_int: Time#to_r on a 32-bit sp_int */
 sp_Rational sp_str_to_r(const char *s);
+sp_Rational sp_str_to_r_ex(const char *s, char **big);
 sp_Rational sp_str_to_r_strict(const char *s);   /* Kernel#Rational(String) */
 sp_Rational sp_str_to_r_strict_ex(const char *s, int *ovf);
 /* Kernel's `exception: false`: while set, an unparseable string sets
    sp_convert_failed instead of raising (defined in lib/sp_cold.c). */
-extern sp_bool sp_convert_soft;
-extern sp_bool sp_convert_failed;
+extern SP_TLS sp_bool sp_convert_soft;
+extern SP_TLS sp_bool sp_convert_failed;
 sp_Rational sp_rational_add(sp_Rational a, sp_Rational b);
 sp_Rational sp_rational_sub(sp_Rational a, sp_Rational b);
 sp_Rational sp_rational_mul(sp_Rational a, sp_Rational b);
@@ -76,9 +84,15 @@ sp_float sp_rational_to_f(sp_Rational a);
 sp_Rational sp_float_to_rational(sp_float f);          /* Float#to_r (exact) */
 sp_Rational sp_float_rationalize(sp_float f, sp_float eps);  /* Float#rationalize(eps) */
 sp_Rational sp_float_rationalize0(sp_float f);         /* Float#rationalize (no arg) */
+sp_Rational sp_rational_rationalize(sp_Rational r, sp_float eps, int exact_eps);  /* Rational#rationalize(eps) */
 /* ---- more Complex ops relocated from spinel_rt.h (sp_box_int/float in
    sp_alloc.h, sp_complex_abs/abs2 already declared above). ---- */
 sp_RbVal sp_complex_comp_v(sp_float v, int is_f);
+/* A Complex's part as the real it stands for: an Integer part (no
+   SP_CPLX_RE_F / SP_CPLX_IM_F) as an Integer while it fits, so a Rational or
+   an Integer compares against it exactly; else the Float */
+static inline sp_RbVal sp_complex_re_box(sp_Complex z) { return sp_complex_comp_v(sp_complex_re_f(z), sp_complex_re_is_f(z)); }
+static inline sp_RbVal sp_complex_im_box(sp_Complex z) { return sp_complex_comp_v(sp_complex_im_f(z), sp_complex_im_is_f(z)); }
 sp_RbVal sp_complex_abs_v(sp_Complex a);
 sp_RbVal sp_complex_abs2_v(sp_Complex a);
 

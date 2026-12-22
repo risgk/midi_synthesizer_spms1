@@ -34,7 +34,6 @@
 #include <unistd.h>
 #endif
 
-extern int Spms1_main(int argc, char **argv);
 
 // The device runs the synth with flush-to-zero (FPSCR.FZ, see setup1 in spms1.ino), which makes a
 // denormal result or operand 0.0; the host is set to do the same, so that a render matches it and
@@ -54,6 +53,8 @@ static void spms1_flush_to_zero(void) {
 /* ---- MIDI state, the sketch's own ---- */
 
 #include "spms1_midi_state.h"
+/* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
+#include "spms1_run.h"
 
 /* ---- MIDI input ---- */
 
@@ -533,6 +534,12 @@ int main(int argc, char **argv) {
   }
 
   spms1_flush_to_zero();
-  char *spinel_argv[] = {argv[0], NULL};
-  return Spms1_main(1, spinel_argv);
+  Spms1_main();
+  for (;;) {
+    const char *cls, *msg;
+    if (spms1_process_buffer(&cls, &msg)) {
+      fprintf(stderr, "%s (%s)\n", msg, cls);
+      return 1;
+    }
+  }
 }
