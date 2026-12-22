@@ -29,7 +29,7 @@ MIDI Synthesizer SPMS-1 (type-2): Development
 
 ## Runtime
 
-- Core 1 runs the synth (`Spms1_main`, in RAM), a buffer of 64 samples (1.33 ms at 48 kHz) at a
+- Core 1 runs the synth (`Spms1.process_buffer`, in RAM), a buffer of 64 samples (1.33 ms at 48 kHz) at a
   time, with 2 buffers queued for the output. 64 is kept: fewer would cost more per sample, and
   leave less room for what core 0 takes
 - A buffer should take less than 1333 us on average, and more only now and then: the output's
@@ -167,6 +167,19 @@ call through the module `Host`: its methods are the C functions of the same name
   (mrbc from mruby 4.x on the PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode
   the sketch loads, "spms1/spms1_control_bytecode.c", kept here so that building the sketch needs no
   mrbc. Then regenerate "spms1/spms1_main.c" as after any change to the synth's .rb files
+    - mrbc is the compiler of [mruby](https://github.com/mruby/mruby), from Ruby to the bytecode. Built from the source,
+      as the GitHub Actions workflow does on Linux, with Git, Ruby (with rake) and a C compiler:
+
+      ```
+      git clone --depth 1 -b 4.1.1 https://github.com/mruby/mruby.git
+      cd mruby
+      rake
+      ```
+
+      then, from "spms1_type2", `MRBC=<mruby folder>/build/host/bin/mrbc sh spms1/control_gen.sh`
+    - On macOS, `brew install mruby` has mrbc (4.1.1 as of December 2026). For Windows, mruby's releases are of the source; the
+      package of MSYS2 is 3.4.0 (as of December 2026), whose bytecode is of an older format than mruby/c reads here
+      (RITE0400, of mruby 4.x). Only the build on Linux has been tried
 - mruby/c is vendored in "spms1/src/mrubyc" (its README says which commit, and what is changed:
   the settings at the top of "vm_config.h", and "hal.h"). After updating it, run
   `ruby mrubyc_mcu/mark_ram.rb`, which marks again the functions of mruby/c that the handlers run
@@ -232,8 +245,8 @@ setters and its `when` in the dispatch into "spms1/spms1_main.rb", as plain stra
 same as it would be written by hand, so Spinel compiles it to the same: a module costs what its
 own code costs and no more. The parameters' part of it -- their sources, the CCs and the setters,
 once per buffer -- goes into a function of its own, `spms1_apply_parameters`, which
-"spms1/spms1_parameters.h", written by patch_gen too, declares out of `Spms1_main` (`noinline`), in
-RAM and flattened itself: inlined into `Spms1_main`, as its `flatten` would have it, what it holds
+"spms1/spms1_parameters.h", written by patch_gen too, declares out of `Spms1.process_buffer` (`noinline`), in
+RAM and flattened itself: inlined into it, as its `flatten` would have it, what it holds
 in registers crowded the per-sample loop, which ran longer for every parameter added. The editor and the NRPN tables of "spms1_patching.md" and "spms1_patching.ja.md" take it up as well.
 
 ### Writing a Module
@@ -281,7 +294,7 @@ case can be a little over what "sim_load" measures; the margin left under the bu
 
 "sim_load" estimates how much of each audio buffer the synth takes on the Raspberry Pi Pico 2, without
 the board: `sh sim_load/estimate.sh [--profile]` builds the sketch with arduino-cli, as the GitHub
-Actions workflow does, and runs its `Spms1_main` in an emulator of the Cortex-M33 (Unicorn), counting
+Actions workflow does, and runs its synth (`Spms1.process_buffer`) in an emulator of the Cortex-M33 (Unicorn), counting
 the instructions between `start_debug_measure` and `stop_debug_measure` -- the span Debug Print
 measures on the device -- with the default patch and a note held.
 
@@ -320,33 +333,26 @@ or not, as the modules are meant to:
 Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.14.0
 6593 instructions, 10882 cycles, 71 us.
 
-The estimate is above Debug Print on the device: about 10% on the way to v0.13.0 (494e0f1), with a quarter of the saturation of the
-low pass left at the top of the cutoff (estimated at 1317 us on average: min 1192 us, max 1196 us with I2S, about 90%, `underruns` 0,
-`gc roots` 1, peak 2); about 11% on the way to v0.12.0 (f1d96c6), with the part of the filters' coefficients by
-the resonance back at the control rate (estimated at 1316 us on average: min 1185 us, max 1190 us with I2S, about 89%, `underruns` 0,
-`gc roots` 1); about 11% before it, with the filters' Mod Ins and the LFO's Level Mod and
-Reset In read every sample and all of the filters' coefficients every sample (estimated at 1388 us on average: min 1244 us, max 1248 us with I2S, about 94%, `underruns` 0, also with
-Program Changes, a patch sent, and Get Patch, `gc roots` 1; min 1241 us, max 1247 us with PWM Audio, `underruns` 0 with it too, the same tested); about 11% at v0.11.0 (min 1133 us, max 1136 us with I2S,
-about 85%, `underruns` 0, `gc roots` 1 or 2), about 11% at v0.9.0, with Spinel 2026.10.25 (min 1121 us, max
-1124 us with I2S, min 1122 us, max 1127 us with PWM Audio, about 84%, `underruns` 0, `gc roots` 1 or 2); at v0.10.0 as at v0.9.0, the synth core being the same; at v0.7.2 and v0.7.1 as at v0.6.1, the synth core being the same; about 10% at v0.7.0
-(with the input clip of Filter Drive, estimated at 1290 us on average and 1292 us at most: min 1149 us, max 1153 us with I2S,
-about 86%, `underruns` 0, `gc roots` 34), about 10% at v0.6.1 (min 1119 us, max 1122 us with I2S, about
-84%, `underruns` 0, `gc roots` 34), about 8% at v0.4.0 (min 1253 us, max 1256 us, about
-94%), and about 11% on the way to v0.5.0 (develop at 95e0fd1, with the Drive and the Distortion x1 to x16,
-the make-up of 15/16 and the resonance's output level, estimated at 1233 us on average and 1235 us at most:
-on the device min 1101 us and max 1105 us with I2S, about 83%, `underruns` 0; v0.5.0 adds Out Wet and the
-drives up to x32, about 7 us more in the estimate: on the device min 1108 us and max 1112 us with I2S,
-about 83%, `underruns` 0; at 59e3665, with Amp 1
-Distortion and its tone and shoulder below zero, estimated at 1208 us and 1211 us, min 1088 us and max
-1091 us with I2S, about 82%; at 3085c13, with the distortion before them, estimated at 1197 us
-and 1199 us, min 1079 us and max 1083 us with I2S, min 1079 us and max 1081 us with PWM Audio; at 5b5dc07,
-before the distortion, estimated at 1157 us and 1159 us, min 1042 us and max 1045 us with I2S, min 1038 us
-and max 1043 us with PWM Audio, about 78%, which Note On and Off repeated by MIDI moved little). So the table is not what a buffer takes on the device; `underruns` on the device says whether one runs over.
+The estimate is above Debug Print on the device, by about 10%, so the tables here are not what a buffer takes on the device;
+`underruns` there (0 at all of these) says whether one runs over:
 
-The load is to stay at about 90% on the device at most (1200 us of 1333 us), leaving room for what
+| Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
+| :-- | --: | --: | --: | --: |
+| v0.15.0 (5e11508, on the way to it) | 1358 us | 1232 / 1238 us | - | 93% |
+| v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
+| v0.13.0 (494e0f1, on the way to it) | 1317 us | 1192 / 1196 us | - | 90% |
+| v0.12.0 (f1d96c6, on the way to it) | 1316 us | 1185 / 1190 us | - | 89% |
+| On the way to v0.12.0, with all of the filters' coefficients every sample | 1388 us | 1244 / 1248 us | 1241 / 1247 us | 94% |
+| v0.11.0 | 1270 us | 1133 / 1136 us | - | 85% |
+| v0.9.0, v0.10.0 | 1248 us | 1121 / 1124 us | 1122 / 1127 us | 84% |
+| v0.7.0 | 1290 us | 1149 / 1153 us | - | 86% |
+| v0.6.1, v0.7.1, v0.7.2 | 1250 us | 1119 / 1122 us | - | 84% |
+| v0.5.0 | 1240 us | 1108 / 1112 us | - | 83% |
+
+The load is to stay at about 90% on the device (1200 us of 1333 us), leaving room for what
 the device adds now and then (core 0, the interrupts, the writes to the output): as the device takes
 about 10% less than the estimate, that is about 100% in the estimate (1333 us), against which a change
-that adds to the load is checked. At v0.7.2 and v0.7.1 that leaves about 78 us on the device (max 1122 us), about 6% of a buffer, as at v0.6.1.
+that adds to the load is checked. v0.15.0 is a little over it, by Spinel's runtime and entries, and leaves about 95 us (7%).
 
 The load of each module, by `--modules` (the same version, a note held): "own" is
 the cycles of its methods (process, its outputs, smooth_parameters), and "with common" adds its share
@@ -536,7 +542,7 @@ A new release is taken on GitHub Actions, so it needs no particular OS:
    than there is room for; and builds the UF2 before and after, which stops if `sp_float` is no
    longer `float`. Nothing is committed: what it changed is kept as an artifact
 2. Look at the summary of the run. "spinel_mcu/size_report.sh" compares the two builds: how much
-   the synth core in RAM (`Spms1_main`), the RAM and the flash grew, with a warning above 2%. A
+   the synth core in RAM (`sp_Spms1_s_process_buffer`), the RAM and the flash grew, with a warning above 2%. A
    larger core runs more instructions a sample, which neither the sound nor the simulators show.
    Files the release adds to its `lib` (with the .inc files they include) are listed there too,
    copied in like the rest. The newlib port is there to make them build on the device; one that
@@ -573,12 +579,13 @@ depends on the whole function. Compile the
 Spinel output on its own, from the sketch folder, "spms1":
 
 ```
-arm-none-eabi-gcc -c -g -mcpu=cortex-m33 -mthumb -march=armv8-m.main+fp+dsp -mfloat-abi=softfp -mcmse -std=gnu23 -Os -I. -o out.o spms1_main.c
+arm-none-eabi-gcc -c -g -mcpu=cortex-m33 -mthumb -march=armv8-m.main+fp+dsp -mfloat-abi=softfp -mcmse -std=gnu23 -Os -DARDUINO -I. -o out.o spms1_main.c
 ```
 
-The compiler ships with the Arduino-Pico core, under `packages/rp2040/tools/pqt-gcc`. It takes
-about a minute. Then `arm-none-eabi-objdump -d out.o` and count the conditional branches inside
-`Spms1_main`, and `arm-none-eabi-objdump --dwarf=decodedline out.o` to map an address back to the
+The compiler ships with the Arduino-Pico core, under `packages/rp2040/tools/pqt-gcc`. `-DARDUINO`
+has the runtime read the headers of Spinel's newlib port ("spnl"), as the Arduino build does.
+Then `arm-none-eabi-objdump -d out.o` and count the conditional branches inside
+`sp_Spms1_s_process_buffer`, and `arm-none-eabi-objdump --dwarf=decodedline out.o` to map an address back to the
 line of Ruby it came from -- the generated C carries `#line` directives that point at the `.rb`
 files, so the mapping survives all the way down.
 
@@ -587,14 +594,14 @@ Four things to know before reading the output:
 - The `-Os` above is not what the synth is built with. "spinel_rt_mcu_head.h" carries
   `#pragma GCC optimize ("O3")`, which overrides whatever is on the command line for that
   translation unit. Passing `-O3` instead changes nothing, and neither does passing `-Os`
-- The synth core is not in `.text`. The `#define main` in "spinel_rt_mcu_head.h" puts it in
+- The synth core is not in `.text`. The declaration in "spinel_rt_mcu_cold.h" puts it in
   `.time_critical`. To prove two builds are the same code,
   `arm-none-eabi-objcopy -O binary --only-section=.time_critical` on each and compare the bytes.
   A comment-only edit moves every `#line` in "spms1_main.c" and nothing else, and this is how to
   confirm it
-- A standalone compile runs about 2000 instructions lighter than the linked firmware, because
-  `flatten` pulls the sketch's own functions into `Spms1_main` when it is built for real.
+- A standalone compile comes out about 200 instructions shorter than the linked firmware, because
+  `flatten` pulls the sketch's own functions into the synth core when it is built for real.
   Differences between two standalone builds are reliable; absolute totals are not. Take those
   from the `.elf` the Arduino build leaves in its sketch cache
-- A shape that compiles well in a test function may not survive inlining into `Spms1_main`, which
-  is about 12000 instructions. Measure the change in the real file, not in a small one
+- A shape that compiles well in a test function may not survive inlining into the synth core, which
+  is about 9000 instructions. Measure the change in the real file, not in a small one

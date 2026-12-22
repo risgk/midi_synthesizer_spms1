@@ -9,7 +9,7 @@ SPMS-1 (type-2) Editor ("spms1_editor.html")
     - The output matches the PC build of the same "spms1_main.c" within the rounding of the math library
 - Version: the same as SPMS-1 (type-2) (the title of "../README.md"), shown in the console of the Web browser
 - "spms1_web_synth.js" (in the parent folder, next to "spms1_editor.html"): the built file
-    - The WebAssembly binary (about 250 KB) and the AudioWorkletProcessor are embedded, so that it works
+    - The WebAssembly binary (about 440 KB) and the AudioWorkletProcessor are embedded, so that it works
       both on a Web server (e.g. GitHub Pages) and with a local file ("file://")
     - Without this file, the editor works without SPMS-1 Web (MIDI Out to the devices only)
 
@@ -38,7 +38,7 @@ How to Use
       so only the soft keyboard of the editor can be used to play SPMS-1 Web (MIDI devices cannot be used)
 - Each window (tab) has its own SPMS-1 Web, which starts with the default patch of the sketch
     - A patch saved (Save to Device, or NRPN Save) is kept until the page is closed or reloaded, and
-      only Load (NRPN) brings it back
+      Load (NRPN) or Program Change brings it back
 
 
 Specifications
@@ -52,9 +52,10 @@ Specifications
     - The MIDI handlers in Ruby ("../spms1/spms1_control.rb") are compiled by Spinel with the synth and run in its
       buffer, where the device runs them on mruby/c on core 0 (see "MIDI Handlers in Ruby" in
       "../spms1_development.md")
-- How it runs: `Spms1_main` never returns, and its `while true` loop writes each sample out through
+- How it runs: `spms1_web_run` ("spms1_web_main.c") never returns: it sets the synth up and makes
+  one buffer after another (`sp_Spms1_s_process_buffer`), each sample written out through
   `write_to_audio_buffer`, which waits for room in the output on the device. Here the build runs
-  Binaryen's Asyncify on the WebAssembly, so that `write_to_audio_buffer` can unwind `Spms1_main`
+  Binaryen's Asyncify on the WebAssembly, so that `write_to_audio_buffer` can unwind the synth
   out to the AudioWorkletProcessor once a block is filled, and the next block rewinds it back to the
   same place. No SharedArrayBuffer (and no special HTTP headers) is needed
 - `setjmp` takes the path of no exception, and `longjmp` (reached only by a raised exception) stops
