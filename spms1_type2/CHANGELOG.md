@@ -27,7 +27,7 @@ revised.
           commit or a fork of Spinel too
     - Built with Arduino-Pico 6.5.0 (6.4.0 before)
     - The load about 4% more: max 1238 us with I2S on the device, about 93% (1188 us before; `underruns` 0), mostly by Spinel's
-      runtime and entries; about 60 KB less of the RAM, and about 200 KB more of the flash by the runtime
+      runtime and entries
     - Editor: **a Scope tab**, the waveform and the spectrum of SPMS-1 Web or of an audio input (e.g. the device through an audio
       interface)
         - The waveform over 1 to 8 cycles of the last note or 2 to 50 ms, with a Gain (Auto, or x1 to x32)
