@@ -759,7 +759,7 @@ at value 64 and above and ignores it below, and powers up off (value 4), so the 
 it is turned on. Reset In is read every sample (since v0.12.0; every fourth before), so an audio
 signal on it restarts the cycle on the sample it rises.
 
-LFO 1 S&H In (since v0.14.1) is sampled at the start of each cycle and where Reset In restarts it,
+LFO 1 S&H In (since v0.15.0) is sampled at the start of each cycle and where Reset In restarts it,
 and held to the next: Out S&H puts out what it holds, times Level, in steps with no slew. With Noise
 1 White on it, Out S&H steps to a random value at the rate, a sample and hold; with Reset Sw on, a
 new one at each note as well. The default patch leaves S&H In unrouted. As MIDI, Noise 1 White on
