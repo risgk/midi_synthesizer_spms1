@@ -4,6 +4,11 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.15.1 (2026-12-23):
+    - The default patch: Noise 1 White on LFO 1 S&H In (nothing before), so that Out S&H puts out random steps as it is routed;
+      the sound the same, with Out S&H on nothing
+    - Built with Spinel 2026.12.22.1 (2026.12.22 before); the code it makes and the runtime the same
+    - Fixes: Editor: LFO 1 and Mixer 1 overlapped in the Patch tab's first layout (LFO 1 is taller since S&H was added)
 - v0.15.0 (2026-12-22):
     - Not compatible:
         - A patch saved in the flash (NRPN Save) is not loaded, the numbers of the patch being more (the default patch instead);

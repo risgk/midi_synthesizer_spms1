@@ -762,9 +762,9 @@ signal on it restarts the cycle on the sample it rises.
 LFO 1 S&H In (since v0.15.0) is sampled at the start of each cycle and where Reset In restarts it,
 and held to the next: Out S&H puts out what it holds, times Level, in steps with no slew. With Noise
 1 White on it, Out S&H steps to a random value at the rate, a sample and hold; with Reset Sw on, a
-new one at each note as well. The default patch leaves S&H In unrouted. As MIDI, Noise 1 White on
-S&H In and Out S&H on Osc 1 Pitch Mod 2 In, for random notes as fast as the vibrato with CC#13 up:
-CC#99 = 113, CC#98 = 46, CC#6 = 64; CC#98 = 14, CC#6 = 89; then CC#13
+new one at each note as well. The default patch has Noise 1 White on S&H In (since v0.15.1; nothing
+before), and Out S&H unrouted. As MIDI, Out S&H on Osc 1 Pitch Mod 2 In, for random notes as fast as
+the vibrato with CC#13 up: CC#99 = 113, CC#98 = 14, CC#6 = 89; then CC#13
 
 EG 1 Level scales the envelope's output the same way, over the same range. It has no CC, and
 holds 1.0, which passes the envelope through as it is. The

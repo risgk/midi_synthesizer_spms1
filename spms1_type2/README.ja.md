@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.15.0
+MIDI Synthesizer SPMS-1 (type-2) v0.15.1
 ========================================
 
 - Spinel (Ruby AOT コンパイラ) で作った MIDI シンセサイザー
@@ -18,7 +18,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.15.0
 - オシレータ: ノコギリ波からパルス波へのモーフ、パルス幅付き (CC#47)。パルス幅のモジュレーション付き (PWM。ピッチ用とは別の 2 つの入力で、デフォルトではどちらの組もエンベロープと LFO。CC#8 と 103)。ノコギリ波、パルス波の個別出力付き。Osc 1 は 1 オクターブ下のサイン波のサブ出力も
 - ハードシンク: Sync In (デフォルトで Osc 1 のノコギリ波) が 0 を上へ横切ったところで、Osc 2 がサンプルの間のその位置からやり直します。やり直しの段差も、周期の始まりと同じく PolyBLEP で丸めます (Sync Sw、CC#112)
 - エンベロープ: ADS エンベロープ 2 つ。EG 2 はアンプの Mod 2 In 用で、起動時はオルガン型。CC#52、53、54。リリースのスイッチは 2 つとも CC#105
-- LFO: 三角波 (PolyBLAMP) とユニポーラの矩形波 (PolyBLEP) の個別出力と、その間をクロスフェードするメイン出力 (Wave、CC#33)。リセット入力付き (デフォルトで Note Gate。Reset Sw、CC#113 をオンにするとノートごとにやり直す)。サンプル＆ホールド (S&H In を周期の頭とリセットで保持し、Out S&H に出す)
+- LFO: 三角波 (PolyBLAMP) とユニポーラの矩形波 (PolyBLEP) の個別出力と、その間をクロスフェードするメイン出力 (Wave、CC#33)。リセット入力付き (デフォルトで Note Gate。Reset Sw、CC#113 をオンにするとノートごとにやり直す)。サンプル＆ホールド (S&H In、デフォルトで Noise 1 White を周期の頭とリセットで保持し、Out S&H に出す)
 - フィルタ: 2 つの ZDF/TPT ステート・バリアブル・フィルタ (BP 積分器の非線形リーク付き、1 ステップ・ニュートン法で解く)。それぞれ LP、BR、HP、BP の 4 出力と、それらを LP → BR → HP → BP → LP と混ぜるメイン出力 (Mode、CC#39)、ゲイン付きの 2 つのオーディオ入力を持つ。デフォルトでは同じ CC で直列につながり、4 次 (24 dB/oct) のローパスになる。1 つ目のレゾナンスは別 (CC なし)
 - アンプ: 2 つのオーディオ入力と、それぞれ最大 +12 dB のゲイン (CC#15)。先読み型のリミッターで、ピークを 1.0 のクランプの手前に、切らずに丸めて収める (Limiter Sw、CC なし、起動時オン)。その手前に、ADAA 付きの左右非対称のソフトクリップへ ×1〜×32 で入れ、ドライブに合わせたトーンを通すディストーション (CC#95)
 - コーラス: モノラル入力・ステレオ出力、実行順に入るモジュール
@@ -71,7 +71,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.15.0
     - このスケッチはバージョン 5.0.2 で動作確認しています: <https://github.com/FortySevenEffects/arduino_midi_library/releases/tag/5.0.2>
     - 情報: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
-    - リリース: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
+    - リリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
     - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。Spinel で
       `--ext-init Spms1_main --ext-entry Spms1.process_buffer` を付けて生成します。`Spms1_main()` がシンセを
       準備し、`sp_Spms1_s_process_buffer()` が 1 バッファを作って戻ります。スケッチの `loop1()` がこれを、Spinel の
@@ -456,7 +456,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-- ベースリリース: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
+- ベースリリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
 - 対象ファイル: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - 注: ランタイムの一部のファイルは、MCU 向けに ISGK Instruments (Ryo Ishigaki) が変更しています
 
