@@ -71,7 +71,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.15.0
     - このスケッチはバージョン 5.0.2 で動作確認しています: <https://github.com/FortySevenEffects/arduino_midi_library/releases/tag/5.0.2>
     - 情報: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
-    - リリース: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
+    - リリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
     - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。Spinel で
       `--ext-init Spms1_main --ext-entry Spms1.process_buffer` を付けて生成します。`Spms1_main()` がシンセを
       準備し、`sp_Spms1_s_process_buffer()` が 1 バッファを作って戻ります。スケッチの `loop1()` がこれを、Spinel の
@@ -456,7 +456,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-- ベースリリース: 2026.12.22 <https://github.com/matz/spinel/tree/2026.12.22>
+- ベースリリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
 - 対象ファイル: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - 注: ランタイムの一部のファイルは、MCU 向けに ISGK Instruments (Ryo Ishigaki) が変更しています
 

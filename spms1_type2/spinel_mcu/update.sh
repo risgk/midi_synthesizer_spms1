@@ -71,7 +71,7 @@ gnu_patch() {
 # The release the README names: a tag of matz/spinel, or a commit of it (its full hash), as for a
 # branch that follows Spinel's master
 readme_release() {
-  grep -m1 -oE 'Release: ([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9a-f]{40})' ../README.md | cut -d' ' -f2
+  grep -m1 -oE 'Release: ([0-9]{4}(\.[0-9]+){2,3}|[0-9a-f]{40})' ../README.md | cut -d' ' -f2
 }
 # The repository of that release, from its link (matz/spinel, or a fork's OWNER/spinel)
 readme_repo() {
