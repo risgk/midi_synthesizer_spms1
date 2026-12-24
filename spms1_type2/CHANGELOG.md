@@ -18,6 +18,8 @@ revised.
       what a program not saved is, #0 Bass Lead and the others Initial
     - "patches": "Bass_Lead-spms1_type2.json" and "Initial-spms1_type2.json" in place of "Init-spms1_type2.json", and
       "Factory_Presets-spms1_type2.json", the factory programs as user presets for Load All
+    - Editor: **Browser MIDI Link in "MIDI In"**, the MIDI messages from another page of the same Web browser (e.g. PRMC-1
+      (type-9) Web), with no virtual MIDI port
     - Patching: Notes: the patches that fold back, and how to soften it
 - v0.15.1 (2026-12-23):
     - The default patch: Noise 1 White on LFO 1 S&H In (nothing before), so that Out S&H puts out random steps as it is routed;
