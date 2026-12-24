@@ -32,7 +32,6 @@ How to Use
 - Or play it from another page of the same Web browser, such as PRMC-1 (type-9) Web
   (https://github.com/risgk/midi_controller_prmc1), with "Browser MIDI Link" selected in "MIDI In" here and in "MIDI Out" there
     - Both pages must be on the same site (e.g. GitHub Pages), or both must be local files
-    - Open the two pages in separate windows, and keep both visible: Web browsers slow down hidden pages
 - MIDI Channel: 1, as SPMS-1 (type-2) (the other channels are kept but not played)
 - Web browsers
     - Google Chrome, Microsoft Edge (Windows, Mac, Linux, Android): recommended
