@@ -1218,3 +1218,16 @@ unplugged reads its own CC or value again. A value is the 4 to 124 the editor sh
   flush-to-zero, on the device and in the C simulators alike, so a denormal comes out as 0.0. The
   CRuby simulator has no such mode, and there it can settle on a denormal, which x86 computes
   slowly
+- Some patches fold back above the band (aliasing), as the oscillators' and the LFO's own edges are
+  rounded off but what a patch does to them afterwards is not. It shows most with:
+    - an oscillator on another's audio path through Amp 1 Mod In (a ring modulator): the sums of their
+      partials go past 24 kHz, the most with two sawtooths or pulses
+    - an oscillator on another's Pitch Mod In or PW Mod In (FM, PWM at an audio rate): the sidebands go
+      past 24 kHz, the more the deeper and the higher the note
+    - a mixer summing past one unit, where it clamps: a hard clip
+    - an audio signal on LFO 1 Reset In, or LFO 1 Out S&H on the audio path: steps not rounded off
+    - an oscillator above C8 (see Ranges worth knowing)
+
+  To soften it: take Osc 1 Out Sub, a sine, as the other side of a ring modulator or an FM, which
+  has no partials to add; put a low pass after it; and keep a mixer's levels so that it stays
+  under one unit
