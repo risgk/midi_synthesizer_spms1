@@ -20,6 +20,7 @@ revised.
       Web), with no virtual MIDI port and no permission for MIDI devices
     - Editor: Recall Factory (Presets panel) puts #8 back, and Program has #8 for Program Change; an empty user preset is
       what a program not saved is, #0 Bass Lead and the others Initial
+    - Editor: The icon is "MS t2" ("t2" before), a pair with "MC t9" of PRMC-1 (type-9) Web
     - Patching: Notes: the patches that fold back, and how to soften it
 - v0.15.1 (2026-12-23):
     - The default patch: Noise 1 White on LFO 1 S&H In (nothing before), so that Out S&H puts out random steps as it is routed;
