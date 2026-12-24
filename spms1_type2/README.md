@@ -11,7 +11,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.15.1
 Features
 --------
 
-- Monophonic semi-modular MIDI Synthesizer for Raspberry Pi Pico 2
+- Monophonic MIDI-controlled semi-modular Synthesizer for Raspberry Pi Pico 2
 - Controlled by MIDI as a sound module
 - Last-note priority with one note of memory: releasing the newest note while the one before it is still held goes back to that one, legato (for trills)
 - 48 kHz audio output: 24 bit through an I2S DAC, or PWM Audio (no DAC needed)

@@ -11,7 +11,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.15.1
 特徴
 ----
 
-- Raspberry Pi Pico 2 用のモノフォニック・セミモジュラー MIDI シンセサイザー
+- Raspberry Pi Pico 2 用の、MIDI で操作するモノフォニック・セミモジュラー・シンセサイザー
 - 音源モジュールとして MIDI で制御します
 - 後着優先で 1 ノート分を記憶: 前のノートを押さえたまま新しいノートを離すと、前のノートにレガートで戻ります (トリルなどに)
 - 48 kHz オーディオ出力: I2S DAC による 24 bit、または PWM Audio (DAC 不要)
