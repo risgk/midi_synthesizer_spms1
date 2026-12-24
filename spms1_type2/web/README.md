@@ -29,13 +29,18 @@ How to Use
       so click the page once before playing a MIDI keyboard (clicking the soft keyboard also starts the audio)
     - While the audio is not started, "SPMS-1 Web: Click (or tap) to start the audio" is shown at the bottom of the page
       (from when SPMS-1 Web is chosen in MIDI Out, e.g. as the editor opens with it chosen)
+- Or play it from another page of the same Web browser, such as PRMC-1 (type-9) Web
+  (https://github.com/risgk/midi_controller_prmc1), with "Browser MIDI Link" selected in "MIDI In" here and in "MIDI Out" there
+    - Both pages must be on the same site (e.g. GitHub Pages), or both must be local files
+    - Open the two pages in separate windows, and keep both visible: Web browsers slow down hidden pages
 - MIDI Channel: 1, as SPMS-1 (type-2) (the other channels are kept but not played)
 - Web browsers
     - Google Chrome, Microsoft Edge (Windows, Mac, Linux, Android): recommended
       (Web MIDI API, i.e. "MIDI In" and "MIDI Out" to the devices, needs a permission)
     - Firefox: Web MIDI API needs a permission (a site permission add-on)
     - Safari (Mac, iPhone, iPad) and all the Web browsers on iPhone and iPad: Web MIDI API is not supported,
-      so only the soft keyboard of the editor can be used to play SPMS-1 Web (MIDI devices cannot be used)
+      so MIDI devices cannot be used: play SPMS-1 Web by the soft keyboard of the editor (or by Browser MIDI Link, not
+      tested there)
 - Each window (tab) has its own SPMS-1 Web, which starts with the default patch of the sketch
     - A patch saved (Save to Device, or NRPN Save) is kept until the page is closed or reloaded, and
       Load (NRPN) or Program Change brings it back
