@@ -4082,21 +4082,21 @@
   const webSynthOutput = window.Spms1WebSynth ? window.Spms1WebSynth.output : null;
   const webSynthOutputs = window.Spms1WebSynth ? window.Spms1WebSynth.outputs : [];
 
-  // Web App Link, a virtual MIDI input listed after the devices: the MIDI messages from another page of the same
+  // Browser MIDI Link, a virtual MIDI input listed after the devices: the MIDI messages from another page of the same
   // browser (e.g. PRMC-1 Web), each as { data: [bytes] } on a BroadcastChannel, with no driver and no permission.
   // The pages must be of the same site, or both local files; null where there is no BroadcastChannel.
-  const webAppLinkInput = window.BroadcastChannel ? { id: 'web-app-link', name: 'Web App Link', onmidimessage: null } : null;
-  if (webAppLinkInput) {
-    webAppLinkInput.channel = new BroadcastChannel('web-app-link-midi');
-    webAppLinkInput.channel.onmessage = event => {
+  const browserMidiLinkInput = window.BroadcastChannel ? { id: 'browser-midi-link', name: 'Browser MIDI Link', onmidimessage: null } : null;
+  if (browserMidiLinkInput) {
+    browserMidiLinkInput.channel = new BroadcastChannel('browser-midi-link');
+    browserMidiLinkInput.channel.onmessage = event => {
       const data = event.data && event.data.data;
-      if (webAppLinkInput.onmidimessage && Array.isArray(data) && data.length > 0) webAppLinkInput.onmidimessage({ data: Uint8Array.from(data) });
+      if (browserMidiLinkInput.onmidimessage && Array.isArray(data) && data.length > 0) browserMidiLinkInput.onmidimessage({ data: Uint8Array.from(data) });
     };
   }
 
   function inputPorts() {
     const ports = midiAccess ? [...midiAccess.inputs.values()] : [];
-    if (webAppLinkInput) ports.push(webAppLinkInput);
+    if (browserMidiLinkInput) ports.push(browserMidiLinkInput);
     return ports;
   }
 
