@@ -4082,6 +4082,24 @@
   const webSynthOutput = window.Spms1WebSynth ? window.Spms1WebSynth.output : null;
   const webSynthOutputs = window.Spms1WebSynth ? window.Spms1WebSynth.outputs : [];
 
+  // Browser MIDI Link, a virtual MIDI input listed after the devices: the MIDI messages from another page of the same
+  // browser (e.g. PRMC-1 Web), each as { data: [bytes] } on a BroadcastChannel, with no driver and no permission.
+  // The pages must be of the same site, or both local files; null where there is no BroadcastChannel.
+  const browserMidiLinkInput = window.BroadcastChannel ? { id: 'browser-midi-link', name: 'Browser MIDI Link', onmidimessage: null } : null;
+  if (browserMidiLinkInput) {
+    browserMidiLinkInput.channel = new BroadcastChannel('browser-midi-link');
+    browserMidiLinkInput.channel.onmessage = event => {
+      const data = event.data && event.data.data;
+      if (browserMidiLinkInput.onmidimessage && Array.isArray(data) && data.length > 0) browserMidiLinkInput.onmidimessage({ data: Uint8Array.from(data) });
+    };
+  }
+
+  function inputPorts() {
+    const ports = midiAccess ? [...midiAccess.inputs.values()] : [];
+    if (browserMidiLinkInput) ports.push(browserMidiLinkInput);
+    return ports;
+  }
+
   function outputPorts() {
     const ports = midiAccess ? [...midiAccess.outputs.values()] : [];
     ports.push(...webSynthOutputs);
@@ -4145,10 +4163,7 @@
       lastSent = null;
       updateExport();
     }
-    if (!midiAccess && !webSynthOutput) return;
-    if (midiAccess) {
-      fillPortSelect(inSelect, '(None)', midiAccess.inputs, saved.in || current(inSelect));
-    }
+    fillPortSelect(inSelect, '(None)', inputPorts(), saved.in || current(inSelect));
     fillPortSelect(outSelect, '(None)', outputPorts(), saved.out || current(outSelect));
     handleDeviceChange();
   }
@@ -4184,12 +4199,9 @@
       const sel = document.getElementById(id);
       sel.title = sel.value ? sel.selectedOptions[0].textContent : '';
     });
-    if (!midiAccess && !webSynthOutput) return;
-    if (midiAccess) {
-      if (midiInput) midiInput.onmidimessage = null;
-      midiInput = midiAccess.inputs.get(document.getElementById('midi-in').value) || null;
-      if (midiInput) midiInput.onmidimessage = onMIDIMessage;
-    }
+    if (midiInput) midiInput.onmidimessage = null;
+    midiInput = inputPorts().find(p => p.id === document.getElementById('midi-in').value) || null;
+    if (midiInput) midiInput.onmidimessage = onMIDIMessage;
     const next = outputById(document.getElementById('midi-out').value);
     if (next !== midiOutput) lastSent = null;
     midiOutput = next;
