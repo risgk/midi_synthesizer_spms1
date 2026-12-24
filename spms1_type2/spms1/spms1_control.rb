@@ -32,6 +32,7 @@ SYSTEM_PROGRAM = 4
 SYSTEM_CLEAR   = 5
 SYSTEM_DUMP    = 6
 PROGRAMS       = 8
+PROGRAMS_ALL   = 16
 
 SYSEX_HEADER      = 13
 SYSEX_NAME_HEADER = 11
@@ -64,7 +65,7 @@ def midi_handle(message)
   elsif kind == 0xB0
     midi_control_change(ch, data_1, data_2)
   elsif kind == 0xC0
-    Host.request_midi_program(ch, data_1) if data_1 < PROGRAMS
+    Host.request_midi_program(ch, data_1) if data_1 < PROGRAMS_ALL
   elsif kind == 0xE0
     Host.set_midi_pitch_bend(ch, ((data_2 << 7) | data_1) - 8192)
   elsif status == 0xF0

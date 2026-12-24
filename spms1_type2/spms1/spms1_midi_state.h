@@ -62,8 +62,8 @@ uint32_t g_midi_run_order_written[16][SPMS1_RUN_ORDER_SIZE] = {{0}};
 
 // NRPN category 5 (MSB 117), the system entries, which act rather than hold a part of the patch,
 // so they are not kept in the NRPN table and a patch does not include them. Entry 0, Mute, mutes
-// the output at 64-127 and unmutes it at 0-63, for while a patch is sent; entry 1, Reset, puts the
-// patch back to the default at 64-127, as at power-up (reset_midi_patch); entry 2, Save, keeps
+// the output at 64-127 and unmutes it at 0-63, for while a patch is sent; entry 1, Reset, puts
+// Initial, the neutral patch, on at 64-127 (reset_midi_patch); entry 2, Save, keeps
 // the patch in the flash at 64-127, as the program that entry 4, Program, gives, and entry 3,
 // Load, puts that program back, both only while Mute is on, so that no stray message saves or
 // loads (see the patch image below); entry 4, Program, gives the program #0-7 that the next Save
@@ -190,11 +190,20 @@ SPMS1_RAM_FUNC int32_t get_midi_mute_count(uint8_t midi_ch) {
 // it at power-up.
 #include "spms1_default_patch.h"
 
-// Puts the NRPN table, the times the run order was written and the CC values back as they are at
-// power-up: every entry and CC to 0, and then the default patch and the values its CCs power up at.
-// The name to none. The notes, Pitch Bend, the NRPN selection, Mute and the program are kept. The synth may read the tables while
-// they are rewritten, so a reset is sent between Mute and unmute to be heard as silence.
-void reset_midi_patch(uint8_t midi_ch) {
+// The name of a factory program or of Initial, as that of the patch.
+static void spms1_set_fixed_patch_name(uint8_t midi_ch, const spms1_fixed_patch_t* patch) {
+  int32_t end = 0;
+  for (int32_t i = 0; i < SPMS1_PATCH_NAME_SIZE; ++i) {
+    end = end || patch->name[i] == 0;
+    g_spms1_patch_name[midi_ch][i] = end ? 0 : (uint8_t)patch->name[i];
+  }
+}
+
+// Puts a factory program or Initial on a channel, with its name: the NRPN table, the times the run
+// order was written and the CC values as they are at power-up -- every entry and CC to 0, and then
+// the default patch and the values its CCs power up at -- and then the values it has in place of
+// those. The notes, Pitch Bend, the NRPN selection, Mute and the program are kept.
+static void spms1_put_fixed_patch(uint8_t midi_ch, const spms1_fixed_patch_t* patch) {
   if (midi_ch >= 16) {
     return;
   }
@@ -209,9 +218,6 @@ void reset_midi_patch(uint8_t midi_ch) {
   for (int32_t i = 0; i < 128; ++i) {
     g_midi_cc_values[midi_ch][i] = 0;
   }
-  for (int32_t i = 0; i < SPMS1_PATCH_NAME_SIZE; ++i) {
-    g_spms1_patch_name[midi_ch][i] = 0;
-  }
 
   for (uint32_t i = 0; i < sizeof(g_spms1_default_nrpn) / sizeof(g_spms1_default_nrpn[0]); ++i) {
     set_midi_nrpn_value(midi_ch, g_spms1_default_nrpn[i][0], (uint8_t)g_spms1_default_nrpn[i][1]);
@@ -219,13 +225,28 @@ void reset_midi_patch(uint8_t midi_ch) {
   for (uint32_t i = 0; i < sizeof(g_spms1_default_cc) / sizeof(g_spms1_default_cc[0]); ++i) {
     set_midi_cc_value(midi_ch, g_spms1_default_cc[i][0], g_spms1_default_cc[i][1]);
   }
+  for (uint32_t i = 0; i < patch->size; ++i) {
+    set_midi_nrpn_value(midi_ch, 512 + patch->values[i][0], patch->values[i][2]);
+    if (patch->values[i][1]) {
+      set_midi_cc_value(midi_ch, patch->values[i][1], patch->values[i][2]);
+    }
+  }
+  spms1_set_fixed_patch_name(midi_ch, patch);
+}
+
+// Reset: Initial. The synth may read the tables while they are rewritten, so a reset is sent
+// between Mute and unmute to be heard as silence.
+void reset_midi_patch(uint8_t midi_ch) {
+  spms1_put_fixed_patch(midi_ch, &g_spms1_initial_patch);
 }
 
 // ---- The programs kept in the flash ----
 //
 // Eight patches, the programs #0-7, each kept by the host in a 4 KB sector of its own as a patch
-// image. Program #0 is loaded at power-up over the default patch, and a Program Change #0-7 puts
-// another back while the synth fades the output out and in (load_program_patch). The image,
+// image. Program #0 is loaded at power-up over the default patch, the factory program #8, and a
+// Program Change #0-7 puts another back while the synth fades the output out and in
+// (load_program_patch); one to a #0-7 not kept, the factory program 8 above it (#8 for #0), or
+// Initial while there is none. The image,
 // little-endian:
 //   0-3    "SPM2", the magic
 //   4      the version of the layout, 1
@@ -249,6 +270,7 @@ void reset_midi_patch(uint8_t midi_ch) {
 #define SPMS1_PATCH_IMAGE_CATEGORIES (SPMS1_NRPN_SIZE / 128)
 #define SPMS1_PATCH_IMAGE_TAIL       (128 + SPMS1_RUN_ORDER_SIZE + SPMS1_PATCH_NAME_SIZE)
 #define SPMS1_PROGRAMS               (8)
+#define SPMS1_PROGRAMS_ALL           (16)  // with the factory programs, from #8
 
 // The image of the patch to save, made as Save arrives, with its program, and how many times Save
 // has arrived, which the synth tells apart by the count changing: it writes the image when the
@@ -258,7 +280,7 @@ uint8_t  g_spms1_patch_image[SPMS1_PATCH_IMAGE_SIZE] = {0};
 uint8_t  g_spms1_patch_image_program = 0;
 uint32_t g_midi_save_count[16] = {0};
 
-// A Program Change to a program kept: which, and how many have arrived, which the synth tells
+// A Program Change: to which program, and how many have arrived, which the synth tells
 // apart by the count changing: it fades the output out, puts the program back with the output
 // silent (load_program_patch), and fades it in again. A later one before that wins.
 uint8_t  g_midi_program_pending[16] = {0};
@@ -410,12 +432,33 @@ int32_t spms1_apply_patch_image(uint8_t midi_ch, const uint8_t* image) {
   return 1;
 }
 
-// Load, and power-up: the program given (#0 at power-up), if it is kept.
+// Load and a Program Change: the program kept in the flash; for a #0-7 not kept, the factory program
+// 8 above it, so that #0 is what the synth powers up with; or Initial if there is none.
+static void spms1_put_program(uint8_t midi_ch, uint8_t program) {
+  if (program < SPMS1_PROGRAMS) {
+    if (spms1_apply_patch_image(midi_ch, spms1_storage_data(program))) {
+      return;
+    }
+    program += SPMS1_PROGRAMS;
+  }
+  const spms1_fixed_patch_t* patch = &g_spms1_initial_patch;
+  for (uint32_t i = 0; i < sizeof(g_spms1_factory_programs) / sizeof(g_spms1_factory_programs[0]); ++i) {
+    if (g_spms1_factory_programs[i].program == program) {
+      patch = &g_spms1_factory_programs[i];
+    }
+  }
+  spms1_put_fixed_patch(midi_ch, patch);
+}
+
+// Power-up: program #0, if it is kept; if not, the default patch that the synth has written stays,
+// as the factory program #8 that it is, by its name.
 void load_saved_patch(uint8_t midi_ch) {
   if (midi_ch >= 16) {
     return;
   }
-  spms1_apply_patch_image(midi_ch, spms1_storage_data(g_midi_program_target[midi_ch]));
+  if (!spms1_apply_patch_image(midi_ch, spms1_storage_data(0))) {
+    spms1_set_fixed_patch_name(midi_ch, &g_spms1_factory_programs[0]);
+  }
 }
 
 // The synth, with the output silent after a Save: the image made then goes to the flash, as the
@@ -426,16 +469,15 @@ void store_patch_image(uint8_t midi_ch) {
   spms1_storage_write(g_spms1_patch_image_program, g_spms1_patch_image);
 }
 
-// A Program Change #0-7 to a program kept has the synth put it back (see g_midi_program_count);
-// one to a program not kept changes nothing, and #8-127 are ignored.
+// A Program Change #0-15 has the synth put the program on (see g_midi_program_count): one kept,
+// a factory program (for a #0-7 not kept too, the one 8 above), or Initial if there is none.
+// #16-127 are ignored.
 void request_midi_program(uint8_t midi_ch, uint8_t program) {
-  if (midi_ch >= 16 || program >= SPMS1_PROGRAMS) {
+  if (midi_ch >= 16 || program >= SPMS1_PROGRAMS_ALL) {
     return;
   }
-  if (spms1_patch_image_valid(spms1_storage_data(program))) {
-    g_midi_program_pending[midi_ch] = program;
-    ++g_midi_program_count[midi_ch];
-  }
+  g_midi_program_pending[midi_ch] = program;
+  ++g_midi_program_count[midi_ch];
 }
 
 SPMS1_RAM_FUNC int32_t get_midi_program_count(uint8_t midi_ch) {
@@ -451,7 +493,7 @@ void load_program_patch(uint8_t midi_ch) {
   if (midi_ch >= 16) {
     return;
   }
-  spms1_apply_patch_image(midi_ch, spms1_storage_data(g_midi_program_pending[midi_ch]));
+  spms1_put_program(midi_ch, g_midi_program_pending[midi_ch]);
 }
 
 SPMS1_RAM_FUNC int32_t get_midi_save_count(uint8_t midi_ch) {
@@ -501,7 +543,7 @@ void load_midi_patch(uint8_t midi_ch, uint8_t program) {
   if (midi_ch >= 16) {
     return;
   }
-  spms1_apply_patch_image(midi_ch, spms1_storage_data(program));
+  spms1_put_program(midi_ch, program);
 }
 
 // An image of all 0, which no sketch reads, written as a Save writes one.

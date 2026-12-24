@@ -33,8 +33,18 @@ module Spms1
     @patch_image_program = 0
     # The controls whose CCs' values a Save keeps, by entry: all but the performance controls', as
     # g_spms1_saved_cc_entries in spms1_default_patch.h has them.
-    @saved_cc_entries = YAML.load_file(File.expand_path('../spms1_patch.yaml', __dir__))
-                            .fetch('controls').reject { |c| c['performance'] }.map { |c| c['entry'] }
+    patch_yaml = YAML.load_file(File.expand_path('../spms1_patch.yaml', __dir__))
+    @saved_cc_entries = patch_yaml.fetch('controls').reject { |c| c['performance'] }.map { |c| c['entry'] }
+    # The factory programs by number and Initial, each as its name and [entry, CC, value] for what it
+    # has in place of the default patch's values, as g_spms1_factory_programs has them.
+    fixed_patch = lambda do |f|
+      [f['name'], f['values'].map do |key, value|
+        control = patch_yaml['controls'].find { |c| [c['module'], c['key']].compact.join('_') == key }
+        [control['entry'], control['cc'].to_i, value]
+      end]
+    end
+    @factory_programs = patch_yaml['factory_programs'].to_h { |f| [f['program'], fixed_patch.call(f)] }
+    @initial_patch = fixed_patch.call(patch_yaml['initial_patch'])
     @patch_image = nil
     @stored_images = Array.new(8)
 
@@ -82,11 +92,10 @@ module Spms1
       def get_midi_save_count(ch) = @save_count[ch]
       def store_patch_image(_ch) = (@stored_images[@patch_image_program] = @patch_image)
       def get_midi_program_count(ch) = @program_count[ch]
-      def load_program_patch(ch) = apply_patch_image(ch, @stored_images[@program_pending[ch]])
+      def load_program_patch(ch) = put_program(ch, @program_pending[ch])
 
       def handle_program_change(ch, program)
-        return unless program < 8
-        return unless @stored_images[program]
+        return unless program < 16
         @program_pending[ch] = program
         @program_count[ch] += 1
       end
@@ -104,31 +113,54 @@ module Spms1
         @patch_image = [@nrpn_values[ch].dup, cc, ranks, @patch_name[ch].dup]
       end
 
-      # Load, and power-up: the program selected, if it is kept.
-      def load_saved_patch(ch) = apply_patch_image(ch, @stored_images[@program[ch]])
+      # Load and a Program Change, as spms1_put_program: the program kept, a factory one (for
+      # a #0-7 not kept, the one 8 above), or Initial.
+      def put_program(ch, program)
+        if program < 8
+          return if apply_patch_image(ch, @stored_images[program])
+          program += 8
+        end
+        put_fixed_patch(ch, @factory_programs[program] || @initial_patch)
+      end
+
+      # Power-up: program #0, if it is kept; if not, the default patch stays, as the factory #8.
+      def load_saved_patch(ch)
+        set_patch_name(ch, @factory_programs[8][0]) unless apply_patch_image(ch, @stored_images[0])
+      end
+
+      def set_patch_name(ch, name) = (@patch_name[ch] = name.bytes + Array.new(32 - name.size, 0))
 
       # As spms1_apply_patch_image, over the default patch.
       def apply_patch_image(ch, image)
         return unless image
         nrpn, cc, ranks, name = image
-        reset_patch(ch)
         @nrpn_values[ch] = nrpn.dup
         @cc_values[ch] = cc.dup
         @run_order_writes[ch] = 0
         @run_order_written[ch].fill(0)
         (1..32).each { |rank| 32.times { |slot| set_midi_nrpn_value(ch, slot, nrpn[slot]) if ranks[slot] == rank } }
         @patch_name[ch] = name.dup
+        true
       end
 
-      # The reset NRPN, as spms1_reset_patch: every entry, the times the run order was written and
-      # every CC to 0, then the default patch, written as at power-up by spms1_patch.rb.
-      def reset_patch(ch)
+      # The reset NRPN: Initial.
+      def reset_patch(ch) = put_fixed_patch(ch, @initial_patch)
+
+      # A factory program or Initial, as spms1_put_fixed_patch: every entry, the times the run order
+      # was written and every CC to 0, then the default patch, written as at power-up by
+      # spms1_patch.rb, and the values it has in place of those.
+      def put_fixed_patch(ch, patch)
         @nrpn_values[ch].fill(0)
         @run_order_writes[ch] = 0
         @run_order_written[ch].fill(0)
         @cc_values[ch].fill(0)
-        @patch_name[ch].fill(0)
         spms1_write_default_patch(ch)
+        name, values = patch
+        values.each do |entry, cc, value|
+          set_midi_nrpn_value(ch, 512 + entry, value)
+          set_midi_cc_value(ch, cc, value) if cc != 0
+        end
+        set_patch_name(ch, name)
       end
       def get_bus_signal(slot) = @bus_signals[slot & 511]
       def set_bus_signal(slot, v) = (@bus_signals[slot & 511] = v)
@@ -230,7 +262,7 @@ module Spms1
             @program[ch] = 0
             @save_count[ch] += 1
           elsif @nrpn_lsb[ch] == 3 && value >= 64 && @mute[ch] != 0
-            load_saved_patch(ch)
+            put_program(ch, @program[ch])
             @program[ch] = 0
           elsif @nrpn_lsb[ch] == 4 && value < 8
             @program[ch] = value

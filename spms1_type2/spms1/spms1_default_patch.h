@@ -461,4 +461,30 @@ static const uint8_t g_spms1_default_cc[][2] = {
   {17,    4},  // General 2
 };
 
+// The factory programs (from #8) and Initial: each the default patch, with these in place of its
+// values: the entry of the control (categories 3 and 4), its CC (0 for none) and the value
+static const uint8_t g_spms1_initial_values[][3] = {
+  {  9,  75,   4},  // EG 1 Decay
+  { 66,  74, 124},  // Filter 1 Cutoff
+  { 78,  74, 124},  // Filter 2 Cutoff
+  { 79,  71,   4},  // Filter 2 Resonance
+  { 73,  24,   4},  // Filter 1 Mod 1 Amt
+  { 85,  24,   4},  // Filter 2 Mod 1 Amt
+  { 94,  93,   4},  // Chorus 1 Mix
+  { 97,  94,   4},  // Delay 1 Mix
+};
+
+typedef struct {
+  uint8_t program;
+  uint8_t size;
+  const uint8_t (*values)[3];
+  const char* name;
+} spms1_fixed_patch_t;
+
+static const spms1_fixed_patch_t g_spms1_factory_programs[] = {
+  {8, 0, 0, "Bass Lead"},
+};
+
+static const spms1_fixed_patch_t g_spms1_initial_patch = {0, 8, g_spms1_initial_values, "Initial"};
+
 #endif  // SPMS1_DEFAULT_PATCH_H

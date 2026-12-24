@@ -43,7 +43,7 @@ end
 # The spec, read and checked: every number unique, every key it names defined.
 class Spec
   attr_reader :modules, :signals, :inputs, :inputs_in_list_order, :controls, :controls_in_editor_order, :default_order,
-              :saved_patch_version
+              :saved_patch_version, :factory_programs, :initial_patch
 
   def initialize(yaml)
     @modules  = yaml.fetch('modules')
@@ -64,6 +64,8 @@ class Spec
     end
     @default_order = yaml.fetch('default_order')
     @saved_patch_version = yaml.fetch('saved_patch_version')
+    @factory_programs = yaml.fetch('factory_programs')
+    @initial_patch = yaml.fetch('initial_patch')
     @module = @modules.to_h { |m| [m['key'], m] }
     @control = @controls.to_h { |c| [full_key(c), c] }
     @signal = @signals.to_h { |s| [s['key'], s] }
@@ -170,6 +172,18 @@ class Spec
       fail_spec("controller control #{full_key(c)} has forms but no unipolar plain slot, its key, first") if c['controller'] && slots_of(c).any? { |s| s['form'] } && (slots_of(c).first != plain || plain['key'] != full_key(c) || bipolar?(plain))
       fail_spec("control #{full_key(c)} has a CC but no value") if c['cc'].to_i != 0 && !c.key?('value')
       fail_spec("parameter #{full_key(c)} has no value") if !c['controller'] && !c.key?('value')
+    end
+    unique.call('factory program', @factory_programs, 'program')
+    fail_spec('the factory programs are #8-15, #8 the default patch') if @factory_programs.any? { |f| !f['program'].between?(8, 15) } || @factory_programs[0]['program'] != 8 || !@factory_programs[0]['values'].empty?
+    (@factory_programs + [@initial_patch]).each do |f|
+      fail_spec("the name #{f['name'].inspect} is not 1-32 printable ASCII characters") unless f['name'].match?(/\A[ -~]{1,32}\z/)
+      f['values'].each do |key, value|
+        c = @control[key] or fail_spec("#{f['name']} gives a value to #{key}, no control")
+        fail_spec("#{f['name']} gives #{key} #{value}, not 4-124") unless value.between?(4, 124)
+        next if c['cc'].to_i == 0
+        others = @controls.select { |o| o['cc'] == c['cc'] && f['values'][full_key(o)] != value }
+        fail_spec("#{f['name']} gives #{key} #{value}, and not #{others.map { |o| full_key(o) }.join(', ')} on the same CC") unless others.empty?
+      end
     end
   end
 end
@@ -361,8 +375,31 @@ def default_patch_h
   nrpn.each { |n, v, label| out << "  {#{(n.to_s + ',').ljust(4)} #{v.to_s.rjust(3)}},  // #{label}\n" }
   out << "};\n\n// CC number, value\nstatic const uint8_t g_spms1_default_cc[][2] = {\n"
   with_cc.each { |c| out << "  {#{(c['cc'].to_s + ',').ljust(4)} #{c['value'].to_s.rjust(3)}},  // #{s.full_label(c)}\n" }
-  out << "};\n\n#endif  // SPMS1_DEFAULT_PATCH_H\n"
+  out << "};\n\n" << factory_programs_h << "#endif  // SPMS1_DEFAULT_PATCH_H\n"
   out.join
+end
+
+# The factory programs and Initial: what each has in place of the default patch's values.
+def factory_programs_h
+  s = SPEC
+  patches = s.factory_programs.map { |f| [f, "factory_#{f['program']}"] } + [[s.initial_patch, 'initial']]
+  out = +"// The factory programs (from #8) and Initial: each the default patch, with these in place of its\n"
+  out << "// values: the entry of the control (categories 3 and 4), its CC (0 for none) and the value\n"
+  patches.each do |f, id|
+    next if f['values'].empty?
+    out << "static const uint8_t g_spms1_#{id}_values[][3] = {\n"
+    f['values'].each do |key, value|
+      c = s.control(key)
+      out << "  {#{c['entry'].to_s.rjust(3)}, #{c['cc'].to_i.to_s.rjust(3)}, #{value.to_s.rjust(3)}},  // #{s.full_label(c)}\n"
+    end
+    out << "};\n"
+  end
+  out << "\ntypedef struct {\n  uint8_t program;\n  uint8_t size;\n  const uint8_t (*values)[3];\n  const char* name;\n} spms1_fixed_patch_t;\n\n"
+  row = ->((f, id)) { "{#{f['program'] || 0}, #{f['values'].size}, #{f['values'].empty? ? '0' : "g_spms1_#{id}_values"}, #{JSON.generate(f['name'])}}" }
+  out << "static const spms1_fixed_patch_t g_spms1_factory_programs[] = {\n"
+  patches[0...-1].each { |p| out << "  #{row.call(p)},\n" }
+  out << "};\n\nstatic const spms1_fixed_patch_t g_spms1_initial_patch = #{row.call(patches.last)};\n\n"
+  out
 end
 
 # ---- spms1_editor.html -------------------------------------------------------------------------
@@ -397,6 +434,9 @@ def editor_js
       { id: sig['id'], key: sig['key'], label: label }.compact
     end,
     defaultOrder: s.default_order,
+    # The factory programs and Initial: the default patch with `values` in place of its values
+    factoryPrograms: s.factory_programs,
+    initialPatch: [s.initial_patch],
     # SPMS1_PATCH_SPEC_HASH, which a SysEx carries, so that a sketch numbered otherwise ignores it.
     specHash: patch_spec_hash,
   }
