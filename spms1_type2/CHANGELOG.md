@@ -20,6 +20,8 @@ revised.
         - Recall Factory (Presets panel) puts #8 on, and Program has #8 for Program Change
         - An empty user preset is Bass Lead for #0, and Initial for the others, as a program not saved
     - Editor: the icon "MS t2" ("t2" before), a pair with "MC t9" of PRMC-1 (type-9) Web
+    - SPMS-1 Web: the licenses of the software in it (Spinel, mruby, Emscripten and musl) at the beginning of
+      "spms1_web_synth.js"; the license of mruby, whose code is in Spinel's runtime, in the READMEs too
     - "patches": "Bass_Lead-spms1_type2.json" and "Initial-spms1_type2.json" in place of "Init-spms1_type2.json", and
       "Factory_Presets-spms1_type2.json", the factory programs as user presets for Load All
     - Patching: Notes: the patches that fold back, and how to soften it
