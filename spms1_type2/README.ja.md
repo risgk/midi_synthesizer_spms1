@@ -433,7 +433,10 @@ MIDI Synthesizer SPMS-1 (type-2) by ISGK Instruments (Ryo Ishigaki) is marked wi
 To view a copy of this license, visit https://creativecommons.org/publicdomain/zero/1.0/
 ```
 
-- 対象ファイル: `spms1_*.*`, `spms1/spms1.ino`, `spms1/spms1_*.*`
+- 対象ファイル: このフォルダー ("spms1_type2") のすべてのファイル。ただし、下に挙げる他のソフトウェア (Spinel、mruby、mruby/c) の
+  ファイルと、ライセンス文 ("bin/licenses" と "web/licenses") を除きます
+    - "spms1_web_synth.js" と "bin" の UF2 ファイルは、これらのファイルからビルドしたもので、それぞれのライセンスの他のソフトウェアも
+      含みます (下記を参照)
 
 
 Spinel のライセンス
@@ -491,7 +494,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-- 対象ファイル: Spinel が mruby から取り入れた `spms1/re_*.*`、`spms1/unicase.*`、`spms1/mruby_bigint_inc.h`、
+- 対象ファイル: Spinel が mruby から取り入れた `spms1/re_*.*`、`spms1/unicase.*`、`spms1/mruby_bigint*.*`、`spms1/mruby_dtoa*.*`、
   `spms1/sp_bigint.h` (一部は Spinel 独自)
 
 
