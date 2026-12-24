@@ -4,7 +4,7 @@
 // - The output does not depend on the block size (Asyncify unwinds and rewinds Spms1_main at any sample)
 // - A patch sent as NRPN (several messages in one send) is taken
 // - A patch saved as a program (NRPN Program and Save) is put back by Program Change, and one to a
-//   program not saved, or cleared (NRPN Clear), changes nothing
+//   program not saved, or cleared (NRPN Clear), puts Initial on, and #8 the factory program
 // Usage (in this folder): node spms1_web_test.js
 
 "use strict";
@@ -123,8 +123,8 @@ for (const blockSize of [128, 37, 1000]) {
   check((before > 0.01) && (after === 0), "NRPN: peak " + before.toFixed(3) + " (default), " + after.toFixed(3) + " (no output)");
 }
 
-// The programs: a patch with no output (as above) saved as program #3, the default patch put back
-// (Reset), then Program Change #3 brings the silence back, and #5, not saved, changes nothing
+// The programs: a patch with no output (as above) saved as program #3, Initial put on (Reset), then
+// Program Change #3 brings the silence back, #5, not saved, Initial, and #8 the factory program
 {
   const processor = createProcessor(48000);
   const nrpn = (msb, lsb, value) => [0xB0, 99, msb, 0xB0, 98, lsb, 0xB0, 6, value];
@@ -132,23 +132,30 @@ for (const blockSize of [128, 37, 1000]) {
                   ...nrpn(117, 2, 127), ...nrpn(117, 1, 127), ...nrpn(117, 0, 0), 0xB0, 101, 127, 0xB0, 100, 127]);
   render(processor, 48000 / 10, 128);                                // 0.1 s: saved while silent
   processor.send([0x90, 60, 100]);
-  const before = peakOf(render(processor, 48000 / 2, 128));          // 0.5 s: the default patch
+  const before = peakOf(render(processor, 48000 / 2, 128));          // 0.5 s: Initial
   processor.send([0xC0, 3]);
   render(processor, 48000 / 10, 128);                                // 0.1 s: faded out, program #3 put back
   const program3 = peakOf(render(processor, 48000 / 5, 128));        // 0.2 s
   processor.send([0xC0, 5]);
   render(processor, 48000 / 10, 128);
   const program5 = peakOf(render(processor, 48000 / 5, 128));
-  // Clear (NRPN 117/5) program #3, the default patch put back (Reset): Program Change #3 changes nothing
-  processor.send([...nrpn(117, 0, 127), ...nrpn(117, 4, 3), ...nrpn(117, 5, 127), ...nrpn(117, 1, 127), ...nrpn(117, 0, 0),
+  processor.send([0xC0, 8]);
+  render(processor, 48000 / 10, 128);
+  const program8 = peakOf(render(processor, 48000 / 5, 128));
+  processor.send([0xC0, 3]);
+  render(processor, 48000 / 10, 128);
+  const again = peakOf(render(processor, 48000 / 5, 128));
+  // Clear (NRPN 117/5) program #3, the patch with no output still on: Program Change #3 puts Initial on
+  processor.send([...nrpn(117, 0, 127), ...nrpn(117, 4, 3), ...nrpn(117, 5, 127), ...nrpn(117, 0, 0),
                   0xB0, 101, 127, 0xB0, 100, 127]);
   render(processor, 48000 / 10, 128);
   processor.send([0xC0, 3]);
   render(processor, 48000 / 10, 128);
   const cleared = peakOf(render(processor, 48000 / 5, 128));
-  check((before > 0.01) && (program3 === 0) && (program5 === 0) && (cleared > 0.01),
-        "Programs: peak " + before.toFixed(3) + " (default), " + program3.toFixed(3) + " (Program Change #3, no output), " +
-        program5.toFixed(3) + " (#5, not saved), " + cleared.toFixed(3) + " (#3 after Clear and Reset)");
+  check((before > 0.01) && (program3 === 0) && (program5 > 0.01) && (program8 > 0.01) && (program8 !== program5) && (again === 0) && (cleared > 0.01),
+        "Programs: peak " + before.toFixed(3) + " (Initial), " + program3.toFixed(3) + " (Program Change #3, no output), " +
+        program5.toFixed(3) + " (#5, not saved), " + program8.toFixed(3) + " (#8, factory), " + again.toFixed(3) + " (#3 again), " +
+        cleared.toFixed(3) + " (#3 after Clear)");
 }
 
 if (failed) {

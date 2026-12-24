@@ -50,7 +50,7 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
     - フラッシュの割り当ては、ビルドのとおり (Flash Size 4MB、ファイルシステムなし: `flash=4194304_0`、ボードの
       デフォルト) のままにします。プログラムはファイルシステムの手前に置くので、ファイルシステムに場所を取るビルドでは
       別の場所を探して見つけられません。保存したプログラムは、上書きされるまで元の場所に残ります
-- 保存したプログラムへのプログラム・チェンジ #0-7 では出力をフェードアウトし、無音になってから core 1 がそのプログラムを
+- プログラム・チェンジ #0-15 では出力をフェードアウトし、無音になってから core 1 がそのプログラムを
   読み込み (`load_program_patch`、バッファを書いた後)、Mute と同じく 11 ms 無音に保ってからフェードインします。
   読み込みは v0.8.0 で約 71 us (`sh sim_load/estimate.sh --program-load`) で、無音の間に 1 バッファに 1 回までです。
   次のバッファの開始がその分遅れますが、リングバッファが吸収します
@@ -106,7 +106,7 @@ SPMS-1 Web は同じハンドラをシンセと一緒に Spinel でコンパイ�
       (例: `1.5 80 3C 40`)。省略すると、ノート 60 を 0 秒から 1 秒まで鳴らします
     - `--seconds N` (デフォルト 4) と `--out FILE` (デフォルト "spms1_render.wav")
     - ピークとサンプルのハッシュを表示するので、2 つのレンダリングの違いがすぐ分かります。
-      エディタの "Init" パッチは、パッチなしと同じハッシュになります。GCC と clang は同じ結果になります
+      エディタの "Bass Lead" パッチは、パッチなしと同じハッシュになります。GCC と clang は同じ結果になります
       (Float のリテラルが C の中で float になっているため: `SP_FLT`)
     - GC も確認し、次のどちらかに反すると終了コード 1 で終わります ("compare_with_cruby.sh" と
       GitHub Actions のワークフローも失敗します): シンセが鳴っている間に何も確保しないこと
@@ -387,7 +387,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 - シミュレーター: "sim_spinel" と "sim_render" を Linux、macOS、Windows でビルドしてレンダリングし、
   Linux では CRuby とのレンダリングの比較もします (デフォルトのパッチ、例のスコア (例のパッチあり・なし)、プログラムの
   スコア "sim_render/examples/score_programs_example.txt": Save と、それを呼び出すプログラム・チェンジ、保存のない
-  プログラムへのもの、連続したもの、クリアしたプログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
+  プログラムへのもの、連続したもの、クリアしたプログラムへのもの、ファクトリー・プログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
   ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、MIDI ハンドラのバイトコードが "spms1_control.rb" を
   mrbc (mruby 4.1.1、ビルドしてキャッシュ) で変換したものと同じか ("spms1/control_gen.sh")、"mrubyc_mcu/mark_ram.rb" で
   付け足す印がないかを確認します。また、ランタイムの関数と変数がどこで宣言されても
@@ -410,7 +410,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 4. 負荷を見積もり (`sh sim_load/estimate.sh`、ノートありと `--gate 0`、`--modules`)、「処理負荷の見積もり」の表を置き換えます。
    オシレーター、フィルター、アンプのディストーションの音が変わったときは、エイリアシングも測り
    (前のリリースの worktree を付けて `sh sim_aliasing/spms1_aliasing.sh`)、"sim_aliasing/README.md" の表 (と結果) を置き換えます
-   デフォルトのパッチか番号付けが変わったときは、"patches/Init-spms1_type2.json" をエディタから保存し直します
+   デフォルトのパッチか番号付けが変わったときは、"patches/Bass_Lead-spms1_type2.json" (Recall Factory の #8) と "patches/Initial-spms1_type2.json" (Init) をエディタから保存し直します
    (Init のあと Patch パネルの Save)
 5. "type-2: Version X.Y.Z" としてコミットします
 6. develop でワークフロー (上記) を "commit_package" 付きで実行し、UF2 ファイルと SPMS-1 Web を更新します

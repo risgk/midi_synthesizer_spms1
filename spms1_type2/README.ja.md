@@ -146,7 +146,8 @@ MIDI Synthesizer SPMS-1 (type-2) v0.15.1
    出力から入力やパラメータへワイヤーをドラッグすると、その供給元が変わります。パッチングの
    [例](./spms1_patching.ja.md#例)に、配線の仕方付きのアイデアがあります
 
-Undo で変更を戻せます。Reset Values は値を戻して配線は保ち、Init はデフォルトのパッチに戻します。
+Undo で変更を戻せます。Reset Values は値を戻して配線は保ち、Init は音作りの出発点になるニュートラルなパッチ、Initial にします。
+起動時の音は Recall Factory の #8、Bass Lead です。
 パッチは Save (JSON ファイル) で、またはシンセ本体に Save to Device でプログラム #0-7 として保存でき、プログラム・チェンジ #0-7 で呼び出せます。
 
 
@@ -185,8 +186,8 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - 設定・表示する値はどれも、シンセが使う範囲の 4〜124 です。MIDI In やパッチファイルから範囲外の値が届いたら、
       近い方の端に寄せます。シンセにとっては同じ値です
     - Reset Values は、各 CC の値と、CC のないパラメータの値を、パッチを最後に読み込んだか保存したとき (Load、Recall、
-      追従したプログラム・チェンジ、Store、Save to Device、Init) の値に戻して送ります。Shift を押しながらなら、Init (デフォルトの
-      パッチ) の値に戻します。どの変更もすぐ送るのと同じです。結線はそのままです
+      追従したプログラム・チェンジ、Store、Save to Device、Init) の値に戻して送ります。Shift を押しながらなら、Initial の
+      値に戻します。どの変更もすぐ送るのと同じです。結線はそのままです
     - Scope タブでは、SPMS-1 Web の音か、オーディオ入力 (オーディオインターフェース経由の実機など) の波形とスペクトルを
       表示します。波形は、最後のノートの 1〜8 周期か 2〜50 ms で、Gain (Auto、または ×1〜×32) をかけられます。スペクトルは、
       周波数を Linear か Log、レベルを dB、Linear、Normalized (最大の成分を 1) で表示し、最後のノートの倍音の位置を上に、
@@ -206,11 +207,12 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       つながります
     - 鍵盤のシグナルと Mod Wheel、Breath は Controller ノードに、値がパッチの一部になる General 1・2 は、シンセにはない
       モジュールですが、便宜上 General ノード（Controls タブでは General パネル）に分けて表示します
-    - パッチを JSON で保存・読み込みします ("patches/Init-spms1_type2.json" は、Init (デフォルトのパッチ) をエディタの Save で保存したものです)
+    - パッチを JSON で保存・読み込みします ("patches/Bass_Lead-spms1_type2.json" は Bass Lead (デフォルトのパッチ) を、"patches/Initial-spms1_type2.json" は Initial をエディタの Save で保存したものです。"patches/Factory_Presets-spms1_type2.json" は、ファクトリー・プログラム (#8 から) をユーザー・プリセット (#0 から) にしたもので、Load All で読み込みます。ユーザー・プリセットはすべて置き換わります)
     - ブラウザーにパッチを 8 つ (ユーザー・プリセット #0-7、Presets パネル) 保存できます。
       Store (to Browser) で名前 (ASCII 32 文字まで、パッチの名前になります) を付けて保存し、Recall (from Browser)
-      で読み込みます (空のものは Init と同じ)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
-      ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます
+      で読み込みます (空のものは Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
+      ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます。
+      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead、デフォルトのパッチ) を読み込みます
     - JSON で保存したりコピーしたりするパッチでは、Save to Device と同じく、Mod Wheel か Breath だけに割り当てた CC を起動時の値 (0.0) にします。
       どちらも設定するものではなく演奏で動かすものだからです。Send Patch は今の位置を送ります
     - パッチを MIDI バイト列 (NRPN か SysEx) または NRPN リストとしてコピーするか、Web MIDI で送信します
@@ -220,11 +222,11 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       NRPN で送ります。デフォルトのパッチは、SysEx で約 600 バイト (31250 bps の UART MIDI で約 0.2 秒)、NRPN で約 2,300 バイト
       (31250 bps で約 0.7 秒、USB MIDI で約 0.5 秒) です
     - Mute ボタンでシンセをミュート (NRPN の Mute) して、音を出さずにパッチを変えられます。MIDI In に届いた Mute も
-      ボタンに表示します。MIDI In に届いたリセット (NRPN の Reset) では、エディタのパッチもデフォルトに戻ります
+      ボタンに表示します。MIDI In に届いたリセット (NRPN の Reset) では、エディタのパッチも Initial になります
     - Save to Device で、パッチをシンセのフラッシュに、選んだプログラム #0-7 として名前 (32 文字、SysEx) と一緒に
       保存し (NRPN の Program と Save)、ブラウザーにも同じ番号のユーザー・プリセットとして保存します。シンセは電源投入時に
-      #0 を読み込みます。Program Change ボタンでプログラム・チェンジ #0-7 を送ると (MIDI In に届いたときも)、シンセが
-      そのプログラムを呼び出します。その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
+      #0 (保存がなければ #8) を読み込みます。Program Change ボタンでプログラム・チェンジ #0-8 を送ると (MIDI In に届いたときも)、シンセが
+      そのプログラムを呼び出します (保存がなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
       書き換えていなければ。番号付けの同じ版のエディタのとき)、エディタにもそれを表示し、何も送らずにそこから編集を続けられます。そうでなければエディタの
       パッチはそのままで、その後の変更は呼び出したプログラムに送られます。エディタのパッチをシンセに送るには Send Patch を
       押します (押すまで点線で示します)。代わりに Get Patch でシンセのパッチを取り込むこともでき、表示がシンセと違うかもしれない
