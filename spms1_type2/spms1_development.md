@@ -331,16 +331,17 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.15.1 | 208574 / 208884 cycles, 1358 us (102%) | 208417 / 208612 cycles, 1357 us (102%) |
+| v0.16.0 | 208574 / 208884 cycles, 1358 us (102%) | 208417 / 208612 cycles, 1357 us (102%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.15.1
-6595 instructions, 10883 cycles, 71 us.
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.16.0
+5776 instructions, 9243 cycles, 60 us.
 
 The estimate is above Debug Print on the device, by about 10%, so the tables here are not what a buffer takes on the device;
 `underruns` there (0 at all of these) says whether one runs over:
 
 | Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
 | :-- | --: | --: | --: | --: |
+| v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
 | v0.13.0 (494e0f1, on the way to it) | 1317 us | 1192 / 1196 us | - | 90% |
@@ -355,7 +356,8 @@ The estimate is above Debug Print on the device, by about 10%, so the tables her
 The load is to stay at about 90% on the device (1200 us of 1333 us), leaving room for what
 the device adds now and then (core 0, the interrupts, the writes to the output): as the device takes
 about 10% less than the estimate, that is about 100% in the estimate (1333 us), against which a change
-that adds to the load is checked. v0.15.1 is a little over it, by Spinel's runtime and entries, and leaves about 95 us (7%).
+that adds to the load is checked. v0.16.0 is a little over it, by Spinel's
+runtime and entries, the same as v0.15.1, which leaves about 95 us (7%) on the device.
 
 The load of each module, by `--modules` (the same version, a note held): "own" is
 the cycles of its methods (process, its outputs, smooth_parameters), and "with common" adds its share

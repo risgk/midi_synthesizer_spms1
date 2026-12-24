@@ -466,6 +466,35 @@ DEALINGS IN THE SOFTWARE.
     - 注: ランタイムの一部のファイルは、MCU 向けに ISGK Instruments (Ryo Ishigaki) が変更しています
 
 
+mruby のライセンス
+------------------
+
+```
+Copyright (c) 2010- mruby developers
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+- 対象ファイル: Spinel が mruby から取り入れた `spms1/re_*.*`、`spms1/unicase.*`、`spms1/mruby_bigint_inc.h`、
+  `spms1/sp_bigint.h` (一部は Spinel 独自)
+
+
 mruby/c のライセンス
 --------------------
 
@@ -507,3 +536,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
       一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
     - "bin" の UF2 ファイルには mruby/c が含まれます。SPMS-1 Web には含まれません
+
+
+UF2 ファイルに含まれる他のソフトウェアのライセンス
+--------------------------------------------------
+
+- "bin" の UF2 ファイルには、次のソフトウェアもそれぞれのライセンスで含まれています。ライセンスは "bin/licenses" にあります:
+    - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (ArduinoCore-API を含む): LGPL 2.1
+    - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
+    - [TinyUSB](https://github.com/hathach/tinyusb)、[Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
+    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT
+    - [newlib](https://sourceware.org/newlib/): BSD など
+    - スケッチから、これらの別の版でビルドし直せます
+- SPMS-1 Web ("spms1_web_synth.js") には、Emscripten の C ライブラリの一部 (Emscripten と musl) も含まれています。ライセンスは
+  "web/licenses" と、ファイルの先頭にあります

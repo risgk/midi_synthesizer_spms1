@@ -32,7 +32,6 @@ How to Use
 - Or play it from another page of the same Web browser, such as PRMC-1 (type-9) Web
   (https://github.com/risgk/midi_controller_prmc1), with "Browser MIDI Link" selected in "MIDI In" here and in "MIDI Out" there
     - Both pages must be on the same site (e.g. GitHub Pages), or both must be local files
-    - Open the two pages in separate windows, and keep both visible: Web browsers slow down hidden pages
 - MIDI Channel: 1, as SPMS-1 (type-2) (the other channels are kept but not played)
 - Web browsers
     - Google Chrome, Microsoft Edge (Windows, Mac, Linux, Android): recommended
@@ -104,6 +103,8 @@ node spms1_web_test.js
     - "spms1_web_synth_processor.js": the AudioWorkletProcessor (runs the WebAssembly)
     - "spms1_web_synth_main.js": the main thread part (the virtual MIDI output for the editor)
     - "spms1_web_build.js": the build script
+    - "licenses": the licenses of the software in the WebAssembly binary (Spinel, mruby, whose regexp engine and big integers are in
+      Spinel's runtime, and Emscripten and musl), which the build script puts at the beginning of "spms1_web_synth.js"
     - "spms1_web_test.js": the test of the built file with Node.js (plays a note at 48 kHz, 44.1 kHz, and 96 kHz,
       and checks the release, that the output does not depend on the block size, that a patch sent as NRPN is taken, and
       that a program saved is put back by Program Change, and one cleared is not)

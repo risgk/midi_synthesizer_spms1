@@ -23,6 +23,10 @@ revised.
     - "patches": "Bass_Lead-spms1_type2.json" and "Initial-spms1_type2.json" in place of "Init-spms1_type2.json", and
       "Factory_Presets-spms1_type2.json", the factory programs as user presets for Load All
     - Patching: Notes: the patches that fold back, and how to soften it
+    - The licenses of the other software in the built files
+        - The UF2 files: "bin/licenses" (Arduino-Pico, the Raspberry Pi Pico SDK, TinyUSB, etc.)
+        - SPMS-1 Web: at the beginning of "spms1_web_synth.js" (Spinel, mruby, Emscripten and musl)
+        - READMEs: mruby, whose code is in Spinel's runtime
 - v0.15.1 (2026-12-23):
     - The default patch: Noise 1 White on LFO 1 S&H In (nothing before), so that Out S&H puts out random steps as it is routed;
       the sound the same, with Out S&H on nothing

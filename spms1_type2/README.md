@@ -490,6 +490,35 @@ DEALINGS IN THE SOFTWARE.
     - Note: Some files for runtime are modified for MCU by ISGK Instruments (Ryo Ishigaki)
 
 
+mruby License
+-------------
+
+```
+Copyright (c) 2010- mruby developers
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+- Target files: `spms1/re_*.*`, `spms1/unicase.*`, `spms1/mruby_bigint_inc.h`, and `spms1/sp_bigint.h`, which Spinel took from mruby
+  (some parts are Spinel's own)
+
+
 mruby/c License
 ---------------
 
@@ -531,3 +560,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
       go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
     - The UF2 files in "bin" contain mruby/c. SPMS-1 Web does not
+
+
+Licenses of Other Software in the UF2 Files
+-------------------------------------------
+
+- The UF2 files in "bin" also contain the following software under their own licenses, which are in "bin/licenses":
+    - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (with ArduinoCore-API): LGPL 2.1
+    - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
+    - [TinyUSB](https://github.com/hathach/tinyusb) and [Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
+    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT
+    - [newlib](https://sourceware.org/newlib/): BSD and others
+    - They can be built again with other versions of these, from the sketch (see [Required Software for Modification](#required-software-for-modification))
+- SPMS-1 Web ("spms1_web_synth.js") also contains parts of the C library of Emscripten (Emscripten and musl). Their licenses are in
+  "web/licenses", and at the beginning of the file
