@@ -560,3 +560,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
       go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
     - The UF2 files in "bin" contain mruby/c. SPMS-1 Web does not
+
+
+Licenses of Other Software in the UF2 Files
+-------------------------------------------
+
+- The UF2 files in "bin" also contain the following software under their own licenses, which are in "bin/licenses":
+    - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (with ArduinoCore-API): LGPL 2.1
+    - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
+    - [TinyUSB](https://github.com/hathach/tinyusb) and [Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
+    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT
+    - [newlib](https://sourceware.org/newlib/): BSD and others
+    - They can be built again with other versions of these, from the sketch (see [Required Software for Modification](#required-software-for-modification))
+- SPMS-1 Web ("spms1_web_synth.js") also contains parts of the C library of Emscripten (Emscripten and musl). Their licenses are in
+  "web/licenses", and at the beginning of the file
