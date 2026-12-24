@@ -42,13 +42,14 @@ saved_patch_version: 1
 # the CC moves them all. The names are printable ASCII, 32 characters at most.
 #
 # The factory programs, from #8 to #15 at most, after the programs #0-7 that Save keeps. #8 is the
-# default patch itself, which the synth powers up with while no program #0 is saved.
+# default patch itself, which the synth powers up with while no program #0 is saved. A
+# program #0-7 not saved is the factory program 8 above it (#0: #8), or Initial while there is none.
 factory_programs:
   - { program: 8, name: Bass Lead, values: {} }
 
 # Initial, a neutral patch to start from: Osc 1's sawtooth, the filters open with no resonance and
 # no envelope on them, EG 1 at its shortest decay and release, and no effects. It is what Reset, the editor's Init, and a Program Change to a
-# program not there (#0-7 not saved, and #9-15) put on.
+# program with nothing (#9-15, and #1-7 not saved) put on.
 initial_patch:
   name: Initial
   values: { EG_1_DECAY: 4, FILTER_1_CUTOFF: 124, FILTER_2_CUTOFF: 124, FILTER_2_RESONANCE: 4,

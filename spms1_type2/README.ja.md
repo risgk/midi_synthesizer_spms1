@@ -210,7 +210,7 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - パッチを JSON で保存・読み込みします ("patches/Bass_Lead-spms1_type2.json" は Bass Lead (デフォルトのパッチ) を、"patches/Initial-spms1_type2.json" は Initial をエディタの Save で保存したものです。"patches/Factory_Presets-spms1_type2.json" は、ファクトリー・プログラム (#8 から) をユーザー・プリセット (#0 から) にしたもので、Load All で読み込みます。ユーザー・プリセットはすべて置き換わります)
     - ブラウザーにパッチを 8 つ (ユーザー・プリセット #0-7、Presets パネル) 保存できます。
       Store (to Browser) で名前 (ASCII 32 文字まで、パッチの名前になります) を付けて保存し、Recall (from Browser)
-      で読み込みます (空のものは Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
+      で読み込みます (空のものは、番号が 8 つ上のファクトリー・プログラム (#0 なら #8)、それもなければ Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
       ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます。
       Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead、デフォルトのパッチ) を読み込みます
     - JSON で保存したりコピーしたりするパッチでは、Save to Device と同じく、Mod Wheel か Breath だけに割り当てた CC を起動時の値 (0.0) にします。
@@ -226,7 +226,7 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - Save to Device で、パッチをシンセのフラッシュに、選んだプログラム #0-7 として名前 (32 文字、SysEx) と一緒に
       保存し (NRPN の Program と Save)、ブラウザーにも同じ番号のユーザー・プリセットとして保存します。シンセは電源投入時に
       #0 (保存がなければ #8) を読み込みます。Program Change ボタンでプログラム・チェンジ #0-8 を送ると (MIDI In に届いたときも)、シンセが
-      そのプログラムを呼び出します (保存がなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
+      そのプログラムを呼び出します (保存がなければ、番号が 8 つ上のファクトリー・プログラム (#0 なら #8)、それもなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
       書き換えていなければ。番号付けの同じ版のエディタのとき)、エディタにもそれを表示し、何も送らずにそこから編集を続けられます。そうでなければエディタの
       パッチはそのままで、その後の変更は呼び出したプログラムに送られます。エディタのパッチをシンセに送るには Send Patch を
       押します (押すまで点線で示します)。代わりに Get Patch でシンセのパッチを取り込むこともでき、表示がシンセと違うかもしれない

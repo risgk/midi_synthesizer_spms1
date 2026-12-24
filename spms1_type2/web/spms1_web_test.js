@@ -4,7 +4,7 @@
 // - The output does not depend on the block size (Asyncify unwinds and rewinds Spms1_main at any sample)
 // - A patch sent as NRPN (several messages in one send) is taken
 // - A patch saved as a program (NRPN Program and Save) is put back by Program Change, and one to a
-//   program not saved, or cleared (NRPN Clear), puts Initial on, and #8 the factory program
+//   program not saved, or cleared (NRPN Clear), puts Initial on, #8 the factory program, and #0, not saved, the same as #8
 // Usage (in this folder): node spms1_web_test.js
 
 "use strict";
@@ -124,7 +124,7 @@ for (const blockSize of [128, 37, 1000]) {
 }
 
 // The programs: a patch with no output (as above) saved as program #3, Initial put on (Reset), then
-// Program Change #3 brings the silence back, #5, not saved, Initial, and #8 the factory program
+// Program Change #3 brings the silence back, #5, not saved, Initial, #8 the factory program, and #0, not saved, the same
 {
   const processor = createProcessor(48000);
   const nrpn = (msb, lsb, value) => [0xB0, 99, msb, 0xB0, 98, lsb, 0xB0, 6, value];
@@ -142,6 +142,11 @@ for (const blockSize of [128, 37, 1000]) {
   processor.send([0xC0, 8]);
   render(processor, 48000 / 10, 128);
   const program8 = peakOf(render(processor, 48000 / 5, 128));
+  processor.send([0xC0, 5]);                                         // Initial between, so that #0 is a change
+  render(processor, 48000 / 10, 128);
+  processor.send([0xC0, 0]);
+  render(processor, 48000 / 10, 128);
+  const program0 = peakOf(render(processor, 48000 / 5, 128));
   processor.send([0xC0, 3]);
   render(processor, 48000 / 10, 128);
   const again = peakOf(render(processor, 48000 / 5, 128));
@@ -152,9 +157,10 @@ for (const blockSize of [128, 37, 1000]) {
   processor.send([0xC0, 3]);
   render(processor, 48000 / 10, 128);
   const cleared = peakOf(render(processor, 48000 / 5, 128));
-  check((before > 0.01) && (program3 === 0) && (program5 > 0.01) && (program8 > 0.01) && (program8 !== program5) && (again === 0) && (cleared > 0.01),
+  check((before > 0.01) && (program3 === 0) && (program5 > 0.01) && (program8 > 0.01) && (program8 !== program5) &&
+        (Math.abs(program0 - program8) < Math.abs(program5 - program8) / 4) && (again === 0) && (cleared > 0.01),
         "Programs: peak " + before.toFixed(3) + " (Initial), " + program3.toFixed(3) + " (Program Change #3, no output), " +
-        program5.toFixed(3) + " (#5, not saved), " + program8.toFixed(3) + " (#8, factory), " + again.toFixed(3) + " (#3 again), " +
+        program5.toFixed(3) + " (#5, not saved), " + program8.toFixed(3) + " (#8, factory), " + program0.toFixed(3) + " (#0, not saved), " + again.toFixed(3) + " (#3 again), " +
         cleared.toFixed(3) + " (#3 after Clear)");
 }
 

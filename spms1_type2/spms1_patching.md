@@ -313,8 +313,9 @@ examples below give each edit both ways.
   programs #0-7: at power-on the synth loads program #0, or the factory program #8 if none is saved
   there. Reset (below) puts Initial on; to have the synth start with #8 again, Clear #0
 - Program Change #0-15 puts a program on: of #0-7, the one saved; #8, the factory program Bass Lead,
-  which is the default patch and cannot be written; and for one with nothing, a #0-7 not saved or #9-15,
-  Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
+  which is the default patch and cannot be written; a #0-7 not saved, the
+  factory program 8 above it, so that #0 is #8, as at power-on; and for one with nothing, #9-15 and so
+  #1-7 not saved, Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
   no resonance, no envelope on the cutoff, EG 1's decay and release at the shortest, and no effects). It fades the output out and in (about 20 ms
   of silence between). #16-127 are ignored. There is no
   program the synth is "on": a program put back is the patch, edited from there as any patch is
@@ -398,11 +399,12 @@ Category 5 has the system entries, which act on the synth rather than set a part
   SysEx), Program, Save and Mute off. A patch saved before v0.8.0, which had one, is read as
   program #0 until #0 is saved
 - Entry 3, Load: 64-127, while Mute is on, puts the program that entry 4 gives on, as a
-  Program Change does; with none saved there, Initial
+  Program Change does; with none saved there, the factory program 8 above it, or Initial
 - Entry 4, Program: 0-7 gives the program that the next Save or Load acts on, #0 without it (at
   power-on, and again after each Save, Load and Clear); send it before each of them. 8-127 are ignored
 - Entry 5, Clear: 64-127, while Mute is on, makes the program that entry 4 gives not kept: a Program
-  Change to it then puts Initial on, and with #0 cleared the synth starts with the factory program #8. It is written
+  Change to it then puts the factory program 8 above it on, or Initial while there is none: with #0
+  cleared, #8, which the synth then starts with too. It is written
   as Save writes, once the output is silent, stopping the synth and the MIDI input for about 0.1 s
 - Entry 6, Dump: 64-127 sends the patch of the channel back, by the port that it came from (USB MIDI
   or UART MIDI), as the editor sends a patch, so that the editor's Get Patch takes it: the run order

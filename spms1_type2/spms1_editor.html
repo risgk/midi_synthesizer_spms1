@@ -1879,10 +1879,10 @@
         <button class="btn" id="btn-init" title="Put Initial, a neutral patch to start from: Osc 1's sawtooth, the filters open, no effects. The synth's first sound is Bass Lead, Recall Factory #8 (Presets)">Init</button>
       </div>
       <div class="btn-row device-row" style="margin-top: 6px;">
-        <select id="device-program" aria-label="Program" title="The program of the synth that Program Change puts on, and, of #0-7, that Save to Device and Clear act on; #8 is a factory program. The synth loads #0 at power-up, or #8 while #0 is not saved"></select>
+        <select id="device-program" aria-label="Program" title="The program of the synth that Program Change puts on, and, of #0-7, that Save to Device and Clear act on; #8 is a factory program. The synth loads #0 at power-up, or #8 while #0 is not saved; a program not saved is the factory program 8 above it, or Initial while there is none"></select>
         <button class="btn" id="btn-save-device" title="Keep the patch in the synth's flash as the program selected (NRPN Program and Save, between Mute on and off), in place of the one kept there, and in the browser as the user preset of the same number. The sound stops for about 0.1 s.">Save to Device</button>
-        <button class="btn" id="btn-clear-device" title="Make the program selected not kept in the synth's flash (NRPN Program and Clear, between Mute on and off): a Program Change to it then puts Initial on, and with #0 cleared the synth starts with the factory program #8. The user preset of the number is kept, no longer as on the synth. The sound stops for about 0.1 s.">Clear</button>
-        <button class="btn" id="btn-pc-device" title="Send Program Change: the synth puts the program selected on, or Initial if it keeps none, fading the sound out and in (wait about 30 ms before sending CCs or NRPN). A factory program is shown here as the synth has it, and so is one that Save to Device saved from here: the user preset of the number, which it wrote too; otherwise the patch shown stays as it is, the changes made here go to that program, and Send Patch puts the patch shown on the synth. Get Patch gets the program put back, as the synth has it.">Program Change</button>
+        <button class="btn" id="btn-clear-device" title="Make the program selected not kept in the synth's flash (NRPN Program and Clear, between Mute on and off): a Program Change to it then puts the factory program 8 above it on, or Initial while there is none: with #0 cleared, #8, which the synth then starts with too. The user preset of the number is kept, no longer as on the synth. The sound stops for about 0.1 s.">Clear</button>
+        <button class="btn" id="btn-pc-device" title="Send Program Change: the synth puts the program selected on (for one not saved, the factory program 8 above it, or Initial while there is none), fading the sound out and in (wait about 30 ms before sending CCs or NRPN). A factory program is shown here as the synth has it, and so is one that Save to Device saved from here: the user preset of the number, which it wrote too; otherwise the patch shown stays as it is, the changes made here go to that program, and Send Patch puts the patch shown on the synth. Get Patch gets the program put back, as the synth has it.">Program Change</button>
       </div>
       <p class="hint" style="margin-top: 8px;">
         MIDI In goes on to the synth; a CC moves every slot it is assigned to. Connect by dragging (or
@@ -2389,13 +2389,14 @@
     }
     return s;
   }
-  // Initial, the neutral patch that Init, a Reset and a program not there put on.
+  // Initial, the neutral patch that Init, a Reset and a program with nothing put on.
   const initialState = () => fixedState(SPEC.initialPatch[0]);
   // The programs of the synth: #0-7 are kept by Save to Device, the factory ones follow, and any
-  // other to #15 is Initial.
+  // other to #15 is Initial. One of #0-7 not kept is the factory one 8 above it, or Initial.
   const PROGRAMS_KEPT = 8;
   const PROGRAMS_ALL = 16;
   const FACTORY = Object.fromEntries(SPEC.factoryPrograms.map(f => [f.program, f]));
+  const unsavedProgram = number => FACTORY[number + PROGRAMS_KEPT] || SPEC.initialPatch[0];
 
   const clamp7 = v => Math.max(0, Math.min(127, Math.round(Number(v) || 0)));
   // A value the editor sets or shows: CC 4 and CC 124 are the ends of the range the synth uses,
@@ -3796,7 +3797,8 @@
 
   // Eight patches kept in the browser, #0-7, the user presets: Store keeps
   // the patch shown as one, with a name asked for (that of the patch, which it becomes), and User
-  // Preset puts one back as Load does (an empty one as Initial, as Init does, keeping the layout).
+  // Preset puts one back as Load does (an empty one as the synth has a program not saved, keeping the
+  // favorites and the layout).
   const PRESET_KEY = 'spms1-type2-editor-preset-';
   const PRESET_NAME_LENGTH_MAX = 32;  // as the synth keeps a name
   const PRESET_ORDER = [4, 5, 6, 7, 0, 1, 2, 3];
@@ -3817,7 +3819,7 @@
         const button = document.getElementById(`preset-${kind}-${number}`);
         button.textContent = `#${number} ${name || '---'}`;
         button.title = (kind === 'recall' ? 'Put back' : 'Store the patch shown as') + ` the user preset #${number}` +
-          (name ? `, "${name}"` : preset ? '' : ' (empty)') +
+          (name ? `, "${name}"` : preset ? '' : kind === 'recall' ? ` (empty: ${unsavedProgram(number).name})` : ' (empty)') +
           (preset && preset.onDevice ? ', as saved to the synth as program #' + number : '');
         button.classList.toggle('empty', !preset);
       }
@@ -3903,12 +3905,12 @@
   let savedElsewhere = false;
 
   // The patch that the synth has after a Program Change, where the editor knows it to be one of its
-  // own: a factory program, or Initial, which a program not there puts on (of #0-7 only for SPMS-1
-  // Web, whose programs kept are known); null otherwise.
+  // own: a factory program or Initial, or what a program not saved puts on (of #0-7 only for
+  // SPMS-1 Web, whose programs kept are known); null otherwise.
   function fixedProgram(number) {
     if (number >= PROGRAMS_KEPT) return FACTORY[number] || SPEC.initialPatch[0];
     const empty = midiOutput && midiOutput.isSpms1WebSynth && !webSynthPrograms.has(number) && !savedElsewhere;
-    return empty ? SPEC.initialPatch[0] : null;
+    return empty ? unsavedProgram(number) : null;
   }
 
   // A Program Change, sent or arriving at MIDI In: the synth puts the program back. A factory program
@@ -3950,12 +3952,10 @@
     pushHistory(undefined, true);
     if (saved) {
       state = deserialize(saved);
+      setBaseline();
     } else {
-      const panels = { favorites: state.favorites, layout: state.layout };
-      state = initialState();
-      Object.assign(state, panels);
+      showFixed(unsavedProgram(number));
     }
-    setBaseline();
     muteNextChanges = true;  // The whole patch may change, as by Send Patch
     renderAll();
     fitView();

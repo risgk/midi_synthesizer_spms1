@@ -113,9 +113,13 @@ module Spms1
         @patch_image = [@nrpn_values[ch].dup, cc, ranks, @patch_name[ch].dup]
       end
 
-      # Load and a Program Change, as spms1_put_program: the program kept, a factory one, or Initial.
+      # Load and a Program Change, as spms1_put_program: the program kept, a factory one (for
+      # a #0-7 not kept, the one 8 above), or Initial.
       def put_program(ch, program)
-        return if program < 8 && apply_patch_image(ch, @stored_images[program])
+        if program < 8
+          return if apply_patch_image(ch, @stored_images[program])
+          program += 8
+        end
         put_fixed_patch(ch, @factory_programs[program] || @initial_patch)
       end
 

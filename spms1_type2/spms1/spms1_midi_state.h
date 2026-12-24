@@ -245,7 +245,8 @@ void reset_midi_patch(uint8_t midi_ch) {
 // Eight patches, the programs #0-7, each kept by the host in a 4 KB sector of its own as a patch
 // image. Program #0 is loaded at power-up over the default patch, the factory program #8, and a
 // Program Change #0-7 puts another back while the synth fades the output out and in
-// (load_program_patch); one to a program not there, Initial. The image,
+// (load_program_patch); one to a #0-7 not kept, the factory program 8 above it (#8 for #0), or
+// Initial while there is none. The image,
 // little-endian:
 //   0-3    "SPM2", the magic
 //   4      the version of the layout, 1
@@ -431,11 +432,14 @@ int32_t spms1_apply_patch_image(uint8_t midi_ch, const uint8_t* image) {
   return 1;
 }
 
-// Load and a Program Change: the program kept in the flash, or the factory program, or Initial if
-// it is neither.
+// Load and a Program Change: the program kept in the flash; for a #0-7 not kept, the factory program
+// 8 above it, so that #0 is what the synth powers up with; or Initial if there is none.
 static void spms1_put_program(uint8_t midi_ch, uint8_t program) {
-  if (program < SPMS1_PROGRAMS && spms1_apply_patch_image(midi_ch, spms1_storage_data(program))) {
-    return;
+  if (program < SPMS1_PROGRAMS) {
+    if (spms1_apply_patch_image(midi_ch, spms1_storage_data(program))) {
+      return;
+    }
+    program += SPMS1_PROGRAMS;
   }
   const spms1_fixed_patch_t* patch = &g_spms1_initial_patch;
   for (uint32_t i = 0; i < sizeof(g_spms1_factory_programs) / sizeof(g_spms1_factory_programs[0]); ++i) {
@@ -466,7 +470,8 @@ void store_patch_image(uint8_t midi_ch) {
 }
 
 // A Program Change #0-15 has the synth put the program on (see g_midi_program_count): one kept,
-// a factory program, or Initial for one that is neither. #16-127 are ignored.
+// a factory program (for a #0-7 not kept too, the one 8 above), or Initial if there is none.
+// #16-127 are ignored.
 void request_midi_program(uint8_t midi_ch, uint8_t program) {
   if (midi_ch >= 16 || program >= SPMS1_PROGRAMS_ALL) {
     return;

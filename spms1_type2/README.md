@@ -219,7 +219,7 @@ its programs #0-7, which Program Change #0-7 puts back.
     - Saves and loads patches as JSON ("patches/Bass_Lead-spms1_type2.json" is Bass Lead, the default patch, and "patches/Initial-spms1_type2.json" Initial, as the editor's Save saves them; "patches/Factory_Presets-spms1_type2.json" has the factory programs from #8 as the user presets from #0, for Load All, which replaces all of these)
     - Keeps 8 patches in the browser, the user presets #0-7 (Presets panel): Store (to Browser)
       keeps the patch shown with a name (up to 32 ASCII characters, which the patch takes), and Recall (from
-      Browser) puts one back (an empty one as Initial); Clear empties one; Undo Store brings back the one the last Store,
+      Browser) puts one back (an empty one as the factory program 8 above it, so #0 as #8, or as Initial while there is none); Clear empties one; Undo Store brings back the one the last Store,
       Clear (or Save to Device) replaced, in the browser only (again to redo it); Save All and Load All save them to a JSON file and put them back.
       Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch
     - A patch saved as JSON or copied keeps a CC that only the Mod Wheel or Breath has at what it
@@ -236,8 +236,8 @@ its programs #0-7, which Program Change #0-7 puts back.
       arriving at MIDI In; a Reset (NRPN) arriving at MIDI In puts Initial on the patch shown too
     - Its Save to Device keeps the patch in the synth's flash as the program selected, #0-7 (NRPN Program and Save), with
       its name (32 characters, as SysEx), and in the browser as the user preset of the same number; the synth loads #0
-      at power-on (#8 if it is not saved). Program Change sends Program Change #0-8, which puts the program on the synth (Initial if
-      it is not saved), and so does one arriving at MIDI In: a factory program, or the user preset of the number, if Save to Device wrote it (and Store has not written it
+      at power-on (#8 if it is not saved). Program Change sends Program Change #0-8, which puts the program on the synth (if
+      it is not saved, the factory program 8 above it, so #8 for #0, or Initial while there is none), and so does one arriving at MIDI In: a factory program, or the user preset of the number, if Save to Device wrote it (and Store has not written it
       since, and with an editor of the same version or one numbered alike), is shown as the synth has it, with nothing sent, so that the patch is edited from there; otherwise the
       patch shown stays as it is, the changes made after it go to that program, and Send Patch, marked with a dashed line
       until it is pressed, puts the patch shown on the synth; Get Patch gets the synth's instead, also where the patch shown
