@@ -7,19 +7,19 @@ revised.
 - v0.16.0 (2026-??-??):
     - Not compatible:
         - Reset (NRPN 117/1) and the editor's Init put on Initial, a neutral patch (the default patch before)
-        - A Program Change to a program not saved, #0-7, puts on the factory program 8 above it, #8 for #0, or Initial while
-          there is none, #1-7 (nothing changed before), and #8-15 are taken (ignored
-          before); so does Load (NRPN 117/3)
+        - A Program Change to a program #0-7 not saved puts on the factory program 8 above it, #8 for #0, or Initial while there
+          is none, #1-7 (nothing changed before); so does Load (NRPN 117/3)
+        - Program Changes #8-15 are taken (ignored before)
     - **The factory program #8, Bass Lead**: the default patch, which the synth powers up with as before while no program #0 is
       saved, now by Program Change #8 too. It cannot be written; #9-15, with nothing yet, are Initial
     - **Initial**: the default patch with EG 1 Decay (and its release) at the shortest, the filters open with no resonance and no
       envelope on them, and no chorus or delay
-    - Editor: Recall Factory (Presets panel) puts #8 back, and Program has #8 for Program Change; an empty user preset is
-      what a program not saved is, #0 Bass Lead and the others Initial
     - "patches": "Bass_Lead-spms1_type2.json" and "Initial-spms1_type2.json" in place of "Init-spms1_type2.json", and
       "Factory_Presets-spms1_type2.json", the factory programs as user presets for Load All
-    - Editor: **Browser MIDI Link in "MIDI In"**, the MIDI messages from another page of the same Web browser (e.g. PRMC-1
-      (type-9) Web), with no virtual MIDI port
+    - Editor: **Browser MIDI Link in "MIDI In"**, to be played by another page of the same Web browser (e.g. PRMC-1 (type-9)
+      Web), with no virtual MIDI port and no permission for MIDI devices
+    - Editor: Recall Factory (Presets panel) puts #8 back, and Program has #8 for Program Change; an empty user preset is
+      what a program not saved is, #0 Bass Lead and the others Initial
     - Patching: Notes: the patches that fold back, and how to soften it
 - v0.15.1 (2026-12-23):
     - The default patch: Noise 1 White on LFO 1 S&H In (nothing before), so that Out S&H puts out random steps as it is routed;
