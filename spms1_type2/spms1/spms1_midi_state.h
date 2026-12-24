@@ -62,8 +62,8 @@ uint32_t g_midi_run_order_written[16][SPMS1_RUN_ORDER_SIZE] = {{0}};
 
 // NRPN category 5 (MSB 117), the system entries, which act rather than hold a part of the patch,
 // so they are not kept in the NRPN table and a patch does not include them. Entry 0, Mute, mutes
-// the output at 64-127 and unmutes it at 0-63, for while a patch is sent; entry 1, Reset, puts the
-// patch back to the default at 64-127, as at power-up (reset_midi_patch); entry 2, Save, keeps
+// the output at 64-127 and unmutes it at 0-63, for while a patch is sent; entry 1, Reset, puts
+// Initial, the neutral patch, on at 64-127 (reset_midi_patch); entry 2, Save, keeps
 // the patch in the flash at 64-127, as the program that entry 4, Program, gives, and entry 3,
 // Load, puts that program back, both only while Mute is on, so that no stray message saves or
 // loads (see the patch image below); entry 4, Program, gives the program #0-7 that the next Save

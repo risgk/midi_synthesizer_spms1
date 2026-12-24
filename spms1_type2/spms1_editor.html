@@ -4443,7 +4443,7 @@
       nrpnSelect.selected = false;
     } else if (cc === 6 && nrpnSelect.selected && nrpnSelect.msb === NRPN_SYSTEM_MSB) {
       // The system entries, which the synth already has: Mute shows on the Mute button, Reset puts
-      // the patch shown back to the default, as it does the synth's, and Program selects it here.
+      // Initial on the patch shown, as it does on the synth's, and Program selects it here.
       if (nrpnSelect.lsb === 0) setUserMute(value >= 64, false);
       else if (nrpnSelect.lsb === 1 && value >= 64) receiveReset();
       else if (nrpnSelect.lsb === 2 && value >= 64) savedElsewhere = true;
