@@ -180,6 +180,9 @@ call through the module `Host`: its methods are the C functions of the same name
     - On macOS, `brew install mruby` has mrbc (4.1.1 as of December 2026). For Windows, mruby's releases are of the source; the
       package of MSYS2 is 3.4.0 (as of December 2026), whose bytecode is of an older format than mruby/c reads here
       (RITE0400, of mruby 4.x). Only the build on Linux has been tried
+    - On Windows, build mrbc inside WSL, as on Linux (e.g. on Ubuntu, `sudo apt install git ruby rake build-essential` first),
+      and run `control_gen.sh` there too, from "spms1_type2" of the same checkout (e.g. under "/mnt/c/"): no mrbc for
+      Windows itself is needed, as Spinel is found inside WSL too (see "sim_spinel" above)
 - mruby/c is vendored in "spms1/src/mrubyc" (its README says which commit, and what is changed:
   the settings at the top of "vm_config.h", and "hal.h"). After updating it, run
   `ruby mrubyc_mcu/mark_ram.rb`, which marks again the functions of mruby/c that the handlers run
