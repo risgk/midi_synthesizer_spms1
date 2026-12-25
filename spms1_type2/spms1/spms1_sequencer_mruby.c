@@ -8,7 +8,7 @@
  */
 #include "spms1_sequencer.h"
 
-#if SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBY
+#if SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBY
 
 #include "spms1_synth_mruby.h"
 
@@ -88,4 +88,4 @@ void spms1_sequencer_release(void) {
   spms1_synth_mruby_release();
 }
 
-#endif  /* SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBY */
+#endif  /* SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBY */

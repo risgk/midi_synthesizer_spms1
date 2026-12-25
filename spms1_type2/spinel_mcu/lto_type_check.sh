@@ -29,7 +29,7 @@ log="$out/log.txt"
 
 for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c spms1/unicase.c \
            spms1/spms1_sequencer_c.c; do
-  "$cc" -O0 -flto -DSPMS1_SEQUENCER_VM=0 -include sim_spinel/host_compat.h -Ispms1 -c "$src" -o "$out/$(basename "$src" .c).o" 2>> "$log"
+  "$cc" -O0 -flto -DSPMS1_TEST_SEQUENCER_VM=0 -include sim_spinel/host_compat.h -Ispms1 -c "$src" -o "$out/$(basename "$src" .c).o" 2>> "$log"
 done
 "$cc" -O0 -flto -Ispms1 -c sim_render/spms1_render.c -o "$out/spms1_render_host.o" 2>> "$log"
 "$cc" -O0 -flto -Wlto-type-mismatch -o "$out/spms1_render" "$out"/*.o -lm 2>> "$log"

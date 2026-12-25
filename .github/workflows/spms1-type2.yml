@@ -157,8 +157,8 @@ jobs:
       - name: Check that the sequencer plays the same in C, and in Ruby on mruby/c and mruby
         run: |
           for vm in c mrubyc mruby; do
-            SPMS1_SEQUENCER=$vm sh sim_render/build.sh --no-spinel
-            build/sim_render/spms1_render --sequencer --seconds 2 --out "build/sequencer_$vm.wav"
+            SPMS1_TEST_SEQUENCER=$vm sh sim_render/build.sh --no-spinel
+            build/sim_render/spms1_render --test-sequencer --seconds 2 --out "build/sequencer_$vm.wav"
           done
           cmp build/sequencer_c.wav build/sequencer_mrubyc.wav
           cmp build/sequencer_c.wav build/sequencer_mruby.wav

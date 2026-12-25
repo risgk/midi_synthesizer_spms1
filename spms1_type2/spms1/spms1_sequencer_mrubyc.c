@@ -8,7 +8,7 @@
  */
 #include "spms1_sequencer.h"
 
-#if SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBYC
+#if SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBYC
 
 #include "spms1_synth_mrubyc.h"
 #include "src/mrubyc/mrubyc.h"
@@ -82,4 +82,4 @@ void spms1_sequencer_release(void) {
   spms1_synth_mrubyc_release();
 }
 
-#endif  /* SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBYC */
+#endif  /* SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBYC */

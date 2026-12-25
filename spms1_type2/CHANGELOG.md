@@ -18,8 +18,8 @@ revised.
         - Debug Print: `midi queue` and `clock` in place of `midi max` and `failed`
     - **An API (trial)**: "spms1_synth.h", to use the synth from another program, in C or Ruby, by MIDI bytes; the sketch,
       "spms1.ino", uses it. `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h"
-    - **Auto Play (trial)**: a sequencer, in the simulators (`--sequencer`) and SPMS-1 Web, and off in the sketch (`SPMS1_USE_SEQUENCER`): in Ruby
-      on mruby (the default) or mruby/c, or in C (`SPMS1_SEQUENCER_VM`)
+    - **Auto Play (trial)**: a sequencer, in the simulators (`--test-sequencer`) and SPMS-1 Web, and off in the sketch (`SPMS1_USE_TEST_SEQUENCER`): in Ruby
+      on mruby (the default) or mruby/c, or in C (`SPMS1_TEST_SEQUENCER_VM`)
     - Fixes: Dump (NRPN 117/6) asked by UART MIDI was not sent, and no Dump was, by USB MIDI either, until power-up again
 - v0.16.0 (2026-12-25):
     - Not compatible:

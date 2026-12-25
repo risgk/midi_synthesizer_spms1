@@ -3,21 +3,21 @@
  * API (spms1_synth.h) as one more MIDI input (a trial)
  *
  * The same phrase in C and in Ruby, one of which is built:
- *   SPMS1_SEQUENCER_VM_NONE    in C, spms1_sequencer_c.c
- *   SPMS1_SEQUENCER_VM_MRUBYC  in Ruby, spms1_sequencer.rb, on mruby/c (spms1_sequencer_mrubyc.c)
- *   SPMS1_SEQUENCER_VM_MRUBY   the same, from the same bytecode, on mruby (spms1_sequencer_mruby.c; the default)
+ *   SPMS1_TEST_SEQUENCER_VM_NONE    in C, spms1_sequencer_c.c
+ *   SPMS1_TEST_SEQUENCER_VM_MRUBYC  in Ruby, spms1_sequencer.rb, on mruby/c (spms1_sequencer_mrubyc.c)
+ *   SPMS1_TEST_SEQUENCER_VM_MRUBY   the same, from the same bytecode, on mruby (spms1_sequencer_mruby.c; the default)
  */
 #ifndef SPMS1_SEQUENCER_H
 #define SPMS1_SEQUENCER_H
 
 #include <stdint.h>
 
-#define SPMS1_SEQUENCER_VM_NONE   (0)
-#define SPMS1_SEQUENCER_VM_MRUBYC (1)
-#define SPMS1_SEQUENCER_VM_MRUBY  (2)
+#define SPMS1_TEST_SEQUENCER_VM_NONE   (0)
+#define SPMS1_TEST_SEQUENCER_VM_MRUBYC (1)
+#define SPMS1_TEST_SEQUENCER_VM_MRUBY  (2)
 
-#ifndef SPMS1_SEQUENCER_VM
-#define SPMS1_SEQUENCER_VM SPMS1_SEQUENCER_VM_MRUBY
+#ifndef SPMS1_TEST_SEQUENCER_VM
+#define SPMS1_TEST_SEQUENCER_VM SPMS1_TEST_SEQUENCER_VM_MRUBY
 #endif
 
 #ifdef __cplusplus

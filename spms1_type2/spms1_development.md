@@ -170,7 +170,7 @@ for in MIDI. `spms1_midi_read` gives what it sends back (a Dump), and `spms1_get
 A sequencer that plays a phrase, a trial of a program on the API: it sends MIDI as one more port, merged with
 the others. The same phrase in three ways, one of which is built; the output is the same to the bit:
 
-| `SPMS1_SEQUENCER_VM` | `SPMS1_SEQUENCER` | File | Flash | RAM | A note, on or off |
+| `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | File | Flash | RAM | A note, on or off |
 | :-- | :-- | :-- | --: | --: | --: |
 | `..._NONE` | `c` | "spms1_sequencer_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
 | `..._MRUBYC` | `mrubyc` | "spms1_sequencer.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
@@ -178,9 +178,9 @@ the others. The same phrase in three ways, one of which is built; the output is 
 
 (On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
 
-- In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_SEQUENCER=c` before it for another), then `--sequencer`
-- In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_SEQUENCER` as well), then "Auto Play" of the editor
-- In the sketch: uncomment `SPMS1_USE_SEQUENCER` in "spms1.ino" (off by default), and choose `SPMS1_SEQUENCER_VM` in
+- In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_TEST_SEQUENCER=c` before it for another), then `--test-sequencer`
+- In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_TEST_SEQUENCER` as well), then "Auto Play" of the editor
+- In the sketch: uncomment `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino" (off by default), and choose `SPMS1_TEST_SEQUENCER_VM` in
   "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
 - mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` defined for each
   ("spms1_synth_mrubyc.c", "spms1_synth_mruby.c")

@@ -163,7 +163,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 フレーズを演奏するシーケンサーで、API を使うプログラムの試作です。MIDI を 1 つのポートとして送り、他の MIDI と
 マージされます。同じフレーズを 3 通りで用意し、そのうち 1 つをビルドします。出力はビット単位で同じです:
 
-| `SPMS1_SEQUENCER_VM` | `SPMS1_SEQUENCER` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
+| `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
 | :-- | :-- | :-- | --: | --: | --: |
 | `..._NONE` | `c` | "spms1_sequencer_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
 | `..._MRUBYC` | `mrubyc` | mruby/c で "spms1_sequencer.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
@@ -171,10 +171,10 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 (RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
 
-- シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_SEQUENCER=c` など) のあと `--sequencer`
-- SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_SEQUENCER` も同じ) のあと、エディタの "Auto Play"
-- スケッチ: "spms1.ino" の `SPMS1_USE_SEQUENCER` のコメントを外し (デフォルトはオフ)、"spms1_sequencer.h" で
-  `SPMS1_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
+- シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_TEST_SEQUENCER=c` など) のあと `--test-sequencer`
+- SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_TEST_SEQUENCER` も同じ) のあと、エディタの "Auto Play"
+- スケッチ: "spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` のコメントを外し (デフォルトはオフ)、"spms1_sequencer.h" で
+  `SPMS1_TEST_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
   時間 (us) が加わります
 - mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` はそれぞれに定義します
   ("spms1_synth_mrubyc.c"、"spms1_synth_mruby.c")

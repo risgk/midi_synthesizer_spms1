@@ -6,7 +6,7 @@
  * through PortAudio, loaded at run time, and MIDI comes in through WinMM, CoreMIDI, or the ALSA raw
  * MIDI devices (/dev/snd/midiC*D*).
  *
- *   spms1_sim [--list] [--midi-in N|NAME] [--sequencer] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]
+ *   spms1_sim [--list] [--midi-in N|NAME] [--test-sequencer] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -513,7 +513,7 @@ int main(int argc, char **argv) {
       return 0;
     } else if (!strcmp(argv[i], "--midi-in") && i + 1 < argc) {
       midi_spec = argv[++i];
-    } else if (!strcmp(argv[i], "--sequencer")) {
+    } else if (!strcmp(argv[i], "--test-sequencer")) {
       g_sequencer = 1;
     } else if (!strcmp(argv[i], "--frames") && i + 1 < argc) {
       g_frames = strtoul(argv[++i], NULL, 10);
@@ -523,7 +523,7 @@ int main(int argc, char **argv) {
                         !strcmp(h, "ds") ? PA_DIRECTSOUND : !strcmp(h, "alsa") ? PA_ALSA :
                         !strcmp(h, "jack") ? PA_JACK : -1;
     } else {
-      fprintf(stderr, "usage: %s [--list] [--midi-in N|NAME] [--sequencer] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]\n", argv[0]);
+      fprintf(stderr, "usage: %s [--list] [--midi-in N|NAME] [--test-sequencer] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]\n", argv[0]);
       return 1;
     }
   }

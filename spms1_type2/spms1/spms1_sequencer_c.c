@@ -3,7 +3,7 @@
  */
 #include "spms1_sequencer.h"
 
-#if SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_NONE
+#if SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_NONE
 
 #include "spms1_synth.h"
 
@@ -65,4 +65,4 @@ void spms1_sequencer_release(void) {
   }
 }
 
-#endif  /* SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_NONE */
+#endif  /* SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_NONE */

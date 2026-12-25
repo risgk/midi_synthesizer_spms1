@@ -5,7 +5,7 @@
  */
 #include "spms1_sequencer.h"
 
-#if SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBYC
+#if SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBYC
 
 #include "spms1_synth_mrubyc.h"
 
@@ -60,4 +60,4 @@ void spms1_synth_mrubyc_init(void) {
   mrbc_define_method(0, synth, "_midi_writable", c_synth_midi_writable);
 }
 
-#endif  /* SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBYC */
+#endif  /* SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBYC */

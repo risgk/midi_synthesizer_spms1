@@ -1,5 +1,5 @@
 #include "spms1_mruby_config.h"
-#if SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBY  /* or else nothing is built */
+#if SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBY  /* or else nothing is built */
 /*
 ** mruby amalgamated source
 ** Generated from mruby source files

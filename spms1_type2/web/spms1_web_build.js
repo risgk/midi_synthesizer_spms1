@@ -36,23 +36,23 @@ const runtimeSources = fs.readdirSync(SKETCH)
   .filter((f) => /^((sp|re)_.*|unicase)\.c$/.test(f))
   .sort()
   .map((f) => path.join(SKETCH, f));
-const sequencer = process.env.SPMS1_SEQUENCER || "mruby";
+const sequencer = process.env.SPMS1_TEST_SEQUENCER || "mruby";
 const sequencerVm = ["c", "mrubyc", "mruby"].indexOf(sequencer);
 if (sequencerVm < 0) {
-  throw new Error("SPMS1_SEQUENCER is c, mrubyc or mruby");
+  throw new Error("SPMS1_TEST_SEQUENCER is c, mrubyc or mruby");
 }
 const sources = [
   path.join(HERE, "spms1_web_main.c"),
   path.join(SKETCH, "spms1_main.c"),
   ...runtimeSources,
-  // The sequencer (spms1_sequencer.h), in Ruby on mruby or, with SPMS1_SEQUENCER=mrubyc, on mruby/c, or =c, in C
+  // The sequencer (spms1_sequencer.h), in Ruby on mruby or, with SPMS1_TEST_SEQUENCER=mrubyc, on mruby/c, or =c, in C
   path.join(SKETCH, `spms1_sequencer_${sequencer}.c`),
   ...(sequencer === "c" ? [] : [`spms1_synth_${sequencer}.c`, "spms1_sequencer_bytecode.c"].map((f) => path.join(SKETCH, f))),
   ...(sequencer === "c" ? [] : fs.readdirSync(path.join(SKETCH, "src", sequencer)).filter((f) => f.endsWith(".c")).sort()
     .map((f) => path.join(SKETCH, "src", sequencer, f))),
 ];
 run([
-  "emcc", "-O3", "-w", `-DSPMS1_SEQUENCER_VM=${sequencerVm}`,
+  "emcc", "-O3", "-w", `-DSPMS1_TEST_SEQUENCER_VM=${sequencerVm}`,
   "-include", q(path.join(HERE, "spms1_web_compat.h")), "-I" + q(SKETCH),
   "-sSTANDALONE_WASM", "--no-entry", "-sFILESYSTEM=0",
   "-sINITIAL_MEMORY=4MB", "-sSTACK_SIZE=256KB", "-sALLOW_MEMORY_GROWTH=1",

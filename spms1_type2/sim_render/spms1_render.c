@@ -325,7 +325,7 @@ void write_to_audio_buffer(float l, float r) {
 /* ---- Entry ---- */
 
 static void usage(const char *name) {
-  fprintf(stderr, "usage: %s [--patch FILE] [--score FILE] [--sequencer] [--seconds N] [--out FILE]\n", name);
+  fprintf(stderr, "usage: %s [--patch FILE] [--score FILE] [--test-sequencer] [--seconds N] [--out FILE]\n", name);
   exit(1);
 }
 
@@ -336,7 +336,7 @@ int main(int argc, char **argv) {
       load_patch(argv[++i]);
     } else if (!strcmp(argv[i], "--score") && i + 1 < argc) {
       score = argv[++i];
-    } else if (!strcmp(argv[i], "--sequencer")) {
+    } else if (!strcmp(argv[i], "--test-sequencer")) {
       g_sequencer = 1;
     } else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) {
       double seconds = strtod(argv[++i], NULL);
