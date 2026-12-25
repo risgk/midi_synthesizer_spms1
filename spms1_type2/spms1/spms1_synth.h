@@ -12,7 +12,8 @@
  *   for (;;) { spms1_task(); ... }
  *
  * and spms1_task called often, in its loop. None but these two waits. On the device, spms1_synth.cpp
- * has them, on Arduino-Pico; in the simulators and SPMS-1 Web, spms1_synth_host.h.
+ * has them, on Arduino-Pico or on the Pico SDK alone ("pico_sdk/CMakeLists.txt"); in the simulators and
+ * SPMS-1 Web, spms1_synth_host.h.
  */
 #ifndef SPMS1_SYNTH_H
 #define SPMS1_SYNTH_H
@@ -25,6 +26,10 @@
 /* The system clock with I2S: 1 leaves it as it is, 150 MHz as the RP2350 is rated for, and 0 sets it to
    153.6 MHz (see spms1_start); PWM audio always leaves it */
 #define SPMS1_KEEP_SYSTEM_CLOCK (1)
+
+/* Without Save and Clear, which then do nothing, and with nothing read from the flash as a program: for a
+   program that has the end of the flash for itself, a file system say (the device) */
+//#define SPMS1_NO_SAVE
 
 #ifdef __cplusplus
 extern "C" {

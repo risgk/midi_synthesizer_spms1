@@ -169,6 +169,14 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 - Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` ("spms1/spms1_synth.rb") があります。
   "spms1/spms1_synth_mrubyc.c" は、それが呼ぶ関数の mruby/c 版です。"spms1/spms1_synth_midibase.rb" を足すと
   picoruby-midibase の出力先になります。どちらも PicoRuby ではまだ試していません
+- Arduino なしで、Pico SDK だけでもビルドできます。"pico_sdk/CMakeLists.txt" が、"spms1_synth.cpp" を "pico_sdk/main.c"
+  (スケッチと同じことをするプログラム) と一緒にビルドします (コマンドは README.ja.md の「改造に必要なソフトウェア」を参照)
+    - エミュレータでは、音も、音声出力のレジスタに書く値も、スケッチと同じです
+    - GCC 15 (Raspberry Pi のツールが Pico SDK 2.3 と一緒に入れるもの) を使ってください。負荷はスケッチとほぼ同じです。
+      一部の Linux ディストリビューションに入っている GCC 13 では、予算をほぼ使い切ります
+- Save は、フラッシュの最後の 4 KB のセクタより手前に書き込みます。そこを別のもの (ファイルシステムなど) に使う
+  プログラムでは、`SPMS1_NO_SAVE` を付けてビルドします ("spms1_synth.h"、または Pico SDK で `-DSPMS1_NO_SAVE=ON`)。Save はなくなり、
+  フラッシュには触りません
 
 
 ## C か Ruby のシーケンサー

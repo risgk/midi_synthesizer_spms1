@@ -75,6 +75,20 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
     - ボード: "Raspberry Pi Pico 2"、"ツール" メニューの USB Stack: "Adafruit TinyUSB"
     - Flash Size: "4MB (no FS)" (デフォルト)。保存したプログラムはファイルシステムの手前に置くので、ファイルシステムの
       あるビルドでは見つけられません
+- または、Arduino なしで: [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk)、CMake、GCC 15 (arm-none-eabi)
+    - 同じシンセで、USB MIDI、UART MIDI、保存したプログラムも同じです。USB シリアルに出る情報は少なめです
+    - 実機ではまだ動かしていません。エミュレータで、Pico SDK のバージョン 2.3.1 (サブモジュール "lib/tinyusb" が必要) で確認しています: <https://github.com/raspberrypi/pico-sdk/tree/2.3.1>
+    - "spms1_type2" で、Pico SDK とツールチェインのフォルダーを指定して次を実行し、できた
+      "build/pico_sdk/spms1_pico_sdk.uf2" を Pico 2 にコピーします
+
+      ```
+      cmake -S pico_sdk -B build/pico_sdk -DPICO_SDK_PATH=... -DPICO_TOOLCHAIN_PATH=...
+      cmake --build build/pico_sdk -j
+      ```
+
+    - 1 つ目のコマンドのオプション: `-DSPMS1_PWM_AUDIO=ON` で PWM Audio、`-DSPMS1_NO_SAVE=ON` で Save なし、
+      `-DSPMS1_TEST_SEQUENCER=ON` でフレーズを自動演奏します (MIDI 機器なしのテスト用)
+    - ピンは "pico_sdk/main.c" の先頭にあります
 - Spinel
     - リリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
     - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。Spinel で

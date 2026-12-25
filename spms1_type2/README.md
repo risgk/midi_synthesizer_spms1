@@ -75,6 +75,20 @@ Required Software for Modification
     - Board: "Raspberry Pi Pico 2", with USB Stack: "Adafruit TinyUSB" in the "Tools" menu
     - Flash Size: "4MB (no FS)", the default: the programs saved are kept below the file system, and a build with one
       would not find them
+- Or, without Arduino: [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk), CMake, and GCC 15 (arm-none-eabi)
+    - The same synth, with the same USB MIDI, UART MIDI and programs; the USB serial has a shorter report
+    - Not run on the device yet. This is tested, in an emulator, with version 2.3.1 of the Pico SDK (with its submodule "lib/tinyusb"): <https://github.com/raspberrypi/pico-sdk/tree/2.3.1>
+    - Run these in "spms1_type2", with the folders of the Pico SDK and of the toolchain; then copy
+      "build/pico_sdk/spms1_pico_sdk.uf2" to the Pico 2
+
+      ```
+      cmake -S pico_sdk -B build/pico_sdk -DPICO_SDK_PATH=... -DPICO_TOOLCHAIN_PATH=...
+      cmake --build build/pico_sdk -j
+      ```
+
+    - Options, for the first command: `-DSPMS1_PWM_AUDIO=ON` for PWM Audio, `-DSPMS1_NO_SAVE=ON` for no Save, and
+      `-DSPMS1_TEST_SEQUENCER=ON` to have a phrase played, for a test with no MIDI device
+    - The pins are at the top of "pico_sdk/main.c"
 - Spinel
     - Release: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
     - The Spinel output file "spms1_main.c" needs no editing. Spinel writes it with

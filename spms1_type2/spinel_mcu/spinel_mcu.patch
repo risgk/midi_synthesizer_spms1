@@ -103,7 +103,7 @@
 +   simulators' builds take the C library of the computer, and these would stand in for its own). It
 +   is one more object there, not the archive after -lc that docs/newlib.md makes of it, so each of
 +   these takes the place of the C library's own of the same name. */
-+#ifdef ARDUINO
++#if defined(ARDUINO) || defined(PICO_ON_DEVICE)
 +#include "sp_types.h"   /* for the MCU: the port's switches (spnl/newlib/sp_newlib_config.h) and SP_NO_DIRENT */
  #include <errno.h>
  #include <stddef.h>

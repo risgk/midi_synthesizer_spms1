@@ -15,7 +15,7 @@
 #if defined(__arm__)
 #pragma GCC target ("thumb")
 #endif
-#if defined(ARDUINO_ARCH_RP2040)
+#if defined(ARDUINO_ARCH_RP2040) || defined(PICO_ON_DEVICE)  /* Arduino-Pico, or the Pico SDK alone */
 /* memset in RAM (spms1_synth.cpp), for the calls GCC writes by itself as well, which clear the GC root
    frames of the synth core every buffer: the C library's is in flash. The core is to run from RAM alone,
    so that it does not wait for the flash. Declared ahead of string.h, which the name then holds for. */

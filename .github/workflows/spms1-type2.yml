@@ -23,6 +23,8 @@ env:
   ARDUINO_CLI_VERSION: '1.5.1'
   ARDUINO_PICO_VERSION: '6.5.0'  # The same as "This sketch is tested with version ..." in spms1_type2/README.md
   ARDUINO_PICO_INDEX_URL: 'https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json'
+  PICO_SDK_VERSION: '2.3.1'  # The same as the README names
+  ARM_GCC_VERSION: '15.2.1-1.1'
   EMSDK_VERSION: '6.0.12'  # Emscripten, for SPMS-1 Web (the version spms1_type2/web/README.md names)
   EMSDK_QUIET: '1'
   UF2_FQBN: 'rp2040:rp2040:rpipico2:usbstack=tinyusb'
@@ -71,6 +73,27 @@ jobs:
         with:
           name: ${{ steps.build.outputs.name }}
           path: ${{ runner.temp }}/uf2
+
+  # Without Arduino, on the Pico SDK alone ("pico_sdk"): only to see that it builds
+  pico-sdk:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        options: ['', '-DSPMS1_PWM_AUDIO=ON -DSPMS1_NO_SAVE=ON -DSPMS1_TEST_SEQUENCER=ON']
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install the Pico SDK and GCC (arm-none-eabi)
+        run: |
+          git clone -q --depth 1 -b "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
+          git -C "$RUNNER_TEMP/pico-sdk" submodule update -q --init --depth 1 lib/tinyusb
+          mkdir "$RUNNER_TEMP/gcc"
+          curl -fsSL "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v$ARM_GCC_VERSION/xpack-arm-none-eabi-gcc-$ARM_GCC_VERSION-linux-x64.tar.gz" | tar -xz -C "$RUNNER_TEMP/gcc" --strip-components 1
+
+      - name: Build
+        run: |
+          cmake -S pico_sdk -B build/pico_sdk -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" -DPICO_TOOLCHAIN_PATH="$RUNNER_TEMP/gcc" ${{ matrix.options }}
+          cmake --build build/pico_sdk -j"$(nproc)"
 
   # SPMS-1 Web ("spms1_web_synth.js", for "spms1_editor.html")
   web:
@@ -261,7 +284,7 @@ jobs:
 
   commit:
     if: inputs.commit_package
-    needs: [uf2, web, simulators-linux, simulators-other-os, spinel]
+    needs: [uf2, pico-sdk, web, simulators-linux, simulators-other-os, spinel]
     runs-on: ubuntu-latest
     permissions:
       contents: write

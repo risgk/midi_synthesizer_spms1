@@ -1,21 +1,30 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2): the synth on the device, on core 1 (see spms1_synth.h for its API)
  *
- * The rest of the program, on core 0, calls that API only. This file has what the synth takes from
- * Arduino-Pico: core 1 (setup1 and loop1), the audio output, and the flash for the programs
+ * The rest of the program, on core 0, calls that API only. This file has what the synth takes from the
+ * Pico SDK: core 1, the audio output, and the flash for the programs. It is built on Arduino-Pico, which
+ * has the SDK in it, or on the SDK alone ("pico_sdk/CMakeLists.txt"); what differs is where core 1 is
+ * started (setup1 and loop1, or spms1_start), and what the linker script tells of the flash
  */
 
 #pragma GCC optimize ("O3")
-#if defined(ARDUINO_ARCH_RP2040)
+#if defined(__arm__)
 #pragma GCC target ("thumb")
-#endif  // defined(ARDUINO_ARCH_RP2040)
+#endif  // defined(__arm__)
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #pragma GCC diagnostic ignored "-Wunused-function"
 
 #include "spms1_synth.h"
 
+#if defined(ARDUINO)
 #include <Arduino.h>
+#endif  // defined(ARDUINO)
+#include <pico/stdlib.h>
+#include <pico/multicore.h>
+#include <hardware/clocks.h>
+#include <hardware/sync.h>
 #include <cmath>
+#include <cstring>
 
 static spms1_config_t s_config = SPMS1_CONFIG_DEFAULT;
 
@@ -32,11 +41,24 @@ static SPMS1_I2SOutput g_i2s_output;
 // Save kept in the EEPROM's sector before the programs, read as program #0 until #0 is saved.
 #include <hardware/flash.h>
 #include <hardware/structs/busctrl.h>
+#include <errno.h>
 #include <malloc.h>
+#include <sys/stat.h>
 #include <unistd.h>
+extern "C" uint8_t __flash_binary_end;
+#if defined(ARDUINO)
 extern "C" uint8_t _EEPROM_start;
 extern "C" uint8_t _FS_start;
-extern "C" uint8_t __flash_binary_end;
+#define SPMS1_PROGRAMS_END       ((uintptr_t)&_FS_start)
+#define SPMS1_BEFORE_PROGRAMS    (&_EEPROM_start)
+#else  // defined(ARDUINO)
+// The Pico SDK alone: the same place in the flash as Arduino-Pico's by default, below its last sector, so that
+// the programs saved are the same for both. A program with something else there gives another.
+#if !defined(SPMS1_PROGRAMS_END_OFFSET)
+#define SPMS1_PROGRAMS_END_OFFSET (PICO_FLASH_SIZE_BYTES - FLASH_SECTOR_SIZE)
+#endif  // !defined(SPMS1_PROGRAMS_END_OFFSET)
+#define SPMS1_PROGRAMS_END       ((uintptr_t)XIP_BASE + SPMS1_PROGRAMS_END_OFFSET)
+#endif  // defined(ARDUINO)
 
 static uint32_t s_measured_start_us = 0;
 static uint32_t s_measured_min_us   = UINT32_MAX;
@@ -54,11 +76,7 @@ extern int sp_gc_nroots;
 // What core 1 calls from the synth while it plays goes in RAM, as sp_Spms1_s_process_buffer does
 // (spinel_rt_mcu_cold.h). From flash it would be fetched through the XIP cache, which core 0's
 // MIDI and USB code shares: a burst of MIDI evicts it, and the misses land on the synth's buffer.
-#if defined(ARDUINO_ARCH_RP2040)
 #define SPMS1_RAM_FUNC __attribute__((section(".time_critical.spms1")))
-#else
-#define SPMS1_RAM_FUNC
-#endif
 
 // The MIDI tables the synth reads, the queues of the MIDI on its way to it, and the Dump, shared with
 // the simulators. The patch images are kept in the flash here, below, not in RAM.
@@ -74,9 +92,13 @@ extern int sp_gc_nroots;
 // them (then nothing is kept, and Save does nothing). Read where they are, through the XIP cache:
 // only at power-up and at a Program Change or Load, never while the synth plays a buffer. A macro,
 // not a static function, for which arduino-cli's prototypes would come out wrong here.
-#define SPMS1_PROGRAMS_START ((uintptr_t)&_FS_start - (uintptr_t)SPMS1_PROGRAMS * SPMS1_PATCH_IMAGE_SIZE)
+#define SPMS1_PROGRAMS_START (SPMS1_PROGRAMS_END - (uintptr_t)SPMS1_PROGRAMS * SPMS1_PATCH_IMAGE_SIZE)
+#if defined(SPMS1_NO_SAVE)
+#define spms1_programs_base() ((uint8_t*)NULL)
+#else  // defined(SPMS1_NO_SAVE)
 #define spms1_programs_base() \
   (((uintptr_t)&__flash_binary_end <= SPMS1_PROGRAMS_START) ? (uint8_t*)SPMS1_PROGRAMS_START : (uint8_t*)NULL)
+#endif  // defined(SPMS1_NO_SAVE)
 
 const uint8_t* spms1_storage_data(int32_t program) {
   uint8_t* base = spms1_programs_base();
@@ -84,12 +106,14 @@ const uint8_t* spms1_storage_data(int32_t program) {
     return NULL;
   }
   const uint8_t* image = base + (uint32_t)program * SPMS1_PATCH_IMAGE_SIZE;
+#if defined(SPMS1_BEFORE_PROGRAMS)
   // Program #0 never written (erased, not saved nor cleared): the patch Save kept in the EEPROM's
   // sector before the programs, if any.
   if (program == 0 && image[0] == 0xFF && image[1] == 0xFF && image[2] == 0xFF && image[3] == 0xFF &&
-      spms1_patch_image_valid(&_EEPROM_start)) {
-    return &_EEPROM_start;
+      spms1_patch_image_valid(SPMS1_BEFORE_PROGRAMS)) {
+    return SPMS1_BEFORE_PROGRAMS;
   }
+#endif  // defined(SPMS1_BEFORE_PROGRAMS)
   return image;
 }
 
@@ -128,10 +152,10 @@ int spms1_task(void) {
     uint8_t* sector = base + (uint32_t)s_storage_program * SPMS1_PATCH_IMAGE_SIZE;
     if (memcmp(sector, s_storage_image, SPMS1_PATCH_IMAGE_WRITTEN) != 0) {
       uint32_t offset = (uint32_t)((uintptr_t)sector - (uintptr_t)XIP_BASE);
-      noInterrupts();
+      uint32_t interrupts_were = save_and_disable_interrupts();
       flash_range_erase(offset, SPMS1_PATCH_IMAGE_SIZE);
       flash_range_program(offset, s_storage_image, SPMS1_PATCH_IMAGE_WRITTEN);
-      interrupts();
+      restore_interrupts(interrupts_were);
       written = 1;
     }
   }
@@ -171,8 +195,8 @@ uint32_t get_audio_buffer_words() {
 
 void start_audio() {
   g_pwm_output.setPins(s_config.pwm_l_pin, s_config.pwm_r_pin);
-  pinMode(s_config.pwm_l_pin, OUTPUT_12MA);
-  pinMode(s_config.pwm_r_pin, OUTPUT_12MA);
+  gpio_set_drive_strength(s_config.pwm_l_pin, GPIO_DRIVE_STRENGTH_12MA);
+  gpio_set_drive_strength(s_config.pwm_r_pin, GPIO_DRIVE_STRENGTH_12MA);
   g_pwm_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);
   g_pwm_output.begin(g_sample_rate);
 }
@@ -202,8 +226,9 @@ void start_audio() {
   g_i2s_output.begin();
 
   if (s_config.i2s_mute_off_pin >= 0) {
-    pinMode(s_config.i2s_mute_off_pin, OUTPUT);
-    digitalWrite(s_config.i2s_mute_off_pin, HIGH);
+    gpio_init(s_config.i2s_mute_off_pin);
+    gpio_set_dir(s_config.i2s_mute_off_pin, GPIO_OUT);
+    gpio_put(s_config.i2s_mute_off_pin, true);
   }
 }
 
@@ -266,11 +291,7 @@ void* spms1_ram_memset(void* to, int value, size_t size) {
 static uint8_t s_start = 0;  // 1 once spms1_start is called, which then waits for s_ready
 static uint8_t s_ready = 0;
 
-void setup1() {
-  while (!__atomic_load_n(&s_start, __ATOMIC_ACQUIRE)) {
-    tight_loop_contents();
-  }
-
+static void core1_setup() {
   // The synth runs on this core, with flush-to-zero: a denormal result is 0.0, so a smoothing stage
   // or a decaying state heading for 0.0 lands on it rather than sinking into the denormals (see
   // Dsp.smooth in spms1_dsp.rb). FPSCR is per core, so it is set here, ahead of Spms1_main.
@@ -301,7 +322,7 @@ void setup1() {
 static const char* volatile s_raise_class = NULL;
 static const char* volatile s_raise_message = NULL;
 
-void loop1() {
+static void core1_run() {
   // Buffer after buffer, all from RAM: write_to_audio_buffer waits while the output is full. It comes
   // back only when the synth raised.
   const char* cls;
@@ -314,6 +335,52 @@ void loop1() {
   }
 }
 
+#if defined(ARDUINO)
+
+// Arduino-Pico starts core 1 by itself, at power-up
+void setup1() {
+  while (!__atomic_load_n(&s_start, __ATOMIC_ACQUIRE)) {
+    tight_loop_contents();
+  }
+  core1_setup();
+}
+
+void loop1() {
+  core1_run();
+}
+
+#else  // defined(ARDUINO)
+
+// What the C library asks for the file functions of Spinel's runtime, and the SDK leaves out: no files here
+extern "C" __attribute__((weak)) int _stat(const char* path, struct stat* st) {
+  (void)path;
+  (void)st;
+  errno = ENOSYS;
+  return -1;
+}
+
+static void core1_main() {
+  core1_setup();
+  core1_run();
+}
+
+// Core 1's stack is of 4 KB, as with Arduino-Pico: the SDK's own, in SCRATCH_X, if PICO_CORE1_STACK_SIZE says
+// that it is as large (by default it is of 2 KB), or else one here
+#define SPMS1_CORE1_STACK_SIZE (4096)
+#if PICO_CORE1_STACK_SIZE < SPMS1_CORE1_STACK_SIZE
+static uint32_t s_core1_stack[SPMS1_CORE1_STACK_SIZE / sizeof(uint32_t)] __attribute__((aligned(8)));
+#endif  // PICO_CORE1_STACK_SIZE < SPMS1_CORE1_STACK_SIZE
+
+static void launch_core1() {
+#if PICO_CORE1_STACK_SIZE < SPMS1_CORE1_STACK_SIZE
+  multicore_launch_core1_with_stack(core1_main, s_core1_stack, sizeof(s_core1_stack));
+#else  // PICO_CORE1_STACK_SIZE < SPMS1_CORE1_STACK_SIZE
+  multicore_launch_core1(core1_main);
+#endif  // PICO_CORE1_STACK_SIZE < SPMS1_CORE1_STACK_SIZE
+}
+
+#endif  // defined(ARDUINO)
+
 // ---- The API, for core 0 ----
 
 #define SPMS1_START_TIMEOUT_MS (5000)
@@ -324,13 +391,16 @@ int spms1_start(const spms1_config_t* config) {
       s_config = *config;
     }
     __atomic_store_n(&s_start, 1, __ATOMIC_RELEASE);
+#if !defined(ARDUINO)
+    launch_core1();
+#endif  // !defined(ARDUINO)
   }
-  uint32_t start_ms = millis();
+  uint32_t start_us = time_us_32();
   while (!__atomic_load_n(&s_ready, __ATOMIC_ACQUIRE)) {
-    if (millis() - start_ms > SPMS1_START_TIMEOUT_MS) {
+    if (time_us_32() - start_us > SPMS1_START_TIMEOUT_MS * 1000u) {
       return 0;
     }
-    delay(1);
+    sleep_ms(1);
   }
   return 1;
 }

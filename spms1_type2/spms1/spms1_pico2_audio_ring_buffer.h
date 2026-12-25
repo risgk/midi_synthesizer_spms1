@@ -11,7 +11,7 @@
 // - An underrun, the DMA passing the writer, plays the ring once more before the writer catches up,
 //   a click while anything sounds; getUnderruns() counts them (see wait_for_writable()), for Debug Print
 
-#include <Arduino.h>
+#include <pico/stdlib.h>
 #include <hardware/dma.h>
 #include <hardware/timer.h>
 

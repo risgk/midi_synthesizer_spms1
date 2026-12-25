@@ -62,7 +62,7 @@ public:
     return true;
   }
 
-  bool setDATA(pin_size_t pin) {
+  bool setDATA(int pin) {
     if (m_running) {
       return false;
     }
@@ -70,7 +70,7 @@ public:
     return true;
   }
 
-  bool setBCLK(pin_size_t pin) {  // LRCLK is (BCLK + 1), or (BCLK - 1) if swapClocks() is called
+  bool setBCLK(int pin) {  // LRCLK is (BCLK + 1), or (BCLK - 1) if swapClocks() is called
     if (m_running) {
       return false;
     }

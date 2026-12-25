@@ -176,6 +176,13 @@ That is all a program needs, as everything the synth does is asked for in MIDI. 
 - For a program in Ruby, "spms1/spms1_synth.rb" is a class, `SPMS1`, with `write` as that of PicoRuby's UART has it,
   and "spms1/spms1_synth_mrubyc.c" what it calls, for mruby/c. "spms1/spms1_synth_midibase.rb" makes it a sink of
   picoruby-midibase. Neither has been tried in PicoRuby
+- Without Arduino, on the Pico SDK alone, "pico_sdk/CMakeLists.txt" builds "spms1_synth.cpp" with "pico_sdk/main.c", a
+  program that does what the sketch does (see "Required Software for Modification" in README.md for the commands)
+    - In an emulator, the sound and what is written to the registers of the audio output are the same as the sketch's
+    - Use GCC 15, the one Raspberry Pi's tools give with the Pico SDK 2.3: the load is about the same as the sketch's. GCC 13,
+      as of some Linux distributions, makes code that takes almost all of the budget
+- Save writes the flash below its last 4 KB sector. In a program that has something else there, such as a file
+  system, build with `SPMS1_NO_SAVE` ("spms1_synth.h", or `-DSPMS1_NO_SAVE=ON` with the Pico SDK): no Save, and the flash is not touched
 
 
 ## Sequencer in C or Ruby
