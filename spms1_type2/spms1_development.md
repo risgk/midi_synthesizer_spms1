@@ -54,9 +54,11 @@ MIDI Synthesizer SPMS-1 (type-2): Development
   next buffer (see MIDI in Ruby)
 - Mute (NRPN 117/0) fades the output out and in over 4 ms, and holds it silent for 9 buffers at
   least, which flushes the chorus and the limiter's look-ahead; the modules keep running
-- Save (NRPN 117/2) is written once the output is silent, by core 1: silence for the whole ring,
-  then the program's sector of the flash, erased and written only if it differs, which stops core
-  0 for about 50-100 ms. The 8 programs take a 4 KB sector each, the 32 KB below the file system
+- Save (NRPN 117/2) is written once the output is silent, by core 0: core 1
+  leaves the image in RAM and asks for it, and `spms1_task`, which the sketch calls in its loop, erases and
+  writes the program's sector of the flash, only if it differs. That stops core 0 for about 50-100 ms, but not
+  the synth, which plays on from RAM. The flash cannot be read meanwhile, so until it is written core 1 takes no MIDI
+  and puts no program on (`get_midi_storing`), and what it calls to ask is in RAM. The 8 programs take a 4 KB sector each, the 32 KB below the file system
   (none) and the EEPROM's sector at the end of the flash, unused but for the patch Save kept there
   before v0.8.0, read as program #0 until #0 is saved; the sketch keeps nothing if it reaches them.
   The image and its checks are described in "spms1_midi_state.h"
@@ -166,8 +168,8 @@ device, and the same in sim_spinel, sim_render and SPMS-1 Web. The host only pas
 ## API
 
 "spms1/spms1_synth.h" is the synth as a part of another program, a trial: `spms1_start` starts it on core 1,
-`spms1_midi_write` sends it MIDI bytes, and that is all a program needs, as everything the synth does is asked
-for in MIDI. `spms1_midi_read` gives what it sends back (a Dump), and `spms1_get_status` what Debug Print shows.
+`spms1_midi_write` sends it MIDI bytes, and `spms1_task`, called often from core 0's loop, writes a Save to the flash.
+That is all a program needs, as everything the synth does is asked for in MIDI. `spms1_midi_read` gives what it sends back (a Dump), and `spms1_get_status` what Debug Print shows.
 
 - "spms1/spms1_synth.cpp" has it for the device, on Arduino-Pico, and "spms1/spms1.ino" is a program on it: USB
   MIDI, UART MIDI and Debug Print. "spms1/spms1_synth_host.h" has it for the simulators and SPMS-1 Web

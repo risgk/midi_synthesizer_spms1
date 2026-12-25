@@ -25,6 +25,11 @@ uint32_t spms1_midi_read(uint8_t port, uint8_t *data, uint32_t size) {
   return 0;
 }
 
+/* A Save is written at once. */
+int spms1_task(void) {
+  return 0;
+}
+
 /* The MIDI waiting only: the hosts measure the time themselves, if they do. */
 void spms1_get_status(spms1_status_t *status) {
   spms1_status_t s = {0};

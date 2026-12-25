@@ -49,6 +49,7 @@ module Spms1
     ffi_func :get_midi_mute_count,        [:uint8],                  :int32
     ffi_func :get_midi_save_count,        [:uint8],                  :int32
     ffi_func :store_patch_image,          [:uint8],                  :void
+    ffi_func :get_midi_storing,           [],                        :int32
     ffi_func :load_saved_patch,           [:uint8],                  :void
     ffi_func :get_midi_program_count,     [:uint8],                  :int32
     ffi_func :load_program_patch,         [:uint8],                  :void

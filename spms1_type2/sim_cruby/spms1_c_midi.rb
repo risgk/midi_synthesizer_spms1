@@ -87,6 +87,7 @@ module Spms1
       def get_midi_mute_count(ch) = @mute_count[ch]
       def get_midi_save_count(ch) = @save_count[ch]
       def store_patch_image(_ch) = (@stored_images[@patch_image_program] = @patch_image)
+      def get_midi_storing = 0
       def get_midi_program_count(ch) = @program_count[ch]
       def load_program_patch(ch) = put_program(ch, @program_pending[ch])
 

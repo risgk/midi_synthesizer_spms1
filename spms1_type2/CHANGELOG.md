@@ -11,6 +11,8 @@ revised.
     - Lighter: about 110 us less of a buffer (estimated at the same clock), the sound the same: the lookup tables, the limiter's
       and the delay's lines and the output buffer are plain memory of the sketch, not Arrays
     - Core 1 (the synth) goes first where both cores access the same SRAM bank, and its modules are apart from its code
+    - Save: the flash is written by core 0 (`spms1_task` of the API, in the sketch's loop), and the synth on core 1 runs on
+      meanwhile; it is still taken only while Mute is on
     - The delay's lines in 16 bits (floats before): 64 KB less RAM; only the repeats differ, by about -85 dBFS at most, and
       about 15 us more of a buffer (estimated)
     - Core 1 plays from RAM alone, with nothing read from the flash but for what a message such as Load, Save or Reset asks for
