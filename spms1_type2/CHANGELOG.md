@@ -14,8 +14,8 @@ revised.
       while no program #0 is saved
     - **Initial**, a neutral patch to start from: the default patch with EG 1 Decay (and its release) at the shortest, the filters
       open with no resonance and no envelope on them, and no chorus or delay
-    - Editor: **Browser MIDI Link in "MIDI In"**, to be played by another page of the same Web browser (e.g. PRMC-1 (type-9)
-      Web), with no virtual MIDI port and no permission for MIDI devices
+    - Editor: **Browser MIDI Link in "MIDI In"**, to be played by another page of the same Web browser (e.g. PRMC-1 Web),
+      with no virtual MIDI port and no permission for MIDI devices
     - Editor: the factory program
         - Recall Factory (Presets panel) puts #8 on, and Program has #8 for Program Change
         - An empty user preset is Bass Lead for #0, and Initial for the others, as a program not saved

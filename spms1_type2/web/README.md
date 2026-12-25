@@ -29,9 +29,13 @@ How to Use
       so click the page once before playing a MIDI keyboard (clicking the soft keyboard also starts the audio)
     - While the audio is not started, "SPMS-1 Web: Click (or tap) to start the audio" is shown at the bottom of the page
       (from when SPMS-1 Web is chosen in MIDI Out, e.g. as the editor opens with it chosen)
-- Or play it from another page of the same Web browser, such as PRMC-1 (type-9) Web
+- Or play it from another page of the same Web browser, such as PRMC-1 Web
   (https://github.com/risgk/midi_controller_prmc1), with "Browser MIDI Link" selected in "MIDI In" here and in "MIDI Out" there
     - Both pages must be on the same site (e.g. GitHub Pages), or both must be local files
+    - It is for trying out and demos: for a steadier tempo and sound, use the devices with MIDI
+    - The messages come by BroadcastChannel, a standard feature of Web browsers, named "browser-midi-link",
+      each as `{ data: [144, 60, 100] }`, an array of the bytes of one MIDI message. There is no ID of the
+      sender or the receiver: every page listening to it receives all the messages
 - MIDI Channel: 1, as SPMS-1 (type-2) (the other channels are kept but not played)
 - Web browsers
     - Google Chrome, Microsoft Edge (Windows, Mac, Linux, Android): recommended

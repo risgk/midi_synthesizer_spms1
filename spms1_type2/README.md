@@ -253,8 +253,9 @@ its programs #0-7, which Program Change #0-7 puts back.
 - SPMS-1 (type-2) Web (SPMS-1 Web for short): the synth itself, built into the editor ("spms1_web_synth.js")
     - Select "SPMS-1 Web (Built-in)" in "MIDI Out", and play the soft keyboard (or a MIDI keyboard in "MIDI In")
     - "Browser MIDI Link" in "MIDI In" takes the MIDI messages from another page of the same Web browser which supports it (e.g.
-      [PRMC-1 (type-9)](https://github.com/risgk/midi_controller_prmc1) Web), with no virtual MIDI port and no Web MIDI.
+      [PRMC-1](https://github.com/risgk/midi_controller_prmc1) Web), with no virtual MIDI port and no Web MIDI.
       Both pages must be on the same site, or both must be local files
+        - It is for trying out and demos: for a steadier tempo and sound, use the devices with MIDI
     - "SPMS-1 Web (Built-in, +6 dB)": 6 dB louder, closer to other sounds (the peaks above -2 dBFS rounded off)
         - Without "+6 dB", it sounds as the device does (e.g. to compare with it)
         - With Amp 1 Gain 2 (or Amp 1 Distortion) turned well up, the peaks rounded off can be heard as distortion
