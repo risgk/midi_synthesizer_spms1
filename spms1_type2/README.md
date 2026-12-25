@@ -107,11 +107,11 @@ Required Software for Modification
       why they are needed
 - mruby/c (vendored in "spms1/src/mrubyc"; nothing to install)
     - Commit: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
-    - One of the VMs that can run the sequencer in Ruby, "spms1_sequencer.rb"; it runs on mruby by default, and is off in the sketch. To
+    - One of the VMs that can run the sequencer in Ruby, "spms1_sequencer.rb"; it runs on mruby/c by default, and is off in the sketch. To
       change it in Ruby, mrbc from mruby is needed too (see [Sequencer in C or Ruby](./spms1_development.md#sequencer-in-c-or-ruby))
 - mruby (vendored in "spms1/src/mruby"; nothing to install)
     - Release: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
-    - The VM that runs the sequencer by default
+    - The other VM that can run the sequencer
 - Ruby (CRuby), to change the patch's numbers or the default patch, or to add a module: they are
   kept in "spms1_patch.yaml", and `ruby patch_gen/spms1_patch_gen.rb` writes them out to
   "spms1/spms1_patch.rb" (read by "spms1/spms1_main.rb"), the default patch of "spms1/spms1_default_patch.h"
@@ -569,7 +569,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Target files: `spms1/src/mrubyc/*`
     - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
       go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
-    - The UF2 files up to v0.16.0 contain mruby/c. Those built from this version, and SPMS-1 Web, do not, unless the sequencer is built with it
+    - The UF2 files up to v0.16.0 contain mruby/c. Those built from this version do not, unless the
+      sequencer is on. SPMS-1 Web contains it, for "Auto Play"
 
 
 Licenses of Other Software in the UF2 Files

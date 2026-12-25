@@ -177,8 +177,8 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 | `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
 | :-- | :-- | :-- | --: | --: | --: |
 | `..._NONE` | `c` | "spms1_sequencer_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
-| `..._MRUBYC` | `mrubyc` | mruby/c で "spms1_sequencer.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
-| `..._MRUBY` (デフォルト) | `mruby` | mruby で "spms1_sequencer.rb" | 164 KB | 0.5 KB と、ヒープの 33 KB | 約 10,000 命令 (GC が入ると 60,000) |
+| `..._MRUBYC` (デフォルト) | `mrubyc` | mruby/c で "spms1_sequencer.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
+| `..._MRUBY` | `mruby` | mruby で "spms1_sequencer.rb" | 164 KB | 0.5 KB と、ヒープの 33 KB | 約 10,000 命令 (GC が入ると 60,000) |
 
 (RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
 

@@ -184,8 +184,8 @@ the others. The same phrase in three ways, one of which is built; the output is 
 | `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | File | Flash | RAM | A note, on or off |
 | :-- | :-- | :-- | --: | --: | --: |
 | `..._NONE` | `c` | "spms1_sequencer_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
-| `..._MRUBYC` | `mrubyc` | "spms1_sequencer.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
-| `..._MRUBY` (the default) | `mruby` | "spms1_sequencer.rb" on mruby | 164 KB | 0.5 KB, and 33 KB of the heap | about 10,000 (60,000 with a GC) |
+| `..._MRUBYC` (the default) | `mrubyc` | "spms1_sequencer.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
+| `..._MRUBY` | `mruby` | "spms1_sequencer.rb" on mruby | 164 KB | 0.5 KB, and 33 KB of the heap | about 10,000 (60,000 with a GC) |
 
 (On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
 
