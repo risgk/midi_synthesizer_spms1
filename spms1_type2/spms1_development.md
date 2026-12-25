@@ -38,6 +38,17 @@ MIDI Synthesizer SPMS-1 (type-2): Development
   a buffer, though `max` never showed it, as core 0's use of the flash held the calls up now and
   then; truncating them in an instruction instead brought `underruns` to 0. As a buffer takes about the same time whatever comes (see Writing a Module), the maximum
   is what to watch, and `underruns` says whether it ever ran over
+- A buffer takes nothing from the flash, code or data, so that the synth does not wait for what core 0 does
+  with it: `Spms1.process_buffer` and what it calls are in `.time_critical`, which is in RAM, and
+    - `memset`, which GCC calls by itself to clear the GC root frames, is `spms1_ram_memset` ("spms1_synth.cpp"),
+      by the name "spinel_rt_mcu_head.h" gives it
+    - "spinel_rt_mcu_cold.h" defines `SP_GC_SLOT_PTR` of the runtime again, set a member at a time, as GCC keeps a
+      template of the compound literal in the flash
+    - `loop1` enters `Spms1_main_try`, which calls `setjmp` in the flash, once for all of the buffers
+      (`spms1_process_buffers` in "spms1_run.h")
+
+  `sh sim_load/estimate.sh` lists what is taken from the flash, or prints `from the flash: nothing`; it does not run the
+  code that writes the output. The exception is what a message asks for (Load, Save, Reset and the like)
 - Core 0 passes the bytes of USB MIDI and UART MIDI on to a queue for each, as many as there are and
   fit, then sleeps for 1 ms (`delay(1)`). Core 1 parses and handles them, in Ruby, at the start of the
   next buffer (see MIDI in Ruby)
@@ -575,6 +586,7 @@ A new release is taken on GitHub Actions, so it needs no particular OS:
 3. Apply "spinel-TAG.diff" from the artifact at the top of the repository (`git apply
    spinel-TAG.diff`), commit it, and run the build workflow, whose Spinel job checks the result
    (`sh spinel_mcu/update.sh check`)
+   (check as well that `sh sim_load/estimate.sh` prints `from the flash: nothing`, see Runtime)
 4. A hunk that no longer applies is in the artifact as "NAME.rej", and the run fails; the diff holds
    everything else. Make the change by hand after applying the diff, and write the patch again with
    `sh spinel_mcu/update.sh save`, which needs only diff (Git Bash has it on Windows). Then run

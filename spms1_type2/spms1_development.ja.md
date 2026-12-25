@@ -35,6 +35,17 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
   この呼び出しが待たされていたためです。1 命令の切り捨てに替えて `underruns` は 0 になりました。どんな入力でも処理時間が
   ほぼ同じになるよう作っているので (「モジュールの書き方」を参照)、見るべきは最大値で、超えたことがあるかは
   `underruns` で分かります
+- バッファの処理は、フラッシュのコードもデータも使いません。core 0 がフラッシュを使っても、シンセが待たされないようにするためです。
+  `Spms1.process_buffer` とそこから呼ぶものは `.time_critical` (RAM) にあり、さらに次のようにしています
+    - `memset` (GC ルートのフレームを消すために GCC が自動で呼びます) は、"spinel_rt_mcu_head.h" で名前を差し替え、RAM の
+      `spms1_ram_memset` ("spms1_synth.cpp") にしています
+    - ランタイムの `SP_GC_SLOT_PTR` は、"spinel_rt_mcu_cold.h" でメンバを 1 つずつ代入する形に定義し直しています。元の複合リテラルでは、
+      GCC がひな型をフラッシュに置くためです
+    - `loop1` は、フラッシュの `setjmp` を呼ぶ `Spms1_main_try` に 1 回だけ入り、その中で全部のバッファを処理します
+      ("spms1_run.h" の `spms1_process_buffers`)
+
+  `sh sim_load/estimate.sh` が、フラッシュから使ったものを表示します。なければ `from the flash: nothing` です (出力に書き込むコードは
+  動かしません)。例外は、Load、Save、Reset などのメッセージで行う処理です
 - core 0 は USB MIDI と UART MIDI のバイトを、届いていて入るだけそれぞれのキューに渡し、1 ms 休みます (`delay(1)`)。
   core 1 が次のバッファの最初に、Ruby でパースして処理します (「Ruby の MIDI 処理」を参照)
 - Mute (NRPN 117/0) は出力を 4 ms でフェードアウト・インし、少なくとも 9 バッファ無音を保ちます。コーラスと
@@ -541,6 +552,7 @@ Spinel の Windows ポート (`lib/win32`。Spinel の "docs/windows.md" 参照)
    UF2 のビルドで失敗します
 3. 成果物の "spinel-TAG.diff" をリポジトリの最上位で当て (`git apply spinel-TAG.diff`)、
    コミットして、ビルド用のワークフローを実行します。その Spinel ジョブが結果を確認します
+   (`sh sim_load/estimate.sh` が `from the flash: nothing` と表示することも確かめます。「実行時の構成」参照)
    (`sh spinel_mcu/update.sh check`)
 4. 当たらなかった hunk は成果物の "NAME.rej" に入り、実行は失敗します。それ以外はすべて diff に
    入っています。diff を当てた後で手で変更し、`sh spinel_mcu/update.sh save` でパッチを書き直します
