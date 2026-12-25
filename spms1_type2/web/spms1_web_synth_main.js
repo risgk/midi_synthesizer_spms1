@@ -136,9 +136,16 @@
     };
   }
 
+  // Starts or stops the sequencer in Ruby (mruby/c), which plays merged with the MIDI sent
+  function setSequencer(on) {
+    post({ sequencer: on });
+    prepare();
+    resume();
+  }
+
   const output     = makeOutput("spms1-web-synth", "SPMS-1 Web (Built-in)", 1);
   const outputLoud = makeOutput("spms1-web-synth-6db", "SPMS-1 Web (Built-in, +6 dB)", 2);
 
-  window.Spms1WebSynth = { version: SPMS1_WEB_VERSION, output: output, outputs: [output, outputLoud], prepare: prepare,
+  window.Spms1WebSynth = { version: SPMS1_WEB_VERSION, output: output, outputs: [output, outputLoud], prepare: prepare, setSequencer: setSequencer,
                            getAnalyser: function() { return analyser; } };
 })();

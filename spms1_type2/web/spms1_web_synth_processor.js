@@ -66,11 +66,17 @@ class Spms1WebSynthProcessor extends AudioWorkletProcessor {
     this.outputGain = 1;
 
     // The MIDI bytes (an array, or several messages in a row) are handled at the beginning of the next block;
-    // { outputGain: gain } sets the output gain (by the output chosen in MIDI Out)
+    // { outputGain: gain } sets the output gain (by the output chosen in MIDI Out);
+    // { sequencer: on } starts or stops the sequencer in Ruby
     this.port.onmessage = (event) => {
       const data = event.data;
       if (!Array.isArray(data)) {
-        this.outputGain = data.outputGain;
+        if (data.outputGain !== undefined) {
+          this.outputGain = data.outputGain;
+        }
+        if (data.sequencer !== undefined) {
+          this.wasm.spms1_web_sequencer(data.sequencer ? 1 : 0);
+        }
         return;
       }
       for (let i = 0; i < data.length; i++) {

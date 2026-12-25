@@ -48,6 +48,7 @@ ap.add_argument('--profile', action='store_true', help='print the functions the 
 ap.add_argument('--modules', action='store_true', help='print the load of each module, also with its share of the common part (from the debug info)')
 ap.add_argument('--lines', type=int, default=0, help='print the N source lines the measured buffers spend the most cycles in (from the debug info)')
 ap.add_argument('--program-load', action='store_true', help='also count load_program_patch, a Program Change to a program kept, after the buffers')
+ap.add_argument('--ports', type=int, default=1, help='a queue: the score sent to this many MIDI inputs at once')
 args = ap.parse_args()
 
 f = open(args.elf, 'rb')
@@ -222,14 +223,16 @@ def midi_byte(b):
 # A sketch whose synth takes the MIDI itself, from the queue core 0 writes (SPMS1_MIDI_QUEUE): the
 # bytes go there, as many as fit, and the time the synth spends on them is counted.
 queue = 's_spms1_midi_queue' in objs
-waiting = []
+waiting = [[] for _ in range(args.ports)]
 def queue_bytes():
     size = 1024
-    written, read = mem_read_u32('s_spms1_midi_queue_written', 0), mem_read_u32('s_spms1_midi_queue_read', 0)
-    while waiting and written - read < size:
-        mu.mem_write(objs['s_spms1_midi_queue'] + 2 * (written % size), struct.pack('<H', waiting.pop(0)))
-        written += 1
-    mem_u32('s_spms1_midi_queue_written', 0, written)
+    for port, data in enumerate(waiting):
+        w, r = objs['s_spms1_midi_queue_written'] + 4 * port, objs['s_spms1_midi_queue_read'] + 4 * port
+        written, read = (struct.unpack('<I', mu.mem_read(a, 4))[0] for a in (w, r))
+        while data and written - read < size:
+            mu.mem_write(objs['s_spms1_midi_queue'] + size * port + written % size, bytes([data.pop(0)]))
+            written += 1
+        mu.mem_write(w, struct.pack('<I', written))
 
 def stub_start_debug(uc):
     if queue and not state['buffers']:
@@ -237,7 +240,10 @@ def stub_start_debug(uc):
         mem_u8('g_midi_note_on_state', 0, args.gate)
     while events and events[0][0] <= len(state['buffers']):
         for b in events.pop(0)[2]:
-            waiting.append(b) if queue else midi_byte(b)
+            if not queue:
+                midi_byte(b)
+            for data in waiting if queue else []:
+                data.append(b)
     if queue:
         queue_bytes()
     state['measuring'] = True

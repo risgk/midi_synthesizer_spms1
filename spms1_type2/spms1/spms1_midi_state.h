@@ -877,35 +877,44 @@ static inline void spms1_midi_parse_byte(uint8_t b) {
 }
 
 // The MIDI on its way to the synth, for the hosts that define SPMS1_MIDI_QUEUE: raw bytes, as they come
-// in, each with the port it came from (0 .. SPMS1_MIDI_PORTS - 1; the bytes of the ports may be
-// mixed, as each port has a parser of its own). The host needs to know nothing else of MIDI:
-//   spms1_midi_writable()        how many bytes fit now
+// in, in a queue for each port they come from (0 .. SPMS1_MIDI_PORTS - 1). The host needs to know
+// nothing else of MIDI:
+//   spms1_midi_writable(port)    how many bytes fit now
 //   spms1_midi_write(port, byte) 1, or 0 if the queue is full and the byte is not taken
-// The synth takes them at the start of each buffer (Host.receive_midi_byte), and parses and handles them
-// in Ruby (spms1_midi_parser.rb, spms1_control.rb), compiled by Spinel. One thread or core writes, and another reads:
-// each index is written by one side only, after the bytes it covers.
+// The synth takes them at the start of each buffer (Host.receive_midi_byte), a byte of each port in turn, so
+// that one with much waiting does not hold up the others, and merges the ports by the message, as
+// each has a parser of its own (spms1_midi_parser.rb, in Ruby, compiled by Spinel). For each port, one thread or
+// core writes, and the synth's reads: each index is written by one side only, after the bytes it covers.
 #if defined(SPMS1_MIDI_QUEUE)
-#define SPMS1_MIDI_PORTS (2)
+#define SPMS1_MIDI_PORT_USB       (0)  // or the only one of a host
+#define SPMS1_MIDI_PORT_UART      (1)
+#define SPMS1_MIDI_PORT_SEQUENCER (2)
+#define SPMS1_MIDI_PORTS          (3)
 #if !defined(SPMS1_MIDI_QUEUE_SIZE)
 #define SPMS1_MIDI_QUEUE_SIZE (1024)  // a power of 2
 #endif
-static uint16_t s_spms1_midi_queue[SPMS1_MIDI_QUEUE_SIZE];
-static uint32_t s_spms1_midi_queue_written = 0;  // both run on, and wrap at 2^32
-static uint32_t s_spms1_midi_queue_read = 0;
-uint32_t g_spms1_midi_queue_max = 0;  // the most bytes waiting, for Debug Print, which clears it
+static uint8_t  s_spms1_midi_queue[SPMS1_MIDI_PORTS][SPMS1_MIDI_QUEUE_SIZE];
+static uint32_t s_spms1_midi_queue_written[SPMS1_MIDI_PORTS] = {0};  // these run on, and wrap at 2^32
+static uint32_t s_spms1_midi_queue_read[SPMS1_MIDI_PORTS] = {0};
+static uint32_t s_spms1_midi_queue_port = 0;  // the one to take a byte from next
+uint32_t g_spms1_midi_queue_max = 0;  // the most bytes waiting in one, for Debug Print, which clears it
 uint8_t  g_spms1_midi_rx_port = 0;    // of the byte being handled, for Dump: 1 << port
 
-static inline uint32_t spms1_midi_writable(void) {
-  return SPMS1_MIDI_QUEUE_SIZE - (s_spms1_midi_queue_written - __atomic_load_n(&s_spms1_midi_queue_read, __ATOMIC_ACQUIRE));
+static inline uint32_t spms1_midi_writable(uint8_t port) {
+  return SPMS1_MIDI_QUEUE_SIZE - (s_spms1_midi_queue_written[port] - __atomic_load_n(&s_spms1_midi_queue_read[port], __ATOMIC_ACQUIRE));
 }
 
 static inline int spms1_midi_write(uint8_t port, uint8_t b) {
-  uint32_t writable = spms1_midi_writable();
-  if (writable == 0 || port >= SPMS1_MIDI_PORTS) {
+  if (port >= SPMS1_MIDI_PORTS) {
     return 0;
   }
-  s_spms1_midi_queue[s_spms1_midi_queue_written % SPMS1_MIDI_QUEUE_SIZE] = (uint16_t)((port << 8) | b);
-  __atomic_store_n(&s_spms1_midi_queue_written, s_spms1_midi_queue_written + 1, __ATOMIC_RELEASE);
+  uint32_t writable = spms1_midi_writable(port);
+  if (writable == 0) {
+    return 0;
+  }
+  uint32_t written = s_spms1_midi_queue_written[port];
+  s_spms1_midi_queue[port][written % SPMS1_MIDI_QUEUE_SIZE] = b;
+  __atomic_store_n(&s_spms1_midi_queue_written[port], written + 1, __ATOMIC_RELEASE);
   if (SPMS1_MIDI_QUEUE_SIZE - writable + 1 > g_spms1_midi_queue_max) {
     g_spms1_midi_queue_max = SPMS1_MIDI_QUEUE_SIZE - writable + 1;
   }
@@ -914,14 +923,20 @@ static inline int spms1_midi_write(uint8_t port, uint8_t b) {
 
 // The next byte, with its port above it, or -1.
 SPMS1_RAM_FUNC int32_t receive_midi_byte(void) {
-  uint32_t read = s_spms1_midi_queue_read;
-  if (read == __atomic_load_n(&s_spms1_midi_queue_written, __ATOMIC_ACQUIRE)) {
-    return -1;
+  uint32_t port = s_spms1_midi_queue_port;
+  for (uint32_t i = 0; i < SPMS1_MIDI_PORTS; ++i) {
+    uint32_t next = (port + 1 < SPMS1_MIDI_PORTS) ? port + 1 : 0;
+    uint32_t read = s_spms1_midi_queue_read[port];
+    if (read != __atomic_load_n(&s_spms1_midi_queue_written[port], __ATOMIC_ACQUIRE)) {
+      int32_t b = s_spms1_midi_queue[port][read % SPMS1_MIDI_QUEUE_SIZE];
+      __atomic_store_n(&s_spms1_midi_queue_read[port], read + 1, __ATOMIC_RELEASE);
+      g_spms1_midi_rx_port = (uint8_t)(1 << port);
+      s_spms1_midi_queue_port = next;
+      return (int32_t)(port << 8) | b;
+    }
+    port = next;
   }
-  int32_t b = s_spms1_midi_queue[read % SPMS1_MIDI_QUEUE_SIZE];
-  __atomic_store_n(&s_spms1_midi_queue_read, read + 1, __ATOMIC_RELEASE);
-  g_spms1_midi_rx_port = (uint8_t)(1 << (b >> 8));
-  return b;
+  return -1;
 }
 #else
 SPMS1_RAM_FUNC int32_t receive_midi_byte(void) {

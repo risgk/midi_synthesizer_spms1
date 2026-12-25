@@ -151,8 +151,6 @@ extern int sp_gc_nroots;
 // The MIDI goes to the synth as raw bytes, by a queue: core 1 parses and handles it, in Ruby.
 #define SPMS1_MIDI_QUEUE
 #include "spms1_midi_state.h"
-#define SPMS1_MIDI_PORT_USB  (0)
-#define SPMS1_MIDI_PORT_UART (1)
 // Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them.
 #include "spms1_run.h"
 
@@ -536,14 +534,14 @@ void loop() {
   // TinyUSB (so that the USB host waits too) or in the UART's FIFO
 #if defined(SPMS1_USE_USB_MIDI)
   mutex_enter_blocking(&__usb_mutex);
-  while (spms1_midi_writable() > 0 && usbd_midi.available() > 0) {
+  while (spms1_midi_writable(SPMS1_MIDI_PORT_USB) > 0 && usbd_midi.available() > 0) {
     spms1_midi_write(SPMS1_MIDI_PORT_USB, (uint8_t)usbd_midi.read());
   }
   mutex_exit(&__usb_mutex);
 #endif  // defined(SPMS1_USE_USB_MIDI)
 
 #if defined(SPMS1_USE_UART_MIDI)
-  while (spms1_midi_writable() > 0 && SPMS1_UART_MIDI_SERIAL.available() > 0) {
+  while (spms1_midi_writable(SPMS1_MIDI_PORT_UART) > 0 && SPMS1_UART_MIDI_SERIAL.available() > 0) {
     spms1_midi_write(SPMS1_MIDI_PORT_UART, (uint8_t)SPMS1_UART_MIDI_SERIAL.read());
   }
 #endif  // defined(SPMS1_USE_UART_MIDI)

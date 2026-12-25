@@ -38,6 +38,34 @@ EMSCRIPTEN_KEEPALIVE void spms1_web_midi_byte(int byte) {
   spms1_midi_write(0, (uint8_t)byte);
 }
 
+/* ---- The sequencer in Ruby (spms1_sequencer.rb), which mruby/c runs: one more MIDI input ---- */
+
+#include "spms1_sequencer.h"
+
+static int g_sequencer_on;
+static uint32_t g_sequencer_frames;  /* its clock, which stops while it is off */
+static uint8_t g_sequencer_last[3];  /* its last message */
+
+static int sequencer_write(const uint8_t *data, uint32_t size) {
+  if (spms1_midi_writable(SPMS1_MIDI_PORT_SEQUENCER) < size) return 0;
+  for (uint32_t i = 0; i < size; i++) {
+    spms1_midi_write(SPMS1_MIDI_PORT_SEQUENCER, data[i]);
+    if (size == 3) g_sequencer_last[i] = data[i];
+  }
+  return 1;
+}
+
+/* Turned off, it stops where it is, with the note it left on let go; turned on again, it goes on. */
+EMSCRIPTEN_KEEPALIVE void spms1_web_sequencer(int on) {
+  if (on) {
+    spms1_sequencer_init(sequencer_write);  /* the first time only */
+  } else if (g_sequencer_on && (g_sequencer_last[0] & 0xF0) == 0x90) {
+    const uint8_t note_off[3] = {(uint8_t)(g_sequencer_last[0] - 0x10), g_sequencer_last[1], 64};
+    sequencer_write(note_off, 3);
+  }
+  g_sequencer_on = on;
+}
+
 /* ---- Audio, the sketch's side of the ffi_func interface ---- */
 
 #define SPMS1_WEB_MAX_BLOCK_SIZE (1024)
@@ -113,6 +141,10 @@ EMSCRIPTEN_KEEPALIVE void spms1_web_begin_block(int numFrames) {
 EMSCRIPTEN_KEEPALIVE void spms1_web_run(void) {
   Spms1_main();
   for (;;) {
+    if (g_sequencer_on) {
+      spms1_sequencer_run((uint32_t)((uint64_t)g_sequencer_frames * 1000000 / g_sample_rate));
+      g_sequencer_frames += g_audio_buffer_words;
+    }
     /* Called directly, not through spms1_process_buffer as the sketch does: Spms1_main_try calls
        the entry through a pointer, which Asyncify, built with asyncify-ignore-indirect
        (spms1_web_build.js), cannot unwind through. It would give nothing here anyway: setjmp takes

@@ -13302,7 +13302,7 @@ static void sp_file_4_top(void) {
 #line 7 "spms1_control_host.rb"
     struct { sp_gc_frame_hdr h; void **p[4]; } _gcf = {{0, 4}}; SP_GC_ROOT_FRAME(_gcf);
 #line 14 "spms1_midi_parser.rb"
-  cst_MIDI_PORTS = 2LL;
+  cst_MIDI_PORTS = 3LL;
 #line 15 "spms1_midi_parser.rb"
   cst_MIDI_BYTES_PER_BUFFER = 16LL;
 #line 16 "spms1_midi_parser.rb"
@@ -13312,7 +13312,7 @@ static void sp_file_4_top(void) {
 #line 18 "spms1_midi_parser.rb"
   cst_HOLD_BUFFERS = 8LL;
 #line 22 "spms1_midi_parser.rb"
-  sp_int _t2 = 2LL;
+  sp_int _t2 = 3LL;
 #line 22 "spms1_midi_parser.rb"
   sp_int _t3 = 0LL;
 #line 22 "spms1_midi_parser.rb"
@@ -13324,7 +13324,7 @@ static void sp_file_4_top(void) {
 #line 22 "spms1_midi_parser.rb"
   cst_MIDI_RX_STATUS = _t4;
 #line 23 "spms1_midi_parser.rb"
-  sp_int _t7 = 2LL;
+  sp_int _t7 = 3LL;
 #line 23 "spms1_midi_parser.rb"
   sp_int _t8 = -1LL;
 #line 23 "spms1_midi_parser.rb"
@@ -13336,7 +13336,7 @@ static void sp_file_4_top(void) {
 #line 23 "spms1_midi_parser.rb"
   cst_MIDI_RX_DATA_1 = _t9;
 #line 24 "spms1_midi_parser.rb"
-  sp_int _t12 = 2LL;
+  sp_int _t12 = 3LL;
 #line 24 "spms1_midi_parser.rb"
   sp_int _t13 = 0LL;
 #line 24 "spms1_midi_parser.rb"
@@ -13348,7 +13348,7 @@ static void sp_file_4_top(void) {
 #line 24 "spms1_midi_parser.rb"
   cst_MIDI_RX_SYSEX_SIZE = _t14;
 #line 25 "spms1_midi_parser.rb"
-  sp_int _t17 = sp_int_mul(2LL, 128LL);
+  sp_int _t17 = sp_int_mul(3LL, 128LL);
 #line 25 "spms1_midi_parser.rb"
   sp_int _t18 = 0LL;
 #line 25 "spms1_midi_parser.rb"

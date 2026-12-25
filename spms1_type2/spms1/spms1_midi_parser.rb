@@ -11,7 +11,7 @@
 #   output absorbs one, and no byte is taken for HOLD_BUFFERS buffers after it, in which the synth
 #   catches up
 # The rest waits in the queue, in order.
-MIDI_PORTS              = 2
+MIDI_PORTS              = 3
 MIDI_BYTES_PER_BUFFER   = 16
 SYSEX_VALUES_PER_BUFFER = 16
 SYSEX_SIZE_MAX          = 128
