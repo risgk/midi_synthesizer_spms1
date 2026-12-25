@@ -63,9 +63,9 @@ jobs:
           arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/i2s" spms1
           cp "$RUNNER_TEMP/out/i2s/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_i2s.ino.uf2"
 
-          # PWM Audio: "spms1/spms1.ino" with SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S uncommented
-          sed -i 's|^//#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|' spms1/spms1.ino
-          grep -q '^#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S' spms1/spms1.ino
+          # PWM Audio: "spms1/spms1_synth.h" with SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S uncommented
+          sed -i 's|^//#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|' spms1/spms1_synth.h
+          grep -q '^#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S' spms1/spms1_synth.h
           arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/pwm_audio" spms1
           cp "$RUNNER_TEMP/out/pwm_audio/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_pwm_audio.ino.uf2"
 

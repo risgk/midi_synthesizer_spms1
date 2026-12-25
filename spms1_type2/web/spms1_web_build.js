@@ -41,6 +41,7 @@ const sources = [
   path.join(SKETCH, "spms1_main.c"),
   ...runtimeSources,
   // The sequencer in Ruby: mruby/c, the VM and the bytecode
+  path.join(SKETCH, "spms1_synth_mrubyc.c"),
   path.join(SKETCH, "spms1_sequencer.c"),
   path.join(SKETCH, "spms1_sequencer_bytecode.c"),
   ...fs.readdirSync(path.join(SKETCH, "src", "mrubyc")).filter((f) => f.endsWith(".c")).sort()

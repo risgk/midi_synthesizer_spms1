@@ -66,7 +66,7 @@ class SPMS1_PWMAudioOutput : public SPMS1_AudioRingBuffer {
   static constexpr uint32_t SUBPERIOD_SHIFT = (SPMS1_PWM_AUDIO_SUBPERIODS == 8) ? 3 : (SPMS1_PWM_AUDIO_SUBPERIODS == 4) ? 2 : (SPMS1_PWM_AUDIO_SUBPERIODS == 2) ? 1 : 0;
 
 public:
-  SPMS1_PWMAudioOutput(uint32_t pin_l, uint32_t pin_r)
+  SPMS1_PWMAudioOutput(uint32_t pin_l = 28, uint32_t pin_r = 27)
   : m_pin{pin_l, pin_r}
   , m_slice{}
   , m_shift{}
@@ -80,6 +80,12 @@ public:
   , m_error{}
   , m_dither_seed(1)
   {}
+
+  // Before begin()
+  void setPins(uint32_t pin_l, uint32_t pin_r) {
+    m_pin[0] = pin_l;
+    m_pin[1] = pin_r;
+  }
 
   bool setSysClk(int sampling_rate) {
     // 153.6 MHz = 48 kHz * 3200 (PWM period)

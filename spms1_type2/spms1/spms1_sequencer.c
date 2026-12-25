@@ -8,6 +8,7 @@
  */
 #include "spms1_sequencer.h"
 
+#include "spms1_synth_mrubyc.h"
 #include "src/mrubyc/mrubyc.h"
 
 extern const uint8_t spms1_sequencer_bytecode[];
@@ -16,7 +17,6 @@ extern const uint8_t spms1_sequencer_bytecode[];
 #define SPMS1_SEQUENCER_MEMORY_SIZE (32 * 1024)
 static uint8_t s_memory[SPMS1_SEQUENCER_MEMORY_SIZE] __attribute__((aligned(8)));
 static mrbc_vm* s_vm = 0;
-static int (*s_write)(const uint8_t* data, uint32_t size) = 0;
 static uint32_t s_wake_us = 0;
 static int s_started = 0;
 
@@ -32,16 +32,6 @@ static void c_sleep_ms(mrbc_vm* vm, mrbc_value v[], int argc) {
   SET_NIL_RETURN();
 }
 
-// Gives the number of bytes taken, as UART#write: all or none.
-static void c_midi_out_write(mrbc_vm* vm, mrbc_value v[], int argc) {
-  if (argc < 1 || mrbc_type(v[1]) != MRBC_TT_STRING) {
-    mrbc_raise(vm, MRBC_CLASS(ArgumentError), 0);
-    return;
-  }
-  int size = mrbc_string_size(&v[1]);
-  SET_INT_RETURN(s_write((const uint8_t*)mrbc_string_cstr(&v[1]), (uint32_t)size) ? size : 0);
-}
-
 void mrbc_hal_abort(const char* s) {
   (void)s;
   g_spms1_sequencer_stopped = 3;
@@ -49,17 +39,15 @@ void mrbc_hal_abort(const char* s) {
   }
 }
 
-void spms1_sequencer_init(int (*write)(const uint8_t* data, uint32_t size)) {
+void spms1_sequencer_init(void) {
   if (s_vm) {
     return;
   }
-  s_write = write;
   mrbc_init_alloc(s_memory, sizeof(s_memory));
   mrbc_init_global();
   mrbc_init_class();
   mrbc_define_method(0, mrbc_class_object, "sleep_ms", c_sleep_ms);
-  mrbc_class* out = mrbc_define_class(0, "SynthMidiOut", mrbc_class_object);
-  mrbc_define_method(0, out, "write", c_midi_out_write);
+  spms1_synth_mrubyc_init();
 
   s_vm = mrbc_vm_open(0);
   if (!s_vm || mrbc_load_mrb(s_vm, spms1_sequencer_bytecode) != 0) {
@@ -86,4 +74,8 @@ void spms1_sequencer_run(uint32_t now_us) {
       g_spms1_sequencer_stopped = 1;
     }
   }
+}
+
+void spms1_sequencer_release(void) {
+  spms1_synth_mrubyc_release();
 }

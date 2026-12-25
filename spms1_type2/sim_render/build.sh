@@ -80,7 +80,7 @@ for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c spms1/unicase.c $win32_s
 done
 # The sequencer in Ruby (spms1_sequencer.c): mruby/c, the VM and the bytecode, rebuilt as the runtime is.
 mkdir -p build/sim_render/mrubyc
-for src in spms1/src/mrubyc/*.c spms1/spms1_sequencer.c spms1/spms1_sequencer_bytecode.c; do
+for src in spms1/src/mrubyc/*.c spms1/spms1_synth_mrubyc.c spms1/spms1_sequencer.c spms1/spms1_sequencer_bytecode.c; do
   obj="build/sim_render/mrubyc/$(basename "$src" .c).o"
   if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ "$newest_header" -nt "$obj" ]; then
     "$cc" -O2 -w -ffunction-sections -fdata-sections -c "$src" -o "$obj"

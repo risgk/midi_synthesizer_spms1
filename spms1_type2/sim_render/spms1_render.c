@@ -58,19 +58,10 @@ char *crypt(const char *key, const char *salt) {
 
 /* ---- MIDI state, the sketch's own ---- */
 
-#define SPMS1_MIDI_QUEUE
-#define SPMS1_MIDI_QUEUE_SIZE (65536)  /* a patch is written at once */
-#include "spms1_midi_state.h"
-/* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
-#include "spms1_run.h"
+#include "spms1_synth_host.h"
 /* The sequencer in Ruby, run by mruby/c: one more MIDI input, by the clock of the audio written. */
 #include "spms1_sequencer.h"
 static int g_sequencer;
-static int sequencer_write(const uint8_t *data, uint32_t size) {
-  if (spms1_midi_writable(SPMS1_MIDI_PORT_SEQUENCER) < size) return 0;
-  for (uint32_t i = 0; i < size; i++) spms1_midi_write(SPMS1_MIDI_PORT_SEQUENCER, data[i]);
-  return 1;
-}
 static void run_sequencer(double frames, double sample_rate) {
   static int reported;
   if (!g_sequencer) return;
@@ -241,7 +232,7 @@ static void write_wav_header(uint32_t data_size) {
 /* Called once the synth has written its default patch and its default CC values, so the patch
    given here replaces them, as one sent from the editor after power-up does. */
 void start_audio(void) {
-  for (size_t i = 0; i < g_patch_size; i++) spms1_midi_write(0, g_patch[i]);
+  spms1_midi_write(SPMS1_MIDI_PORT_USB, g_patch, (uint32_t)g_patch_size);
   g_wav = fopen(g_out_path, "wb");
   if (!g_wav) die("Could not open ", g_out_path);
   write_wav_header(0);
@@ -316,7 +307,7 @@ void write_to_audio_buffer(float l, float r) {
   watch_gc(g_frames);
   while (g_next_event < g_num_events && g_events[g_next_event].frame <= g_frames) {
     const Event *e = &g_events[g_next_event++];
-    for (int i = 0; i < e->size; i++) spms1_midi_write(0, e->bytes[i]);
+    spms1_midi_write(SPMS1_MIDI_PORT_USB, e->bytes, (uint32_t)e->size);
   }
 
   write_sample(l, 0);
@@ -368,7 +359,7 @@ int main(int argc, char **argv) {
     add_event(1.0, note_off, sizeof(note_off));
   }
 
-  if (g_sequencer) spms1_sequencer_init(sequencer_write);
+  if (g_sequencer) spms1_sequencer_init();
 
   spms1_flush_to_zero();
   Spms1_main();

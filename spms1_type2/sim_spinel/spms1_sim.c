@@ -52,19 +52,10 @@ static void spms1_flush_to_zero(void) {
 
 /* ---- MIDI state, the sketch's own ---- */
 
-#define SPMS1_MIDI_QUEUE
-#define SPMS1_MIDI_QUEUE_SIZE (65536)
-#include "spms1_midi_state.h"
-/* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
-#include "spms1_run.h"
+#include "spms1_synth_host.h"
 /* The sequencer in Ruby, run by mruby/c: one more MIDI input, by the clock of the audio written. */
 #include "spms1_sequencer.h"
 static int g_sequencer;
-static int sequencer_write(const uint8_t *data, uint32_t size) {
-  if (spms1_midi_writable(SPMS1_MIDI_PORT_SEQUENCER) < size) return 0;
-  for (uint32_t i = 0; i < size; i++) spms1_midi_write(SPMS1_MIDI_PORT_SEQUENCER, data[i]);
-  return 1;
-}
 static void run_sequencer(double frames, double sample_rate) {
   static int reported;
   if (!g_sequencer) return;
@@ -98,9 +89,8 @@ static void CALLBACK midi_in_proc(HMIDIIN h, UINT msg, DWORD_PTR inst, DWORD_PTR
   if (msg == MIM_DATA) {
     uint8_t status = (uint8_t)(p1 & 0xFF);
     if (status < 0xF0) {
-      spms1_midi_write(0, status);
-      spms1_midi_write(0, (uint8_t)((p1 >> 8) & 0x7F));
-      if ((status & 0xE0) != 0xC0) spms1_midi_write(0, (uint8_t)((p1 >> 16) & 0x7F));
+      const uint8_t message[3] = {status, (uint8_t)((p1 >> 8) & 0x7F), (uint8_t)((p1 >> 16) & 0x7F)};
+      spms1_midi_write(SPMS1_MIDI_PORT_USB, message, ((status & 0xE0) != 0xC0) ? 3 : 2);
     }
   }
 }
@@ -134,7 +124,7 @@ static void midi_read_proc(const MIDIPacketList *list, void *ref, void *src) {
   (void)ref; (void)src;
   const MIDIPacket *p = &list->packet[0];
   for (UInt32 i = 0; i < list->numPackets; i++) {
-    for (UInt16 j = 0; j < p->length; j++) spms1_midi_write(0, p->data[j]);
+    spms1_midi_write(SPMS1_MIDI_PORT_USB, p->data, p->length);
     p = MIDIPacketNext(p);
   }
 }
@@ -191,7 +181,7 @@ static void *midi_read_thread(void *arg) {
   for (;;) {
     ssize_t n = read(g_midi_fd, buf, sizeof(buf));
     if (n <= 0) break;
-    for (ssize_t j = 0; j < n; j++) spms1_midi_write(0, buf[j]);
+    if (n > 0) spms1_midi_write(SPMS1_MIDI_PORT_USB, buf, (uint32_t)n);
   }
   fprintf(stderr, "\nMIDI input closed\n");
   return NULL;
@@ -560,7 +550,7 @@ int main(int argc, char **argv) {
   }
 
   spms1_flush_to_zero();
-  if (g_sequencer) spms1_sequencer_init(sequencer_write);
+  if (g_sequencer) spms1_sequencer_init();
   Spms1_main();
   for (double frames = 0.0;; frames += (double)g_audio_buffer_words) {
     const char *cls, *msg;
