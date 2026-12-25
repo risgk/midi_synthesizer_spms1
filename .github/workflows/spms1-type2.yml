@@ -75,7 +75,8 @@ jobs:
           name: ${{ steps.build.outputs.name }}
           path: ${{ runner.temp }}/uf2
 
-  # Without Arduino, on the Pico SDK alone ("pico_sdk"): only to see that it builds
+  # Without Arduino, on the Pico SDK alone ("pico_sdk"), an option beside the sketch: only to see that it builds. The commit job does not
+  # wait for it
   pico-sdk:
     runs-on: ubuntu-latest
     strategy:
@@ -315,7 +316,7 @@ jobs:
 
   commit:
     if: inputs.commit_package
-    needs: [uf2, pico-sdk, web, simulators-linux, simulators-other-os, spinel]
+    needs: [uf2, web, simulators-linux, simulators-other-os, spinel]
     runs-on: ubuntu-latest
     permissions:
       contents: write
