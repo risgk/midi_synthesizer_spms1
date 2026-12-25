@@ -159,7 +159,9 @@ uint32_t get_audio_buffer_words() {
 
 void start_audio() {
   g_pwm_output.setPins(s_config.pwm_l_pin, s_config.pwm_r_pin);
-  g_pwm_output.setSysClk(g_sample_rate);
+  if (!s_config.keep_system_clock) {
+    g_pwm_output.setSysClk(g_sample_rate);
+  }
   pinMode(s_config.pwm_l_pin, OUTPUT_12MA);
   pinMode(s_config.pwm_r_pin, OUTPUT_12MA);
   g_pwm_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);
@@ -181,7 +183,9 @@ SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
 #else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 void start_audio() {
-  g_i2s_output.setSysClk(g_sample_rate);
+  if (!s_config.keep_system_clock) {
+    g_i2s_output.setSysClk(g_sample_rate);
+  }
   g_i2s_output.setFrequency(g_sample_rate);
   g_i2s_output.setDATA(s_config.i2s_data_pin);
   g_i2s_output.setBCLK(s_config.i2s_bclk_pin);
@@ -306,6 +310,7 @@ void spms1_get_status(spms1_status_t* status) {
 #endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
   status->midi_waiting_max = g_spms1_midi_queue_max;
   g_spms1_midi_queue_max = 0;
+  status->system_clock_khz = clock_get_hz(clk_sys) / 1000;
   status->gc_roots = sp_gc_nroots;
   status->raise_class = s_raise_class;
   status->raise_message = s_raise_message;

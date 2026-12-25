@@ -38,6 +38,10 @@
 #define SPMS1_I2S_DATA_PIN                  (9)
 #define SPMS1_I2S_BCLK_PIN                  (10)  // LRCLK is SPMS1_I2S_BCLK_PIN + 1
 
+// The system clock left at that of "CPU Speed" in the Arduino IDE "Tools" menu (150 MHz), rather than
+// set to 153.6 MHz (see spms1_start in spms1_synth.h)
+//#define SPMS1_KEEP_SYSTEM_CLOCK
+
 // PWM audio: for Pimoroni Pico VGA Demo Base (PIM553)
 #define SPMS1_PWM_AUDIO_L_PIN               (28)
 #define SPMS1_PWM_AUDIO_R_PIN               (27)
@@ -142,8 +146,11 @@ void setup() {
   delay(100);
 
   // First, as it sets the system clock, which the UART's speed comes from
-  const spms1_config_t config = {SPMS1_I2S_DATA_PIN, SPMS1_I2S_BCLK_PIN, SPMS1_I2S_DAC_MUTE_OFF_PIN,
-                                 SPMS1_PWM_AUDIO_L_PIN, SPMS1_PWM_AUDIO_R_PIN};
+  spms1_config_t config = {SPMS1_I2S_DATA_PIN, SPMS1_I2S_BCLK_PIN, SPMS1_I2S_DAC_MUTE_OFF_PIN,
+                                 SPMS1_PWM_AUDIO_L_PIN, SPMS1_PWM_AUDIO_R_PIN, 0};
+#if defined(SPMS1_KEEP_SYSTEM_CLOCK)
+  config.keep_system_clock = 1;
+#endif  // defined(SPMS1_KEEP_SYSTEM_CLOCK)
   spms1_start(&config);
 
 #if defined(SPMS1_USE_DEBUG_PRINT) && !defined(SPMS1_DEBUG_PRINT_USE_USB_SERIAL)
@@ -222,6 +229,8 @@ void loop() {
     SPMS1_DEBUG_PRINT_SERIAL.print("\e[4;1H\e[K");
     SPMS1_DEBUG_PRINT_SERIAL.print("underruns ");
     SPMS1_DEBUG_PRINT_SERIAL.print(status.underruns);
+    SPMS1_DEBUG_PRINT_SERIAL.print("  clock ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(status.system_clock_khz);
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
     // The name of the patch the synth has (channel 1, as the synth plays), and that of one of the

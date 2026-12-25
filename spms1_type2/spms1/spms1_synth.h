@@ -31,14 +31,18 @@ typedef struct {
   int8_t  i2s_mute_off_pin;  /* set high once the output has started; -1 for none */
   uint8_t pwm_l_pin;         /* for SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S */
   uint8_t pwm_r_pin;
+  uint8_t keep_system_clock; /* 1 to leave the system clock as it is (see spms1_start) */
 } spms1_config_t;
 
 /* Pimoroni Pico Audio Pack (PIM544), and Pico VGA Demo Base (PIM553) for PWM */
-#define SPMS1_CONFIG_DEFAULT {9, 10, 22, 28, 27}
+#define SPMS1_CONFIG_DEFAULT {9, 10, 22, 28, 27, 0}
 
 /* Starts the synth on core 1, and waits until it is ready to play: 1, or 0 if it is not in time.
    Once it runs, a call does nothing and gives 1. It sets the system clock to 153.6 MHz: start it
-   before what takes its speed from that clock (a UART, I2C). */
+   before what takes its speed from that clock (a UART, I2C). Or it leaves the clock as it is, for a
+   program that needs it so (PicoRuby). At 150 MHz, a sample is 3125 cycles, so LRCLK is exact, and
+   BCLK, of 48 or 49 cycles, goes through the same pattern each sample; with PWM audio, a sample is
+   3124 cycles, i.e. 48015 Hz (+0.55 cents). A buffer takes 2.4 % longer to make. */
 int spms1_start(const spms1_config_t *config);
 
 /* The MIDI inputs, which the synth merges by the message: a message on one may come while another's
@@ -65,6 +69,7 @@ typedef struct {
   uint32_t budget_us;
   uint32_t underruns;         /* since the start */
   uint32_t midi_waiting_max;  /* the most bytes waiting on a port, since the last call */
+  uint32_t system_clock_khz;
   int32_t gc_roots;
   const char *raise_class;    /* a Ruby exception, which stopped the synth, or NULL */
   const char *raise_message;
