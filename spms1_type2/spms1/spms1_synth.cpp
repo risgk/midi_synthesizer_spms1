@@ -98,36 +98,45 @@ const uint8_t* spms1_storage_data(int32_t program) {
 #define SPMS1_PATCH_IMAGE_WRITTEN \
   ((SPMS1_PATCH_IMAGE_HEADER + SPMS1_PATCH_IMAGE_CATEGORIES * 128 + SPMS1_PATCH_IMAGE_TAIL + FLASH_PAGE_SIZE - 1) / FLASH_PAGE_SIZE * FLASH_PAGE_SIZE)
 
-// Called by the synth on core 1, with the output faded out, to write a program to the flash: the
-// whole ring buffer and a little more of silence first, since the DMA keeps playing the ring
-// while the flash is written; then the program's sector, erased and written only if it holds
-// another image, which stops core 0 (the MIDI) for the erase and the program, about 50-100 ms, as
-// the EEPROM's commit does; and the writer resynced after, as it stopped longer than the ring lasts.
-void spms1_storage_write(int32_t program, const uint8_t* image) {
+// A Save (or a Clear) on its way to the flash: core 1 asks for it, with the output faded out, and core 0
+// writes it (spms1_task). The flash gives nothing while it is written, code or data, so from here to
+// the end of the write core 1 keeps to what is in RAM: it makes its buffers, and takes no MIDI and puts no
+// program on (get_midi_storing), as the code for these is in the flash.
+static int32_t        s_storage_program = 0;
+static const uint8_t* s_storage_image = NULL;
+static uint32_t       s_storage_waiting = 0;  // set by core 1 last, and cleared by core 0 last
+
+SPMS1_RAM_FUNC void spms1_storage_write(int32_t program, const uint8_t* image) {
+  s_storage_program = program;
+  s_storage_image = image;
+  __atomic_store_n(&s_storage_waiting, 1, __ATOMIC_RELEASE);
+}
+
+SPMS1_RAM_FUNC int32_t get_midi_storing(void) {
+  return (int32_t)__atomic_load_n(&s_storage_waiting, __ATOMIC_ACQUIRE);
+}
+
+// Core 0: the program's sector, erased and written only if it holds another image. It stops this core, its
+// interrupts included, for about 50-100 ms, as the EEPROM's commit does, but not core 1.
+int spms1_task(void) {
+  if (!__atomic_load_n(&s_storage_waiting, __ATOMIC_ACQUIRE)) {
+    return 0;
+  }
+  int written = 0;
   uint8_t* base = spms1_programs_base();
-  if (!base || program < 0 || program >= SPMS1_PROGRAMS) {
-    return;
+  if (base && s_storage_program >= 0 && s_storage_program < SPMS1_PROGRAMS) {
+    uint8_t* sector = base + (uint32_t)s_storage_program * SPMS1_PATCH_IMAGE_SIZE;
+    if (memcmp(sector, s_storage_image, SPMS1_PATCH_IMAGE_WRITTEN) != 0) {
+      uint32_t offset = (uint32_t)((uintptr_t)sector - (uintptr_t)XIP_BASE);
+      noInterrupts();
+      flash_range_erase(offset, SPMS1_PATCH_IMAGE_SIZE);
+      flash_range_program(offset, s_storage_image, SPMS1_PATCH_IMAGE_WRITTEN);
+      interrupts();
+      written = 1;
+    }
   }
-  uint8_t* sector = base + (uint32_t)program * SPMS1_PATCH_IMAGE_SIZE;
-  if (memcmp(sector, image, SPMS1_PATCH_IMAGE_WRITTEN) == 0) {
-    return;
-  }
-#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
-  SPMS1_AudioRingBuffer& output = g_pwm_output;
-#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
-  SPMS1_AudioRingBuffer& output = g_i2s_output;
-#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
-  for (uint32_t i = 0; i < output.getBufferFrames() + 8; ++i) {
-    output.writeSilence();
-  }
-  uint32_t offset = (uint32_t)((uintptr_t)sector - (uintptr_t)XIP_BASE);
-  noInterrupts();
-  rp2040.idleOtherCore();
-  flash_range_erase(offset, SPMS1_PATCH_IMAGE_SIZE);
-  flash_range_program(offset, image, SPMS1_PATCH_IMAGE_WRITTEN);
-  rp2040.resumeOtherCore();
-  interrupts();
-  output.resync();
+  __atomic_store_n(&s_storage_waiting, 0, __ATOMIC_RELEASE);
+  return written;
 }
 
 uint32_t g_sample_rate             = 48000;

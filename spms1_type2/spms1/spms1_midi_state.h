@@ -253,8 +253,7 @@ void reset_midi_patch(uint8_t midi_ch) {
 
 // The image of the patch to save, made as Save arrives, with its program, and how many times Save
 // has arrived, which the synth tells apart by the count changing: it writes the image when the
-// output is silent, through spms1_storage_write (store_patch_image), as writing the flash stops
-// both cores.
+// output is silent, through spms1_storage_write (store_patch_image).
 uint8_t  g_spms1_patch_image[SPMS1_PATCH_IMAGE_SIZE] = {0};
 uint8_t  g_spms1_patch_image_program = 0;
 uint32_t g_midi_save_count[16] = {0};
@@ -270,6 +269,9 @@ uint32_t g_midi_program_count[16]   = {0};
 // read where it is, or NULL while there is none to read.
 const uint8_t* spms1_storage_data(int32_t program);
 void spms1_storage_write(int32_t program, const uint8_t* image);
+// 1 while an image given to spms1_storage_write is still to be written, as on the device, where core 0
+// writes it: the synth takes no MIDI and puts no program on until then, and the image is left as it is.
+int32_t get_midi_storing(void);
 #if !defined(SPMS1_STORAGE_PROVIDED)
 static uint8_t s_spms1_storage[SPMS1_PROGRAMS][SPMS1_PATCH_IMAGE_SIZE] = {{0}};
 const uint8_t* spms1_storage_data(int32_t program) {
@@ -285,6 +287,9 @@ void spms1_storage_write(int32_t program, const uint8_t* image) {
   for (int32_t i = 0; i < SPMS1_PATCH_IMAGE_SIZE; ++i) {
     s_spms1_storage[program][i] = image[i];
   }
+}
+int32_t get_midi_storing(void) {
+  return 0;
 }
 #endif  // !defined(SPMS1_STORAGE_PROVIDED)
 
@@ -442,8 +447,8 @@ void load_saved_patch(uint8_t midi_ch) {
 
 // The synth, with the output silent after a Save: the image made then goes to the flash, as the
 // program given when the Save arrived. The host leaves the flash alone if it holds the same
-// image already.
-void store_patch_image(uint8_t midi_ch) {
+// image already. In RAM, as the host may start to write the flash before it returns.
+SPMS1_RAM_FUNC void store_patch_image(uint8_t midi_ch) {
   (void)midi_ch;
   spms1_storage_write(g_spms1_patch_image_program, g_spms1_patch_image);
 }

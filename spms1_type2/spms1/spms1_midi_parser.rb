@@ -10,7 +10,8 @@
 # - Work on a whole patch (Reset, Save, Load, Clear), more than a buffer has to spare: the ring of the audio
 #   output absorbs one, and no byte is taken for HOLD_BUFFERS buffers after it, in which the synth
 #   catches up
-# The rest waits in the queue, in order.
+# The rest waits in the queue, in order, as all of it does while a Save is written to the flash, by core 0
+# (Host.get_midi_storing): the code here and the patches read the flash.
 MIDI_PORTS              = 3
 MIDI_BYTES_PER_BUFFER   = 16
 SYSEX_VALUES_PER_BUFFER = 16
@@ -39,6 +40,7 @@ end
 MIDI_RX = MidiRxState.new
 
 def midi_receive
+  return if Host.get_midi_storing != 0
   rx = MIDI_RX
   if rx.hold > 0
     rx.hold -= 1

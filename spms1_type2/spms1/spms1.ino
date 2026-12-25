@@ -188,6 +188,8 @@ void setup() {
 }
 
 void loop() {
+  spms1_task();  // Writes a Save to the flash
+
 #if defined(SPMS1_USE_USB_MIDI)
   mutex_enter_blocking(&__usb_mutex);
   g_usb_midi_port.transfer_in();

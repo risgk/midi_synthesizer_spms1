@@ -4,6 +4,7 @@
 # spms1_midi_state.h defines them, for the device and every host that runs the synth's C.
 module Host
   ffi_func :receive_midi_byte,        [],                       :int32
+  ffi_func :get_midi_storing,         [],                       :int32
   ffi_func :get_patch_spec_hash_byte, [:int32],                 :int32
   ffi_func :get_nrpn_size,            [],                       :int32
   ffi_func :get_midi_note_on_pitch,   [:uint8],                 :uint8
