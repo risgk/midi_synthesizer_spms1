@@ -25,6 +25,7 @@ env:
   ARDUINO_PICO_INDEX_URL: 'https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json'
   PICO_SDK_VERSION: '2.3.1'  # The same as the README names
   ARM_GCC_VERSION: '15.2.1-1.1'
+  PICORUBY_VERSION: '4.1.0'  # The same as spms1_type2/picoruby-spms1/README.md names
   EMSDK_VERSION: '6.0.12'  # Emscripten, for SPMS-1 Web (the version spms1_type2/web/README.md names)
   EMSDK_QUIET: '1'
   UF2_FQBN: 'rp2040:rp2040:rpipico2:usbstack=tinyusb'
@@ -94,6 +95,36 @@ jobs:
         run: |
           cmake -S pico_sdk -B build/pico_sdk -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" -DPICO_TOOLCHAIN_PATH="$RUNNER_TEMP/gcc" ${{ matrix.options }}
           cmake --build build/pico_sdk -j"$(nproc)"
+
+  # The gem of PicoRuby and FemtoRuby ("picoruby-spms1", a trial), in R2P2 for Pico 2: only to see that it builds. The
+  # commit job does not wait for it
+  picoruby-gem:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        vm: [femtoruby, picoruby]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Get PicoRuby and GCC (arm-none-eabi)
+        run: |
+          git clone -q --depth 1 -b "$PICORUBY_VERSION" https://github.com/picoruby/picoruby.git "$RUNNER_TEMP/picoruby"
+          cd "$RUNNER_TEMP/picoruby"
+          git submodule update -q --init --depth 1 --jobs 4 mrbgems/mruby-bin-mrbc mrbgems/mruby-compiler mrbgems/picoruby-littlefs/lib/littlefs \
+            mrbgems/picoruby-machine/lib/estalloc mrbgems/picoruby-mruby/lib/mruby mrbgems/picoruby-mrubyc/lib/mrubyc \
+            mrbgems/picoruby-regexp_light/lib/regex_light
+          rake r2p2:setup
+          mkdir "$RUNNER_TEMP/gcc"
+          curl -fsSL "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v$ARM_GCC_VERSION/xpack-arm-none-eabi-gcc-$ARM_GCC_VERSION-linux-x64.tar.gz" | tar -xz -C "$RUNNER_TEMP/gcc" --strip-components 1
+
+      - name: Add the gem, and build
+        run: |
+          ruby picoruby-spms1/install.rb "$RUNNER_TEMP/picoruby"
+          cd "$RUNNER_TEMP/picoruby"
+          PATH="$RUNNER_TEMP/gcc/bin:$PATH" CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" rake r2p2:${{ matrix.vm }}:pico2:prod
+          "$RUNNER_TEMP/gcc/bin/arm-none-eabi-nm" build/r2p2/${{ matrix.vm }}/pico2/prod/R2P2-*.elf > symbols.txt
+          grep -w spms1_start symbols.txt && grep -w __wrap_flash_range_erase symbols.txt
 
   # SPMS-1 Web ("spms1_web_synth.js", for "spms1_editor.html")
   web:
