@@ -160,9 +160,6 @@ class Spms1FaderState
 end
 FADER_STATE = Spms1FaderState.new
 
-AUDIO_BUFFER_L = Array.new(AUDIO_BUFFER_WORDS, 0.0)
-AUDIO_BUFFER_R = Array.new(AUDIO_BUFFER_WORDS, 0.0)
-
 # The signal bus: each module's latest output, in its SIGNAL_* slot. Its slots live with the host
 # (SignalBus, in spms1_framework.rb), so they carry across buffers, since a routing with feedback
 # reads last sample's value and at a buffer edge that is the previous iteration's.
@@ -712,8 +709,6 @@ def Spms1.process_buffer
   # patch_gen end
   winning_slot = WINNING_SLOT
   order_written = ORDER_WRITTEN
-  audio_buffer_l = AUDIO_BUFFER_L
-  audio_buffer_r = AUDIO_BUFFER_R
   signals = SIGNALS
   fader_state = FADER_STATE
   output_fade_position = fader_state.output_fade_position
@@ -1024,8 +1019,8 @@ def Spms1.process_buffer
       slot += 1
     end
 
-    audio_buffer_l[i] = signals[source_output_l] * output_gain
-    audio_buffer_r[i] = signals[source_output_r] * output_gain
+    C.set_output(0, i, signals[source_output_l] * output_gain)
+    C.set_output(1, i, signals[source_output_r] * output_gain)
     output_gain += output_gain_step
     i += 1
   end
@@ -1035,7 +1030,7 @@ def Spms1.process_buffer
   C.stop_debug_measure
 
   AUDIO_BUFFER_WORDS.times do |i|
-    C.write_to_audio_buffer(audio_buffer_l[i], audio_buffer_r[i])
+    C.write_to_audio_buffer(C.get_output(0, i), C.get_output(1, i))
   end
 
   # A Save, with the output silent; the output is held silent as long again after it.

@@ -49,11 +49,17 @@ Required Hardware
         - Without the RC filter, reduce the level with resistors or the input gain (volume) of the connected device:
           the PWM ripple (3.3 V square waves) may saturate the input (e.g. of an audio interface) and cause beeps or noises,
           even when its level meter looks fine
-        - The PWM level (3200 steps) is quantized with 3rd-order noise shaping (1st-order before v0.14.0) and TPDF dither
-        - Each sample is split into 4 PWM periods (PWM carrier: 192 kHz instead of 48 kHz), so the carrier is easier to filter out
-          and less likely to cause beeps or whines in active speakers (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1, 2, 4, or 8)
-    - NOTE: The RP2350 system clock (sysclk) changes to overclocked 153.6 MHz, set by the sketch's own I2S or PWM Audio output
-      ("spms1_pico2_i2s.h" or "spms1_pico2_pwm_audio.h"), not by the Arduino-Pico I2S library
+        - The PWM level (3125 steps) is quantized with 3rd-order noise shaping (1st-order before v0.14.0) and TPDF dither
+        - Each sample is split into 5 PWM periods (PWM carrier: 240 kHz instead of 48 kHz), so the carrier is easier to filter out
+          and less likely to cause beeps or whines in active speakers (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1 or 5)
+    - System clock (sysclk) of the RP2350
+        - The standard 150 MHz, not overclocked. Leave "CPU Speed" in the "Tools" menu of the Arduino IDE at 150 MHz
+        - One sample takes exactly 3125 clock cycles, so the sampling rate is exactly 48 kHz of the Pico's clock
+        - I2S
+            - Only the bit clock (BCLK) is slightly uneven, by up to 7 ns, but in the same pattern every sample. What this could
+              add to the sound is around multiples of 48 kHz, too high to hear
+            - The DACs above make their own internal clock from BCLK, which should even it out further
+            - For an even BCLK, uncomment `SPMS1_I2S_USE_153_6_MHZ`: overclocked 153.6 MHz
 
 
 Required Software for Modification

@@ -35,6 +35,7 @@
 #define SPMS1_I2S_DATA_PIN                  (9)
 #define SPMS1_I2S_BCLK_PIN                  (10)  // LRCLK is SPMS1_I2S_BCLK_PIN + 1
 #define SPMS1_I2S_SWAP_LEFT_AND_RIGHT       (false)
+//#define SPMS1_I2S_USE_153_6_MHZ             // Overclocks the RP2350, for a BCLK with no jitter (see README.md)
 
 //#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S
 
@@ -82,6 +83,9 @@ SPMS1_I2SOutput g_i2s_output;
 // system (none, as built here) and the EEPROM's sector at the end of the flash; and the patch that
 // Save kept in the EEPROM's sector before the programs, read as program #0 until #0 is saved.
 #include <hardware/flash.h>
+#include <hardware/structs/busctrl.h>
+#include <malloc.h>
+#include <unistd.h>
 extern "C" uint8_t _EEPROM_start;
 extern "C" uint8_t _FS_start;
 extern "C" uint8_t __flash_binary_end;
@@ -275,7 +279,6 @@ uint32_t get_audio_buffer_words() {
 #if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 void start_audio() {
-  g_pwm_output.setSysClk(g_sample_rate);
   pinMode(SPMS1_PWM_AUDIO_L_PIN, OUTPUT_12MA);
   pinMode(SPMS1_PWM_AUDIO_R_PIN, OUTPUT_12MA);
   g_pwm_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);
@@ -297,7 +300,9 @@ SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
 #else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 void start_audio() {
+#if defined(SPMS1_I2S_USE_153_6_MHZ)
   g_i2s_output.setSysClk(g_sample_rate);
+#endif  // defined(SPMS1_I2S_USE_153_6_MHZ)
   g_i2s_output.setFrequency(g_sample_rate);
   g_i2s_output.setDATA(SPMS1_I2S_DATA_PIN);
   g_i2s_output.setBCLK(SPMS1_I2S_BCLK_PIN);
@@ -501,8 +506,21 @@ void setup1() {
   fpscr |= (1u << 24);  // FZ
   __asm volatile("vmsr fpscr, %0" : : "r"(fpscr));
 
+  // Where two of the cores and the DMA reach for one bank of SRAM in the same cycle, this core goes
+  // first, so what core 0 does (the MIDI handlers in Ruby) does not hold the synth up; core 0 and the DMA wait
+  // for a free cycle (RP2350 Datasheet, 2.1.1. Bus priority)
+  hw_set_bits(&busctrl_hw->priority, BUSCTRL_BUS_PRIORITY_PROC1_BITS);
+
+  // The modules, which Spms1_main allocates, go to SRAM4-7 (from 0x20040000), away from the code this
+  // core runs and what core 0 uses, in SRAM0-3: banks apart are read in the same cycle. The heap starts
+  // after the static data, at about that address: what is left before it is held for as long as this takes
+  const uint32_t upper_sram = SRAM4_BASE;
+  uint32_t heap_top = reinterpret_cast<uint32_t>(sbrk(0));
+  void* held = (heap_top < upper_sram) ? malloc(upper_sram - heap_top) : NULL;
+
   // The synth set up, on this core: its modules, the default patch, and the audio output started.
   Spms1_main();
+  free(held);
 }
 
 // A Ruby raise out of the synth, its class name and message, for Debug Print; core 1 stops there.

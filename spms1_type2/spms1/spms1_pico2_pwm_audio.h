@@ -6,12 +6,13 @@
 //   (the PWM carrier is sampling rate * SPMS1_PWM_AUDIO_SUBPERIODS)
 //   - Each PWM slice paces its DMA by its own wrap DREQ, so exactly one subperiod level is latched at each PWM wrap
 //     (no sample drops or repeats due to clock or phase mismatch)
-// - setSysClk(48000) sets sys_clk to 153.6 MHz (the same as I2S), so the sample period is exactly 3200 cycles
-//   - With 4 subperiods (default), the PWM period is 800 cycles (carrier: 192 kHz instead of 48 kHz)
-// - The level of a sample (3200 steps) is split into the subperiods (e.g. 801 = 201 + 200 + 200 + 200),
+// - At sys_clk 150 MHz, the sample period is exactly 3125 cycles
+//   - With 5 subperiods (default), the PWM period is 625 cycles (carrier: 240 kHz instead of 48 kHz)
+//   - The system clock is not set here: at another one, the sampling rate is the nearest it divides to
+// - The level of a sample (3125 steps) is split into the subperiods (e.g. 1001 = 201 + 200 + 200 + 200 + 200),
 //   so the sum (the average) is exact, and the resolution is the same as with 1 subperiod
 //   - Each subperiod gets the level's quotient by the subperiods, and the remainder is spread as one
-//     more on as many of them, in a bit-reversed order (e.g. subperiods 0, 2, 1, then 3); the words
+//     more on as many of them, spread over the sample (subperiods 0, 2, 4, 1, then 3); the words
 //     that add the one more are taken from a table by the two remainders, so a sample costs the
 //     quotients and one add and store a subperiod
 //   - A higher carrier is more attenuated by the input filters of amplifiers and active speakers,
@@ -19,7 +20,7 @@
 //   - The extra CPU load is only a few additions and writes per sample (the noise shaping is still once per sample)
 // - See "spms1_pico2_audio_ring_buffer.h" for the transmit buffer (setBufferFrames())
 // - write24() takes the same 32-bit (left-justified 24-bit) samples as SPMS1_I2SOutput::write24(), and blocks while the buffer is full
-// - The quantization errors of the PWM level (3200 steps) of the last 3 samples are fed back (3rd-order noise shaping,
+// - The quantization errors of the PWM level (3125 steps) of the last 3 samples are fed back (3rd-order noise shaping,
 //   the noise transfer function (1 - z^-1)(1 - 0.5 z^-1 + 0.25 z^-2), the products by shifts), which moves the quantization
 //   noise from the low frequencies to the high frequencies: against no noise shaping, -20 dB at 1 kHz, -11 dB at 3 kHz,
 //   -6 dB at 6 kHz, -1 dB at 10 kHz, and +2 dB at 12 kHz to +10 dB at 20 kHz (the 1st order, 1 - z^-1, before v0.14.0:
@@ -35,7 +36,7 @@
 // - What a sample costs, the conversion from float in spms1.ino included: about 95 instructions in a
 //   row, no calls, from about 130 and two calls to lroundf with the subperiods each worked out from
 //   the level, 2 xorshift steps for 16-bit dither, and the level clamped; a buffer of 64 is about
-//   40 us at 153.6 MHz, outside the span Debug Print measures
+//   40 us, outside the span Debug Print measures
 
 #include "spms1_pico2_audio_ring_buffer.h"
 #include <hardware/pwm.h>
@@ -43,7 +44,7 @@
 #include <hardware/gpio.h>
 
 #if !defined(SPMS1_PWM_AUDIO_SUBPERIODS)
-#define SPMS1_PWM_AUDIO_SUBPERIODS (4)  // 1, 2, 4, or 8 (PWM carrier: 48, 96, 192, or 384 kHz)
+#define SPMS1_PWM_AUDIO_SUBPERIODS (5)  // 1 or 5 (PWM carrier: 48 or 240 kHz)
 #endif
 
 class SPMS1_PWMAudioOutput : public SPMS1_AudioRingBuffer {
@@ -55,7 +56,7 @@ class SPMS1_PWMAudioOutput : public SPMS1_AudioRingBuffer {
   uint32_t  m_level_scale;  // period - 10: what a 16-bit sample is multiplied by
   int32_t   m_level_bias;   // 5 steps, Q16
   uint32_t  m_base_mul[2];  // What the quotients of L and R are multiplied by, for the word of ring 0
-  // The words that add one more to a subperiod, by the remainders of L and R ((l << shift) | r),
+  // The words that add one more to a subperiod, by the remainders of L and R (l * subperiods + r),
   // for ring 0 (both channels on one slice: L and R; on two slices: L alone, A and B alike) and
   // ring 1 (R alone, on two slices)
   uint32_t  m_inc_0[SPMS1_PWM_AUDIO_SUBPERIODS * SPMS1_PWM_AUDIO_SUBPERIODS][SPMS1_PWM_AUDIO_SUBPERIODS];
@@ -63,10 +64,13 @@ class SPMS1_PWMAudioOutput : public SPMS1_AudioRingBuffer {
   int32_t   m_error[3][2];  // Q16 errors of the PWM level of the last 3 samples (the last first), L and R
   uint32_t  m_dither_seed;
 
-  static constexpr uint32_t SUBPERIOD_SHIFT = (SPMS1_PWM_AUDIO_SUBPERIODS == 8) ? 3 : (SPMS1_PWM_AUDIO_SUBPERIODS == 4) ? 2 : (SPMS1_PWM_AUDIO_SUBPERIODS == 2) ? 1 : 0;
+  // Subperiod i's place in the order the one mores are given out: 0, 2, 4, 1, 3
+  static uint32_t place_of(uint32_t i) {
+    return (i * 3) % 5;
+  }
 
 public:
-  SPMS1_PWMAudioOutput(uint32_t pin_l, uint32_t pin_r)
+  SPMS1_PWMAudioOutput(uint32_t pin_l = 28, uint32_t pin_r = 27)
   : m_pin{pin_l, pin_r}
   , m_slice{}
   , m_shift{}
@@ -81,18 +85,10 @@ public:
   , m_dither_seed(1)
   {}
 
-  bool setSysClk(int sampling_rate) {
-    // 153.6 MHz = 48 kHz * 3200 (PWM period)
-    if ((sampling_rate <= 0) || ((153600000 % sampling_rate) != 0)) {
-      return false;
-    }
-    return set_sys_clock_khz(153600, false);
-  }
-
   bool begin(uint32_t sampling_rate) {
     const uint32_t subperiods = SPMS1_PWM_AUDIO_SUBPERIODS;
-    static_assert((subperiods == 1) || (subperiods == 2) || (subperiods == 4) || (subperiods == 8),
-                  "SPMS1_PWM_AUDIO_SUBPERIODS must be 1, 2, 4, or 8");
+    static_assert((subperiods == 1) || (subperiods == 5),
+                  "SPMS1_PWM_AUDIO_SUBPERIODS must be 1 or 5, which 3125 cycles divide by");
 
     m_subperiod = (clock_get_hz(clk_sys) + (sampling_rate * subperiods / 2)) / (sampling_rate * subperiods);
     if (m_subperiod * subperiods > 16384) {
@@ -119,20 +115,16 @@ public:
     ring_allocate(one_ring ? 1 : 2, subperiods, mid_level | (mid_level << 16), sampling_rate);
 
     // Subperiod i gets the quotient of the level by the subperiods, and one more where the
-    // remainder is above i's place in the bit-reversed order (0, 2, 1, 3 for 4), so the sum is
+    // remainder is above i's place in the order (place_of), so the sum is
     // exactly the level, and the one mores are spread over the period
     m_base_mul[0] = one_ring ? (1u << m_shift[0]) : 0x00010001u;
     m_base_mul[1] = one_ring ? (1u << m_shift[1]) : 0u;
     for (uint32_t rem_l = 0; rem_l < subperiods; ++rem_l) {
       for (uint32_t rem_r = 0; rem_r < subperiods; ++rem_r) {
-        uint32_t index = (rem_l << SUBPERIOD_SHIFT) | rem_r;
+        uint32_t index = rem_l * subperiods + rem_r;
         for (uint32_t i = 0; i < subperiods; ++i) {
-          uint32_t reversed = 0;
-          for (uint32_t b = 1; b < subperiods; b <<= 1) {
-            reversed = (reversed << 1) | ((i & b) ? 1 : 0);
-          }
-          uint32_t one_l = (rem_l > reversed) ? 1u : 0u;
-          uint32_t one_r = (rem_r > reversed) ? 1u : 0u;
+          uint32_t one_l = (rem_l > place_of(i)) ? 1u : 0u;
+          uint32_t one_r = (rem_r > place_of(i)) ? 1u : 0u;
           if (one_ring) {
             m_inc_0[index][i] = (one_l << m_shift[0]) | (one_r << m_shift[1]);
             m_inc_1[index][i] = 0;
@@ -202,16 +194,17 @@ public:
 
     // The subperiod words: the quotients, then one more from the table where the remainders say so
     const uint32_t subperiods = SPMS1_PWM_AUDIO_SUBPERIODS;
-    const uint32_t mask = subperiods - 1;
-    uint32_t index = ((level_l & mask) << SUBPERIOD_SHIFT) | (level_r & mask);
-    uint32_t base_0 = (level_l >> SUBPERIOD_SHIFT) * m_base_mul[0] + (level_r >> SUBPERIOD_SHIFT) * m_base_mul[1];
+    uint32_t quotient_l = level_l / subperiods;  // By a constant: a multiplication and a shift
+    uint32_t quotient_r = level_r / subperiods;
+    uint32_t index = (level_l - quotient_l * subperiods) * subperiods + (level_r - quotient_r * subperiods);
+    uint32_t base_0 = quotient_l * m_base_mul[0] + quotient_r * m_base_mul[1];
     const uint32_t* inc_0 = m_inc_0[index];
     uint32_t* words_0 = &m_ring[0][m_write_index];
     for (uint32_t i = 0; i < subperiods; ++i) {
       words_0[i] = base_0 + inc_0[i];
     }
     if (m_number_of_rings == 2) {
-      uint32_t base_1 = (level_r >> SUBPERIOD_SHIFT) * 0x00010001u;
+      uint32_t base_1 = quotient_r * 0x00010001u;
       const uint32_t* inc_1 = m_inc_1[index];
       uint32_t* words_1 = &m_ring[1][m_write_index];
       for (uint32_t i = 0; i < subperiods; ++i) {

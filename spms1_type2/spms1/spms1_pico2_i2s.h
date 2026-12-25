@@ -3,7 +3,9 @@
 // PIO I2S Output (independent of the Arduino-Pico I2S library)
 //
 // - 32-bit slots (BCLK = 64 fs), and the 24-bit samples are left-justified (the same data as I2S::write24())
-// - setSysClk(48000) sets sys_clk to 153.6 MHz (= 128 * 48 kHz * 25), so BCLK has no fractional divider jitter
+// - At sys_clk 150 MHz, a sample is exactly 3125 cycles: LRCLK has no jitter, and BCLK, by the fractional divider,
+//   is of 48 or 49 cycles, up to 6.6 ns off, in the same pattern each sample (so only at multiples of 48 kHz)
+// - setSysClk(48000), if called, sets sys_clk to 153.6 MHz (= 128 * 48 kHz * 25), so BCLK has no jitter either
 // - MCLK is not supported
 // - See "spms1_pico2_audio_ring_buffer.h" for the transmit buffer (setBufferFrames())
 // - begin() and end() can be called again (e.g. to stop the output while writing to the flash)

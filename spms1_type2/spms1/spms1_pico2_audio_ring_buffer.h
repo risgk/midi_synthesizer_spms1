@@ -30,7 +30,7 @@ class SPMS1_AudioRingBuffer {
 
 protected:
   uint32_t  m_number_of_rings;
-  uint32_t  m_words_per_frame_shift;
+  uint32_t  m_words_per_frame;
   uint32_t* m_ring[2];
   uint32_t  m_write_index;  // in words
   uint32_t  m_writable;     // in frames
@@ -52,7 +52,7 @@ protected:
   , m_dma_control{-1, -1}
   , m_dma_read_addr()
   , m_number_of_rings()
-  , m_words_per_frame_shift()
+  , m_words_per_frame()
   , m_ring{}
   , m_write_index()
   , m_writable()
@@ -64,12 +64,12 @@ protected:
   , m_underruns()
   {}
 
-  // words_per_frame: 1, 2, 4, or 8; sampling_rate: the frames the output plays a second, for the underrun count
+  // sampling_rate: the frames the output plays a second, for the underrun count
   void ring_allocate(uint32_t number_of_rings, uint32_t words_per_frame, uint32_t silence_word, uint32_t sampling_rate) {
     m_number_of_rings = number_of_rings;
     m_sampling_rate = sampling_rate;
-    m_words_per_frame_shift = (words_per_frame >= 8) ? 3 : (words_per_frame >= 4) ? 2 : (words_per_frame >= 2) ? 1 : 0;
-    m_ring_words = m_buffer_frames << m_words_per_frame_shift;
+    m_words_per_frame = words_per_frame;
+    m_ring_words = m_buffer_frames * words_per_frame;
     m_silence_word = silence_word;
 
     for (uint32_t k = 0; k < m_number_of_rings; ++k) {
@@ -141,7 +141,7 @@ protected:
   }
 
   SPMS1_INLINE void ring_advance() {
-    m_write_index += 1u << m_words_per_frame_shift;
+    m_write_index += m_words_per_frame;
     if (m_write_index == m_ring_words) {
       m_write_index = 0;
     }
@@ -169,7 +169,7 @@ public:
     }
     ring_wait_for_writable();
     for (uint32_t k = 0; k < m_number_of_rings; ++k) {
-      for (uint32_t i = 0; i < (1u << m_words_per_frame_shift); ++i) {
+      for (uint32_t i = 0; i < m_words_per_frame; ++i) {
         m_ring[k][m_write_index + i] = m_silence_word;
       }
     }
@@ -192,11 +192,11 @@ private:
     // The frames in [read_frame, write_frame) are waiting to be played
     // The frames in [write_frame, read_frame - 1) are writable (1 frame is kept as a gap)
     // A partially read frame is regarded as not read
-    uint32_t frames = m_ring_words >> m_words_per_frame_shift;
-    uint32_t write_frame = m_write_index >> m_words_per_frame_shift;
+    uint32_t frames = m_ring_words / m_words_per_frame;
+    uint32_t write_frame = m_write_index / m_words_per_frame;
     uint32_t writable;
     do {
-      uint32_t read_frame = ((*m_dma_read_addr - reinterpret_cast<uintptr_t>(m_ring[0])) >> 2) >> m_words_per_frame_shift;
+      uint32_t read_frame = ((*m_dma_read_addr - reinterpret_cast<uintptr_t>(m_ring[0])) >> 2) / m_words_per_frame;
       if (read_frame >= frames) {
         read_frame -= frames;  // The data channel is being rewound
       }

@@ -25,6 +25,7 @@ module Spms1
       EXP_TABLE[i] = 2.0 ** ((i.to_f - 60.0) * (1.0 / 12.0))
     end
     EXP_TABLE[121] = EXP_TABLE[120]
+    Dsp.set_table(7, EXP_TABLE)
 
     # Time scaling constants (value at 0.0 / (EXP_TABLE min * ln(2))).
     # Attack range: 2.5 ms at 0.0, 80 ms at 0.5, 2.56 s at 1.0.
@@ -178,8 +179,8 @@ module Spms1
       index = v_scale.to_i
       fraction = v_scale - index.to_f
 
-      e0 = EXP_TABLE[index]
-      e1 = EXP_TABLE[index + 1]
+      e0 = C.get_table(7, index)
+      e1 = C.get_table(7, index + 1)
 
       e0 + fraction * (e1 - e0)
     end

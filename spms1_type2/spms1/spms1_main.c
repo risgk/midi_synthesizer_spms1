@@ -45,6 +45,14 @@ extern float float_max(float, float);
 extern float float_min(float, float);
 extern void set_chorus_line(int32_t, float);
 extern float get_chorus_line(int32_t);
+extern float get_table(int32_t, int32_t);
+extern void set_table(int32_t, int32_t, float);
+extern float get_limiter_line(int32_t);
+extern void set_limiter_line(int32_t, float);
+extern float get_delay_line(int32_t, int32_t);
+extern void set_delay_line(int32_t, int32_t, float);
+extern float get_output(int32_t, int32_t);
+extern void set_output(int32_t, int32_t, float);
 extern int32_t receive_midi_message(void);
 extern int32_t get_sysex_byte(int32_t);
 extern int32_t get_patch_spec_hash_byte(int32_t);
@@ -65,44 +73,44 @@ extern void clear_midi_program(uint8_t, uint8_t);
 extern void request_midi_program(uint8_t, uint8_t);
 extern void request_midi_dump(uint8_t);
 extern void set_midi_patch_name(uint8_t, int32_t, uint8_t);
-static const char *const sp_sym_names[66] = {(&("\xff" "output_fade_position")[1]), (&("\xff" "output_fade_direction")[1]), (&("\xff" "mute_count")[1]), (&("\xff" "mute_waiting")[1]), (&("\xff" "save_count")[1]), (&("\xff" "save_waiting")[1]), (&("\xff" "program_count")[1]), (&("\xff" "program_waiting")[1]), (&("\xff" "output_hold_buffers")[1]), (&("\xff" "set_midi_note_on_pitch")[1]), (&("\xff" "uint8")[1]), (&("\xff" "void")[1]), (&("\xff" "get_midi_note_on_pitch")[1]), (&("\xff" "set_midi_note_on_state")[1]), (&("\xff" "get_midi_note_on_state")[1]), (&("\xff" "set_midi_pitch_bend")[1]), (&("\xff" "int32")[1]), (&("\xff" "get_midi_pitch_bend")[1]), (&("\xff" "set_midi_cc_value")[1]), (&("\xff" "get_midi_cc_value")[1]), (&("\xff" "set_midi_nrpn_value")[1]), (&("\xff" "get_midi_nrpn_value")[1]), (&("\xff" "get_midi_run_order_written")[1]), (&("\xff" "get_midi_mute")[1]), (&("\xff" "get_midi_mute_count")[1]), (&("\xff" "get_midi_save_count")[1]), (&("\xff" "store_patch_image")[1]), (&("\xff" "load_saved_patch")[1]), (&("\xff" "get_midi_program_count")[1]), (&("\xff" "load_program_patch")[1]), (&("\xff" "set_sample_rate")[1]), (&("\xff" "get_sample_rate")[1]), (&("\xff" "set_audio_buffers")[1]), (&("\xff" "get_audio_buffers")[1]), (&("\xff" "set_audio_buffer_words")[1]), (&("\xff" "get_audio_buffer_words")[1]), (&("\xff" "start_audio")[1]), (&("\xff" "stop_audio")[1]), (&("\xff" "write_to_audio_buffer")[1]), (&("\xff" "float")[1]), (&("\xff" "start_debug_measure")[1]), (&("\xff" "stop_debug_measure")[1]), (&("\xff" "get_bus_signal")[1]), (&("\xff" "set_bus_signal")[1]), (&("\xff" "get_active_module")[1]), (&("\xff" "set_active_module")[1]), (&("\xff" "float_max")[1]), (&("\xff" "float_min")[1]), (&("\xff" "set_chorus_line")[1]), (&("\xff" "get_chorus_line")[1]), (&("\xff" "receive_midi_message")[1]), (&("\xff" "get_sysex_byte")[1]), (&("\xff" "get_patch_spec_hash_byte")[1]), (&("\xff" "get_nrpn_size")[1]), (&("\xff" "set_midi_mute")[1]), (&("\xff" "reset_midi_patch")[1]), (&("\xff" "save_midi_patch")[1]), (&("\xff" "load_midi_patch")[1]), (&("\xff" "clear_midi_program")[1]), (&("\xff" "request_midi_program")[1]), (&("\xff" "request_midi_dump")[1]), (&("\xff" "set_midi_patch_name")[1]), (&("\xff" "output_l")[1]), (&("\xff" "output_r")[1]), (&("\xff" "output_wet_l")[1]), (&("\xff" "output_wet_r")[1])};
+static const char *const sp_sym_names[74] = {(&("\xff" "output_fade_position")[1]), (&("\xff" "output_fade_direction")[1]), (&("\xff" "mute_count")[1]), (&("\xff" "mute_waiting")[1]), (&("\xff" "save_count")[1]), (&("\xff" "save_waiting")[1]), (&("\xff" "program_count")[1]), (&("\xff" "program_waiting")[1]), (&("\xff" "output_hold_buffers")[1]), (&("\xff" "set_midi_note_on_pitch")[1]), (&("\xff" "uint8")[1]), (&("\xff" "void")[1]), (&("\xff" "get_midi_note_on_pitch")[1]), (&("\xff" "set_midi_note_on_state")[1]), (&("\xff" "get_midi_note_on_state")[1]), (&("\xff" "set_midi_pitch_bend")[1]), (&("\xff" "int32")[1]), (&("\xff" "get_midi_pitch_bend")[1]), (&("\xff" "set_midi_cc_value")[1]), (&("\xff" "get_midi_cc_value")[1]), (&("\xff" "set_midi_nrpn_value")[1]), (&("\xff" "get_midi_nrpn_value")[1]), (&("\xff" "get_midi_run_order_written")[1]), (&("\xff" "get_midi_mute")[1]), (&("\xff" "get_midi_mute_count")[1]), (&("\xff" "get_midi_save_count")[1]), (&("\xff" "store_patch_image")[1]), (&("\xff" "load_saved_patch")[1]), (&("\xff" "get_midi_program_count")[1]), (&("\xff" "load_program_patch")[1]), (&("\xff" "set_sample_rate")[1]), (&("\xff" "get_sample_rate")[1]), (&("\xff" "set_audio_buffers")[1]), (&("\xff" "get_audio_buffers")[1]), (&("\xff" "set_audio_buffer_words")[1]), (&("\xff" "get_audio_buffer_words")[1]), (&("\xff" "start_audio")[1]), (&("\xff" "stop_audio")[1]), (&("\xff" "write_to_audio_buffer")[1]), (&("\xff" "float")[1]), (&("\xff" "start_debug_measure")[1]), (&("\xff" "stop_debug_measure")[1]), (&("\xff" "get_bus_signal")[1]), (&("\xff" "set_bus_signal")[1]), (&("\xff" "get_active_module")[1]), (&("\xff" "set_active_module")[1]), (&("\xff" "float_max")[1]), (&("\xff" "float_min")[1]), (&("\xff" "set_chorus_line")[1]), (&("\xff" "get_chorus_line")[1]), (&("\xff" "get_table")[1]), (&("\xff" "set_table")[1]), (&("\xff" "get_limiter_line")[1]), (&("\xff" "set_limiter_line")[1]), (&("\xff" "get_delay_line")[1]), (&("\xff" "set_delay_line")[1]), (&("\xff" "get_output")[1]), (&("\xff" "set_output")[1]), (&("\xff" "receive_midi_message")[1]), (&("\xff" "get_sysex_byte")[1]), (&("\xff" "get_patch_spec_hash_byte")[1]), (&("\xff" "get_nrpn_size")[1]), (&("\xff" "set_midi_mute")[1]), (&("\xff" "reset_midi_patch")[1]), (&("\xff" "save_midi_patch")[1]), (&("\xff" "load_midi_patch")[1]), (&("\xff" "clear_midi_program")[1]), (&("\xff" "request_midi_program")[1]), (&("\xff" "request_midi_dump")[1]), (&("\xff" "set_midi_patch_name")[1]), (&("\xff" "output_l")[1]), (&("\xff" "output_r")[1]), (&("\xff" "output_wet_l")[1]), (&("\xff" "output_wet_r")[1])};
 #define SP_SYM_HMASK 255u
-static const uint64_t sp_sym_htab[256] = {0,0,0,0,0x1b72910400000036ull,0x5b86f80500000022ull,0,0x526dfd0700000009ull,
-0,0,0,0xd685980b00000042ull,0,0xce0ae10d00000018ull,0,0,
-0,0,0,0,0,0x7ae6dd150000003dull,0,0,
-0x24ed231800000038ull,0x470c641800000039ull,0xa47bf01a00000003ull,0,0,0,0,0,
+static const uint64_t sp_sym_htab[256] = {0,0,0xd6f2a90200000036ull,0,0x1b7291040000003eull,0x5b86f80500000022ull,0,0x526dfd0700000009ull,
+0,0,0,0xd685980b0000004aull,0,0xce0ae10d00000018ull,0xf6bdd80d00000039ull,0,
+0,0,0,0,0,0x7ae6dd1500000045ull,0,0,
+0x24ed231800000040ull,0x470c641800000041ull,0xa47bf01a00000003ull,0,0,0,0,0,
 0,0,0,0,0,0,0,0,
-0x2f718f2800000007ull,0,0,0,0,0,0,0xbd4dee2f00000035ull,
-0xd167e23000000013ull,0,0,0,0,0,0,0,
-0,0x977fce3900000019ull,0,0,0,0xe5b8123d0000000bull,0,0,
+0x2f718f2800000007ull,0,0,0,0,0,0,0xbd4dee2f0000003dull,
+0xd167e23000000013ull,0x87121f3100000033ull,0,0,0x2ccad63400000038ull,0,0,0,
+0x585b9f380000003aull,0x977fce3900000019ull,0,0,0,0xe5b8123d0000000bull,0,0,
 0,0,0,0,0x3de8d94400000017ull,0,0x1f6cb84600000002ull,0,
 0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0x5b7c465700000006ull,
-0,0,0,0,0xa3a99c5c00000014ull,0xca61885d0000001eull,0x0bd8dc5d00000031ull,0xce8e055e00000033ull,
-0,0,0,0,0,0,0,0,
-0,0xe71b076900000023ull,0x03ec326900000041ull,0,0xa8897f6c00000037ull,0,0x73e49e6e00000016ull,0xf9bd3c6f00000015ull,
-0xa181457000000034ull,0,0,0,0,0,0x48b8967600000001ull,0,
+0,0,0,0,0xa3a99c5c00000014ull,0xca61885d0000001eull,0x0bd8dc5d00000031ull,0xce8e055e0000003bull,
+0,0,0,0,0x2787326400000035ull,0,0,0,
+0,0xe71b076900000023ull,0x03ec326900000049ull,0,0xa8897f6c0000003full,0,0x73e49e6e00000016ull,0xf9bd3c6f00000015ull,
+0xa18145700000003cull,0,0,0,0,0,0x48b8967600000001ull,0,
 0xad9ac0780000001dull,0x7f24f47800000026ull,0,0,0,0,0x8c84d37e00000025ull,0,
-0,0x076105810000003full,0,0,0xbe4f8d840000002eull,0,0,0x81ebdb8700000032ull,
+0,0x0761058100000047ull,0,0,0xbe4f8d840000002eull,0,0,0x81ebdb8700000032ull,
 0,0,0,0,0,0,0x6d1a4a8e0000002full,0,
 0,0,0,0,0x562d129400000021ull,0x77db22950000000cull,0xdd5d3d9400000027ull,0,
-0,0x36edfe9900000029ull,0,0,0,0,0xcd7d669e00000008ull,0x9f48399e00000012ull,
-0xac57d3a000000011ull,0,0x969c82a20000003cull,0x252922a30000002bull,0,0,0,0,
+0,0x36edfe9900000029ull,0x30beb69900000034ull,0,0,0,0xcd7d669e00000008ull,0x9f48399e00000012ull,
+0xac57d3a000000011ull,0,0x969c82a200000044ull,0x252922a30000002bull,0,0,0,0x0716c9a700000037ull,
 0,0,0,0x6bc51aab00000024ull,0,0,0x1e0605ae00000004ull,0,
 0,0x6500c1b10000000dull,0xcb1572b100000020ull,0,0,0,0,0,
-0,0,0,0,0,0xcf84cebd0000000aull,0xb44525bd0000003aull,0x0bfd4fbf00000030ull,
+0,0,0,0,0,0xcf84cebd0000000aull,0xb44525bd00000042ull,0x0bfd4fbf00000030ull,
 0,0,0,0,0,0,0xf36761c60000000eull,0,
 0x517952c80000001full,0x016786c90000001bull,0,0,0x973449cc0000000full,0,0,0,
 0,0,0,0,0x9eacaad400000010ull,0,0,0,
 0,0,0,0x834e81db00000005ull,0xbc911ddc0000002cull,0,0,0,
-0,0,0,0,0,0,0x919eb3e60000003bull,0,
-0xa6c2bfe80000002dull,0,0xccd85bea0000001cull,0,0,0,0x6af945ee00000040ull,0x4f4308ef0000001aull,
-0,0,0xfc4e67f200000028ull,0,0x382253f40000003eull,0,0,0,
+0,0,0,0,0,0,0x919eb3e600000043ull,0,
+0xa6c2bfe80000002dull,0,0xccd85bea0000001cull,0,0,0,0x6af945ee00000048ull,0x4f4308ef0000001aull,
+0,0,0xfc4e67f200000028ull,0,0x382253f400000046ull,0,0,0,
 0,0,0,0,0,0,0xd19ae8fe0000002aull,0};
 static const char *sp_dyn_syms0[SP_DYN_SYMS_MAX]; static uint32_t sp_dsym_ix0[1+2*64]={63};
-static sp_DsymTab sp_dsym_tab = SP_DSYM_TAB_INIT(sp_sym_names, sp_sym_htab, SP_SYM_HMASK, 66, sp_dyn_syms0, sp_dsym_ix0);
-const char *sp_sym_to_s(sp_sym id){if(id>=0&&id<66)return sp_sym_names[id];if(id>=66&&id<66+sp_dsym_tab.n)return sp_dsym_tab.syms[id-66];return sp_str_empty;}
-static sp_RbVal sp_sym_missing_name(sp_int id){return id < 66 ? sp_box_sym(id) : sp_box_nullable_obj(sp_sym_name_handle((sp_sym)id), SP_BUILTIN_STRBUF); }
+static sp_DsymTab sp_dsym_tab = SP_DSYM_TAB_INIT(sp_sym_names, sp_sym_htab, SP_SYM_HMASK, 74, sp_dyn_syms0, sp_dsym_ix0);
+const char *sp_sym_to_s(sp_sym id){if(id>=0&&id<74)return sp_sym_names[id];if(id>=74&&id<74+sp_dsym_tab.n)return sp_dsym_tab.syms[id-74];return sp_str_empty;}
+static sp_RbVal sp_sym_missing_name(sp_int id){return id < 74 ? sp_box_sym(id) : sp_box_nullable_obj(sp_sym_name_handle((sp_sym)id), SP_BUILTIN_STRBUF); }
 sp_sym sp_sym_intern_n(const char *s, size_t n){return sp_dsym_intern(&sp_dsym_tab,s,n);}
 sp_sym sp_sym_intern(const char *s){return sp_sym_intern_n(s,s?strlen(s):0);}
 
@@ -617,7 +625,6 @@ struct sp_Amp_s {
   sp_int iv_limiter_hold_left;
   sp_float iv_limiter_release;
   sp_float iv_limiter_attack;
-  sp_FloatArray * iv_limiter_line;
   sp_int iv_limiter_write_index;
   sp_float iv_limiter_block_peak;
   sp_float iv_limiter_last_block_peak;
@@ -678,8 +685,6 @@ struct sp_Delay_s {
   sp_float iv_max_time;
   sp_float iv_time_slew_up;
   sp_float iv_time_slew_down;
-  sp_FloatArray * iv_delay_line_l;
-  sp_FloatArray * iv_delay_line_r;
   sp_int iv_write_index;
   sp_float iv_filtered_l;
   sp_float iv_filtered_r;
@@ -715,15 +720,6 @@ static void sp_Filter__gc_scan(void *p) {
   sp_Filter *o = (sp_Filter *)p;
   if (o->iv_g_table) sp_gc_mark((void *)o->iv_g_table);
 }
-static void sp_Amp__gc_scan(void *p) {
-  sp_Amp *o = (sp_Amp *)p;
-  if (o->iv_limiter_line) sp_gc_mark((void *)o->iv_limiter_line);
-}
-static void sp_Delay__gc_scan(void *p) {
-  sp_Delay *o = (sp_Delay *)p;
-  if (o->iv_delay_line_l) sp_gc_mark((void *)o->iv_delay_line_l);
-  if (o->iv_delay_line_r) sp_gc_mark((void *)o->iv_delay_line_r);
-}
 
 static sp_RbVal sp_obj_inspect_sw(int cls_id, void *p, int *found) SP_COLD SP_NOINLINE;
 static sp_RbVal sp_obj_to_s_sw(int cls_id, void *p, int *found) SP_COLD SP_NOINLINE;
@@ -743,6 +739,7 @@ static sp_int sp_source_or_own(sp_int lv_source, sp_int lv_own_slot);
 static inline SP_ALWAYS_INLINE sp_float sp_Dsp_s_flush_tiny(sp_float lv_state);
 static sp_float sp_Dsp_s_clamp(sp_ofloat lv_value, sp_float lv_low, sp_float lv_high);
 static sp_float sp_Dsp_s_smooth(sp_ofloat lv_target, sp_ofloat lv_value, sp_float lv_blend);
+static inline void sp_Dsp_s_set_table(sp_int lv_number, sp_FloatArray * lv_table);
 static inline SP_ALWAYS_INLINE void sp_midi_handle(sp_int lv_message);
 static inline SP_ALWAYS_INLINE void sp_midi_note_on(sp_int lv_ch, sp_int lv_pitch);
 static inline SP_ALWAYS_INLINE void sp_midi_note_off(sp_int lv_ch, sp_int lv_pitch);
@@ -942,8 +939,6 @@ static sp_IntArray * cst_WINNING_SLOT = NULL;
 static sp_IntArray * cst_ORDER_WRITTEN = NULL;
 static sp_Spms1FaderState * cst_FADER_STATE = NULL;
 static int sp_init_in_progress_FADER_STATE;
-static sp_FloatArray * cst_AUDIO_BUFFER_L = NULL;
-static sp_FloatArray * cst_AUDIO_BUFFER_R = NULL;
 static sp_SignalBus * cst_SIGNALS = NULL;
 static int sp_init_in_progress_SIGNALS;
 static sp_FloatArray * cst_QUARTER_SINE_TABLE = NULL;
@@ -1656,8 +1651,6 @@ static void sp_mark_user_globals(void) {
   if (cst_WINNING_SLOT) sp_gc_mark((void *)cst_WINNING_SLOT);
   if (cst_ORDER_WRITTEN) sp_gc_mark((void *)cst_ORDER_WRITTEN);
   if (cst_FADER_STATE) sp_gc_mark((void *)cst_FADER_STATE);
-  if (cst_AUDIO_BUFFER_L) sp_gc_mark((void *)cst_AUDIO_BUFFER_L);
-  if (cst_AUDIO_BUFFER_R) sp_gc_mark((void *)cst_AUDIO_BUFFER_R);
   if (cst_SIGNALS) sp_gc_mark((void *)cst_SIGNALS);
   if (cst_QUARTER_SINE_TABLE) sp_gc_mark((void *)cst_QUARTER_SINE_TABLE);
   if (cst_PREV_PITCH) sp_gc_mark((void *)cst_PREV_PITCH);
@@ -1738,8 +1731,6 @@ static void sp_tu_init(void) {
     sp_alloc_report_tag((void *)sp_curry_scan, "Proc(curried)");
     sp_alloc_report_tag((void *)sp_BoundMethod_scan, "Method");
     sp_alloc_report_tag((void *)sp_Filter__gc_scan, "Spms1::Filter");
-    sp_alloc_report_tag((void *)sp_Amp__gc_scan, "Spms1::Amp");
-    sp_alloc_report_tag((void *)sp_Delay__gc_scan, "Spms1::Delay");
   }
   sp_sym_name_fn = sp_sym_to_s;
   sp_missing_name_fn = sp_sym_missing_name;
@@ -1917,7 +1908,7 @@ SP_POOL_DEFINE(Amp)
 #line 1 "<spinel-synthesized>"
 static sp_Amp *sp_Amp_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
-  sp_Amp *self = SP_POOL_NEW(Amp, sp_Amp__gc_scan);
+  sp_Amp *self = SP_POOL_NEW(Amp, NULL);
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
@@ -1949,7 +1940,7 @@ SP_POOL_DEFINE(Delay)
 #line 1 "<spinel-synthesized>"
 static sp_Delay *sp_Delay_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
-  sp_Delay *self = SP_POOL_NEW(Delay, sp_Delay__gc_scan);
+  sp_Delay *self = SP_POOL_NEW(Delay, NULL);
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
@@ -2483,8 +2474,6 @@ static const char sp_insp_pool[] =
 #line 1 "<spinel-synthesized>"
 "@limiter_attack\0"
 #line 1 "<spinel-synthesized>"
-"@limiter_line\0"
-#line 1 "<spinel-synthesized>"
 "@limiter_write_index\0"
 #line 1 "<spinel-synthesized>"
 "@limiter_block_peak\0"
@@ -2568,10 +2557,6 @@ static const char sp_insp_pool[] =
 "@time_slew_up\0"
 #line 1 "<spinel-synthesized>"
 "@time_slew_down\0"
-#line 1 "<spinel-synthesized>"
-"@delay_line_l\0"
-#line 1 "<spinel-synthesized>"
-"@delay_line_r\0"
 #line 1 "<spinel-synthesized>"
 "@filtered_l\0"
 #line 1 "<spinel-synthesized>"
@@ -3183,47 +3168,45 @@ static const sp_insp_iv sp_insp_iv_12[] = {
 #line 1 "<spinel-synthesized>"
   { 3554, 1, __builtin_offsetof(sp_Amp, iv_limiter_attack), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3570, 3, __builtin_offsetof(sp_Amp, iv_limiter_line), -1, -1, 0, 0 },
+  { 3570, 0, __builtin_offsetof(sp_Amp, iv_limiter_write_index), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3584, 0, __builtin_offsetof(sp_Amp, iv_limiter_write_index), -1, -1, 0, 0 },
+  { 3591, 1, __builtin_offsetof(sp_Amp, iv_limiter_block_peak), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3605, 1, __builtin_offsetof(sp_Amp, iv_limiter_block_peak), -1, -1, 0, 0 },
+  { 3611, 1, __builtin_offsetof(sp_Amp, iv_limiter_last_block_peak), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3625, 1, __builtin_offsetof(sp_Amp, iv_limiter_last_block_peak), -1, -1, 0, 0 },
+  { 3636, 1, __builtin_offsetof(sp_Amp, iv_limiter_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3650, 1, __builtin_offsetof(sp_Amp, iv_limiter_gain), -1, -1, 0, 0 },
+  { 3650, 1, __builtin_offsetof(sp_Amp, iv_limiter_switch), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3664, 1, __builtin_offsetof(sp_Amp, iv_limiter_switch), -1, -1, 0, 0 },
+  { 3666, 1, __builtin_offsetof(sp_Amp, iv_distortion), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3680, 1, __builtin_offsetof(sp_Amp, iv_distortion), -1, -1, 0, 0 },
+  { 3678, 1, __builtin_offsetof(sp_Amp, iv_stage_1_distortion), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3692, 1, __builtin_offsetof(sp_Amp, iv_stage_1_distortion), -1, -1, 0, 0 },
+  { 3698, 1, __builtin_offsetof(sp_Amp, iv_current_distortion), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3712, 1, __builtin_offsetof(sp_Amp, iv_current_distortion), -1, -1, 0, 0 },
+  { 3718, 1, __builtin_offsetof(sp_Amp, iv_distortion_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3732, 1, __builtin_offsetof(sp_Amp, iv_distortion_gain), -1, -1, 0, 0 },
+  { 3735, 1, __builtin_offsetof(sp_Amp, iv_distortion_comp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3749, 1, __builtin_offsetof(sp_Amp, iv_distortion_comp), -1, -1, 0, 0 },
+  { 3752, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_input), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3766, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_input), -1, -1, 0, 0 },
+  { 3775, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_antiderivative), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3789, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_antiderivative), -1, -1, 0, 0 },
+  { 3807, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_max_rest), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3821, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_max_rest), -1, -1, 0, 0 },
+  { 3833, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3847, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone), -1, -1, 0, 0 },
+  { 3850, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_rest), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3864, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_rest), -1, -1, 0, 0 },
+  { 3872, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_out), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3886, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_out), -1, -1, 0, 0 },
+  { 3893, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3907, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc_rate), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3927, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc), -1, -1, 0, 0 },
+  { 3913, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_12 = { "Spms1::Amp", 36, 0, 0, 0, sp_insp_iv_12, NULL };
+static const sp_insp_cls sp_insp_c_12 = { "Spms1::Amp", 35, 0, 0, 0, sp_insp_iv_12, NULL };
 #line 1 "<spinel-synthesized>"
 _Static_assert(sizeof(sp_Chorus) <= 32767, "sp_Chorus: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
@@ -3235,15 +3218,15 @@ static const sp_insp_iv sp_insp_iv_13[] = {
 #line 1 "<spinel-synthesized>"
   { 212, 1, __builtin_offsetof(sp_Chorus, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3942, 1, __builtin_offsetof(sp_Chorus, iv_inv_control_rate), -1, -1, 0, 0 },
+  { 3928, 1, __builtin_offsetof(sp_Chorus, iv_inv_control_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3960, 1, __builtin_offsetof(sp_Chorus, iv_base_time), -1, -1, 0, 0 },
+  { 3946, 1, __builtin_offsetof(sp_Chorus, iv_base_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3971, 1, __builtin_offsetof(sp_Chorus, iv_full_scale_depth), -1, -1, 0, 0 },
+  { 3957, 1, __builtin_offsetof(sp_Chorus, iv_full_scale_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3989, 0, __builtin_offsetof(sp_Chorus, iv_write_index), -1, -1, 0, 0 },
+  { 3975, 0, __builtin_offsetof(sp_Chorus, iv_write_index), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4002, 1, __builtin_offsetof(sp_Chorus, iv_filtered), -1, -1, 0, 0 },
+  { 3988, 1, __builtin_offsetof(sp_Chorus, iv_filtered), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
   { 674, 1, __builtin_offsetof(sp_Chorus, iv_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
@@ -3251,35 +3234,35 @@ static const sp_insp_iv sp_insp_iv_13[] = {
 #line 1 "<spinel-synthesized>"
   { 694, 1, __builtin_offsetof(sp_Chorus, iv_current_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4012, 1, __builtin_offsetof(sp_Chorus, iv_depth), -1, -1, 0, 0 },
+  { 3998, 1, __builtin_offsetof(sp_Chorus, iv_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4019, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_depth), -1, -1, 0, 0 },
+  { 4005, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4034, 1, __builtin_offsetof(sp_Chorus, iv_current_depth), -1, -1, 0, 0 },
+  { 4020, 1, __builtin_offsetof(sp_Chorus, iv_current_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4049, 1, __builtin_offsetof(sp_Chorus, iv_mix), -1, -1, 0, 0 },
+  { 4035, 1, __builtin_offsetof(sp_Chorus, iv_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4054, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_mix), -1, -1, 0, 0 },
+  { 4040, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4067, 1, __builtin_offsetof(sp_Chorus, iv_current_mix), -1, -1, 0, 0 },
+  { 4053, 1, __builtin_offsetof(sp_Chorus, iv_current_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
   { 641, 1, __builtin_offsetof(sp_Chorus, iv_phase), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4080, 1, __builtin_offsetof(sp_Chorus, iv_delay_l), -1, -1, 0, 0 },
+  { 4066, 1, __builtin_offsetof(sp_Chorus, iv_delay_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4089, 1, __builtin_offsetof(sp_Chorus, iv_delay_r), -1, -1, 0, 0 },
+  { 4075, 1, __builtin_offsetof(sp_Chorus, iv_delay_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4098, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_l), -1, -1, 0, 0 },
+  { 4084, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4112, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_r), -1, -1, 0, 0 },
+  { 4098, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4126, 1, __builtin_offsetof(sp_Chorus, iv_output_l), -1, -1, 0, 0 },
+  { 4112, 1, __builtin_offsetof(sp_Chorus, iv_output_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4136, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_l), -1, -1, 0, 0 },
+  { 4122, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4150, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_r), -1, -1, 0, 0 },
+  { 4136, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4164, 1, __builtin_offsetof(sp_Chorus, iv_output_r), -1, -1, 0, 0 },
+  { 4150, 1, __builtin_offsetof(sp_Chorus, iv_output_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
@@ -3295,85 +3278,81 @@ static const sp_insp_iv sp_insp_iv_14[] = {
 #line 1 "<spinel-synthesized>"
   { 212, 1, __builtin_offsetof(sp_Delay, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4174, 1, __builtin_offsetof(sp_Delay, iv_full_scale_time), -1, -1, 0, 0 },
+  { 4160, 1, __builtin_offsetof(sp_Delay, iv_full_scale_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4191, 1, __builtin_offsetof(sp_Delay, iv_min_time), -1, -1, 0, 0 },
+  { 4177, 1, __builtin_offsetof(sp_Delay, iv_min_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4201, 1, __builtin_offsetof(sp_Delay, iv_max_time), -1, -1, 0, 0 },
+  { 4187, 1, __builtin_offsetof(sp_Delay, iv_max_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4211, 1, __builtin_offsetof(sp_Delay, iv_time_slew_up), -1, -1, 0, 0 },
+  { 4197, 1, __builtin_offsetof(sp_Delay, iv_time_slew_up), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4225, 1, __builtin_offsetof(sp_Delay, iv_time_slew_down), -1, -1, 0, 0 },
+  { 4211, 1, __builtin_offsetof(sp_Delay, iv_time_slew_down), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4241, 3, __builtin_offsetof(sp_Delay, iv_delay_line_l), -1, -1, 0, 0 },
+  { 3975, 0, __builtin_offsetof(sp_Delay, iv_write_index), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4255, 3, __builtin_offsetof(sp_Delay, iv_delay_line_r), -1, -1, 0, 0 },
+  { 4227, 1, __builtin_offsetof(sp_Delay, iv_filtered_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3989, 0, __builtin_offsetof(sp_Delay, iv_write_index), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 4269, 1, __builtin_offsetof(sp_Delay, iv_filtered_l), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 4281, 1, __builtin_offsetof(sp_Delay, iv_filtered_r), -1, -1, 0, 0 },
+  { 4239, 1, __builtin_offsetof(sp_Delay, iv_filtered_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
   { 13, 1, __builtin_offsetof(sp_Delay, iv_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4293, 1, __builtin_offsetof(sp_Delay, iv_stage_1_time), -1, -1, 0, 0 },
+  { 4251, 1, __builtin_offsetof(sp_Delay, iv_stage_1_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4307, 1, __builtin_offsetof(sp_Delay, iv_current_time), -1, -1, 0, 0 },
+  { 4265, 1, __builtin_offsetof(sp_Delay, iv_current_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4321, 1, __builtin_offsetof(sp_Delay, iv_feedback), -1, -1, 0, 0 },
+  { 4279, 1, __builtin_offsetof(sp_Delay, iv_feedback), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4331, 1, __builtin_offsetof(sp_Delay, iv_stage_1_feedback), -1, -1, 0, 0 },
+  { 4289, 1, __builtin_offsetof(sp_Delay, iv_stage_1_feedback), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4349, 1, __builtin_offsetof(sp_Delay, iv_current_feedback), -1, -1, 0, 0 },
+  { 4307, 1, __builtin_offsetof(sp_Delay, iv_current_feedback), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4049, 1, __builtin_offsetof(sp_Delay, iv_mix), -1, -1, 0, 0 },
+  { 4035, 1, __builtin_offsetof(sp_Delay, iv_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4054, 1, __builtin_offsetof(sp_Delay, iv_stage_1_mix), -1, -1, 0, 0 },
+  { 4040, 1, __builtin_offsetof(sp_Delay, iv_stage_1_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4067, 1, __builtin_offsetof(sp_Delay, iv_current_mix), -1, -1, 0, 0 },
+  { 4053, 1, __builtin_offsetof(sp_Delay, iv_current_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4367, 1, __builtin_offsetof(sp_Delay, iv_dry_gain), -1, -1, 0, 0 },
+  { 4325, 1, __builtin_offsetof(sp_Delay, iv_dry_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4377, 1, __builtin_offsetof(sp_Delay, iv_wet_gain), -1, -1, 0, 0 },
+  { 4335, 1, __builtin_offsetof(sp_Delay, iv_wet_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4387, 1, __builtin_offsetof(sp_Delay, iv_delay), -1, -1, 0, 0 },
+  { 4345, 1, __builtin_offsetof(sp_Delay, iv_delay), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4394, 1, __builtin_offsetof(sp_Delay, iv_delay_step), -1, -1, 0, 0 },
+  { 4352, 1, __builtin_offsetof(sp_Delay, iv_delay_step), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4126, 1, __builtin_offsetof(sp_Delay, iv_output_l), -1, -1, 0, 0 },
+  { 4112, 1, __builtin_offsetof(sp_Delay, iv_output_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4136, 1, __builtin_offsetof(sp_Delay, iv_output_wet_l), -1, -1, 0, 0 },
+  { 4122, 1, __builtin_offsetof(sp_Delay, iv_output_wet_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4150, 1, __builtin_offsetof(sp_Delay, iv_output_wet_r), -1, -1, 0, 0 },
+  { 4136, 1, __builtin_offsetof(sp_Delay, iv_output_wet_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4164, 1, __builtin_offsetof(sp_Delay, iv_output_r), -1, -1, 0, 0 },
+  { 4150, 1, __builtin_offsetof(sp_Delay, iv_output_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_14 = { "Spms1::Delay", 30, 0, 0, 0, sp_insp_iv_14, NULL };
+static const sp_insp_cls sp_insp_c_14 = { "Spms1::Delay", 28, 0, 0, 0, sp_insp_iv_14, NULL };
 #line 1 "<spinel-synthesized>"
 _Static_assert(sizeof(sp_Spms1FaderState) <= 32767, "sp_Spms1FaderState: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_15[] = {
 #line 1 "<spinel-synthesized>"
-  { 4406, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_fade_position), -1, -1, 0, 0 },
+  { 4364, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_fade_position), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4428, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_fade_direction), -1, -1, 0, 0 },
+  { 4386, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_fade_direction), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4451, 0, __builtin_offsetof(sp_Spms1FaderState, iv_mute_count), -1, -1, 0, 0 },
+  { 4409, 0, __builtin_offsetof(sp_Spms1FaderState, iv_mute_count), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4463, 2, __builtin_offsetof(sp_Spms1FaderState, iv_mute_waiting), -1, -1, 0, 0 },
+  { 4421, 2, __builtin_offsetof(sp_Spms1FaderState, iv_mute_waiting), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4477, 0, __builtin_offsetof(sp_Spms1FaderState, iv_save_count), -1, -1, 0, 0 },
+  { 4435, 0, __builtin_offsetof(sp_Spms1FaderState, iv_save_count), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4489, 2, __builtin_offsetof(sp_Spms1FaderState, iv_save_waiting), -1, -1, 0, 0 },
+  { 4447, 2, __builtin_offsetof(sp_Spms1FaderState, iv_save_waiting), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4503, 0, __builtin_offsetof(sp_Spms1FaderState, iv_program_count), -1, -1, 0, 0 },
+  { 4461, 0, __builtin_offsetof(sp_Spms1FaderState, iv_program_count), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4518, 2, __builtin_offsetof(sp_Spms1FaderState, iv_program_waiting), -1, -1, 0, 0 },
+  { 4476, 2, __builtin_offsetof(sp_Spms1FaderState, iv_program_waiting), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4535, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_hold_buffers), -1, -1, 0, 0 },
+  { 4493, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_hold_buffers), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
@@ -3500,145 +3479,145 @@ static sp_RbVal sp_obj_inspect_sw(int cls_id, void *p, int *found) {
   }
 #line 1 "<spinel-synthesized>"
 }
-#line 81 "spms1_framework.rb"
-static sp_float sp_SignalBus__lb_rb(sp_SignalBus *self, sp_int lv_slot) {
-#line 82 "spms1_framework.rb"
-  return ((sp_float)(get_bus_signal(((int32_t)(lv_slot)))));
-#line 82 "spms1_framework.rb"
-  return SP_FLT(0.0);
-#line 82 "spms1_framework.rb"
-}
-#line 88 "spms1_framework.rb"
-static sp_ofloat sp_SignalBus__lb_rb_set(sp_SignalBus *self, sp_int lv_slot, sp_ofloat lv_value) {
 #line 89 "spms1_framework.rb"
+static sp_float sp_SignalBus__lb_rb(sp_SignalBus *self, sp_int lv_slot) {
+#line 90 "spms1_framework.rb"
+  return ((sp_float)(get_bus_signal(((int32_t)(lv_slot)))));
+#line 90 "spms1_framework.rb"
+  return SP_FLT(0.0);
+#line 90 "spms1_framework.rb"
+}
+#line 96 "spms1_framework.rb"
+static sp_ofloat sp_SignalBus__lb_rb_set(sp_SignalBus *self, sp_int lv_slot, sp_ofloat lv_value) {
+#line 97 "spms1_framework.rb"
   (set_bus_signal(((int32_t)(lv_slot)), ((float)sp_ffi_dbl_of_f(lv_value))), (sp_int)0);
-#line 90 "spms1_framework.rb"
+#line 98 "spms1_framework.rb"
   return lv_value;
-#line 90 "spms1_framework.rb"
+#line 98 "spms1_framework.rb"
   return sp_ofloat_nil();
-#line 90 "spms1_framework.rb"
+#line 98 "spms1_framework.rb"
 }
-#line 106 "spms1_framework.rb"
+#line 114 "spms1_framework.rb"
 static sp_float sp_cc_to_unipolar(sp_int lv_value) {
-#line 106 "spms1_framework.rb"
+#line 114 "spms1_framework.rb"
     sp_float lv_scaled = SP_FLT(0.0);
-#line 107 "spms1_framework.rb"
+#line 115 "spms1_framework.rb"
   lv_scaled = ((({ sp_oint _t1 = sp_oint_of(lv_value); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }) - SP_FLT(4.0)) * ((SP_FLT(1.0) / SP_FLT(120.0))));
-#line 108 "spms1_framework.rb"
+#line 116 "spms1_framework.rb"
   (((sp_class_present_3 ? (void)0 : sp_raise_cls("NameError", "uninitialized constant Spms1::Dsp")), 0), 0); 
-#line 108 "spms1_framework.rb"
+#line 116 "spms1_framework.rb"
   return sp_Dsp_s_clamp(sp_ofloat_of(lv_scaled), SP_FLT(0.0), SP_FLT(1.0));
-#line 108 "spms1_framework.rb"
+#line 116 "spms1_framework.rb"
   return SP_FLT(0.0);
-#line 108 "spms1_framework.rb"
-}
-#line 111 "spms1_framework.rb"
-static sp_float sp_cc_to_bipolar(sp_int lv_value) {
-#line 111 "spms1_framework.rb"
-    sp_float lv_scaled = SP_FLT(0.0);
-#line 112 "spms1_framework.rb"
-  lv_scaled = ((({ sp_oint _t1 = sp_oint_of(lv_value); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }) - SP_FLT(64.0)) * ((SP_FLT(1.0) / SP_FLT(120.0))));
-#line 113 "spms1_framework.rb"
-  (((sp_class_present_3 ? (void)0 : sp_raise_cls("NameError", "uninitialized constant Spms1::Dsp")), 0), 0); 
-#line 113 "spms1_framework.rb"
-  return sp_Dsp_s_clamp(sp_ofloat_of(lv_scaled), SP_FLT(-0.5), SP_FLT(0.5));
-#line 113 "spms1_framework.rb"
-  return SP_FLT(0.0);
-#line 113 "spms1_framework.rb"
+#line 116 "spms1_framework.rb"
 }
 #line 119 "spms1_framework.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_cc_or_zero(sp_int lv_cc_number, sp_float lv_value) {
+static sp_float sp_cc_to_bipolar(sp_int lv_value) {
+#line 119 "spms1_framework.rb"
+    sp_float lv_scaled = SP_FLT(0.0);
 #line 120 "spms1_framework.rb"
-  if (((lv_cc_number == 0LL))) {
-#line 120 "spms1_framework.rb"
-    return SP_FLT(0.0);
-#line 120 "spms1_framework.rb"
-  }
-#line 120 "spms1_framework.rb"
-  else {
-#line 120 "spms1_framework.rb"
-    return lv_value;
-#line 120 "spms1_framework.rb"
-  }
-#line 120 "spms1_framework.rb"
+  lv_scaled = ((({ sp_oint _t1 = sp_oint_of(lv_value); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }) - SP_FLT(64.0)) * ((SP_FLT(1.0) / SP_FLT(120.0))));
+#line 121 "spms1_framework.rb"
+  (((sp_class_present_3 ? (void)0 : sp_raise_cls("NameError", "uninitialized constant Spms1::Dsp")), 0), 0); 
+#line 121 "spms1_framework.rb"
+  return sp_Dsp_s_clamp(sp_ofloat_of(lv_scaled), SP_FLT(-0.5), SP_FLT(0.5));
+#line 121 "spms1_framework.rb"
   return SP_FLT(0.0);
-#line 120 "spms1_framework.rb"
+#line 121 "spms1_framework.rb"
 }
-#line 137 "spms1_framework.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_quarter_sine(sp_float lv_u) {
-#line 137 "spms1_framework.rb"
-    sp_float lv_x = SP_FLT(0.0);
-#line 137 "spms1_framework.rb"
-    sp_int lv_index = 0;
-#line 138 "spms1_framework.rb"
-  lv_x = (lv_u * SP_FLT(120.0));
-#line 139 "spms1_framework.rb"
-  lv_index = sp_float_to_i_checked(lv_x);
-#line 140 "spms1_framework.rb"
-  lv_index = (((lv_index < 0LL)) ? 0LL : ((((lv_index > 120LL)) ? 120LL : lv_index)));
-#line 141 "spms1_framework.rb"
-  return ({ sp_ofloat _t4 = sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, lv_index); sp_float _t5 = ({ sp_float _t2 = (sp_ofloat_val(sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, sp_int_add(lv_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, lv_index))); sp_float _t3 = ((lv_x - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }))); (_t2 * _t3); }); (sp_ofloat_val(_t4, "+") + _t5); });
-#line 141 "spms1_framework.rb"
+#line 127 "spms1_framework.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_cc_or_zero(sp_int lv_cc_number, sp_float lv_value) {
+#line 128 "spms1_framework.rb"
+  if (((lv_cc_number == 0LL))) {
+#line 128 "spms1_framework.rb"
+    return SP_FLT(0.0);
+#line 128 "spms1_framework.rb"
+  }
+#line 128 "spms1_framework.rb"
+  else {
+#line 128 "spms1_framework.rb"
+    return lv_value;
+#line 128 "spms1_framework.rb"
+  }
+#line 128 "spms1_framework.rb"
   return SP_FLT(0.0);
-#line 141 "spms1_framework.rb"
+#line 128 "spms1_framework.rb"
 }
 #line 145 "spms1_framework.rb"
-static inline SP_ALWAYS_INLINE sp_int sp_value_table_index(sp_int lv_value) {
+static inline SP_ALWAYS_INLINE sp_float sp_quarter_sine(sp_float lv_u) {
+#line 145 "spms1_framework.rb"
+    sp_float lv_x = SP_FLT(0.0);
 #line 145 "spms1_framework.rb"
     sp_int lv_index = 0;
 #line 146 "spms1_framework.rb"
+  lv_x = (lv_u * SP_FLT(120.0));
+#line 147 "spms1_framework.rb"
+  lv_index = sp_float_to_i_checked(lv_x);
+#line 148 "spms1_framework.rb"
+  lv_index = (((lv_index < 0LL)) ? 0LL : ((((lv_index > 120LL)) ? 120LL : lv_index)));
+#line 149 "spms1_framework.rb"
+  return ({ sp_ofloat _t4 = sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, lv_index); sp_float _t5 = ({ sp_float _t2 = (sp_ofloat_val(sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, sp_int_add(lv_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, lv_index))); sp_float _t3 = ((lv_x - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }))); (_t2 * _t3); }); (sp_ofloat_val(_t4, "+") + _t5); });
+#line 149 "spms1_framework.rb"
+  return SP_FLT(0.0);
+#line 149 "spms1_framework.rb"
+}
+#line 153 "spms1_framework.rb"
+static inline SP_ALWAYS_INLINE sp_int sp_value_table_index(sp_int lv_value) {
+#line 153 "spms1_framework.rb"
+    sp_int lv_index = 0;
+#line 154 "spms1_framework.rb"
   lv_index = sp_int_sub(lv_value, 4LL);
-#line 147 "spms1_framework.rb"
+#line 155 "spms1_framework.rb"
   if (((lv_index < 0LL))) {
-#line 147 "spms1_framework.rb"
+#line 155 "spms1_framework.rb"
     return 0LL;
-#line 147 "spms1_framework.rb"
+#line 155 "spms1_framework.rb"
   }
-#line 147 "spms1_framework.rb"
+#line 155 "spms1_framework.rb"
   else {
-#line 147 "spms1_framework.rb"
+#line 155 "spms1_framework.rb"
     return ((((lv_index > 120LL)) ? 120LL : lv_index));
-#line 147 "spms1_framework.rb"
+#line 155 "spms1_framework.rb"
   }
-#line 147 "spms1_framework.rb"
+#line 155 "spms1_framework.rb"
   return 0;
-#line 147 "spms1_framework.rb"
+#line 155 "spms1_framework.rb"
 }
-#line 159 "spms1_framework.rb"
+#line 167 "spms1_framework.rb"
 static sp_int sp_cc_or_nrpn(sp_int lv_cc_number, sp_int lv_cc_value, sp_int lv_nrpn_value) {
-#line 160 "spms1_framework.rb"
+#line 168 "spms1_framework.rb"
   if (((lv_cc_number == 0LL))) {
-#line 160 "spms1_framework.rb"
+#line 168 "spms1_framework.rb"
     return lv_nrpn_value;
-#line 160 "spms1_framework.rb"
+#line 168 "spms1_framework.rb"
   }
-#line 160 "spms1_framework.rb"
+#line 168 "spms1_framework.rb"
   else {
-#line 160 "spms1_framework.rb"
+#line 168 "spms1_framework.rb"
     return lv_cc_value;
-#line 160 "spms1_framework.rb"
+#line 168 "spms1_framework.rb"
   }
-#line 160 "spms1_framework.rb"
+#line 168 "spms1_framework.rb"
   return 0;
-#line 160 "spms1_framework.rb"
+#line 168 "spms1_framework.rb"
 }
-#line 165 "spms1_framework.rb"
+#line 173 "spms1_framework.rb"
 static sp_int sp_source_or_own(sp_int lv_source, sp_int lv_own_slot) {
-#line 166 "spms1_framework.rb"
+#line 174 "spms1_framework.rb"
   if (((lv_source == 127LL))) {
-#line 166 "spms1_framework.rb"
+#line 174 "spms1_framework.rb"
     return lv_own_slot;
-#line 166 "spms1_framework.rb"
+#line 174 "spms1_framework.rb"
   }
-#line 166 "spms1_framework.rb"
+#line 174 "spms1_framework.rb"
   else {
-#line 166 "spms1_framework.rb"
+#line 174 "spms1_framework.rb"
     return lv_source;
-#line 166 "spms1_framework.rb"
+#line 174 "spms1_framework.rb"
   }
-#line 166 "spms1_framework.rb"
+#line 174 "spms1_framework.rb"
   return 0;
-#line 166 "spms1_framework.rb"
+#line 174 "spms1_framework.rb"
 }
 #line 15 "spms1_dsp.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Dsp_s_flush_tiny(sp_float lv_state) {
@@ -3671,6 +3650,30 @@ static sp_float sp_Dsp_s_smooth(sp_ofloat lv_target, sp_ofloat lv_value, sp_floa
 #line 39 "spms1_dsp.rb"
   return SP_FLT(0.0);
 #line 39 "spms1_dsp.rb"
+}
+#line 46 "spms1_dsp.rb"
+static inline void sp_Dsp_s_set_table(sp_int lv_number, sp_FloatArray * lv_table) {
+#line 46 "spms1_dsp.rb"
+    SP_GC_SAVE();
+#line 46 "spms1_dsp.rb"
+    struct { sp_gc_frame_hdr h; void **p[1]; } _gcf = {{0, 1}}; SP_GC_ROOT_FRAME(_gcf);
+#line 46 "spms1_dsp.rb"
+    _gcf.p[0] = SP_GC_ENTRY_PTR(lv_table);
+#line 46 "spms1_dsp.rb"
+    sp_int lv_i = 0;
+#line 47 "spms1_dsp.rb"
+  lv_i = 0LL;
+#line 48 "spms1_dsp.rb"
+  while (((lv_i < sp_FloatArray_length(lv_table)) && (lv_i < 128LL))) {
+#line 49 "spms1_dsp.rb"
+    (set_table(((int32_t)(lv_number)), ((int32_t)(lv_i)), ((float)sp_ffi_dbl_of_f(sp_FloatArray_oget(lv_table, lv_i)))), (sp_int)0);
+#line 50 "spms1_dsp.rb"
+    lv_i = (sp_int_add(lv_i, 1LL));
+#line 50 "spms1_dsp.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 50 "spms1_dsp.rb"
+  }
+#line 50 "spms1_dsp.rb"
 }
 #line 51 "spms1_control.rb"
 static inline SP_ALWAYS_INLINE void sp_midi_handle(sp_int lv_message) {
@@ -4128,799 +4131,799 @@ static inline void sp_midi_receive(void) {
   0;
 #line 229 "spms1_control.rb"
 }
-#line 39 "spms1_pitch.rb"
-static void sp_Pitch_initialize(sp_Pitch *self, sp_int lv_sample_rate) {
 #line 40 "spms1_pitch.rb"
-  self->iv_sample_rate = lv_sample_rate;
+static void sp_Pitch_initialize(sp_Pitch *self, sp_int lv_sample_rate) {
 #line 41 "spms1_pitch.rb"
+  self->iv_sample_rate = lv_sample_rate;
+#line 42 "spms1_pitch.rb"
   self->iv_time = SP_FLT(0.0);
-#line 45 "spms1_pitch.rb"
-  self->iv_blend = SP_FLT(1.0);
 #line 46 "spms1_pitch.rb"
-  self->iv_gate_off_blend = SP_FLT(1.0);
+  self->iv_blend = SP_FLT(1.0);
 #line 47 "spms1_pitch.rb"
-  self->iv_blend_1 = SP_FLT(1.0);
+  self->iv_gate_off_blend = SP_FLT(1.0);
 #line 48 "spms1_pitch.rb"
-  self->iv_gate_off_blend_1 = SP_FLT(1.0);
+  self->iv_blend_1 = SP_FLT(1.0);
 #line 49 "spms1_pitch.rb"
-  self->iv_blend_2 = SP_FLT(1.0);
+  self->iv_gate_off_blend_1 = SP_FLT(1.0);
 #line 50 "spms1_pitch.rb"
+  self->iv_blend_2 = SP_FLT(1.0);
+#line 51 "spms1_pitch.rb"
   self->iv_gate_off_blend_2 = SP_FLT(1.0);
-#line 52 "spms1_pitch.rb"
-  self->iv_glide_1_on = SP_FLT(1.0);
 #line 53 "spms1_pitch.rb"
-  self->iv_glide_2_on = SP_FLT(1.0);
+  self->iv_glide_1_on = SP_FLT(1.0);
 #line 54 "spms1_pitch.rb"
-  self->iv_bend_1_on = SP_FLT(1.0);
+  self->iv_glide_2_on = SP_FLT(1.0);
 #line 55 "spms1_pitch.rb"
-  self->iv_bend_2_on = SP_FLT(1.0);
+  self->iv_bend_1_on = SP_FLT(1.0);
 #line 56 "spms1_pitch.rb"
+  self->iv_bend_2_on = SP_FLT(1.0);
+#line 57 "spms1_pitch.rb"
   self->iv_output_2 = SP_FLT(0.0);
-#line 59 "spms1_pitch.rb"
-  self->iv_distance_1 = SP_FLT(0.0);
 #line 60 "spms1_pitch.rb"
-  self->iv_distance_2 = SP_FLT(0.0);
+  self->iv_distance_1 = SP_FLT(0.0);
 #line 61 "spms1_pitch.rb"
-  self->iv_last_input = SP_FLT(0.0);
+  self->iv_distance_2 = SP_FLT(0.0);
 #line 62 "spms1_pitch.rb"
+  self->iv_last_input = SP_FLT(0.0);
+#line 63 "spms1_pitch.rb"
   self->iv_smoothing_target_blend = ((cst_Spms1__Pitch__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__Pitch__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
-#line 65 "spms1_pitch.rb"
-  self->iv_smoothing_16_blend = (SP_FLT(1.0) - sp_float_pow((SP_FLT(1.0) - self->iv_smoothing_target_blend), SP_FLT(4.0)));
 #line 66 "spms1_pitch.rb"
-  self->iv_bend_amount = SP_FLT(0.0);
-#line 67 "spms1_pitch.rb"
-  self->iv_bend_polarity = SP_FLT(1.0);
-#line 68 "spms1_pitch.rb"
-  self->iv_bend_depth = SP_FLT(0.0);
-#line 69 "spms1_pitch.rb"
-  self->iv_stage_1_bend_depth = SP_FLT(0.0);
-#line 70 "spms1_pitch.rb"
-  self->iv_current_bend_depth = SP_FLT(0.0);
-#line 71 "spms1_pitch.rb"
-  self->iv_stretch = SP_FLT(0.0);
-#line 72 "spms1_pitch.rb"
-  self->iv_stretch_factor = SP_FLT(1.0);
-#line 75 "spms1_pitch.rb"
-  self->iv_stage_1_stretch_factor = SP_FLT(1.0);
-#line 76 "spms1_pitch.rb"
-  self->iv_current_stretch_factor = SP_FLT(1.0);
-#line 76 "spms1_pitch.rb"
-}
-#line 85 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_set_glide(sp_Pitch *self, sp_ofloat lv_time) {
-#line 85 "spms1_pitch.rb"
-    sp_float lv_blend = SP_FLT(0.0);
-#line 86 "spms1_pitch.rb"
-  self->iv_time = sp_Dsp_s_clamp(lv_time, SP_FLT(0.0), SP_FLT(1.0));
-#line 87 "spms1_pitch.rb"
-  sp_float _t2 = self->iv_time;
-#line 87 "spms1_pitch.rb"
-  lv_blend = (SP_FLT(1.0) / (({ sp_float _t3 = (cst_TIME_BASE * sp_Pitch_calculate_exp_fast((sp_Pitch *)self, _t2)); sp_int _t4 = self->iv_sample_rate; (_t3 * (sp_float)(_t4)); })));
-#line 88 "spms1_pitch.rb"
-  self->iv_blend = (((self->iv_time > SP_FLT(0.0))) ? lv_blend : SP_FLT(1.0));
-#line 89 "spms1_pitch.rb"
-  self->iv_gate_off_blend = (((self->iv_time > SP_FLT(0.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 90 "spms1_pitch.rb"
-  sp_Pitch_update_blends((sp_Pitch *)self);
-#line 90 "spms1_pitch.rb"
-}
-#line 98 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_set_glide_1_switch(sp_Pitch *self, sp_ofloat lv_switch) {
-#line 99 "spms1_pitch.rb"
-  self->iv_glide_1_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 100 "spms1_pitch.rb"
-  sp_Pitch_update_blends((sp_Pitch *)self);
-#line 100 "spms1_pitch.rb"
-}
-#line 103 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_set_glide_2_switch(sp_Pitch *self, sp_ofloat lv_switch) {
-#line 104 "spms1_pitch.rb"
-  self->iv_glide_2_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 105 "spms1_pitch.rb"
-  sp_Pitch_update_blends((sp_Pitch *)self);
-#line 105 "spms1_pitch.rb"
-}
-#line 110 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_set_bend_1_switch(sp_Pitch *self, sp_ofloat lv_switch) {
-#line 111 "spms1_pitch.rb"
-  self->iv_bend_1_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 111 "spms1_pitch.rb"
-}
-#line 114 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_set_bend_2_switch(sp_Pitch *self, sp_ofloat lv_switch) {
-#line 115 "spms1_pitch.rb"
-  self->iv_bend_2_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 115 "spms1_pitch.rb"
-}
-#line 124 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_set_bend_amount(sp_Pitch *self, sp_ofloat lv_amount) {
-#line 125 "spms1_pitch.rb"
-  self->iv_bend_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
-#line 126 "spms1_pitch.rb"
-  self->iv_bend_depth = (self->iv_bend_amount * self->iv_bend_polarity);
-#line 126 "spms1_pitch.rb"
-}
-#line 129 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_set_bend_polarity(sp_Pitch *self, sp_ofloat lv_polarity) {
-#line 129 "spms1_pitch.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
-#line 130 "spms1_pitch.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
-#line 131 "spms1_pitch.rb"
-  self->iv_bend_polarity = (lv_clamped + lv_clamped);
-#line 132 "spms1_pitch.rb"
-  self->iv_bend_depth = (self->iv_bend_amount * self->iv_bend_polarity);
-#line 132 "spms1_pitch.rb"
-}
-#line 141 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_set_stretch(sp_Pitch *self, sp_ofloat lv_stretch) {
-#line 141 "spms1_pitch.rb"
-    sp_float lv_stretch_factor = SP_FLT(0.0);
-#line 142 "spms1_pitch.rb"
-  self->iv_stretch = sp_Dsp_s_clamp(lv_stretch, SP_FLT(0.0), SP_FLT(1.0));
-#line 144 "spms1_pitch.rb"
-  sp_float _t2 = self->iv_stretch;
-#line 144 "spms1_pitch.rb"
-  lv_stretch_factor = (SP_FLT(1.0) + (sp_Pitch_calculate_exp_fast((sp_Pitch *)self, _t2) * ((SP_FLT(1.0) / SP_FLT(32.0)))));
-#line 145 "spms1_pitch.rb"
-  self->iv_stretch_factor = (((self->iv_stretch > SP_FLT(0.0))) ? lv_stretch_factor : SP_FLT(1.0));
-#line 145 "spms1_pitch.rb"
-}
-#line 152 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_smooth_parameters(sp_Pitch *self) {
-#line 153 "spms1_pitch.rb"
-  self->iv_stage_1_bend_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_bend_depth), sp_ofloat_of(self->iv_stage_1_bend_depth), self->iv_smoothing_16_blend);
-#line 154 "spms1_pitch.rb"
-  self->iv_current_bend_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_bend_depth), sp_ofloat_of(self->iv_current_bend_depth), self->iv_smoothing_16_blend);
-#line 155 "spms1_pitch.rb"
-  self->iv_stage_1_stretch_factor = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stretch_factor), sp_ofloat_of(self->iv_stage_1_stretch_factor), self->iv_smoothing_16_blend);
-#line 156 "spms1_pitch.rb"
-  self->iv_current_stretch_factor = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_stretch_factor), sp_ofloat_of(self->iv_current_stretch_factor), self->iv_smoothing_16_blend);
-#line 156 "spms1_pitch.rb"
-}
-#line 185 "spms1_pitch.rb"
-static sp_float sp_Pitch_process(sp_Pitch *self, sp_bool lv_control_tick, sp_ofloat lv_input, sp_ofloat lv_gate_input, sp_ofloat lv_bend_input) {
-#line 185 "spms1_pitch.rb"
-    sp_float lv_step = SP_FLT(0.0);
-#line 185 "spms1_pitch.rb"
-    sp_bool lv_gate_on = 0;
-#line 185 "spms1_pitch.rb"
-    sp_float lv_flushed_1 = SP_FLT(0.0);
-#line 185 "spms1_pitch.rb"
-    sp_float lv_blend_1 = SP_FLT(0.0);
-#line 185 "spms1_pitch.rb"
-    sp_float lv_flushed_2 = SP_FLT(0.0);
-#line 185 "spms1_pitch.rb"
-    sp_float lv_blend_2 = SP_FLT(0.0);
-#line 185 "spms1_pitch.rb"
-    sp_float lv_bend = SP_FLT(0.0);
-#line 185 "spms1_pitch.rb"
-    sp_float lv_output_2 = SP_FLT(0.0);
-#line 185 "spms1_pitch.rb"
-    sp_float lv_output = SP_FLT(0.0);
-#line 187 "spms1_pitch.rb"
-  lv_step = (self->iv_last_input - sp_ofloat_opnd(lv_input));
-#line 188 "spms1_pitch.rb"
-  self->iv_last_input = lv_input.v;
-#line 189 "spms1_pitch.rb"
-  lv_gate_on = ({ sp_float _t1 = sp_ofloat_val(lv_gate_input, ">="), _t1_r = SP_FLT(0.25); _t1 >= _t1_r; });
-#line 190 "spms1_pitch.rb"
-  lv_flushed_1 = sp_Dsp_s_flush_tiny((self->iv_distance_1 + lv_step));
-#line 191 "spms1_pitch.rb"
-  lv_blend_1 = (lv_gate_on ? self->iv_blend_1 : self->iv_gate_off_blend_1);
-#line 192 "spms1_pitch.rb"
-  self->iv_distance_1 = (lv_flushed_1 - (lv_flushed_1 * lv_blend_1));
-#line 193 "spms1_pitch.rb"
-  lv_flushed_2 = sp_Dsp_s_flush_tiny((self->iv_distance_2 + lv_step));
-#line 194 "spms1_pitch.rb"
-  lv_blend_2 = (lv_gate_on ? self->iv_blend_2 : self->iv_gate_off_blend_2);
-#line 195 "spms1_pitch.rb"
-  self->iv_distance_2 = (lv_flushed_2 - (lv_flushed_2 * lv_blend_2));
-#line 196 "spms1_pitch.rb"
-  lv_bend = (sp_ofloat_val(lv_bend_input, "*") * self->iv_current_bend_depth);
-#line 197 "spms1_pitch.rb"
-  lv_output_2 = (((lv_input.v + self->iv_distance_2) + ((lv_bend * self->iv_bend_2_on))) * self->iv_current_stretch_factor);
-#line 198 "spms1_pitch.rb"
-  self->iv_output_2 = sp_Dsp_s_clamp(sp_ofloat_of(lv_output_2), SP_FLT(-1.0), SP_FLT(1.0));
-#line 199 "spms1_pitch.rb"
-  lv_output = (((lv_input.v + self->iv_distance_1) + ((lv_bend * self->iv_bend_1_on))) * self->iv_current_stretch_factor);
-#line 200 "spms1_pitch.rb"
-  return sp_Dsp_s_clamp(sp_ofloat_of(lv_output), SP_FLT(-1.0), SP_FLT(1.0));
-#line 200 "spms1_pitch.rb"
-  return SP_FLT(0.0);
-#line 200 "spms1_pitch.rb"
-}
-#line 203 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Pitch_output_2(sp_Pitch *self) {
-#line 204 "spms1_pitch.rb"
-  return self->iv_output_2;
-#line 204 "spms1_pitch.rb"
-  return SP_FLT(0.0);
-#line 204 "spms1_pitch.rb"
-}
-#line 210 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE void sp_Pitch_update_blends(sp_Pitch *self) {
-#line 211 "spms1_pitch.rb"
-  self->iv_blend_1 = (((self->iv_glide_1_on > SP_FLT(0.0))) ? self->iv_blend : SP_FLT(1.0));
-#line 212 "spms1_pitch.rb"
-  self->iv_gate_off_blend_1 = (((self->iv_glide_1_on > SP_FLT(0.0))) ? self->iv_gate_off_blend : SP_FLT(1.0));
-#line 213 "spms1_pitch.rb"
-  self->iv_blend_2 = (((self->iv_glide_2_on > SP_FLT(0.0))) ? self->iv_blend : SP_FLT(1.0));
-#line 214 "spms1_pitch.rb"
-  self->iv_gate_off_blend_2 = (((self->iv_glide_2_on > SP_FLT(0.0))) ? self->iv_gate_off_blend : SP_FLT(1.0));
-#line 214 "spms1_pitch.rb"
-}
-#line 217 "spms1_pitch.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Pitch_calculate_exp_fast(sp_Pitch *self, sp_float lv_value) {
-#line 217 "spms1_pitch.rb"
-    sp_float lv_v_scale = SP_FLT(0.0);
-#line 217 "spms1_pitch.rb"
-    sp_int lv_index = 0;
-#line 217 "spms1_pitch.rb"
-    sp_float lv_fraction = SP_FLT(0.0);
-#line 217 "spms1_pitch.rb"
-    sp_ofloat lv_e0 = sp_ofloat_of(SP_FLT(0.0));
-#line 217 "spms1_pitch.rb"
-    sp_ofloat lv_e1 = sp_ofloat_of(SP_FLT(0.0));
-#line 218 "spms1_pitch.rb"
-  lv_v_scale = (lv_value * SP_FLT(120.0));
-#line 219 "spms1_pitch.rb"
-  lv_index = sp_float_to_i_checked(lv_v_scale);
-#line 220 "spms1_pitch.rb"
-  lv_fraction = (lv_v_scale - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
-#line 222 "spms1_pitch.rb"
-  lv_e0 = sp_FloatArray_oget(cst_Spms1__Pitch__EXP_TABLE, lv_index);
-#line 223 "spms1_pitch.rb"
-  lv_e1 = sp_FloatArray_oget(cst_Spms1__Pitch__EXP_TABLE, sp_int_add(lv_index, 1LL));
-#line 225 "spms1_pitch.rb"
-  return (sp_ofloat_val(lv_e0, "+") + (lv_fraction * ((sp_ofloat_val(lv_e1, "-") - sp_ofloat_opnd(lv_e0)))));
-#line 225 "spms1_pitch.rb"
-  return SP_FLT(0.0);
-#line 225 "spms1_pitch.rb"
-}
-#line 40 "spms1_env_gen.rb"
-static void sp_EnvGen_initialize(sp_EnvGen *self, sp_int lv_sample_rate) {
-#line 41 "spms1_env_gen.rb"
-  self->iv_sample_rate = lv_sample_rate;
-#line 44 "spms1_env_gen.rb"
-  self->iv_effective_rate = ((sp_float)(lv_sample_rate) * ((SP_FLT(1.0) / (sp_float)(cst_Spms1__EnvGen__CONTROL_RATE_DIVISOR))));
-#line 45 "spms1_env_gen.rb"
-  self->iv_smoothing_target_blend = ((cst_Spms1__EnvGen__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__EnvGen__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
-#line 46 "spms1_env_gen.rb"
-  self->iv_state = 2LL;
-#line 47 "spms1_env_gen.rb"
-  self->iv_current_level = SP_FLT(0.0);
-#line 48 "spms1_env_gen.rb"
-  self->iv_last_output_level = SP_FLT(0.0);
-#line 49 "spms1_env_gen.rb"
-  self->iv_output = SP_FLT(0.0);
-#line 50 "spms1_env_gen.rb"
-  self->iv_slope = SP_FLT(0.0);
-#line 52 "spms1_env_gen.rb"
-  self->iv_attack = SP_FLT(0.0);
-#line 53 "spms1_env_gen.rb"
-  self->iv_decay = SP_FLT(0.0);
-#line 56 "spms1_env_gen.rb"
-  self->iv_release_follows_decay = SP_FLT(1.0);
-#line 57 "spms1_env_gen.rb"
-  self->iv_sustain = SP_FLT(1.0);
-#line 58 "spms1_env_gen.rb"
-  self->iv_level = SP_FLT(1.0);
-#line 60 "spms1_env_gen.rb"
-  self->iv_amount = SP_FLT(1.0);
-#line 61 "spms1_env_gen.rb"
-  self->iv_stage_1_amount = SP_FLT(0.0);
-#line 62 "spms1_env_gen.rb"
-  self->iv_current_amount = SP_FLT(0.0);
-#line 64 "spms1_env_gen.rb"
-  self->iv_was_gate_on = 0;
-#line 65 "spms1_env_gen.rb"
-  self->iv_attack_coef = SP_FLT(1.0);
-#line 66 "spms1_env_gen.rb"
-  self->iv_decay_coef = SP_FLT(1.0);
-#line 67 "spms1_env_gen.rb"
-  self->iv_release_coef = SP_FLT(1.0);
-#line 70 "spms1_env_gen.rb"
-  self->iv_shortest_decay_coef = (SP_FLT(1.0) / (((cst_DECAY_BASE * sp_ofloat_opnd(sp_FloatArray_oget(cst_Spms1__EnvGen__EXP_TABLE, 0LL))) * self->iv_effective_rate)));
-#line 72 "spms1_env_gen.rb"
-  sp_EnvGen_update_coefficients_full((sp_EnvGen *)self);
-#line 72 "spms1_env_gen.rb"
-}
-#line 78 "spms1_env_gen.rb"
-static inline SP_ALWAYS_INLINE void sp_EnvGen_set_attack(sp_EnvGen *self, sp_ofloat lv_attack) {
-#line 79 "spms1_env_gen.rb"
-  self->iv_attack = sp_Dsp_s_clamp(lv_attack, SP_FLT(0.0), SP_FLT(1.0));
-#line 79 "spms1_env_gen.rb"
-}
-#line 83 "spms1_env_gen.rb"
-static inline SP_ALWAYS_INLINE void sp_EnvGen_set_decay(sp_EnvGen *self, sp_ofloat lv_decay) {
-#line 84 "spms1_env_gen.rb"
-  self->iv_decay = sp_Dsp_s_clamp(lv_decay, SP_FLT(0.0), SP_FLT(1.0));
-#line 84 "spms1_env_gen.rb"
-}
-#line 91 "spms1_env_gen.rb"
-static inline SP_ALWAYS_INLINE void sp_EnvGen_set_release_switch(sp_EnvGen *self, sp_ofloat lv_switch) {
-#line 92 "spms1_env_gen.rb"
-  self->iv_release_follows_decay = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 92 "spms1_env_gen.rb"
-}
-#line 96 "spms1_env_gen.rb"
-static inline SP_ALWAYS_INLINE void sp_EnvGen_set_sustain(sp_EnvGen *self, sp_ofloat lv_sustain) {
-#line 97 "spms1_env_gen.rb"
-  self->iv_sustain = sp_Dsp_s_clamp(lv_sustain, SP_FLT(0.0), SP_FLT(1.0));
-#line 97 "spms1_env_gen.rb"
-}
-#line 102 "spms1_env_gen.rb"
-static inline SP_ALWAYS_INLINE void sp_EnvGen_set_level(sp_EnvGen *self, sp_ofloat lv_level) {
-#line 103 "spms1_env_gen.rb"
-  self->iv_level = sp_Dsp_s_clamp(lv_level, SP_FLT(0.0), SP_FLT(1.0));
-#line 104 "spms1_env_gen.rb"
-  self->iv_amount = self->iv_level;
-#line 104 "spms1_env_gen.rb"
-}
-#line 107 "spms1_env_gen.rb"
-static sp_float sp_EnvGen_process(sp_EnvGen *self, sp_bool lv_control_tick, sp_ofloat lv_gate_input) {
-#line 107 "spms1_env_gen.rb"
-    sp_bool lv_is_gate_on = 0;
-#line 107 "spms1_env_gen.rb"
-    sp_bool lv_gate_rose = 0;
-#line 107 "spms1_env_gen.rb"
-    sp_bool lv_gate_fell = 0;
-#line 107 "spms1_env_gen.rb"
-    sp_float lv_target = SP_FLT(0.0);
-#line 107 "spms1_env_gen.rb"
-    sp_float lv_coef = SP_FLT(0.0);
-#line 107 "spms1_env_gen.rb"
-    sp_bool lv_is_attack_done = 0;
-#line 107 "spms1_env_gen.rb"
-    sp_bool lv_is_floor_reached = 0;
-#line 107 "spms1_env_gen.rb"
-    sp_bool lv_is_idle_reached = 0;
-#line 107 "spms1_env_gen.rb"
-    sp_bool lv_is_forced_attack = 0;
-#line 107 "spms1_env_gen.rb"
-    sp_float lv_output_level = SP_FLT(0.0);
-#line 109 "spms1_env_gen.rb"
-  if (lv_control_tick) {
-#line 110 "spms1_env_gen.rb"
-    lv_is_gate_on = ({ sp_float _t1 = sp_ofloat_val(lv_gate_input, ">="), _t1_r = SP_FLT(0.25); _t1 >= _t1_r; });
-#line 111 "spms1_env_gen.rb"
-    lv_gate_rose = (lv_is_gate_on && (!self->iv_was_gate_on));
-#line 112 "spms1_env_gen.rb"
-    lv_gate_fell = ((!lv_is_gate_on) && self->iv_was_gate_on);
-#line 114 "spms1_env_gen.rb"
-    self->iv_state = (lv_gate_rose ? 0LL : ((lv_gate_fell ? 1LL : self->iv_state)));
-#line 115 "spms1_env_gen.rb"
-    self->iv_was_gate_on = lv_is_gate_on;
-#line 117 "spms1_env_gen.rb"
-    sp_EnvGen_update_coefficients_full((sp_EnvGen *)self);
-#line 119 "spms1_env_gen.rb"
-    lv_target = (((self->iv_state == 0LL)) ? SP_FLT(2.0) : ((((((self->iv_state == 1LL)) && lv_is_gate_on)) ? self->iv_sustain : SP_FLT(0.0))));
-#line 121 "spms1_env_gen.rb"
-    lv_coef = (((self->iv_state == 0LL)) ? self->iv_attack_coef : ((((self->iv_state == 1LL)) ? ((lv_is_gate_on ? self->iv_decay_coef : self->iv_release_coef)) : SP_FLT(0.0))));
-#line 125 "spms1_env_gen.rb"
-    self->iv_current_level += ((lv_target - self->iv_current_level) * lv_coef);
-#line 127 "spms1_env_gen.rb"
-    lv_is_attack_done = (((self->iv_state == 0LL)) && (((self->iv_current_level >= SP_FLT(1.0)) || (!self->iv_was_gate_on))));
-#line 132 "spms1_env_gen.rb"
-    lv_is_floor_reached = ((((self->iv_state == 1LL)) && ((self->iv_current_level < SP_FLT(1.0000000000000001e-05)))) && ((lv_target < SP_FLT(1.0000000000000001e-05))));
-#line 133 "spms1_env_gen.rb"
-    lv_is_idle_reached = (lv_is_floor_reached && (!self->iv_was_gate_on));
-#line 134 "spms1_env_gen.rb"
-    lv_is_forced_attack = (((self->iv_state == 2LL)) && self->iv_was_gate_on);
-#line 136 "spms1_env_gen.rb"
-    self->iv_state = (lv_is_attack_done ? 1LL : ((lv_is_idle_reached ? 2LL : ((lv_is_forced_attack ? 0LL : self->iv_state)))));
-#line 138 "spms1_env_gen.rb"
-    if (lv_is_attack_done) {
-#line 138 "spms1_env_gen.rb"
-      self->iv_current_level = SP_FLT(1.0);
-#line 138 "spms1_env_gen.rb"
-    }
-#line 139 "spms1_env_gen.rb"
-    if ((lv_is_floor_reached || (((self->iv_state == 2LL) && (!self->iv_was_gate_on))))) {
-#line 139 "spms1_env_gen.rb"
-      self->iv_current_level = SP_FLT(0.0);
-#line 139 "spms1_env_gen.rb"
-    }
-#line 143 "spms1_env_gen.rb"
-    self->iv_stage_1_amount = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_amount), sp_ofloat_of(self->iv_stage_1_amount), self->iv_smoothing_target_blend);
-#line 144 "spms1_env_gen.rb"
-    self->iv_current_amount = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_amount), sp_ofloat_of(self->iv_current_amount), self->iv_smoothing_target_blend);
-#line 145 "spms1_env_gen.rb"
-    lv_output_level = (self->iv_current_level * self->iv_current_amount);
-#line 152 "spms1_env_gen.rb"
-    self->iv_output = self->iv_last_output_level;
-#line 153 "spms1_env_gen.rb"
-    self->iv_slope = ((lv_output_level - self->iv_last_output_level) * SP_FLT(0.25));
-#line 154 "spms1_env_gen.rb"
-    self->iv_last_output_level = lv_output_level;
-#line 154 "spms1_env_gen.rb"
-  }
-#line 156 "spms1_env_gen.rb"
-  self->iv_output += self->iv_slope;
-#line 157 "spms1_env_gen.rb"
-  return self->iv_output;
-#line 157 "spms1_env_gen.rb"
-  return SP_FLT(0.0);
-#line 157 "spms1_env_gen.rb"
-}
-#line 161 "spms1_env_gen.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_EnvGen_output_inverted(sp_EnvGen *self) {
-#line 162 "spms1_env_gen.rb"
-  return (-self->iv_output);
-#line 162 "spms1_env_gen.rb"
-  return SP_FLT(0.0);
-#line 162 "spms1_env_gen.rb"
-}
-#line 167 "spms1_env_gen.rb"
-static inline SP_ALWAYS_INLINE void sp_EnvGen_update_coefficients_full(sp_EnvGen *self) {
-#line 168 "spms1_env_gen.rb"
-  sp_float _t1 = self->iv_attack;
-#line 168 "spms1_env_gen.rb"
-  self->iv_attack_coef = (SP_FLT(1.0) / (({ sp_float _t2 = (cst_ATTACK_BASE * sp_EnvGen_calculate_exp_fast((sp_EnvGen *)self, _t1)); sp_float _t3 = self->iv_effective_rate; (_t2 * _t3); })));
-#line 169 "spms1_env_gen.rb"
-  sp_float _t4 = self->iv_decay;
-#line 169 "spms1_env_gen.rb"
-  self->iv_decay_coef = (SP_FLT(1.0) / (({ sp_float _t5 = (cst_DECAY_BASE * sp_EnvGen_calculate_exp_fast((sp_EnvGen *)self, _t4)); sp_float _t6 = self->iv_effective_rate; (_t5 * _t6); })));
-#line 173 "spms1_env_gen.rb"
-  self->iv_release_coef = ((self->iv_decay_coef * self->iv_release_follows_decay) + (self->iv_shortest_decay_coef * ((SP_FLT(1.0) - self->iv_release_follows_decay))));
-#line 173 "spms1_env_gen.rb"
-}
-#line 176 "spms1_env_gen.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_EnvGen_calculate_exp_fast(sp_EnvGen *self, sp_float lv_value) {
-#line 176 "spms1_env_gen.rb"
-    sp_float lv_v_scale = SP_FLT(0.0);
-#line 176 "spms1_env_gen.rb"
-    sp_int lv_index = 0;
-#line 176 "spms1_env_gen.rb"
-    sp_float lv_fraction = SP_FLT(0.0);
-#line 176 "spms1_env_gen.rb"
-    sp_ofloat lv_e0 = sp_ofloat_of(SP_FLT(0.0));
-#line 176 "spms1_env_gen.rb"
-    sp_ofloat lv_e1 = sp_ofloat_of(SP_FLT(0.0));
-#line 177 "spms1_env_gen.rb"
-  lv_v_scale = (lv_value * SP_FLT(120.0));
-#line 178 "spms1_env_gen.rb"
-  lv_index = sp_float_to_i_checked(lv_v_scale);
-#line 179 "spms1_env_gen.rb"
-  lv_fraction = (lv_v_scale - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
-#line 181 "spms1_env_gen.rb"
-  lv_e0 = sp_FloatArray_oget(cst_Spms1__EnvGen__EXP_TABLE, lv_index);
-#line 182 "spms1_env_gen.rb"
-  lv_e1 = sp_FloatArray_oget(cst_Spms1__EnvGen__EXP_TABLE, sp_int_add(lv_index, 1LL));
-#line 184 "spms1_env_gen.rb"
-  return (sp_ofloat_val(lv_e0, "+") + (lv_fraction * ((sp_ofloat_val(lv_e1, "-") - sp_ofloat_opnd(lv_e0)))));
-#line 184 "spms1_env_gen.rb"
-  return SP_FLT(0.0);
-#line 184 "spms1_env_gen.rb"
-}
-#line 38 "spms1_lfo.rb"
-static void sp_LFO_initialize(sp_LFO *self, sp_int lv_sample_rate) {
-#line 39 "spms1_lfo.rb"
-  self->iv_sample_rate = lv_sample_rate;
-#line 43 "spms1_lfo.rb"
-  self->iv_inv_sample_rate = (SP_FLT(1.0) / (sp_float)(lv_sample_rate));
-#line 44 "spms1_lfo.rb"
-  self->iv_smoothing_target_blend = ((cst_Spms1__LFO__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__LFO__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
-#line 47 "spms1_lfo.rb"
   self->iv_smoothing_16_blend = (SP_FLT(1.0) - sp_float_pow((SP_FLT(1.0) - self->iv_smoothing_target_blend), SP_FLT(4.0)));
-#line 48 "spms1_lfo.rb"
-  self->iv_phase = SP_FLT(0.0);
-#line 49 "spms1_lfo.rb"
-  self->iv_reset_high = SP_FLT(0.0);
-#line 50 "spms1_lfo.rb"
-  self->iv_reset_switch = SP_FLT(0.0);
-#line 52 "spms1_lfo.rb"
-  self->iv_rate = SP_FLT(0.5);
-#line 53 "spms1_lfo.rb"
-  self->iv_stage_1_rate = SP_FLT(0.0);
-#line 54 "spms1_lfo.rb"
-  self->iv_current_rate = SP_FLT(0.0);
-#line 57 "spms1_lfo.rb"
-  self->iv_level = SP_FLT(0.0);
-#line 59 "spms1_lfo.rb"
-  self->iv_amount = SP_FLT(0.0);
-#line 60 "spms1_lfo.rb"
-  self->iv_stage_1_amount = SP_FLT(0.0);
-#line 61 "spms1_lfo.rb"
-  self->iv_current_amount = SP_FLT(0.0);
-#line 63 "spms1_lfo.rb"
-  self->iv_rate_modulation_depth = SP_FLT(1.0);
-#line 64 "spms1_lfo.rb"
-  self->iv_stage_1_rate_modulation_depth = SP_FLT(0.0);
-#line 65 "spms1_lfo.rb"
-  self->iv_current_rate_modulation_depth = SP_FLT(0.0);
-#line 68 "spms1_lfo.rb"
-  self->iv_level_modulation_depth = SP_FLT(1.0);
-#line 69 "spms1_lfo.rb"
-  self->iv_stage_1_level_modulation_depth = SP_FLT(0.0);
-#line 70 "spms1_lfo.rb"
-  self->iv_current_level_modulation_depth = SP_FLT(0.0);
-#line 71 "spms1_lfo.rb"
-  self->iv_total_amount = SP_FLT(0.0);
-#line 73 "spms1_lfo.rb"
-  self->iv_wave = SP_FLT(0.0);
-#line 74 "spms1_lfo.rb"
-  self->iv_stage_1_wave = SP_FLT(0.0);
-#line 75 "spms1_lfo.rb"
-  self->iv_current_wave = SP_FLT(0.0);
-#line 76 "spms1_lfo.rb"
-  self->iv_output_triangle = SP_FLT(0.0);
-#line 77 "spms1_lfo.rb"
-  self->iv_output_square = SP_FLT(0.0);
-#line 78 "spms1_lfo.rb"
-  self->iv_output = SP_FLT(0.0);
-#line 80 "spms1_lfo.rb"
-  self->iv_sample_hold = SP_FLT(0.0);
-#line 82 "spms1_lfo.rb"
-  self->iv_dt = SP_FLT(0.0);
-#line 83 "spms1_lfo.rb"
-  self->iv_blamp_scale = SP_FLT(0.0);
-#line 84 "spms1_lfo.rb"
-  self->iv_blep_scale = SP_FLT(0.0);
-#line 85 "spms1_lfo.rb"
-  self->iv_blamp_side = SP_FLT(0.0);
-#line 85 "spms1_lfo.rb"
+#line 67 "spms1_pitch.rb"
+  self->iv_bend_amount = SP_FLT(0.0);
+#line 68 "spms1_pitch.rb"
+  self->iv_bend_polarity = SP_FLT(1.0);
+#line 69 "spms1_pitch.rb"
+  self->iv_bend_depth = SP_FLT(0.0);
+#line 70 "spms1_pitch.rb"
+  self->iv_stage_1_bend_depth = SP_FLT(0.0);
+#line 71 "spms1_pitch.rb"
+  self->iv_current_bend_depth = SP_FLT(0.0);
+#line 72 "spms1_pitch.rb"
+  self->iv_stretch = SP_FLT(0.0);
+#line 73 "spms1_pitch.rb"
+  self->iv_stretch_factor = SP_FLT(1.0);
+#line 76 "spms1_pitch.rb"
+  self->iv_stage_1_stretch_factor = SP_FLT(1.0);
+#line 77 "spms1_pitch.rb"
+  self->iv_current_stretch_factor = SP_FLT(1.0);
+#line 77 "spms1_pitch.rb"
 }
-#line 90 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE void sp_LFO_set_rate(sp_LFO *self, sp_ofloat lv_rate) {
-#line 91 "spms1_lfo.rb"
-  self->iv_rate = sp_Dsp_s_clamp(lv_rate, SP_FLT(0.0), SP_FLT(1.0));
-#line 91 "spms1_lfo.rb"
+#line 86 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_set_glide(sp_Pitch *self, sp_ofloat lv_time) {
+#line 86 "spms1_pitch.rb"
+    sp_float lv_blend = SP_FLT(0.0);
+#line 87 "spms1_pitch.rb"
+  self->iv_time = sp_Dsp_s_clamp(lv_time, SP_FLT(0.0), SP_FLT(1.0));
+#line 88 "spms1_pitch.rb"
+  sp_float _t2 = self->iv_time;
+#line 88 "spms1_pitch.rb"
+  lv_blend = (SP_FLT(1.0) / (({ sp_float _t3 = (cst_TIME_BASE * sp_Pitch_calculate_exp_fast((sp_Pitch *)self, _t2)); sp_int _t4 = self->iv_sample_rate; (_t3 * (sp_float)(_t4)); })));
+#line 89 "spms1_pitch.rb"
+  self->iv_blend = (((self->iv_time > SP_FLT(0.0))) ? lv_blend : SP_FLT(1.0));
+#line 90 "spms1_pitch.rb"
+  self->iv_gate_off_blend = (((self->iv_time > SP_FLT(0.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 91 "spms1_pitch.rb"
+  sp_Pitch_update_blends((sp_Pitch *)self);
+#line 91 "spms1_pitch.rb"
 }
-#line 97 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE void sp_LFO_set_rate_modulation_amount(sp_LFO *self, sp_ofloat lv_amount) {
-#line 98 "spms1_lfo.rb"
-  self->iv_rate_modulation_depth = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
-#line 98 "spms1_lfo.rb"
+#line 99 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_set_glide_1_switch(sp_Pitch *self, sp_ofloat lv_switch) {
+#line 100 "spms1_pitch.rb"
+  self->iv_glide_1_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 101 "spms1_pitch.rb"
+  sp_Pitch_update_blends((sp_Pitch *)self);
+#line 101 "spms1_pitch.rb"
 }
-#line 104 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE void sp_LFO_set_level_modulation_amount(sp_LFO *self, sp_ofloat lv_amount) {
-#line 105 "spms1_lfo.rb"
-  self->iv_level_modulation_depth = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
-#line 105 "spms1_lfo.rb"
+#line 104 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_set_glide_2_switch(sp_Pitch *self, sp_ofloat lv_switch) {
+#line 105 "spms1_pitch.rb"
+  self->iv_glide_2_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 106 "spms1_pitch.rb"
+  sp_Pitch_update_blends((sp_Pitch *)self);
+#line 106 "spms1_pitch.rb"
 }
-#line 109 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE void sp_LFO_set_reset_switch(sp_LFO *self, sp_ofloat lv_switch) {
-#line 110 "spms1_lfo.rb"
-  self->iv_reset_switch = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 110 "spms1_lfo.rb"
+#line 111 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_set_bend_1_switch(sp_Pitch *self, sp_ofloat lv_switch) {
+#line 112 "spms1_pitch.rb"
+  self->iv_bend_1_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 112 "spms1_pitch.rb"
 }
-#line 116 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE void sp_LFO_set_level(sp_LFO *self, sp_ofloat lv_level) {
-#line 117 "spms1_lfo.rb"
-  self->iv_level = sp_Dsp_s_clamp(lv_level, SP_FLT(0.0), SP_FLT(1.0));
-#line 118 "spms1_lfo.rb"
-  self->iv_amount = self->iv_level;
-#line 118 "spms1_lfo.rb"
+#line 115 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_set_bend_2_switch(sp_Pitch *self, sp_ofloat lv_switch) {
+#line 116 "spms1_pitch.rb"
+  self->iv_bend_2_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 116 "spms1_pitch.rb"
 }
-#line 123 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE void sp_LFO_set_wave(sp_LFO *self, sp_ofloat lv_wave) {
-#line 124 "spms1_lfo.rb"
-  self->iv_wave = sp_Dsp_s_clamp(lv_wave, SP_FLT(0.0), SP_FLT(1.0));
-#line 124 "spms1_lfo.rb"
+#line 125 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_set_bend_amount(sp_Pitch *self, sp_ofloat lv_amount) {
+#line 126 "spms1_pitch.rb"
+  self->iv_bend_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
+#line 127 "spms1_pitch.rb"
+  self->iv_bend_depth = (self->iv_bend_amount * self->iv_bend_polarity);
+#line 127 "spms1_pitch.rb"
 }
-#line 131 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE void sp_LFO_smooth_parameters(sp_LFO *self) {
-#line 132 "spms1_lfo.rb"
-  self->iv_stage_1_rate = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_rate), sp_ofloat_of(self->iv_stage_1_rate), self->iv_smoothing_16_blend);
-#line 133 "spms1_lfo.rb"
-  self->iv_current_rate = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_rate), sp_ofloat_of(self->iv_current_rate), self->iv_smoothing_16_blend);
-#line 134 "spms1_lfo.rb"
-  self->iv_stage_1_amount = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_amount), sp_ofloat_of(self->iv_stage_1_amount), self->iv_smoothing_16_blend);
-#line 135 "spms1_lfo.rb"
-  self->iv_current_amount = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_amount), sp_ofloat_of(self->iv_current_amount), self->iv_smoothing_16_blend);
-#line 136 "spms1_lfo.rb"
-  self->iv_stage_1_rate_modulation_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_rate_modulation_depth), sp_ofloat_of(self->iv_stage_1_rate_modulation_depth), self->iv_smoothing_16_blend);
-#line 137 "spms1_lfo.rb"
-  self->iv_current_rate_modulation_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_rate_modulation_depth), sp_ofloat_of(self->iv_current_rate_modulation_depth), self->iv_smoothing_16_blend);
-#line 138 "spms1_lfo.rb"
-  self->iv_stage_1_level_modulation_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_level_modulation_depth), sp_ofloat_of(self->iv_stage_1_level_modulation_depth), self->iv_smoothing_16_blend);
-#line 139 "spms1_lfo.rb"
-  self->iv_current_level_modulation_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_level_modulation_depth), sp_ofloat_of(self->iv_current_level_modulation_depth), self->iv_smoothing_16_blend);
-#line 140 "spms1_lfo.rb"
-  self->iv_stage_1_wave = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_wave), sp_ofloat_of(self->iv_stage_1_wave), self->iv_smoothing_16_blend);
-#line 141 "spms1_lfo.rb"
-  self->iv_current_wave = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_wave), sp_ofloat_of(self->iv_current_wave), self->iv_smoothing_16_blend);
-#line 141 "spms1_lfo.rb"
+#line 130 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_set_bend_polarity(sp_Pitch *self, sp_ofloat lv_polarity) {
+#line 130 "spms1_pitch.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
+#line 131 "spms1_pitch.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+#line 132 "spms1_pitch.rb"
+  self->iv_bend_polarity = (lv_clamped + lv_clamped);
+#line 133 "spms1_pitch.rb"
+  self->iv_bend_depth = (self->iv_bend_amount * self->iv_bend_polarity);
+#line 133 "spms1_pitch.rb"
 }
-#line 158 "spms1_lfo.rb"
-static sp_float sp_LFO_process(sp_LFO *self, sp_bool lv_control_tick, sp_ofloat lv_rate_modulation_input, sp_ofloat lv_level_modulation_input, sp_ofloat lv_reset_input, sp_ofloat lv_sample_hold_input) {
-#line 158 "spms1_lfo.rb"
-    sp_float lv_reset_high = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_reset_edge = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_total_amount = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_total_rate = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_rate = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_shifted = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_distance = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_folded = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_triangle = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_square = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_corner_gap = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_gap = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_side = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_step_gap = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_edge = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
+#line 142 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_set_stretch(sp_Pitch *self, sp_ofloat lv_stretch) {
+#line 142 "spms1_pitch.rb"
+    sp_float lv_stretch_factor = SP_FLT(0.0);
+#line 143 "spms1_pitch.rb"
+  self->iv_stretch = sp_Dsp_s_clamp(lv_stretch, SP_FLT(0.0), SP_FLT(1.0));
+#line 145 "spms1_pitch.rb"
+  sp_float _t2 = self->iv_stretch;
+#line 145 "spms1_pitch.rb"
+  lv_stretch_factor = (SP_FLT(1.0) + (sp_Pitch_calculate_exp_fast((sp_Pitch *)self, _t2) * ((SP_FLT(1.0) / SP_FLT(32.0)))));
+#line 146 "spms1_pitch.rb"
+  self->iv_stretch_factor = (((self->iv_stretch > SP_FLT(0.0))) ? lv_stretch_factor : SP_FLT(1.0));
+#line 146 "spms1_pitch.rb"
+}
+#line 153 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_smooth_parameters(sp_Pitch *self) {
+#line 154 "spms1_pitch.rb"
+  self->iv_stage_1_bend_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_bend_depth), sp_ofloat_of(self->iv_stage_1_bend_depth), self->iv_smoothing_16_blend);
+#line 155 "spms1_pitch.rb"
+  self->iv_current_bend_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_bend_depth), sp_ofloat_of(self->iv_current_bend_depth), self->iv_smoothing_16_blend);
+#line 156 "spms1_pitch.rb"
+  self->iv_stage_1_stretch_factor = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stretch_factor), sp_ofloat_of(self->iv_stage_1_stretch_factor), self->iv_smoothing_16_blend);
+#line 157 "spms1_pitch.rb"
+  self->iv_current_stretch_factor = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_stretch_factor), sp_ofloat_of(self->iv_current_stretch_factor), self->iv_smoothing_16_blend);
+#line 157 "spms1_pitch.rb"
+}
+#line 186 "spms1_pitch.rb"
+static sp_float sp_Pitch_process(sp_Pitch *self, sp_bool lv_control_tick, sp_ofloat lv_input, sp_ofloat lv_gate_input, sp_ofloat lv_bend_input) {
+#line 186 "spms1_pitch.rb"
+    sp_float lv_step = SP_FLT(0.0);
+#line 186 "spms1_pitch.rb"
+    sp_bool lv_gate_on = 0;
+#line 186 "spms1_pitch.rb"
+    sp_float lv_flushed_1 = SP_FLT(0.0);
+#line 186 "spms1_pitch.rb"
+    sp_float lv_blend_1 = SP_FLT(0.0);
+#line 186 "spms1_pitch.rb"
+    sp_float lv_flushed_2 = SP_FLT(0.0);
+#line 186 "spms1_pitch.rb"
+    sp_float lv_blend_2 = SP_FLT(0.0);
+#line 186 "spms1_pitch.rb"
+    sp_float lv_bend = SP_FLT(0.0);
+#line 186 "spms1_pitch.rb"
+    sp_float lv_output_2 = SP_FLT(0.0);
+#line 186 "spms1_pitch.rb"
     sp_float lv_output = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_wrap = SP_FLT(0.0);
-#line 158 "spms1_lfo.rb"
-    sp_float lv_take = SP_FLT(0.0);
-#line 161 "spms1_lfo.rb"
-  lv_reset_high = ((({ sp_float _t1 = sp_ofloat_val(lv_reset_input, ">"), _t1_r = SP_FLT(0.0); _t1 > _t1_r; })) ? self->iv_reset_switch : SP_FLT(0.0));
-#line 162 "spms1_lfo.rb"
-  lv_reset_edge = (lv_reset_high - (lv_reset_high * self->iv_reset_high));
-#line 163 "spms1_lfo.rb"
-  self->iv_phase -= (lv_reset_edge * self->iv_phase);
-#line 164 "spms1_lfo.rb"
-  self->iv_reset_high = lv_reset_high;
-#line 165 "spms1_lfo.rb"
-  lv_total_amount = (self->iv_current_amount + ((sp_ofloat_val(lv_level_modulation_input, "*") * self->iv_current_level_modulation_depth)));
-#line 166 "spms1_lfo.rb"
-  self->iv_total_amount = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_amount), SP_FLT(0.0), SP_FLT(1.0));
-#line 167 "spms1_lfo.rb"
-  if (lv_control_tick) {
-#line 170 "spms1_lfo.rb"
-    lv_total_rate = (self->iv_current_rate + ((sp_ofloat_val(lv_rate_modulation_input, "*") * self->iv_current_rate_modulation_depth)));
-#line 171 "spms1_lfo.rb"
-    lv_rate = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_rate), SP_FLT(0.0), SP_FLT(1.0));
-#line 172 "spms1_lfo.rb"
-    sp_float _t4 = lv_rate;
-#line 172 "spms1_lfo.rb"
-    self->iv_dt = ({ sp_float _t5 = sp_LFO_rate_to_freq_fast((sp_LFO *)self, _t4); sp_float _t6 = self->iv_inv_sample_rate; (_t5 * _t6); });
-#line 177 "spms1_lfo.rb"
-    self->iv_blamp_scale = (SP_FLT(0.66666669999999995) / ((self->iv_dt * self->iv_dt)));
-#line 181 "spms1_lfo.rb"
-    self->iv_blep_scale = (self->iv_blamp_scale * SP_FLT(1.5));
-#line 182 "spms1_lfo.rb"
-    self->iv_blamp_side = (self->iv_blamp_scale * SP_FLT(-2.0));
-#line 182 "spms1_lfo.rb"
-  }
-#line 187 "spms1_lfo.rb"
-  lv_shifted = (self->iv_phase + SP_FLT(0.25));
-#line 188 "spms1_lfo.rb"
-  lv_shifted -= (((lv_shifted < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 189 "spms1_lfo.rb"
-  lv_distance = (lv_shifted - SP_FLT(0.5));
-#line 192 "spms1_lfo.rb"
-  lv_folded = fabs(lv_distance);
-#line 193 "spms1_lfo.rb"
-  lv_triangle = (SP_FLT(0.5) - ((SP_FLT(2.0) * lv_folded)));
-#line 203 "spms1_lfo.rb"
-  lv_square = (((lv_folded < SP_FLT(0.25))) ? SP_FLT(0.5) : SP_FLT(-0.5));
-#line 204 "spms1_lfo.rb"
-  sp_float _t7 = self->iv_dt;
-#line 204 "spms1_lfo.rb"
-  lv_corner_gap = (_t7 - ((SP_FLT(0.25) - fabs((lv_folded - SP_FLT(0.25))))));
-#line 205 "spms1_lfo.rb"
-  lv_gap = (((lv_corner_gap > SP_FLT(0.0))) ? lv_corner_gap : SP_FLT(0.0));
-#line 206 "spms1_lfo.rb"
-  lv_side = (lv_square * self->iv_blamp_side);
-#line 207 "spms1_lfo.rb"
-  lv_triangle += (((lv_gap * lv_gap) * lv_gap) * lv_side);
-#line 211 "spms1_lfo.rb"
-  sp_float _t8 = self->iv_dt;
-#line 211 "spms1_lfo.rb"
-  lv_step_gap = (_t8 - fabs((lv_folded - SP_FLT(0.25))));
-#line 212 "spms1_lfo.rb"
-  lv_edge = (((lv_step_gap > SP_FLT(0.0))) ? lv_step_gap : SP_FLT(0.0));
-#line 213 "spms1_lfo.rb"
-  lv_square -= (lv_square * (((lv_edge * lv_edge) * self->iv_blep_scale)));
-#line 214 "spms1_lfo.rb"
-  self->iv_output_triangle = (lv_triangle * self->iv_total_amount);
-#line 216 "spms1_lfo.rb"
-  self->iv_output_square = ((lv_square + SP_FLT(0.5)) * self->iv_total_amount);
-#line 217 "spms1_lfo.rb"
-  lv_output = (self->iv_output_triangle + ((self->iv_output_square - self->iv_output_triangle) * self->iv_current_wave));
-#line 218 "spms1_lfo.rb"
-  self->iv_output = lv_output;
-#line 220 "spms1_lfo.rb"
-  self->iv_phase += self->iv_dt;
-#line 221 "spms1_lfo.rb"
-  lv_wrap = (((self->iv_phase < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 222 "spms1_lfo.rb"
-  self->iv_phase -= lv_wrap;
-#line 224 "spms1_lfo.rb"
-  lv_take = ((sp_float)(float_max(((float)(lv_wrap)), ((float)(lv_reset_edge)))));
-#line 225 "spms1_lfo.rb"
-  self->iv_sample_hold += (lv_take * ((sp_ofloat_val(lv_sample_hold_input, "-") - self->iv_sample_hold)));
-#line 227 "spms1_lfo.rb"
-  return lv_output;
-#line 227 "spms1_lfo.rb"
+#line 188 "spms1_pitch.rb"
+  lv_step = (self->iv_last_input - sp_ofloat_opnd(lv_input));
+#line 189 "spms1_pitch.rb"
+  self->iv_last_input = lv_input.v;
+#line 190 "spms1_pitch.rb"
+  lv_gate_on = ({ sp_float _t1 = sp_ofloat_val(lv_gate_input, ">="), _t1_r = SP_FLT(0.25); _t1 >= _t1_r; });
+#line 191 "spms1_pitch.rb"
+  lv_flushed_1 = sp_Dsp_s_flush_tiny((self->iv_distance_1 + lv_step));
+#line 192 "spms1_pitch.rb"
+  lv_blend_1 = (lv_gate_on ? self->iv_blend_1 : self->iv_gate_off_blend_1);
+#line 193 "spms1_pitch.rb"
+  self->iv_distance_1 = (lv_flushed_1 - (lv_flushed_1 * lv_blend_1));
+#line 194 "spms1_pitch.rb"
+  lv_flushed_2 = sp_Dsp_s_flush_tiny((self->iv_distance_2 + lv_step));
+#line 195 "spms1_pitch.rb"
+  lv_blend_2 = (lv_gate_on ? self->iv_blend_2 : self->iv_gate_off_blend_2);
+#line 196 "spms1_pitch.rb"
+  self->iv_distance_2 = (lv_flushed_2 - (lv_flushed_2 * lv_blend_2));
+#line 197 "spms1_pitch.rb"
+  lv_bend = (sp_ofloat_val(lv_bend_input, "*") * self->iv_current_bend_depth);
+#line 198 "spms1_pitch.rb"
+  lv_output_2 = (((lv_input.v + self->iv_distance_2) + ((lv_bend * self->iv_bend_2_on))) * self->iv_current_stretch_factor);
+#line 199 "spms1_pitch.rb"
+  self->iv_output_2 = sp_Dsp_s_clamp(sp_ofloat_of(lv_output_2), SP_FLT(-1.0), SP_FLT(1.0));
+#line 200 "spms1_pitch.rb"
+  lv_output = (((lv_input.v + self->iv_distance_1) + ((lv_bend * self->iv_bend_1_on))) * self->iv_current_stretch_factor);
+#line 201 "spms1_pitch.rb"
+  return sp_Dsp_s_clamp(sp_ofloat_of(lv_output), SP_FLT(-1.0), SP_FLT(1.0));
+#line 201 "spms1_pitch.rb"
   return SP_FLT(0.0);
-#line 227 "spms1_lfo.rb"
+#line 201 "spms1_pitch.rb"
 }
-#line 232 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_sample_hold(sp_LFO *self) {
-#line 233 "spms1_lfo.rb"
-  return (self->iv_sample_hold * self->iv_total_amount);
-#line 233 "spms1_lfo.rb"
+#line 204 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Pitch_output_2(sp_Pitch *self) {
+#line 205 "spms1_pitch.rb"
+  return self->iv_output_2;
+#line 205 "spms1_pitch.rb"
   return SP_FLT(0.0);
-#line 233 "spms1_lfo.rb"
+#line 205 "spms1_pitch.rb"
 }
-#line 237 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_inverted(sp_LFO *self) {
-#line 238 "spms1_lfo.rb"
-  return (-self->iv_output);
-#line 238 "spms1_lfo.rb"
-  return SP_FLT(0.0);
-#line 238 "spms1_lfo.rb"
+#line 211 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE void sp_Pitch_update_blends(sp_Pitch *self) {
+#line 212 "spms1_pitch.rb"
+  self->iv_blend_1 = (((self->iv_glide_1_on > SP_FLT(0.0))) ? self->iv_blend : SP_FLT(1.0));
+#line 213 "spms1_pitch.rb"
+  self->iv_gate_off_blend_1 = (((self->iv_glide_1_on > SP_FLT(0.0))) ? self->iv_gate_off_blend : SP_FLT(1.0));
+#line 214 "spms1_pitch.rb"
+  self->iv_blend_2 = (((self->iv_glide_2_on > SP_FLT(0.0))) ? self->iv_blend : SP_FLT(1.0));
+#line 215 "spms1_pitch.rb"
+  self->iv_gate_off_blend_2 = (((self->iv_glide_2_on > SP_FLT(0.0))) ? self->iv_gate_off_blend : SP_FLT(1.0));
+#line 215 "spms1_pitch.rb"
 }
-#line 242 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_triangle(sp_LFO *self) {
-#line 243 "spms1_lfo.rb"
-  return self->iv_output_triangle;
-#line 243 "spms1_lfo.rb"
-  return SP_FLT(0.0);
-#line 243 "spms1_lfo.rb"
-}
-#line 246 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square(sp_LFO *self) {
-#line 247 "spms1_lfo.rb"
-  return self->iv_output_square;
-#line 247 "spms1_lfo.rb"
-  return SP_FLT(0.0);
-#line 247 "spms1_lfo.rb"
-}
-#line 251 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_triangle_inverted(sp_LFO *self) {
-#line 252 "spms1_lfo.rb"
-  return (-self->iv_output_triangle);
-#line 252 "spms1_lfo.rb"
-  return SP_FLT(0.0);
-#line 252 "spms1_lfo.rb"
-}
-#line 255 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_inverted(sp_LFO *self) {
-#line 256 "spms1_lfo.rb"
-  return (-self->iv_output_square);
-#line 256 "spms1_lfo.rb"
-  return SP_FLT(0.0);
-#line 256 "spms1_lfo.rb"
-}
-#line 261 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_rate_to_freq_fast(sp_LFO *self, sp_float lv_rate) {
-#line 261 "spms1_lfo.rb"
-    sp_float lv_internal_rate = SP_FLT(0.0);
-#line 261 "spms1_lfo.rb"
+#line 218 "spms1_pitch.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Pitch_calculate_exp_fast(sp_Pitch *self, sp_float lv_value) {
+#line 218 "spms1_pitch.rb"
+    sp_float lv_v_scale = SP_FLT(0.0);
+#line 218 "spms1_pitch.rb"
     sp_int lv_index = 0;
-#line 261 "spms1_lfo.rb"
+#line 218 "spms1_pitch.rb"
     sp_float lv_fraction = SP_FLT(0.0);
-#line 261 "spms1_lfo.rb"
-    sp_ofloat lv_f0 = sp_ofloat_of(SP_FLT(0.0));
-#line 261 "spms1_lfo.rb"
-    sp_ofloat lv_f1 = sp_ofloat_of(SP_FLT(0.0));
-#line 262 "spms1_lfo.rb"
-  lv_internal_rate = (lv_rate * SP_FLT(120.0));
-#line 263 "spms1_lfo.rb"
-  lv_index = sp_float_to_i_checked(lv_internal_rate);
-#line 264 "spms1_lfo.rb"
-  lv_fraction = (lv_internal_rate - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
-#line 265 "spms1_lfo.rb"
-  lv_f0 = sp_FloatArray_oget(cst_Spms1__LFO__FREQ_TABLE, lv_index);
-#line 266 "spms1_lfo.rb"
-  lv_f1 = sp_FloatArray_oget(cst_Spms1__LFO__FREQ_TABLE, sp_int_add(lv_index, 1LL));
-#line 267 "spms1_lfo.rb"
-  return (sp_ofloat_val(lv_f0, "+") + (lv_fraction * ((sp_ofloat_val(lv_f1, "-") - sp_ofloat_opnd(lv_f0)))));
-#line 267 "spms1_lfo.rb"
+#line 218 "spms1_pitch.rb"
+    sp_float lv_e0 = SP_FLT(0.0);
+#line 218 "spms1_pitch.rb"
+    sp_float lv_e1 = SP_FLT(0.0);
+#line 219 "spms1_pitch.rb"
+  lv_v_scale = (lv_value * SP_FLT(120.0));
+#line 220 "spms1_pitch.rb"
+  lv_index = sp_float_to_i_checked(lv_v_scale);
+#line 221 "spms1_pitch.rb"
+  lv_fraction = (lv_v_scale - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
+#line 223 "spms1_pitch.rb"
+  lv_e0 = ((sp_float)(get_table(((int32_t)(10LL)), ((int32_t)(lv_index)))));
+#line 224 "spms1_pitch.rb"
+  lv_e1 = ((sp_float)(get_table(((int32_t)(10LL)), ((int32_t)(sp_int_add(lv_index, 1LL))))));
+#line 226 "spms1_pitch.rb"
+  return (lv_e0 + (lv_fraction * ((lv_e1 - lv_e0))));
+#line 226 "spms1_pitch.rb"
   return SP_FLT(0.0);
+#line 226 "spms1_pitch.rb"
+}
+#line 41 "spms1_env_gen.rb"
+static void sp_EnvGen_initialize(sp_EnvGen *self, sp_int lv_sample_rate) {
+#line 42 "spms1_env_gen.rb"
+  self->iv_sample_rate = lv_sample_rate;
+#line 45 "spms1_env_gen.rb"
+  self->iv_effective_rate = ((sp_float)(lv_sample_rate) * ((SP_FLT(1.0) / (sp_float)(cst_Spms1__EnvGen__CONTROL_RATE_DIVISOR))));
+#line 46 "spms1_env_gen.rb"
+  self->iv_smoothing_target_blend = ((cst_Spms1__EnvGen__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__EnvGen__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
+#line 47 "spms1_env_gen.rb"
+  self->iv_state = 2LL;
+#line 48 "spms1_env_gen.rb"
+  self->iv_current_level = SP_FLT(0.0);
+#line 49 "spms1_env_gen.rb"
+  self->iv_last_output_level = SP_FLT(0.0);
+#line 50 "spms1_env_gen.rb"
+  self->iv_output = SP_FLT(0.0);
+#line 51 "spms1_env_gen.rb"
+  self->iv_slope = SP_FLT(0.0);
+#line 53 "spms1_env_gen.rb"
+  self->iv_attack = SP_FLT(0.0);
+#line 54 "spms1_env_gen.rb"
+  self->iv_decay = SP_FLT(0.0);
+#line 57 "spms1_env_gen.rb"
+  self->iv_release_follows_decay = SP_FLT(1.0);
+#line 58 "spms1_env_gen.rb"
+  self->iv_sustain = SP_FLT(1.0);
+#line 59 "spms1_env_gen.rb"
+  self->iv_level = SP_FLT(1.0);
+#line 61 "spms1_env_gen.rb"
+  self->iv_amount = SP_FLT(1.0);
+#line 62 "spms1_env_gen.rb"
+  self->iv_stage_1_amount = SP_FLT(0.0);
+#line 63 "spms1_env_gen.rb"
+  self->iv_current_amount = SP_FLT(0.0);
+#line 65 "spms1_env_gen.rb"
+  self->iv_was_gate_on = 0;
+#line 66 "spms1_env_gen.rb"
+  self->iv_attack_coef = SP_FLT(1.0);
+#line 67 "spms1_env_gen.rb"
+  self->iv_decay_coef = SP_FLT(1.0);
+#line 68 "spms1_env_gen.rb"
+  self->iv_release_coef = SP_FLT(1.0);
+#line 71 "spms1_env_gen.rb"
+  self->iv_shortest_decay_coef = (SP_FLT(1.0) / (((cst_DECAY_BASE * sp_ofloat_opnd(sp_FloatArray_oget(cst_Spms1__EnvGen__EXP_TABLE, 0LL))) * self->iv_effective_rate)));
+#line 73 "spms1_env_gen.rb"
+  sp_EnvGen_update_coefficients_full((sp_EnvGen *)self);
+#line 73 "spms1_env_gen.rb"
+}
+#line 79 "spms1_env_gen.rb"
+static inline SP_ALWAYS_INLINE void sp_EnvGen_set_attack(sp_EnvGen *self, sp_ofloat lv_attack) {
+#line 80 "spms1_env_gen.rb"
+  self->iv_attack = sp_Dsp_s_clamp(lv_attack, SP_FLT(0.0), SP_FLT(1.0));
+#line 80 "spms1_env_gen.rb"
+}
+#line 84 "spms1_env_gen.rb"
+static inline SP_ALWAYS_INLINE void sp_EnvGen_set_decay(sp_EnvGen *self, sp_ofloat lv_decay) {
+#line 85 "spms1_env_gen.rb"
+  self->iv_decay = sp_Dsp_s_clamp(lv_decay, SP_FLT(0.0), SP_FLT(1.0));
+#line 85 "spms1_env_gen.rb"
+}
+#line 92 "spms1_env_gen.rb"
+static inline SP_ALWAYS_INLINE void sp_EnvGen_set_release_switch(sp_EnvGen *self, sp_ofloat lv_switch) {
+#line 93 "spms1_env_gen.rb"
+  self->iv_release_follows_decay = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 93 "spms1_env_gen.rb"
+}
+#line 97 "spms1_env_gen.rb"
+static inline SP_ALWAYS_INLINE void sp_EnvGen_set_sustain(sp_EnvGen *self, sp_ofloat lv_sustain) {
+#line 98 "spms1_env_gen.rb"
+  self->iv_sustain = sp_Dsp_s_clamp(lv_sustain, SP_FLT(0.0), SP_FLT(1.0));
+#line 98 "spms1_env_gen.rb"
+}
+#line 103 "spms1_env_gen.rb"
+static inline SP_ALWAYS_INLINE void sp_EnvGen_set_level(sp_EnvGen *self, sp_ofloat lv_level) {
+#line 104 "spms1_env_gen.rb"
+  self->iv_level = sp_Dsp_s_clamp(lv_level, SP_FLT(0.0), SP_FLT(1.0));
+#line 105 "spms1_env_gen.rb"
+  self->iv_amount = self->iv_level;
+#line 105 "spms1_env_gen.rb"
+}
+#line 108 "spms1_env_gen.rb"
+static sp_float sp_EnvGen_process(sp_EnvGen *self, sp_bool lv_control_tick, sp_ofloat lv_gate_input) {
+#line 108 "spms1_env_gen.rb"
+    sp_bool lv_is_gate_on = 0;
+#line 108 "spms1_env_gen.rb"
+    sp_bool lv_gate_rose = 0;
+#line 108 "spms1_env_gen.rb"
+    sp_bool lv_gate_fell = 0;
+#line 108 "spms1_env_gen.rb"
+    sp_float lv_target = SP_FLT(0.0);
+#line 108 "spms1_env_gen.rb"
+    sp_float lv_coef = SP_FLT(0.0);
+#line 108 "spms1_env_gen.rb"
+    sp_bool lv_is_attack_done = 0;
+#line 108 "spms1_env_gen.rb"
+    sp_bool lv_is_floor_reached = 0;
+#line 108 "spms1_env_gen.rb"
+    sp_bool lv_is_idle_reached = 0;
+#line 108 "spms1_env_gen.rb"
+    sp_bool lv_is_forced_attack = 0;
+#line 108 "spms1_env_gen.rb"
+    sp_float lv_output_level = SP_FLT(0.0);
+#line 110 "spms1_env_gen.rb"
+  if (lv_control_tick) {
+#line 111 "spms1_env_gen.rb"
+    lv_is_gate_on = ({ sp_float _t1 = sp_ofloat_val(lv_gate_input, ">="), _t1_r = SP_FLT(0.25); _t1 >= _t1_r; });
+#line 112 "spms1_env_gen.rb"
+    lv_gate_rose = (lv_is_gate_on && (!self->iv_was_gate_on));
+#line 113 "spms1_env_gen.rb"
+    lv_gate_fell = ((!lv_is_gate_on) && self->iv_was_gate_on);
+#line 115 "spms1_env_gen.rb"
+    self->iv_state = (lv_gate_rose ? 0LL : ((lv_gate_fell ? 1LL : self->iv_state)));
+#line 116 "spms1_env_gen.rb"
+    self->iv_was_gate_on = lv_is_gate_on;
+#line 118 "spms1_env_gen.rb"
+    sp_EnvGen_update_coefficients_full((sp_EnvGen *)self);
+#line 120 "spms1_env_gen.rb"
+    lv_target = (((self->iv_state == 0LL)) ? SP_FLT(2.0) : ((((((self->iv_state == 1LL)) && lv_is_gate_on)) ? self->iv_sustain : SP_FLT(0.0))));
+#line 122 "spms1_env_gen.rb"
+    lv_coef = (((self->iv_state == 0LL)) ? self->iv_attack_coef : ((((self->iv_state == 1LL)) ? ((lv_is_gate_on ? self->iv_decay_coef : self->iv_release_coef)) : SP_FLT(0.0))));
+#line 126 "spms1_env_gen.rb"
+    self->iv_current_level += ((lv_target - self->iv_current_level) * lv_coef);
+#line 128 "spms1_env_gen.rb"
+    lv_is_attack_done = (((self->iv_state == 0LL)) && (((self->iv_current_level >= SP_FLT(1.0)) || (!self->iv_was_gate_on))));
+#line 133 "spms1_env_gen.rb"
+    lv_is_floor_reached = ((((self->iv_state == 1LL)) && ((self->iv_current_level < SP_FLT(1.0000000000000001e-05)))) && ((lv_target < SP_FLT(1.0000000000000001e-05))));
+#line 134 "spms1_env_gen.rb"
+    lv_is_idle_reached = (lv_is_floor_reached && (!self->iv_was_gate_on));
+#line 135 "spms1_env_gen.rb"
+    lv_is_forced_attack = (((self->iv_state == 2LL)) && self->iv_was_gate_on);
+#line 137 "spms1_env_gen.rb"
+    self->iv_state = (lv_is_attack_done ? 1LL : ((lv_is_idle_reached ? 2LL : ((lv_is_forced_attack ? 0LL : self->iv_state)))));
+#line 139 "spms1_env_gen.rb"
+    if (lv_is_attack_done) {
+#line 139 "spms1_env_gen.rb"
+      self->iv_current_level = SP_FLT(1.0);
+#line 139 "spms1_env_gen.rb"
+    }
+#line 140 "spms1_env_gen.rb"
+    if ((lv_is_floor_reached || (((self->iv_state == 2LL) && (!self->iv_was_gate_on))))) {
+#line 140 "spms1_env_gen.rb"
+      self->iv_current_level = SP_FLT(0.0);
+#line 140 "spms1_env_gen.rb"
+    }
+#line 144 "spms1_env_gen.rb"
+    self->iv_stage_1_amount = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_amount), sp_ofloat_of(self->iv_stage_1_amount), self->iv_smoothing_target_blend);
+#line 145 "spms1_env_gen.rb"
+    self->iv_current_amount = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_amount), sp_ofloat_of(self->iv_current_amount), self->iv_smoothing_target_blend);
+#line 146 "spms1_env_gen.rb"
+    lv_output_level = (self->iv_current_level * self->iv_current_amount);
+#line 153 "spms1_env_gen.rb"
+    self->iv_output = self->iv_last_output_level;
+#line 154 "spms1_env_gen.rb"
+    self->iv_slope = ((lv_output_level - self->iv_last_output_level) * SP_FLT(0.25));
+#line 155 "spms1_env_gen.rb"
+    self->iv_last_output_level = lv_output_level;
+#line 155 "spms1_env_gen.rb"
+  }
+#line 157 "spms1_env_gen.rb"
+  self->iv_output += self->iv_slope;
+#line 158 "spms1_env_gen.rb"
+  return self->iv_output;
+#line 158 "spms1_env_gen.rb"
+  return SP_FLT(0.0);
+#line 158 "spms1_env_gen.rb"
+}
+#line 162 "spms1_env_gen.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_EnvGen_output_inverted(sp_EnvGen *self) {
+#line 163 "spms1_env_gen.rb"
+  return (-self->iv_output);
+#line 163 "spms1_env_gen.rb"
+  return SP_FLT(0.0);
+#line 163 "spms1_env_gen.rb"
+}
+#line 168 "spms1_env_gen.rb"
+static inline SP_ALWAYS_INLINE void sp_EnvGen_update_coefficients_full(sp_EnvGen *self) {
+#line 169 "spms1_env_gen.rb"
+  sp_float _t1 = self->iv_attack;
+#line 169 "spms1_env_gen.rb"
+  self->iv_attack_coef = (SP_FLT(1.0) / (({ sp_float _t2 = (cst_ATTACK_BASE * sp_EnvGen_calculate_exp_fast((sp_EnvGen *)self, _t1)); sp_float _t3 = self->iv_effective_rate; (_t2 * _t3); })));
+#line 170 "spms1_env_gen.rb"
+  sp_float _t4 = self->iv_decay;
+#line 170 "spms1_env_gen.rb"
+  self->iv_decay_coef = (SP_FLT(1.0) / (({ sp_float _t5 = (cst_DECAY_BASE * sp_EnvGen_calculate_exp_fast((sp_EnvGen *)self, _t4)); sp_float _t6 = self->iv_effective_rate; (_t5 * _t6); })));
+#line 174 "spms1_env_gen.rb"
+  self->iv_release_coef = ((self->iv_decay_coef * self->iv_release_follows_decay) + (self->iv_shortest_decay_coef * ((SP_FLT(1.0) - self->iv_release_follows_decay))));
+#line 174 "spms1_env_gen.rb"
+}
+#line 177 "spms1_env_gen.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_EnvGen_calculate_exp_fast(sp_EnvGen *self, sp_float lv_value) {
+#line 177 "spms1_env_gen.rb"
+    sp_float lv_v_scale = SP_FLT(0.0);
+#line 177 "spms1_env_gen.rb"
+    sp_int lv_index = 0;
+#line 177 "spms1_env_gen.rb"
+    sp_float lv_fraction = SP_FLT(0.0);
+#line 177 "spms1_env_gen.rb"
+    sp_float lv_e0 = SP_FLT(0.0);
+#line 177 "spms1_env_gen.rb"
+    sp_float lv_e1 = SP_FLT(0.0);
+#line 178 "spms1_env_gen.rb"
+  lv_v_scale = (lv_value * SP_FLT(120.0));
+#line 179 "spms1_env_gen.rb"
+  lv_index = sp_float_to_i_checked(lv_v_scale);
+#line 180 "spms1_env_gen.rb"
+  lv_fraction = (lv_v_scale - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
+#line 182 "spms1_env_gen.rb"
+  lv_e0 = ((sp_float)(get_table(((int32_t)(7LL)), ((int32_t)(lv_index)))));
+#line 183 "spms1_env_gen.rb"
+  lv_e1 = ((sp_float)(get_table(((int32_t)(7LL)), ((int32_t)(sp_int_add(lv_index, 1LL))))));
+#line 185 "spms1_env_gen.rb"
+  return (lv_e0 + (lv_fraction * ((lv_e1 - lv_e0))));
+#line 185 "spms1_env_gen.rb"
+  return SP_FLT(0.0);
+#line 185 "spms1_env_gen.rb"
+}
+#line 39 "spms1_lfo.rb"
+static void sp_LFO_initialize(sp_LFO *self, sp_int lv_sample_rate) {
+#line 40 "spms1_lfo.rb"
+  self->iv_sample_rate = lv_sample_rate;
+#line 44 "spms1_lfo.rb"
+  self->iv_inv_sample_rate = (SP_FLT(1.0) / (sp_float)(lv_sample_rate));
+#line 45 "spms1_lfo.rb"
+  self->iv_smoothing_target_blend = ((cst_Spms1__LFO__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__LFO__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
+#line 48 "spms1_lfo.rb"
+  self->iv_smoothing_16_blend = (SP_FLT(1.0) - sp_float_pow((SP_FLT(1.0) - self->iv_smoothing_target_blend), SP_FLT(4.0)));
+#line 49 "spms1_lfo.rb"
+  self->iv_phase = SP_FLT(0.0);
+#line 50 "spms1_lfo.rb"
+  self->iv_reset_high = SP_FLT(0.0);
+#line 51 "spms1_lfo.rb"
+  self->iv_reset_switch = SP_FLT(0.0);
+#line 53 "spms1_lfo.rb"
+  self->iv_rate = SP_FLT(0.5);
+#line 54 "spms1_lfo.rb"
+  self->iv_stage_1_rate = SP_FLT(0.0);
+#line 55 "spms1_lfo.rb"
+  self->iv_current_rate = SP_FLT(0.0);
+#line 58 "spms1_lfo.rb"
+  self->iv_level = SP_FLT(0.0);
+#line 60 "spms1_lfo.rb"
+  self->iv_amount = SP_FLT(0.0);
+#line 61 "spms1_lfo.rb"
+  self->iv_stage_1_amount = SP_FLT(0.0);
+#line 62 "spms1_lfo.rb"
+  self->iv_current_amount = SP_FLT(0.0);
+#line 64 "spms1_lfo.rb"
+  self->iv_rate_modulation_depth = SP_FLT(1.0);
+#line 65 "spms1_lfo.rb"
+  self->iv_stage_1_rate_modulation_depth = SP_FLT(0.0);
+#line 66 "spms1_lfo.rb"
+  self->iv_current_rate_modulation_depth = SP_FLT(0.0);
+#line 69 "spms1_lfo.rb"
+  self->iv_level_modulation_depth = SP_FLT(1.0);
+#line 70 "spms1_lfo.rb"
+  self->iv_stage_1_level_modulation_depth = SP_FLT(0.0);
+#line 71 "spms1_lfo.rb"
+  self->iv_current_level_modulation_depth = SP_FLT(0.0);
+#line 72 "spms1_lfo.rb"
+  self->iv_total_amount = SP_FLT(0.0);
+#line 74 "spms1_lfo.rb"
+  self->iv_wave = SP_FLT(0.0);
+#line 75 "spms1_lfo.rb"
+  self->iv_stage_1_wave = SP_FLT(0.0);
+#line 76 "spms1_lfo.rb"
+  self->iv_current_wave = SP_FLT(0.0);
+#line 77 "spms1_lfo.rb"
+  self->iv_output_triangle = SP_FLT(0.0);
+#line 78 "spms1_lfo.rb"
+  self->iv_output_square = SP_FLT(0.0);
+#line 79 "spms1_lfo.rb"
+  self->iv_output = SP_FLT(0.0);
+#line 81 "spms1_lfo.rb"
+  self->iv_sample_hold = SP_FLT(0.0);
+#line 83 "spms1_lfo.rb"
+  self->iv_dt = SP_FLT(0.0);
+#line 84 "spms1_lfo.rb"
+  self->iv_blamp_scale = SP_FLT(0.0);
+#line 85 "spms1_lfo.rb"
+  self->iv_blep_scale = SP_FLT(0.0);
+#line 86 "spms1_lfo.rb"
+  self->iv_blamp_side = SP_FLT(0.0);
+#line 86 "spms1_lfo.rb"
+}
+#line 91 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE void sp_LFO_set_rate(sp_LFO *self, sp_ofloat lv_rate) {
+#line 92 "spms1_lfo.rb"
+  self->iv_rate = sp_Dsp_s_clamp(lv_rate, SP_FLT(0.0), SP_FLT(1.0));
+#line 92 "spms1_lfo.rb"
+}
+#line 98 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE void sp_LFO_set_rate_modulation_amount(sp_LFO *self, sp_ofloat lv_amount) {
+#line 99 "spms1_lfo.rb"
+  self->iv_rate_modulation_depth = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
+#line 99 "spms1_lfo.rb"
+}
+#line 105 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE void sp_LFO_set_level_modulation_amount(sp_LFO *self, sp_ofloat lv_amount) {
+#line 106 "spms1_lfo.rb"
+  self->iv_level_modulation_depth = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
+#line 106 "spms1_lfo.rb"
+}
+#line 110 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE void sp_LFO_set_reset_switch(sp_LFO *self, sp_ofloat lv_switch) {
+#line 111 "spms1_lfo.rb"
+  self->iv_reset_switch = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 111 "spms1_lfo.rb"
+}
+#line 117 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE void sp_LFO_set_level(sp_LFO *self, sp_ofloat lv_level) {
+#line 118 "spms1_lfo.rb"
+  self->iv_level = sp_Dsp_s_clamp(lv_level, SP_FLT(0.0), SP_FLT(1.0));
+#line 119 "spms1_lfo.rb"
+  self->iv_amount = self->iv_level;
+#line 119 "spms1_lfo.rb"
+}
+#line 124 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE void sp_LFO_set_wave(sp_LFO *self, sp_ofloat lv_wave) {
+#line 125 "spms1_lfo.rb"
+  self->iv_wave = sp_Dsp_s_clamp(lv_wave, SP_FLT(0.0), SP_FLT(1.0));
+#line 125 "spms1_lfo.rb"
+}
+#line 132 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE void sp_LFO_smooth_parameters(sp_LFO *self) {
+#line 133 "spms1_lfo.rb"
+  self->iv_stage_1_rate = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_rate), sp_ofloat_of(self->iv_stage_1_rate), self->iv_smoothing_16_blend);
+#line 134 "spms1_lfo.rb"
+  self->iv_current_rate = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_rate), sp_ofloat_of(self->iv_current_rate), self->iv_smoothing_16_blend);
+#line 135 "spms1_lfo.rb"
+  self->iv_stage_1_amount = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_amount), sp_ofloat_of(self->iv_stage_1_amount), self->iv_smoothing_16_blend);
+#line 136 "spms1_lfo.rb"
+  self->iv_current_amount = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_amount), sp_ofloat_of(self->iv_current_amount), self->iv_smoothing_16_blend);
+#line 137 "spms1_lfo.rb"
+  self->iv_stage_1_rate_modulation_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_rate_modulation_depth), sp_ofloat_of(self->iv_stage_1_rate_modulation_depth), self->iv_smoothing_16_blend);
+#line 138 "spms1_lfo.rb"
+  self->iv_current_rate_modulation_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_rate_modulation_depth), sp_ofloat_of(self->iv_current_rate_modulation_depth), self->iv_smoothing_16_blend);
+#line 139 "spms1_lfo.rb"
+  self->iv_stage_1_level_modulation_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_level_modulation_depth), sp_ofloat_of(self->iv_stage_1_level_modulation_depth), self->iv_smoothing_16_blend);
+#line 140 "spms1_lfo.rb"
+  self->iv_current_level_modulation_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_level_modulation_depth), sp_ofloat_of(self->iv_current_level_modulation_depth), self->iv_smoothing_16_blend);
+#line 141 "spms1_lfo.rb"
+  self->iv_stage_1_wave = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_wave), sp_ofloat_of(self->iv_stage_1_wave), self->iv_smoothing_16_blend);
+#line 142 "spms1_lfo.rb"
+  self->iv_current_wave = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_wave), sp_ofloat_of(self->iv_current_wave), self->iv_smoothing_16_blend);
+#line 142 "spms1_lfo.rb"
+}
+#line 159 "spms1_lfo.rb"
+static sp_float sp_LFO_process(sp_LFO *self, sp_bool lv_control_tick, sp_ofloat lv_rate_modulation_input, sp_ofloat lv_level_modulation_input, sp_ofloat lv_reset_input, sp_ofloat lv_sample_hold_input) {
+#line 159 "spms1_lfo.rb"
+    sp_float lv_reset_high = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_reset_edge = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_total_amount = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_total_rate = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_rate = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_shifted = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_distance = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_folded = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_triangle = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_square = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_corner_gap = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_gap = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_side = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_step_gap = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_edge = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_output = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_wrap = SP_FLT(0.0);
+#line 159 "spms1_lfo.rb"
+    sp_float lv_take = SP_FLT(0.0);
+#line 162 "spms1_lfo.rb"
+  lv_reset_high = ((({ sp_float _t1 = sp_ofloat_val(lv_reset_input, ">"), _t1_r = SP_FLT(0.0); _t1 > _t1_r; })) ? self->iv_reset_switch : SP_FLT(0.0));
+#line 163 "spms1_lfo.rb"
+  lv_reset_edge = (lv_reset_high - (lv_reset_high * self->iv_reset_high));
+#line 164 "spms1_lfo.rb"
+  self->iv_phase -= (lv_reset_edge * self->iv_phase);
+#line 165 "spms1_lfo.rb"
+  self->iv_reset_high = lv_reset_high;
+#line 166 "spms1_lfo.rb"
+  lv_total_amount = (self->iv_current_amount + ((sp_ofloat_val(lv_level_modulation_input, "*") * self->iv_current_level_modulation_depth)));
+#line 167 "spms1_lfo.rb"
+  self->iv_total_amount = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_amount), SP_FLT(0.0), SP_FLT(1.0));
+#line 168 "spms1_lfo.rb"
+  if (lv_control_tick) {
+#line 171 "spms1_lfo.rb"
+    lv_total_rate = (self->iv_current_rate + ((sp_ofloat_val(lv_rate_modulation_input, "*") * self->iv_current_rate_modulation_depth)));
+#line 172 "spms1_lfo.rb"
+    lv_rate = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_rate), SP_FLT(0.0), SP_FLT(1.0));
+#line 173 "spms1_lfo.rb"
+    sp_float _t4 = lv_rate;
+#line 173 "spms1_lfo.rb"
+    self->iv_dt = ({ sp_float _t5 = sp_LFO_rate_to_freq_fast((sp_LFO *)self, _t4); sp_float _t6 = self->iv_inv_sample_rate; (_t5 * _t6); });
+#line 178 "spms1_lfo.rb"
+    self->iv_blamp_scale = (SP_FLT(0.66666669999999995) / ((self->iv_dt * self->iv_dt)));
+#line 182 "spms1_lfo.rb"
+    self->iv_blep_scale = (self->iv_blamp_scale * SP_FLT(1.5));
+#line 183 "spms1_lfo.rb"
+    self->iv_blamp_side = (self->iv_blamp_scale * SP_FLT(-2.0));
+#line 183 "spms1_lfo.rb"
+  }
+#line 188 "spms1_lfo.rb"
+  lv_shifted = (self->iv_phase + SP_FLT(0.25));
+#line 189 "spms1_lfo.rb"
+  lv_shifted -= (((lv_shifted < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 190 "spms1_lfo.rb"
+  lv_distance = (lv_shifted - SP_FLT(0.5));
+#line 193 "spms1_lfo.rb"
+  lv_folded = fabs(lv_distance);
+#line 194 "spms1_lfo.rb"
+  lv_triangle = (SP_FLT(0.5) - ((SP_FLT(2.0) * lv_folded)));
+#line 204 "spms1_lfo.rb"
+  lv_square = (((lv_folded < SP_FLT(0.25))) ? SP_FLT(0.5) : SP_FLT(-0.5));
+#line 205 "spms1_lfo.rb"
+  sp_float _t7 = self->iv_dt;
+#line 205 "spms1_lfo.rb"
+  lv_corner_gap = (_t7 - ((SP_FLT(0.25) - fabs((lv_folded - SP_FLT(0.25))))));
+#line 206 "spms1_lfo.rb"
+  lv_gap = (((lv_corner_gap > SP_FLT(0.0))) ? lv_corner_gap : SP_FLT(0.0));
+#line 207 "spms1_lfo.rb"
+  lv_side = (lv_square * self->iv_blamp_side);
+#line 208 "spms1_lfo.rb"
+  lv_triangle += (((lv_gap * lv_gap) * lv_gap) * lv_side);
+#line 212 "spms1_lfo.rb"
+  sp_float _t8 = self->iv_dt;
+#line 212 "spms1_lfo.rb"
+  lv_step_gap = (_t8 - fabs((lv_folded - SP_FLT(0.25))));
+#line 213 "spms1_lfo.rb"
+  lv_edge = (((lv_step_gap > SP_FLT(0.0))) ? lv_step_gap : SP_FLT(0.0));
+#line 214 "spms1_lfo.rb"
+  lv_square -= (lv_square * (((lv_edge * lv_edge) * self->iv_blep_scale)));
+#line 215 "spms1_lfo.rb"
+  self->iv_output_triangle = (lv_triangle * self->iv_total_amount);
+#line 217 "spms1_lfo.rb"
+  self->iv_output_square = ((lv_square + SP_FLT(0.5)) * self->iv_total_amount);
+#line 218 "spms1_lfo.rb"
+  lv_output = (self->iv_output_triangle + ((self->iv_output_square - self->iv_output_triangle) * self->iv_current_wave));
+#line 219 "spms1_lfo.rb"
+  self->iv_output = lv_output;
+#line 221 "spms1_lfo.rb"
+  self->iv_phase += self->iv_dt;
+#line 222 "spms1_lfo.rb"
+  lv_wrap = (((self->iv_phase < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 223 "spms1_lfo.rb"
+  self->iv_phase -= lv_wrap;
+#line 225 "spms1_lfo.rb"
+  lv_take = ((sp_float)(float_max(((float)(lv_wrap)), ((float)(lv_reset_edge)))));
+#line 226 "spms1_lfo.rb"
+  self->iv_sample_hold += (lv_take * ((sp_ofloat_val(lv_sample_hold_input, "-") - self->iv_sample_hold)));
+#line 228 "spms1_lfo.rb"
+  return lv_output;
+#line 228 "spms1_lfo.rb"
+  return SP_FLT(0.0);
+#line 228 "spms1_lfo.rb"
+}
+#line 233 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_sample_hold(sp_LFO *self) {
+#line 234 "spms1_lfo.rb"
+  return (self->iv_sample_hold * self->iv_total_amount);
+#line 234 "spms1_lfo.rb"
+  return SP_FLT(0.0);
+#line 234 "spms1_lfo.rb"
+}
+#line 238 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_inverted(sp_LFO *self) {
+#line 239 "spms1_lfo.rb"
+  return (-self->iv_output);
+#line 239 "spms1_lfo.rb"
+  return SP_FLT(0.0);
+#line 239 "spms1_lfo.rb"
+}
+#line 243 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_triangle(sp_LFO *self) {
+#line 244 "spms1_lfo.rb"
+  return self->iv_output_triangle;
+#line 244 "spms1_lfo.rb"
+  return SP_FLT(0.0);
+#line 244 "spms1_lfo.rb"
+}
+#line 247 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square(sp_LFO *self) {
+#line 248 "spms1_lfo.rb"
+  return self->iv_output_square;
+#line 248 "spms1_lfo.rb"
+  return SP_FLT(0.0);
+#line 248 "spms1_lfo.rb"
+}
+#line 252 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_triangle_inverted(sp_LFO *self) {
+#line 253 "spms1_lfo.rb"
+  return (-self->iv_output_triangle);
+#line 253 "spms1_lfo.rb"
+  return SP_FLT(0.0);
+#line 253 "spms1_lfo.rb"
+}
+#line 256 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_inverted(sp_LFO *self) {
+#line 257 "spms1_lfo.rb"
+  return (-self->iv_output_square);
+#line 257 "spms1_lfo.rb"
+  return SP_FLT(0.0);
+#line 257 "spms1_lfo.rb"
+}
+#line 262 "spms1_lfo.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_rate_to_freq_fast(sp_LFO *self, sp_float lv_rate) {
+#line 262 "spms1_lfo.rb"
+    sp_float lv_internal_rate = SP_FLT(0.0);
+#line 262 "spms1_lfo.rb"
+    sp_int lv_index = 0;
+#line 262 "spms1_lfo.rb"
+    sp_float lv_fraction = SP_FLT(0.0);
+#line 262 "spms1_lfo.rb"
+    sp_float lv_f0 = SP_FLT(0.0);
+#line 262 "spms1_lfo.rb"
+    sp_float lv_f1 = SP_FLT(0.0);
+#line 263 "spms1_lfo.rb"
+  lv_internal_rate = (lv_rate * SP_FLT(120.0));
+#line 264 "spms1_lfo.rb"
+  lv_index = sp_float_to_i_checked(lv_internal_rate);
+#line 265 "spms1_lfo.rb"
+  lv_fraction = (lv_internal_rate - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
+#line 266 "spms1_lfo.rb"
+  lv_f0 = ((sp_float)(get_table(((int32_t)(8LL)), ((int32_t)(lv_index)))));
 #line 267 "spms1_lfo.rb"
+  lv_f1 = ((sp_float)(get_table(((int32_t)(8LL)), ((int32_t)(sp_int_add(lv_index, 1LL))))));
+#line 268 "spms1_lfo.rb"
+  return (lv_f0 + (lv_fraction * ((lv_f1 - lv_f0))));
+#line 268 "spms1_lfo.rb"
+  return SP_FLT(0.0);
+#line 268 "spms1_lfo.rb"
 }
 #line 21 "spms1_mixer.rb"
 static void sp_Mixer_initialize(sp_Mixer *self, sp_int lv_sample_rate) {
@@ -5042,713 +5045,713 @@ static inline SP_ALWAYS_INLINE sp_float sp_Mixer_output_inverted(sp_Mixer *self)
   return SP_FLT(0.0);
 #line 103 "spms1_mixer.rb"
 }
-#line 37 "spms1_osc.rb"
-static void sp_Osc_initialize(sp_Osc *self, sp_int lv_sample_rate) {
 #line 38 "spms1_osc.rb"
+static void sp_Osc_initialize(sp_Osc *self, sp_int lv_sample_rate) {
+#line 39 "spms1_osc.rb"
   self->iv_sample_rate = lv_sample_rate;
-#line 42 "spms1_osc.rb"
-  self->iv_inv_sample_rate = (SP_FLT(1.0) / (sp_float)(lv_sample_rate));
 #line 43 "spms1_osc.rb"
+  self->iv_inv_sample_rate = (SP_FLT(1.0) / (sp_float)(lv_sample_rate));
+#line 44 "spms1_osc.rb"
   self->iv_smoothing_target_blend = ((cst_Spms1__Osc__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__Osc__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
-#line 46 "spms1_osc.rb"
-  self->iv_smoothing_16_blend = (SP_FLT(1.0) - sp_float_pow((SP_FLT(1.0) - self->iv_smoothing_target_blend), SP_FLT(4.0)));
 #line 47 "spms1_osc.rb"
-  self->iv_phase = SP_FLT(0.0);
+  self->iv_smoothing_16_blend = (SP_FLT(1.0) - sp_float_pow((SP_FLT(1.0) - self->iv_smoothing_target_blend), SP_FLT(4.0)));
 #line 48 "spms1_osc.rb"
-  self->iv_sub_toggle = SP_FLT(0.0);
+  self->iv_phase = SP_FLT(0.0);
 #line 49 "spms1_osc.rb"
-  self->iv_output_sub = SP_FLT(0.0);
+  self->iv_sub_toggle = SP_FLT(0.0);
 #line 50 "spms1_osc.rb"
-  self->iv_waveform = SP_FLT(0.0);
+  self->iv_output_sub = SP_FLT(0.0);
 #line 51 "spms1_osc.rb"
-  self->iv_stage_1_waveform = SP_FLT(0.0);
+  self->iv_waveform = SP_FLT(0.0);
 #line 52 "spms1_osc.rb"
-  self->iv_current_waveform = SP_FLT(0.0);
+  self->iv_stage_1_waveform = SP_FLT(0.0);
 #line 53 "spms1_osc.rb"
-  self->iv_pulse_width = SP_FLT(0.0);
+  self->iv_current_waveform = SP_FLT(0.0);
 #line 54 "spms1_osc.rb"
-  self->iv_stage_1_pulse_width = SP_FLT(0.0);
+  self->iv_pulse_width = SP_FLT(0.0);
 #line 55 "spms1_osc.rb"
+  self->iv_stage_1_pulse_width = SP_FLT(0.0);
+#line 56 "spms1_osc.rb"
   self->iv_current_pulse_width = SP_FLT(0.0);
-#line 61 "spms1_osc.rb"
-  self->iv_pitch_modulation_1_polarity = SP_FLT(1.0);
 #line 62 "spms1_osc.rb"
-  self->iv_pitch_modulation_2_polarity = SP_FLT(1.0);
+  self->iv_pitch_modulation_1_polarity = SP_FLT(1.0);
 #line 63 "spms1_osc.rb"
-  self->iv_pw_modulation_1_polarity = SP_FLT(1.0);
+  self->iv_pitch_modulation_2_polarity = SP_FLT(1.0);
 #line 64 "spms1_osc.rb"
-  self->iv_pw_modulation_2_polarity = SP_FLT(1.0);
+  self->iv_pw_modulation_1_polarity = SP_FLT(1.0);
 #line 65 "spms1_osc.rb"
-  self->iv_pitch_modulation_1_on = SP_FLT(1.0);
+  self->iv_pw_modulation_2_polarity = SP_FLT(1.0);
 #line 66 "spms1_osc.rb"
-  self->iv_pitch_modulation_2_on = SP_FLT(1.0);
+  self->iv_pitch_modulation_1_on = SP_FLT(1.0);
 #line 67 "spms1_osc.rb"
-  self->iv_pitch_modulation_1_amount = SP_FLT(0.0);
+  self->iv_pitch_modulation_2_on = SP_FLT(1.0);
 #line 68 "spms1_osc.rb"
-  self->iv_pitch_modulation_1_depth = SP_FLT(0.0);
+  self->iv_pitch_modulation_1_amount = SP_FLT(0.0);
 #line 69 "spms1_osc.rb"
-  self->iv_stage_1_pitch_modulation_1_depth = SP_FLT(0.0);
+  self->iv_pitch_modulation_1_depth = SP_FLT(0.0);
 #line 70 "spms1_osc.rb"
-  self->iv_current_pitch_modulation_1_depth = SP_FLT(0.0);
+  self->iv_stage_1_pitch_modulation_1_depth = SP_FLT(0.0);
 #line 71 "spms1_osc.rb"
-  self->iv_pitch_modulation_2_amount = SP_FLT(0.0);
+  self->iv_current_pitch_modulation_1_depth = SP_FLT(0.0);
 #line 72 "spms1_osc.rb"
-  self->iv_pitch_modulation_2_depth = SP_FLT(0.0);
+  self->iv_pitch_modulation_2_amount = SP_FLT(0.0);
 #line 73 "spms1_osc.rb"
-  self->iv_stage_1_pitch_modulation_2_depth = SP_FLT(0.0);
+  self->iv_pitch_modulation_2_depth = SP_FLT(0.0);
 #line 74 "spms1_osc.rb"
-  self->iv_current_pitch_modulation_2_depth = SP_FLT(0.0);
+  self->iv_stage_1_pitch_modulation_2_depth = SP_FLT(0.0);
 #line 75 "spms1_osc.rb"
-  self->iv_pw_modulation_1_amount = SP_FLT(0.0);
+  self->iv_current_pitch_modulation_2_depth = SP_FLT(0.0);
 #line 76 "spms1_osc.rb"
-  self->iv_pw_modulation_1_depth = SP_FLT(0.0);
+  self->iv_pw_modulation_1_amount = SP_FLT(0.0);
 #line 77 "spms1_osc.rb"
-  self->iv_stage_1_pw_modulation_1_depth = SP_FLT(0.0);
+  self->iv_pw_modulation_1_depth = SP_FLT(0.0);
 #line 78 "spms1_osc.rb"
-  self->iv_current_pw_modulation_1_depth = SP_FLT(0.0);
+  self->iv_stage_1_pw_modulation_1_depth = SP_FLT(0.0);
 #line 79 "spms1_osc.rb"
-  self->iv_pw_modulation_2_amount = SP_FLT(0.0);
+  self->iv_current_pw_modulation_1_depth = SP_FLT(0.0);
 #line 80 "spms1_osc.rb"
-  self->iv_pw_modulation_2_depth = SP_FLT(0.0);
+  self->iv_pw_modulation_2_amount = SP_FLT(0.0);
 #line 81 "spms1_osc.rb"
-  self->iv_stage_1_pw_modulation_2_depth = SP_FLT(0.0);
+  self->iv_pw_modulation_2_depth = SP_FLT(0.0);
 #line 82 "spms1_osc.rb"
-  self->iv_current_pw_modulation_2_depth = SP_FLT(0.0);
+  self->iv_stage_1_pw_modulation_2_depth = SP_FLT(0.0);
 #line 83 "spms1_osc.rb"
-  self->iv_pitch_coarse = SP_FLT(0.0);
+  self->iv_current_pw_modulation_2_depth = SP_FLT(0.0);
 #line 84 "spms1_osc.rb"
+  self->iv_pitch_coarse = SP_FLT(0.0);
+#line 85 "spms1_osc.rb"
   self->iv_pitch_fine = SP_FLT(0.0);
-#line 87 "spms1_osc.rb"
-  self->iv_tune = SP_FLT(0.0);
 #line 88 "spms1_osc.rb"
-  self->iv_output_saw = SP_FLT(0.0);
+  self->iv_tune = SP_FLT(0.0);
 #line 89 "spms1_osc.rb"
+  self->iv_output_saw = SP_FLT(0.0);
+#line 90 "spms1_osc.rb"
   self->iv_output_pulse = SP_FLT(0.0);
-#line 91 "spms1_osc.rb"
-  self->iv_sync_last = SP_FLT(0.0);
 #line 92 "spms1_osc.rb"
+  self->iv_sync_last = SP_FLT(0.0);
+#line 93 "spms1_osc.rb"
   self->iv_sync_switch = SP_FLT(0.0);
-#line 96 "spms1_osc.rb"
+#line 97 "spms1_osc.rb"
   self->iv_held_saw1 = SP_FLT(0.0);
-#line 97 "spms1_osc.rb"
+#line 98 "spms1_osc.rb"
   self->iv_held_saw2 = SP_FLT(0.0);
-#line 97 "spms1_osc.rb"
+#line 98 "spms1_osc.rb"
 }
-#line 101 "spms1_osc.rb"
+#line 102 "spms1_osc.rb"
 static inline SP_ALWAYS_INLINE void sp_Osc_set_sync_switch(sp_Osc *self, sp_ofloat lv_switch) {
-#line 102 "spms1_osc.rb"
+#line 103 "spms1_osc.rb"
   self->iv_sync_switch = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 102 "spms1_osc.rb"
+#line 103 "spms1_osc.rb"
 }
-#line 107 "spms1_osc.rb"
+#line 108 "spms1_osc.rb"
 static inline SP_ALWAYS_INLINE void sp_Osc_set_waveform(sp_Osc *self, sp_ofloat lv_waveform) {
-#line 108 "spms1_osc.rb"
+#line 109 "spms1_osc.rb"
   self->iv_waveform = sp_Dsp_s_clamp(lv_waveform, SP_FLT(0.0), SP_FLT(1.0));
-#line 108 "spms1_osc.rb"
+#line 109 "spms1_osc.rb"
 }
-#line 116 "spms1_osc.rb"
+#line 117 "spms1_osc.rb"
 static inline SP_ALWAYS_INLINE void sp_Osc_set_pulse_width(sp_Osc *self, sp_ofloat lv_pulse_width) {
-#line 117 "spms1_osc.rb"
+#line 118 "spms1_osc.rb"
   self->iv_pulse_width = sp_Dsp_s_clamp(lv_pulse_width, SP_FLT(-0.5), SP_FLT(0.5));
-#line 117 "spms1_osc.rb"
+#line 118 "spms1_osc.rb"
 }
-#line 127 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_1_amount(sp_Osc *self, sp_ofloat lv_amount) {
-#line 127 "spms1_osc.rb"
-    sp_float lv_clamped_amount = SP_FLT(0.0);
 #line 128 "spms1_osc.rb"
-  lv_clamped_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
-#line 129 "spms1_osc.rb"
-  self->iv_pitch_modulation_1_amount = (lv_clamped_amount * cst_MODULATION_RANGE);
-#line 130 "spms1_osc.rb"
-  self->iv_pitch_modulation_1_depth = ((self->iv_pitch_modulation_1_amount * self->iv_pitch_modulation_1_polarity) * self->iv_pitch_modulation_1_on);
-#line 130 "spms1_osc.rb"
-}
-#line 133 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_2_amount(sp_Osc *self, sp_ofloat lv_amount) {
-#line 133 "spms1_osc.rb"
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_1_amount(sp_Osc *self, sp_ofloat lv_amount) {
+#line 128 "spms1_osc.rb"
     sp_float lv_clamped_amount = SP_FLT(0.0);
-#line 134 "spms1_osc.rb"
+#line 129 "spms1_osc.rb"
   lv_clamped_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
+#line 130 "spms1_osc.rb"
+  self->iv_pitch_modulation_1_amount = (lv_clamped_amount * cst_MODULATION_RANGE);
+#line 131 "spms1_osc.rb"
+  self->iv_pitch_modulation_1_depth = ((self->iv_pitch_modulation_1_amount * self->iv_pitch_modulation_1_polarity) * self->iv_pitch_modulation_1_on);
+#line 131 "spms1_osc.rb"
+}
+#line 134 "spms1_osc.rb"
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_2_amount(sp_Osc *self, sp_ofloat lv_amount) {
+#line 134 "spms1_osc.rb"
+    sp_float lv_clamped_amount = SP_FLT(0.0);
 #line 135 "spms1_osc.rb"
+  lv_clamped_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
+#line 136 "spms1_osc.rb"
   self->iv_pitch_modulation_2_amount = (lv_clamped_amount * cst_MODULATION_RANGE);
-#line 136 "spms1_osc.rb"
+#line 137 "spms1_osc.rb"
   self->iv_pitch_modulation_2_depth = ((self->iv_pitch_modulation_2_amount * self->iv_pitch_modulation_2_polarity) * self->iv_pitch_modulation_2_on);
-#line 136 "spms1_osc.rb"
+#line 137 "spms1_osc.rb"
 }
-#line 142 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_1_switch(sp_Osc *self, sp_ofloat lv_switch) {
 #line 143 "spms1_osc.rb"
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_1_switch(sp_Osc *self, sp_ofloat lv_switch) {
+#line 144 "spms1_osc.rb"
   self->iv_pitch_modulation_1_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 144 "spms1_osc.rb"
+#line 145 "spms1_osc.rb"
   self->iv_pitch_modulation_1_depth = ((self->iv_pitch_modulation_1_amount * self->iv_pitch_modulation_1_polarity) * self->iv_pitch_modulation_1_on);
-#line 144 "spms1_osc.rb"
+#line 145 "spms1_osc.rb"
 }
-#line 147 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_2_switch(sp_Osc *self, sp_ofloat lv_switch) {
 #line 148 "spms1_osc.rb"
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_2_switch(sp_Osc *self, sp_ofloat lv_switch) {
+#line 149 "spms1_osc.rb"
   self->iv_pitch_modulation_2_on = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 149 "spms1_osc.rb"
+#line 150 "spms1_osc.rb"
   self->iv_pitch_modulation_2_depth = ((self->iv_pitch_modulation_2_amount * self->iv_pitch_modulation_2_polarity) * self->iv_pitch_modulation_2_on);
-#line 149 "spms1_osc.rb"
+#line 150 "spms1_osc.rb"
 }
-#line 152 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_1_polarity(sp_Osc *self, sp_ofloat lv_polarity) {
-#line 152 "spms1_osc.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
 #line 153 "spms1_osc.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_1_polarity(sp_Osc *self, sp_ofloat lv_polarity) {
+#line 153 "spms1_osc.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
 #line 154 "spms1_osc.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+#line 155 "spms1_osc.rb"
   self->iv_pitch_modulation_1_polarity = (lv_clamped + lv_clamped);
-#line 155 "spms1_osc.rb"
+#line 156 "spms1_osc.rb"
   self->iv_pitch_modulation_1_depth = ((self->iv_pitch_modulation_1_amount * self->iv_pitch_modulation_1_polarity) * self->iv_pitch_modulation_1_on);
-#line 155 "spms1_osc.rb"
+#line 156 "spms1_osc.rb"
 }
-#line 158 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_2_polarity(sp_Osc *self, sp_ofloat lv_polarity) {
-#line 158 "spms1_osc.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
 #line 159 "spms1_osc.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_modulation_2_polarity(sp_Osc *self, sp_ofloat lv_polarity) {
+#line 159 "spms1_osc.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
 #line 160 "spms1_osc.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+#line 161 "spms1_osc.rb"
   self->iv_pitch_modulation_2_polarity = (lv_clamped + lv_clamped);
-#line 161 "spms1_osc.rb"
+#line 162 "spms1_osc.rb"
   self->iv_pitch_modulation_2_depth = ((self->iv_pitch_modulation_2_amount * self->iv_pitch_modulation_2_polarity) * self->iv_pitch_modulation_2_on);
-#line 161 "spms1_osc.rb"
+#line 162 "spms1_osc.rb"
 }
-#line 164 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pw_modulation_1_amount(sp_Osc *self, sp_ofloat lv_amount) {
 #line 165 "spms1_osc.rb"
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pw_modulation_1_amount(sp_Osc *self, sp_ofloat lv_amount) {
+#line 166 "spms1_osc.rb"
   self->iv_pw_modulation_1_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
-#line 166 "spms1_osc.rb"
+#line 167 "spms1_osc.rb"
   self->iv_pw_modulation_1_depth = (self->iv_pw_modulation_1_amount * self->iv_pw_modulation_1_polarity);
-#line 166 "spms1_osc.rb"
+#line 167 "spms1_osc.rb"
 }
-#line 169 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pw_modulation_2_amount(sp_Osc *self, sp_ofloat lv_amount) {
 #line 170 "spms1_osc.rb"
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pw_modulation_2_amount(sp_Osc *self, sp_ofloat lv_amount) {
+#line 171 "spms1_osc.rb"
   self->iv_pw_modulation_2_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
-#line 171 "spms1_osc.rb"
+#line 172 "spms1_osc.rb"
   self->iv_pw_modulation_2_depth = (self->iv_pw_modulation_2_amount * self->iv_pw_modulation_2_polarity);
-#line 171 "spms1_osc.rb"
+#line 172 "spms1_osc.rb"
 }
-#line 174 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pw_modulation_1_polarity(sp_Osc *self, sp_ofloat lv_polarity) {
-#line 174 "spms1_osc.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
 #line 175 "spms1_osc.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pw_modulation_1_polarity(sp_Osc *self, sp_ofloat lv_polarity) {
+#line 175 "spms1_osc.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
 #line 176 "spms1_osc.rb"
-  self->iv_pw_modulation_1_polarity = (lv_clamped + lv_clamped);
-#line 177 "spms1_osc.rb"
-  self->iv_pw_modulation_1_depth = (self->iv_pw_modulation_1_amount * self->iv_pw_modulation_1_polarity);
-#line 177 "spms1_osc.rb"
-}
-#line 180 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pw_modulation_2_polarity(sp_Osc *self, sp_ofloat lv_polarity) {
-#line 180 "spms1_osc.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
-#line 181 "spms1_osc.rb"
   lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+#line 177 "spms1_osc.rb"
+  self->iv_pw_modulation_1_polarity = (lv_clamped + lv_clamped);
+#line 178 "spms1_osc.rb"
+  self->iv_pw_modulation_1_depth = (self->iv_pw_modulation_1_amount * self->iv_pw_modulation_1_polarity);
+#line 178 "spms1_osc.rb"
+}
+#line 181 "spms1_osc.rb"
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pw_modulation_2_polarity(sp_Osc *self, sp_ofloat lv_polarity) {
+#line 181 "spms1_osc.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
 #line 182 "spms1_osc.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+#line 183 "spms1_osc.rb"
   self->iv_pw_modulation_2_polarity = (lv_clamped + lv_clamped);
-#line 183 "spms1_osc.rb"
+#line 184 "spms1_osc.rb"
   self->iv_pw_modulation_2_depth = (self->iv_pw_modulation_2_amount * self->iv_pw_modulation_2_polarity);
-#line 183 "spms1_osc.rb"
+#line 184 "spms1_osc.rb"
 }
-#line 192 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_coarse(sp_Osc *self, sp_ofloat lv_pitch_coarse) {
-#line 192 "spms1_osc.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
 #line 193 "spms1_osc.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_pitch_coarse, SP_FLT(-0.5), SP_FLT(0.5));
-#line 194 "spms1_osc.rb"
-  self->iv_pitch_coarse = ((lv_clamped + lv_clamped) * cst_PITCH_COARSE_RANGE);
-#line 195 "spms1_osc.rb"
-  self->iv_tune = (self->iv_pitch_coarse + self->iv_pitch_fine);
-#line 195 "spms1_osc.rb"
-}
-#line 198 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_fine(sp_Osc *self, sp_ofloat lv_pitch_fine) {
-#line 198 "spms1_osc.rb"
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_coarse(sp_Osc *self, sp_ofloat lv_pitch_coarse) {
+#line 193 "spms1_osc.rb"
     sp_float lv_clamped = SP_FLT(0.0);
-#line 199 "spms1_osc.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_pitch_fine, SP_FLT(-0.5), SP_FLT(0.5));
-#line 200 "spms1_osc.rb"
-  self->iv_pitch_fine = ((lv_clamped + lv_clamped) * cst_PITCH_FINE_RANGE);
-#line 201 "spms1_osc.rb"
+#line 194 "spms1_osc.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_pitch_coarse, SP_FLT(-0.5), SP_FLT(0.5));
+#line 195 "spms1_osc.rb"
+  self->iv_pitch_coarse = ((lv_clamped + lv_clamped) * cst_PITCH_COARSE_RANGE);
+#line 196 "spms1_osc.rb"
   self->iv_tune = (self->iv_pitch_coarse + self->iv_pitch_fine);
+#line 196 "spms1_osc.rb"
+}
+#line 199 "spms1_osc.rb"
+static inline SP_ALWAYS_INLINE void sp_Osc_set_pitch_fine(sp_Osc *self, sp_ofloat lv_pitch_fine) {
+#line 199 "spms1_osc.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
+#line 200 "spms1_osc.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_pitch_fine, SP_FLT(-0.5), SP_FLT(0.5));
 #line 201 "spms1_osc.rb"
+  self->iv_pitch_fine = ((lv_clamped + lv_clamped) * cst_PITCH_FINE_RANGE);
+#line 202 "spms1_osc.rb"
+  self->iv_tune = (self->iv_pitch_coarse + self->iv_pitch_fine);
+#line 202 "spms1_osc.rb"
 }
-#line 208 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE void sp_Osc_smooth_parameters(sp_Osc *self) {
 #line 209 "spms1_osc.rb"
-  self->iv_stage_1_pulse_width = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pulse_width), sp_ofloat_of(self->iv_stage_1_pulse_width), self->iv_smoothing_16_blend);
+static inline SP_ALWAYS_INLINE void sp_Osc_smooth_parameters(sp_Osc *self) {
 #line 210 "spms1_osc.rb"
-  self->iv_current_pulse_width = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pulse_width), sp_ofloat_of(self->iv_current_pulse_width), self->iv_smoothing_16_blend);
+  self->iv_stage_1_pulse_width = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pulse_width), sp_ofloat_of(self->iv_stage_1_pulse_width), self->iv_smoothing_16_blend);
 #line 211 "spms1_osc.rb"
-  self->iv_stage_1_pitch_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pitch_modulation_1_depth), sp_ofloat_of(self->iv_stage_1_pitch_modulation_1_depth), self->iv_smoothing_16_blend);
+  self->iv_current_pulse_width = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pulse_width), sp_ofloat_of(self->iv_current_pulse_width), self->iv_smoothing_16_blend);
 #line 212 "spms1_osc.rb"
-  self->iv_current_pitch_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pitch_modulation_1_depth), sp_ofloat_of(self->iv_current_pitch_modulation_1_depth), self->iv_smoothing_16_blend);
+  self->iv_stage_1_pitch_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pitch_modulation_1_depth), sp_ofloat_of(self->iv_stage_1_pitch_modulation_1_depth), self->iv_smoothing_16_blend);
 #line 213 "spms1_osc.rb"
-  self->iv_stage_1_pitch_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pitch_modulation_2_depth), sp_ofloat_of(self->iv_stage_1_pitch_modulation_2_depth), self->iv_smoothing_16_blend);
+  self->iv_current_pitch_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pitch_modulation_1_depth), sp_ofloat_of(self->iv_current_pitch_modulation_1_depth), self->iv_smoothing_16_blend);
 #line 214 "spms1_osc.rb"
-  self->iv_current_pitch_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pitch_modulation_2_depth), sp_ofloat_of(self->iv_current_pitch_modulation_2_depth), self->iv_smoothing_16_blend);
+  self->iv_stage_1_pitch_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pitch_modulation_2_depth), sp_ofloat_of(self->iv_stage_1_pitch_modulation_2_depth), self->iv_smoothing_16_blend);
 #line 215 "spms1_osc.rb"
-  self->iv_stage_1_pw_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pw_modulation_1_depth), sp_ofloat_of(self->iv_stage_1_pw_modulation_1_depth), self->iv_smoothing_16_blend);
+  self->iv_current_pitch_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pitch_modulation_2_depth), sp_ofloat_of(self->iv_current_pitch_modulation_2_depth), self->iv_smoothing_16_blend);
 #line 216 "spms1_osc.rb"
-  self->iv_current_pw_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pw_modulation_1_depth), sp_ofloat_of(self->iv_current_pw_modulation_1_depth), self->iv_smoothing_16_blend);
+  self->iv_stage_1_pw_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pw_modulation_1_depth), sp_ofloat_of(self->iv_stage_1_pw_modulation_1_depth), self->iv_smoothing_16_blend);
 #line 217 "spms1_osc.rb"
+  self->iv_current_pw_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pw_modulation_1_depth), sp_ofloat_of(self->iv_current_pw_modulation_1_depth), self->iv_smoothing_16_blend);
+#line 218 "spms1_osc.rb"
   self->iv_stage_1_pw_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pw_modulation_2_depth), sp_ofloat_of(self->iv_stage_1_pw_modulation_2_depth), self->iv_smoothing_16_blend);
-#line 218 "spms1_osc.rb"
+#line 219 "spms1_osc.rb"
   self->iv_current_pw_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pw_modulation_2_depth), sp_ofloat_of(self->iv_current_pw_modulation_2_depth), self->iv_smoothing_16_blend);
-#line 218 "spms1_osc.rb"
+#line 219 "spms1_osc.rb"
 }
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
 static sp_float sp_Osc_process(sp_Osc *self, sp_bool lv_control_tick, sp_ofloat lv_pitch_input, sp_ofloat lv_pitch_modulation_1_input, sp_ofloat lv_pitch_modulation_2_input, sp_ofloat lv_pw_modulation_1_input, sp_ofloat lv_pw_modulation_2_input) {
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_pitch_modulation = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_total_pitch = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_pitch = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_freq = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_current_dt = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_current_dt_inv = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_naive_saw1 = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_blep1 = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_saw1 = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_pw_modulation = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_total_pulse_width = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_pulse_width = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_phase2 = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_naive_saw2 = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_blep2 = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_saw2 = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_output = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_x = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_parabola = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_sub = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_wrapped = SP_FLT(0.0);
-#line 226 "spms1_osc.rb"
+#line 227 "spms1_osc.rb"
     sp_float lv_toggle = SP_FLT(0.0);
-#line 228 "spms1_osc.rb"
+#line 229 "spms1_osc.rb"
   if (lv_control_tick) {
-#line 228 "spms1_osc.rb"
+#line 229 "spms1_osc.rb"
     sp_Osc_update_controls((sp_Osc *)self);
-#line 228 "spms1_osc.rb"
+#line 229 "spms1_osc.rb"
   }
-#line 230 "spms1_osc.rb"
-  lv_pitch_modulation = ((sp_ofloat_val(lv_pitch_modulation_1_input, "*") * self->iv_current_pitch_modulation_1_depth) + ((sp_ofloat_val(lv_pitch_modulation_2_input, "*") * self->iv_current_pitch_modulation_2_depth)));
 #line 231 "spms1_osc.rb"
-  lv_total_pitch = ((sp_ofloat_val(lv_pitch_input, "+") + self->iv_tune) + lv_pitch_modulation);
-#line 232 "spms1_osc.rb"
-  lv_pitch = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_pitch), SP_FLT(-0.5), SP_FLT(0.5));
-#line 233 "spms1_osc.rb"
-  sp_float _t2 = lv_pitch;
-#line 233 "spms1_osc.rb"
-  lv_freq = sp_Osc_pitch_to_freq_fast((sp_Osc *)self, _t2);
-#line 234 "spms1_osc.rb"
-  lv_current_dt = (lv_freq * self->iv_inv_sample_rate);
-#line 237 "spms1_osc.rb"
-  lv_current_dt_inv = (SP_FLT(1.0) / lv_current_dt);
-#line 239 "spms1_osc.rb"
-  lv_naive_saw1 = ((SP_FLT(-2.0) * self->iv_phase) + SP_FLT(1.0));
-#line 240 "spms1_osc.rb"
-  sp_float _t3 = self->iv_phase;
-#line 240 "spms1_osc.rb"
-  sp_float _t4 = lv_current_dt;
-#line 240 "spms1_osc.rb"
-  sp_float _t5 = lv_current_dt_inv;
-#line 240 "spms1_osc.rb"
-  lv_blep1 = sp_Osc_poly_blep((sp_Osc *)self, _t3, _t4, _t5);
-#line 241 "spms1_osc.rb"
-  lv_saw1 = (lv_naive_saw1 + lv_blep1);
-#line 245 "spms1_osc.rb"
-  lv_pw_modulation = ((sp_ofloat_val(lv_pw_modulation_1_input, "*") * self->iv_current_pw_modulation_1_depth) + ((sp_ofloat_val(lv_pw_modulation_2_input, "*") * self->iv_current_pw_modulation_2_depth)));
-#line 246 "spms1_osc.rb"
-  lv_total_pulse_width = (self->iv_current_pulse_width + lv_pw_modulation);
-#line 247 "spms1_osc.rb"
-  lv_pulse_width = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_pulse_width), SP_FLT(-0.5), SP_FLT(0.5));
-#line 248 "spms1_osc.rb"
-  lv_phase2 = (self->iv_phase + ((SP_FLT(0.5) - lv_pulse_width)));
-#line 249 "spms1_osc.rb"
-  lv_phase2 -= (((lv_phase2 < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 251 "spms1_osc.rb"
-  lv_naive_saw2 = ((SP_FLT(-2.0) * lv_phase2) + SP_FLT(1.0));
-#line 252 "spms1_osc.rb"
-  sp_float _t7 = lv_phase2;
-#line 252 "spms1_osc.rb"
-  sp_float _t8 = lv_current_dt;
-#line 252 "spms1_osc.rb"
-  sp_float _t9 = lv_current_dt_inv;
-#line 252 "spms1_osc.rb"
-  lv_blep2 = sp_Osc_poly_blep((sp_Osc *)self, _t7, _t8, _t9);
-#line 253 "spms1_osc.rb"
-  lv_saw2 = (lv_naive_saw2 + lv_blep2);
-#line 255 "spms1_osc.rb"
-  lv_output = (lv_saw1 - ((lv_saw2 * self->iv_current_waveform)));
-#line 261 "spms1_osc.rb"
-  lv_x = ((self->iv_phase + self->iv_sub_toggle) - SP_FLT(1.0));
-#line 262 "spms1_osc.rb"
-  lv_parabola = ((SP_FLT(4.0) * lv_x) * ((SP_FLT(1.0) - fabs(lv_x))));
-#line 263 "spms1_osc.rb"
-  lv_sub = ((SP_FLT(0.22500000000000001) * (((lv_parabola * fabs(lv_parabola)) - lv_parabola))) + lv_parabola);
-#line 265 "spms1_osc.rb"
-  self->iv_phase += lv_current_dt;
-#line 266 "spms1_osc.rb"
-  lv_wrapped = (((self->iv_phase < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 267 "spms1_osc.rb"
-  self->iv_phase -= lv_wrapped;
-#line 268 "spms1_osc.rb"
-  lv_toggle = (self->iv_sub_toggle + lv_wrapped);
-#line 269 "spms1_osc.rb"
-  self->iv_sub_toggle = (((lv_toggle < SP_FLT(2.0))) ? lv_toggle : SP_FLT(0.0));
-#line 274 "spms1_osc.rb"
-  self->iv_output_saw = (lv_saw1 * SP_FLT(0.5));
-#line 275 "spms1_osc.rb"
-  self->iv_output_pulse = ((lv_saw1 - lv_saw2) * SP_FLT(0.5));
-#line 276 "spms1_osc.rb"
-  self->iv_output_sub = (lv_sub * SP_FLT(-0.5));
-#line 277 "spms1_osc.rb"
-  return (lv_output * SP_FLT(0.5));
-#line 277 "spms1_osc.rb"
-  return SP_FLT(0.0);
-#line 277 "spms1_osc.rb"
-}
-#line 302 "spms1_osc.rb"
-static sp_float sp_Osc_process_synced(sp_Osc *self, sp_bool lv_control_tick, sp_ofloat lv_pitch_input, sp_ofloat lv_pitch_modulation_1_input, sp_ofloat lv_pitch_modulation_2_input, sp_ofloat lv_pw_modulation_1_input, sp_ofloat lv_pw_modulation_2_input, sp_ofloat lv_sync_input) {
-#line 302 "spms1_osc.rb"
-    sp_float lv_pitch_modulation = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_total_pitch = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_pitch = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_freq = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_current_dt = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_current_dt_inv = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_pw_modulation = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_total_pulse_width = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_pulse_width = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_shift = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_from_below = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_restart = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_sum = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_reach = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_rise = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_ratio = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_ratio_2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_since = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_travel = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_phase2_on = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_wrap1_since = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_wrap1 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_wrap2_since = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_wrap2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_cut_phase = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_cut_phase2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_step1 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_step2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_phase2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_wraps = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_wraps_after = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_wrap3_since = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_after_w1 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_after_w2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_after_w3 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_after_r = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_saw1 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_saw2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_since_2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_before1 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_before2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_held_saw1 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_held_saw2 = SP_FLT(0.0);
-#line 302 "spms1_osc.rb"
-    sp_float lv_output = SP_FLT(0.0);
-#line 304 "spms1_osc.rb"
-  if (lv_control_tick) {
-#line 304 "spms1_osc.rb"
-    sp_Osc_update_controls((sp_Osc *)self);
-#line 304 "spms1_osc.rb"
-  }
-#line 306 "spms1_osc.rb"
   lv_pitch_modulation = ((sp_ofloat_val(lv_pitch_modulation_1_input, "*") * self->iv_current_pitch_modulation_1_depth) + ((sp_ofloat_val(lv_pitch_modulation_2_input, "*") * self->iv_current_pitch_modulation_2_depth)));
-#line 307 "spms1_osc.rb"
+#line 232 "spms1_osc.rb"
   lv_total_pitch = ((sp_ofloat_val(lv_pitch_input, "+") + self->iv_tune) + lv_pitch_modulation);
-#line 308 "spms1_osc.rb"
+#line 233 "spms1_osc.rb"
   lv_pitch = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_pitch), SP_FLT(-0.5), SP_FLT(0.5));
-#line 309 "spms1_osc.rb"
+#line 234 "spms1_osc.rb"
   sp_float _t2 = lv_pitch;
-#line 309 "spms1_osc.rb"
+#line 234 "spms1_osc.rb"
   lv_freq = sp_Osc_pitch_to_freq_fast((sp_Osc *)self, _t2);
-#line 310 "spms1_osc.rb"
+#line 235 "spms1_osc.rb"
   lv_current_dt = (lv_freq * self->iv_inv_sample_rate);
-#line 311 "spms1_osc.rb"
+#line 238 "spms1_osc.rb"
   lv_current_dt_inv = (SP_FLT(1.0) / lv_current_dt);
-#line 313 "spms1_osc.rb"
+#line 240 "spms1_osc.rb"
+  lv_naive_saw1 = ((SP_FLT(-2.0) * self->iv_phase) + SP_FLT(1.0));
+#line 241 "spms1_osc.rb"
+  sp_float _t3 = self->iv_phase;
+#line 241 "spms1_osc.rb"
+  sp_float _t4 = lv_current_dt;
+#line 241 "spms1_osc.rb"
+  sp_float _t5 = lv_current_dt_inv;
+#line 241 "spms1_osc.rb"
+  lv_blep1 = sp_Osc_poly_blep((sp_Osc *)self, _t3, _t4, _t5);
+#line 242 "spms1_osc.rb"
+  lv_saw1 = (lv_naive_saw1 + lv_blep1);
+#line 246 "spms1_osc.rb"
   lv_pw_modulation = ((sp_ofloat_val(lv_pw_modulation_1_input, "*") * self->iv_current_pw_modulation_1_depth) + ((sp_ofloat_val(lv_pw_modulation_2_input, "*") * self->iv_current_pw_modulation_2_depth)));
-#line 314 "spms1_osc.rb"
+#line 247 "spms1_osc.rb"
   lv_total_pulse_width = (self->iv_current_pulse_width + lv_pw_modulation);
-#line 315 "spms1_osc.rb"
+#line 248 "spms1_osc.rb"
   lv_pulse_width = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_pulse_width), SP_FLT(-0.5), SP_FLT(0.5));
-#line 316 "spms1_osc.rb"
-  lv_shift = (SP_FLT(0.5) - lv_pulse_width);
-#line 330 "spms1_osc.rb"
-  lv_from_below = (((self->iv_sync_last > SP_FLT(0.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 331 "spms1_osc.rb"
-  lv_restart = (((({ sp_float _t4 = sp_ofloat_val(lv_sync_input, ">"), _t4_r = SP_FLT(0.0); _t4 > _t4_r; })) ? lv_from_below : SP_FLT(0.0)) * self->iv_sync_switch);
-#line 332 "spms1_osc.rb"
-  lv_sum = (lv_sync_input.v + self->iv_sync_last);
-#line 333 "spms1_osc.rb"
-  lv_reach = fabs(lv_sum);
-#line 334 "spms1_osc.rb"
-  lv_rise = (lv_sync_input.v - self->iv_sync_last);
-#line 335 "spms1_osc.rb"
-  lv_rise = (((lv_rise > lv_reach)) ? lv_rise : lv_reach);
-#line 336 "spms1_osc.rb"
-  lv_rise = (((lv_rise > SP_FLT(9.9999999999999995e-07))) ? lv_rise : SP_FLT(9.9999999999999995e-07));
-#line 337 "spms1_osc.rb"
-  lv_ratio = (lv_sum / lv_rise);
-#line 338 "spms1_osc.rb"
-  lv_ratio_2 = (lv_ratio * lv_ratio);
-#line 339 "spms1_osc.rb"
-  lv_since = (SP_FLT(0.5) + (lv_ratio * ((SP_FLT(0.74531999999999998) + (lv_ratio_2 * ((SP_FLT(-0.47777399999999998) + (lv_ratio_2 * ((SP_FLT(0.36184100000000002) + (lv_ratio_2 * SP_FLT(-0.130411))))))))))));
-#line 340 "spms1_osc.rb"
-  self->iv_sync_last = lv_sync_input.v;
-#line 346 "spms1_osc.rb"
-  lv_travel = (lv_since * lv_current_dt);
-#line 347 "spms1_osc.rb"
-  lv_phase2_on = (self->iv_phase + lv_shift);
-#line 348 "spms1_osc.rb"
-  lv_phase2_on -= (((lv_phase2_on < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 349 "spms1_osc.rb"
-  lv_wrap1_since = (self->iv_phase * lv_current_dt_inv);
-#line 350 "spms1_osc.rb"
-  lv_wrap1 = ((((lv_wrap1_since < SP_FLT(1.0))) ? SP_FLT(1.0) : SP_FLT(0.0)) * ((SP_FLT(1.0) - ((((lv_wrap1_since > lv_since)) ? SP_FLT(0.0) : SP_FLT(1.0)) * lv_restart))));
-#line 351 "spms1_osc.rb"
-  lv_wrap2_since = (lv_phase2_on * lv_current_dt_inv);
-#line 352 "spms1_osc.rb"
-  lv_wrap2 = ((((lv_wrap2_since < SP_FLT(1.0))) ? SP_FLT(1.0) : SP_FLT(0.0)) * ((SP_FLT(1.0) - ((((lv_wrap2_since > lv_since)) ? SP_FLT(0.0) : SP_FLT(1.0)) * lv_restart))));
-#line 355 "spms1_osc.rb"
-  lv_cut_phase = (self->iv_phase - lv_travel);
-#line 356 "spms1_osc.rb"
-  lv_cut_phase += (((lv_cut_phase < SP_FLT(0.0))) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 357 "spms1_osc.rb"
-  lv_cut_phase2 = (lv_cut_phase + lv_shift);
-#line 358 "spms1_osc.rb"
-  lv_cut_phase2 -= (((lv_cut_phase2 < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 359 "spms1_osc.rb"
-  lv_step1 = (lv_restart * ((lv_cut_phase + lv_cut_phase)));
-#line 360 "spms1_osc.rb"
-  lv_step2 = (lv_restart * (((lv_cut_phase2 - lv_shift) + ((lv_cut_phase2 - lv_shift)))));
-#line 362 "spms1_osc.rb"
-  self->iv_phase += (lv_restart * ((lv_travel - self->iv_phase)));
-#line 365 "spms1_osc.rb"
-  lv_phase2 = (self->iv_phase + lv_shift);
-#line 366 "spms1_osc.rb"
-  lv_wraps = (((lv_phase2 < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 367 "spms1_osc.rb"
-  lv_phase2 -= lv_wraps;
-#line 368 "spms1_osc.rb"
-  lv_wraps_after = (lv_wraps * lv_restart);
-#line 369 "spms1_osc.rb"
-  lv_wrap3_since = (lv_phase2 * lv_current_dt_inv);
-#line 373 "spms1_osc.rb"
-  lv_after_w1 = (SP_FLT(1.0) - lv_wrap1_since);
-#line 374 "spms1_osc.rb"
-  lv_after_w2 = (SP_FLT(1.0) - lv_wrap2_since);
-#line 375 "spms1_osc.rb"
-  lv_after_w3 = (SP_FLT(1.0) - lv_wrap3_since);
-#line 376 "spms1_osc.rb"
-  lv_after_r = (SP_FLT(1.0) - lv_since);
-#line 377 "spms1_osc.rb"
-  lv_step1 *= SP_FLT(0.5);
-#line 378 "spms1_osc.rb"
-  lv_step2 *= SP_FLT(0.5);
-#line 379 "spms1_osc.rb"
-  lv_saw1 = ((((SP_FLT(-2.0) * self->iv_phase) + SP_FLT(1.0)) - (lv_wrap1 * ((lv_after_w1 * lv_after_w1)))) - (lv_step1 * ((lv_after_r * lv_after_r))));
-#line 380 "spms1_osc.rb"
-  lv_saw2 = (((((SP_FLT(-2.0) * lv_phase2) + SP_FLT(1.0)) - (lv_wrap2 * ((lv_after_w2 * lv_after_w2)))) - (lv_wraps_after * ((lv_after_w3 * lv_after_w3)))) - (lv_step2 * ((lv_after_r * lv_after_r))));
-#line 381 "spms1_osc.rb"
-  lv_since_2 = (lv_since * lv_since);
-#line 382 "spms1_osc.rb"
-  lv_before1 = ((lv_wrap1 * ((lv_wrap1_since * lv_wrap1_since))) + (lv_step1 * lv_since_2));
-#line 383 "spms1_osc.rb"
-  lv_before2 = (((lv_wrap2 * ((lv_wrap2_since * lv_wrap2_since))) + (lv_wraps_after * ((lv_wrap3_since * lv_wrap3_since)))) + (lv_step2 * lv_since_2));
-#line 385 "spms1_osc.rb"
+#line 249 "spms1_osc.rb"
+  lv_phase2 = (self->iv_phase + ((SP_FLT(0.5) - lv_pulse_width)));
+#line 250 "spms1_osc.rb"
+  lv_phase2 -= (((lv_phase2 < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 252 "spms1_osc.rb"
+  lv_naive_saw2 = ((SP_FLT(-2.0) * lv_phase2) + SP_FLT(1.0));
+#line 253 "spms1_osc.rb"
+  sp_float _t7 = lv_phase2;
+#line 253 "spms1_osc.rb"
+  sp_float _t8 = lv_current_dt;
+#line 253 "spms1_osc.rb"
+  sp_float _t9 = lv_current_dt_inv;
+#line 253 "spms1_osc.rb"
+  lv_blep2 = sp_Osc_poly_blep((sp_Osc *)self, _t7, _t8, _t9);
+#line 254 "spms1_osc.rb"
+  lv_saw2 = (lv_naive_saw2 + lv_blep2);
+#line 256 "spms1_osc.rb"
+  lv_output = (lv_saw1 - ((lv_saw2 * self->iv_current_waveform)));
+#line 262 "spms1_osc.rb"
+  lv_x = ((self->iv_phase + self->iv_sub_toggle) - SP_FLT(1.0));
+#line 263 "spms1_osc.rb"
+  lv_parabola = ((SP_FLT(4.0) * lv_x) * ((SP_FLT(1.0) - fabs(lv_x))));
+#line 264 "spms1_osc.rb"
+  lv_sub = ((SP_FLT(0.22500000000000001) * (((lv_parabola * fabs(lv_parabola)) - lv_parabola))) + lv_parabola);
+#line 266 "spms1_osc.rb"
   self->iv_phase += lv_current_dt;
+#line 267 "spms1_osc.rb"
+  lv_wrapped = (((self->iv_phase < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 268 "spms1_osc.rb"
+  self->iv_phase -= lv_wrapped;
+#line 269 "spms1_osc.rb"
+  lv_toggle = (self->iv_sub_toggle + lv_wrapped);
+#line 270 "spms1_osc.rb"
+  self->iv_sub_toggle = (((lv_toggle < SP_FLT(2.0))) ? lv_toggle : SP_FLT(0.0));
+#line 275 "spms1_osc.rb"
+  self->iv_output_saw = (lv_saw1 * SP_FLT(0.5));
+#line 276 "spms1_osc.rb"
+  self->iv_output_pulse = ((lv_saw1 - lv_saw2) * SP_FLT(0.5));
+#line 277 "spms1_osc.rb"
+  self->iv_output_sub = (lv_sub * SP_FLT(-0.5));
+#line 278 "spms1_osc.rb"
+  return (lv_output * SP_FLT(0.5));
+#line 278 "spms1_osc.rb"
+  return SP_FLT(0.0);
+#line 278 "spms1_osc.rb"
+}
+#line 303 "spms1_osc.rb"
+static sp_float sp_Osc_process_synced(sp_Osc *self, sp_bool lv_control_tick, sp_ofloat lv_pitch_input, sp_ofloat lv_pitch_modulation_1_input, sp_ofloat lv_pitch_modulation_2_input, sp_ofloat lv_pw_modulation_1_input, sp_ofloat lv_pw_modulation_2_input, sp_ofloat lv_sync_input) {
+#line 303 "spms1_osc.rb"
+    sp_float lv_pitch_modulation = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_total_pitch = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_pitch = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_freq = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_current_dt = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_current_dt_inv = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_pw_modulation = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_total_pulse_width = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_pulse_width = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_shift = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_from_below = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_restart = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_sum = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_reach = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_rise = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_ratio = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_ratio_2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_since = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_travel = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_phase2_on = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_wrap1_since = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_wrap1 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_wrap2_since = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_wrap2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_cut_phase = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_cut_phase2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_step1 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_step2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_phase2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_wraps = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_wraps_after = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_wrap3_since = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_after_w1 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_after_w2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_after_w3 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_after_r = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_saw1 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_saw2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_since_2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_before1 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_before2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_held_saw1 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_held_saw2 = SP_FLT(0.0);
+#line 303 "spms1_osc.rb"
+    sp_float lv_output = SP_FLT(0.0);
+#line 305 "spms1_osc.rb"
+  if (lv_control_tick) {
+#line 305 "spms1_osc.rb"
+    sp_Osc_update_controls((sp_Osc *)self);
+#line 305 "spms1_osc.rb"
+  }
+#line 307 "spms1_osc.rb"
+  lv_pitch_modulation = ((sp_ofloat_val(lv_pitch_modulation_1_input, "*") * self->iv_current_pitch_modulation_1_depth) + ((sp_ofloat_val(lv_pitch_modulation_2_input, "*") * self->iv_current_pitch_modulation_2_depth)));
+#line 308 "spms1_osc.rb"
+  lv_total_pitch = ((sp_ofloat_val(lv_pitch_input, "+") + self->iv_tune) + lv_pitch_modulation);
+#line 309 "spms1_osc.rb"
+  lv_pitch = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_pitch), SP_FLT(-0.5), SP_FLT(0.5));
+#line 310 "spms1_osc.rb"
+  sp_float _t2 = lv_pitch;
+#line 310 "spms1_osc.rb"
+  lv_freq = sp_Osc_pitch_to_freq_fast((sp_Osc *)self, _t2);
+#line 311 "spms1_osc.rb"
+  lv_current_dt = (lv_freq * self->iv_inv_sample_rate);
+#line 312 "spms1_osc.rb"
+  lv_current_dt_inv = (SP_FLT(1.0) / lv_current_dt);
+#line 314 "spms1_osc.rb"
+  lv_pw_modulation = ((sp_ofloat_val(lv_pw_modulation_1_input, "*") * self->iv_current_pw_modulation_1_depth) + ((sp_ofloat_val(lv_pw_modulation_2_input, "*") * self->iv_current_pw_modulation_2_depth)));
+#line 315 "spms1_osc.rb"
+  lv_total_pulse_width = (self->iv_current_pulse_width + lv_pw_modulation);
+#line 316 "spms1_osc.rb"
+  lv_pulse_width = sp_Dsp_s_clamp(sp_ofloat_of(lv_total_pulse_width), SP_FLT(-0.5), SP_FLT(0.5));
+#line 317 "spms1_osc.rb"
+  lv_shift = (SP_FLT(0.5) - lv_pulse_width);
+#line 331 "spms1_osc.rb"
+  lv_from_below = (((self->iv_sync_last > SP_FLT(0.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 332 "spms1_osc.rb"
+  lv_restart = (((({ sp_float _t4 = sp_ofloat_val(lv_sync_input, ">"), _t4_r = SP_FLT(0.0); _t4 > _t4_r; })) ? lv_from_below : SP_FLT(0.0)) * self->iv_sync_switch);
+#line 333 "spms1_osc.rb"
+  lv_sum = (lv_sync_input.v + self->iv_sync_last);
+#line 334 "spms1_osc.rb"
+  lv_reach = fabs(lv_sum);
+#line 335 "spms1_osc.rb"
+  lv_rise = (lv_sync_input.v - self->iv_sync_last);
+#line 336 "spms1_osc.rb"
+  lv_rise = (((lv_rise > lv_reach)) ? lv_rise : lv_reach);
+#line 337 "spms1_osc.rb"
+  lv_rise = (((lv_rise > SP_FLT(9.9999999999999995e-07))) ? lv_rise : SP_FLT(9.9999999999999995e-07));
+#line 338 "spms1_osc.rb"
+  lv_ratio = (lv_sum / lv_rise);
+#line 339 "spms1_osc.rb"
+  lv_ratio_2 = (lv_ratio * lv_ratio);
+#line 340 "spms1_osc.rb"
+  lv_since = (SP_FLT(0.5) + (lv_ratio * ((SP_FLT(0.74531999999999998) + (lv_ratio_2 * ((SP_FLT(-0.47777399999999998) + (lv_ratio_2 * ((SP_FLT(0.36184100000000002) + (lv_ratio_2 * SP_FLT(-0.130411))))))))))));
+#line 341 "spms1_osc.rb"
+  self->iv_sync_last = lv_sync_input.v;
+#line 347 "spms1_osc.rb"
+  lv_travel = (lv_since * lv_current_dt);
+#line 348 "spms1_osc.rb"
+  lv_phase2_on = (self->iv_phase + lv_shift);
+#line 349 "spms1_osc.rb"
+  lv_phase2_on -= (((lv_phase2_on < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 350 "spms1_osc.rb"
+  lv_wrap1_since = (self->iv_phase * lv_current_dt_inv);
+#line 351 "spms1_osc.rb"
+  lv_wrap1 = ((((lv_wrap1_since < SP_FLT(1.0))) ? SP_FLT(1.0) : SP_FLT(0.0)) * ((SP_FLT(1.0) - ((((lv_wrap1_since > lv_since)) ? SP_FLT(0.0) : SP_FLT(1.0)) * lv_restart))));
+#line 352 "spms1_osc.rb"
+  lv_wrap2_since = (lv_phase2_on * lv_current_dt_inv);
+#line 353 "spms1_osc.rb"
+  lv_wrap2 = ((((lv_wrap2_since < SP_FLT(1.0))) ? SP_FLT(1.0) : SP_FLT(0.0)) * ((SP_FLT(1.0) - ((((lv_wrap2_since > lv_since)) ? SP_FLT(0.0) : SP_FLT(1.0)) * lv_restart))));
+#line 356 "spms1_osc.rb"
+  lv_cut_phase = (self->iv_phase - lv_travel);
+#line 357 "spms1_osc.rb"
+  lv_cut_phase += (((lv_cut_phase < SP_FLT(0.0))) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 358 "spms1_osc.rb"
+  lv_cut_phase2 = (lv_cut_phase + lv_shift);
+#line 359 "spms1_osc.rb"
+  lv_cut_phase2 -= (((lv_cut_phase2 < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 360 "spms1_osc.rb"
+  lv_step1 = (lv_restart * ((lv_cut_phase + lv_cut_phase)));
+#line 361 "spms1_osc.rb"
+  lv_step2 = (lv_restart * (((lv_cut_phase2 - lv_shift) + ((lv_cut_phase2 - lv_shift)))));
+#line 363 "spms1_osc.rb"
+  self->iv_phase += (lv_restart * ((lv_travel - self->iv_phase)));
+#line 366 "spms1_osc.rb"
+  lv_phase2 = (self->iv_phase + lv_shift);
+#line 367 "spms1_osc.rb"
+  lv_wraps = (((lv_phase2 < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 368 "spms1_osc.rb"
+  lv_phase2 -= lv_wraps;
+#line 369 "spms1_osc.rb"
+  lv_wraps_after = (lv_wraps * lv_restart);
+#line 370 "spms1_osc.rb"
+  lv_wrap3_since = (lv_phase2 * lv_current_dt_inv);
+#line 374 "spms1_osc.rb"
+  lv_after_w1 = (SP_FLT(1.0) - lv_wrap1_since);
+#line 375 "spms1_osc.rb"
+  lv_after_w2 = (SP_FLT(1.0) - lv_wrap2_since);
+#line 376 "spms1_osc.rb"
+  lv_after_w3 = (SP_FLT(1.0) - lv_wrap3_since);
+#line 377 "spms1_osc.rb"
+  lv_after_r = (SP_FLT(1.0) - lv_since);
+#line 378 "spms1_osc.rb"
+  lv_step1 *= SP_FLT(0.5);
+#line 379 "spms1_osc.rb"
+  lv_step2 *= SP_FLT(0.5);
+#line 380 "spms1_osc.rb"
+  lv_saw1 = ((((SP_FLT(-2.0) * self->iv_phase) + SP_FLT(1.0)) - (lv_wrap1 * ((lv_after_w1 * lv_after_w1)))) - (lv_step1 * ((lv_after_r * lv_after_r))));
+#line 381 "spms1_osc.rb"
+  lv_saw2 = (((((SP_FLT(-2.0) * lv_phase2) + SP_FLT(1.0)) - (lv_wrap2 * ((lv_after_w2 * lv_after_w2)))) - (lv_wraps_after * ((lv_after_w3 * lv_after_w3)))) - (lv_step2 * ((lv_after_r * lv_after_r))));
+#line 382 "spms1_osc.rb"
+  lv_since_2 = (lv_since * lv_since);
+#line 383 "spms1_osc.rb"
+  lv_before1 = ((lv_wrap1 * ((lv_wrap1_since * lv_wrap1_since))) + (lv_step1 * lv_since_2));
+#line 384 "spms1_osc.rb"
+  lv_before2 = (((lv_wrap2 * ((lv_wrap2_since * lv_wrap2_since))) + (lv_wraps_after * ((lv_wrap3_since * lv_wrap3_since)))) + (lv_step2 * lv_since_2));
 #line 386 "spms1_osc.rb"
+  self->iv_phase += lv_current_dt;
+#line 387 "spms1_osc.rb"
   self->iv_phase -= (((self->iv_phase < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 391 "spms1_osc.rb"
-  lv_held_saw1 = (self->iv_held_saw1 + lv_before1);
 #line 392 "spms1_osc.rb"
-  lv_held_saw2 = (self->iv_held_saw2 + lv_before2);
+  lv_held_saw1 = (self->iv_held_saw1 + lv_before1);
 #line 393 "spms1_osc.rb"
-  self->iv_output_saw = (lv_held_saw1 * SP_FLT(0.5));
+  lv_held_saw2 = (self->iv_held_saw2 + lv_before2);
 #line 394 "spms1_osc.rb"
-  self->iv_output_pulse = ((lv_held_saw1 - lv_held_saw2) * SP_FLT(0.5));
+  self->iv_output_saw = (lv_held_saw1 * SP_FLT(0.5));
 #line 395 "spms1_osc.rb"
-  lv_output = ((lv_held_saw1 - (lv_held_saw2 * self->iv_current_waveform)) * SP_FLT(0.5));
+  self->iv_output_pulse = ((lv_held_saw1 - lv_held_saw2) * SP_FLT(0.5));
 #line 396 "spms1_osc.rb"
-  self->iv_held_saw1 = lv_saw1;
+  lv_output = ((lv_held_saw1 - (lv_held_saw2 * self->iv_current_waveform)) * SP_FLT(0.5));
 #line 397 "spms1_osc.rb"
+  self->iv_held_saw1 = lv_saw1;
+#line 398 "spms1_osc.rb"
   self->iv_held_saw2 = lv_saw2;
-#line 398 "spms1_osc.rb"
+#line 399 "spms1_osc.rb"
   return lv_output;
-#line 398 "spms1_osc.rb"
+#line 399 "spms1_osc.rb"
   return SP_FLT(0.0);
-#line 398 "spms1_osc.rb"
+#line 399 "spms1_osc.rb"
 }
-#line 403 "spms1_osc.rb"
+#line 404 "spms1_osc.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Osc_output_saw(sp_Osc *self) {
-#line 404 "spms1_osc.rb"
+#line 405 "spms1_osc.rb"
   return self->iv_output_saw;
-#line 404 "spms1_osc.rb"
+#line 405 "spms1_osc.rb"
   return SP_FLT(0.0);
-#line 404 "spms1_osc.rb"
+#line 405 "spms1_osc.rb"
 }
-#line 407 "spms1_osc.rb"
+#line 408 "spms1_osc.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Osc_output_pulse(sp_Osc *self) {
-#line 408 "spms1_osc.rb"
+#line 409 "spms1_osc.rb"
   return self->iv_output_pulse;
-#line 408 "spms1_osc.rb"
+#line 409 "spms1_osc.rb"
   return SP_FLT(0.0);
-#line 408 "spms1_osc.rb"
+#line 409 "spms1_osc.rb"
 }
-#line 411 "spms1_osc.rb"
+#line 412 "spms1_osc.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Osc_output_sub(sp_Osc *self) {
-#line 412 "spms1_osc.rb"
+#line 413 "spms1_osc.rb"
   return self->iv_output_sub;
-#line 412 "spms1_osc.rb"
+#line 413 "spms1_osc.rb"
   return SP_FLT(0.0);
-#line 412 "spms1_osc.rb"
+#line 413 "spms1_osc.rb"
 }
-#line 418 "spms1_osc.rb"
+#line 419 "spms1_osc.rb"
 static inline SP_ALWAYS_INLINE void sp_Osc_update_controls(sp_Osc *self) {
-#line 420 "spms1_osc.rb"
+#line 421 "spms1_osc.rb"
   self->iv_stage_1_waveform = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_waveform), sp_ofloat_of(self->iv_stage_1_waveform), self->iv_smoothing_target_blend);
-#line 421 "spms1_osc.rb"
+#line 422 "spms1_osc.rb"
   self->iv_current_waveform = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_waveform), sp_ofloat_of(self->iv_current_waveform), self->iv_smoothing_target_blend);
-#line 421 "spms1_osc.rb"
+#line 422 "spms1_osc.rb"
 }
-#line 424 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Osc_pitch_to_freq_fast(sp_Osc *self, sp_float lv_pitch) {
-#line 424 "spms1_osc.rb"
-    sp_float lv_internal_pitch = SP_FLT(0.0);
-#line 424 "spms1_osc.rb"
-    sp_int lv_index = 0;
-#line 424 "spms1_osc.rb"
-    sp_float lv_fraction = SP_FLT(0.0);
-#line 424 "spms1_osc.rb"
-    sp_ofloat lv_f0 = sp_ofloat_of(SP_FLT(0.0));
-#line 424 "spms1_osc.rb"
-    sp_ofloat lv_f1 = sp_ofloat_of(SP_FLT(0.0));
 #line 425 "spms1_osc.rb"
-  lv_internal_pitch = ((lv_pitch + SP_FLT(0.5)) * SP_FLT(120.0));
+static inline SP_ALWAYS_INLINE sp_float sp_Osc_pitch_to_freq_fast(sp_Osc *self, sp_float lv_pitch) {
+#line 425 "spms1_osc.rb"
+    sp_float lv_internal_pitch = SP_FLT(0.0);
+#line 425 "spms1_osc.rb"
+    sp_int lv_index = 0;
+#line 425 "spms1_osc.rb"
+    sp_float lv_fraction = SP_FLT(0.0);
+#line 425 "spms1_osc.rb"
+    sp_float lv_f0 = SP_FLT(0.0);
+#line 425 "spms1_osc.rb"
+    sp_float lv_f1 = SP_FLT(0.0);
 #line 426 "spms1_osc.rb"
-  lv_index = sp_float_to_i_checked(lv_internal_pitch);
+  lv_internal_pitch = ((lv_pitch + SP_FLT(0.5)) * SP_FLT(120.0));
 #line 427 "spms1_osc.rb"
-  lv_fraction = (lv_internal_pitch - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
+  lv_index = sp_float_to_i_checked(lv_internal_pitch);
 #line 428 "spms1_osc.rb"
-  lv_f0 = sp_FloatArray_oget(cst_Spms1__Osc__FREQ_TABLE, lv_index);
+  lv_fraction = (lv_internal_pitch - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
 #line 429 "spms1_osc.rb"
-  lv_f1 = sp_FloatArray_oget(cst_Spms1__Osc__FREQ_TABLE, sp_int_add(lv_index, 1LL));
+  lv_f0 = ((sp_float)(get_table(((int32_t)(0LL)), ((int32_t)(lv_index)))));
 #line 430 "spms1_osc.rb"
-  return (sp_ofloat_val(lv_f0, "+") + (lv_fraction * ((sp_ofloat_val(lv_f1, "-") - sp_ofloat_opnd(lv_f0)))));
-#line 430 "spms1_osc.rb"
+  lv_f1 = ((sp_float)(get_table(((int32_t)(0LL)), ((int32_t)(sp_int_add(lv_index, 1LL))))));
+#line 431 "spms1_osc.rb"
+  return (lv_f0 + (lv_fraction * ((lv_f1 - lv_f0))));
+#line 431 "spms1_osc.rb"
   return SP_FLT(0.0);
-#line 430 "spms1_osc.rb"
+#line 431 "spms1_osc.rb"
 }
-#line 442 "spms1_osc.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Osc_poly_blep(sp_Osc *self, sp_float lv_t, sp_float lv_dt, sp_float lv_dt_inv) {
-#line 442 "spms1_osc.rb"
-    sp_float lv_start_gap = SP_FLT(0.0);
-#line 442 "spms1_osc.rb"
-    sp_float lv_start = SP_FLT(0.0);
-#line 442 "spms1_osc.rb"
-    sp_float lv_end_gap = SP_FLT(0.0);
-#line 442 "spms1_osc.rb"
-    sp_float lv_ending = SP_FLT(0.0);
-#line 442 "spms1_osc.rb"
-    sp_float lv_num_start = SP_FLT(0.0);
-#line 442 "spms1_osc.rb"
-    sp_float lv_num_end = SP_FLT(0.0);
 #line 443 "spms1_osc.rb"
-  lv_start_gap = (lv_dt - lv_t);
+static inline SP_ALWAYS_INLINE sp_float sp_Osc_poly_blep(sp_Osc *self, sp_float lv_t, sp_float lv_dt, sp_float lv_dt_inv) {
+#line 443 "spms1_osc.rb"
+    sp_float lv_start_gap = SP_FLT(0.0);
+#line 443 "spms1_osc.rb"
+    sp_float lv_start = SP_FLT(0.0);
+#line 443 "spms1_osc.rb"
+    sp_float lv_end_gap = SP_FLT(0.0);
+#line 443 "spms1_osc.rb"
+    sp_float lv_ending = SP_FLT(0.0);
+#line 443 "spms1_osc.rb"
+    sp_float lv_num_start = SP_FLT(0.0);
+#line 443 "spms1_osc.rb"
+    sp_float lv_num_end = SP_FLT(0.0);
 #line 444 "spms1_osc.rb"
-  lv_start = (((lv_start_gap > SP_FLT(0.0))) ? lv_start_gap : SP_FLT(0.0));
+  lv_start_gap = (lv_dt - lv_t);
 #line 445 "spms1_osc.rb"
-  lv_end_gap = (lv_t - ((SP_FLT(1.0) - lv_dt)));
+  lv_start = (((lv_start_gap > SP_FLT(0.0))) ? lv_start_gap : SP_FLT(0.0));
 #line 446 "spms1_osc.rb"
-  lv_ending = (((lv_end_gap > SP_FLT(0.0))) ? lv_end_gap : SP_FLT(0.0));
+  lv_end_gap = (lv_t - ((SP_FLT(1.0) - lv_dt)));
 #line 447 "spms1_osc.rb"
-  lv_num_start = (lv_start * lv_dt_inv);
+  lv_ending = (((lv_end_gap > SP_FLT(0.0))) ? lv_end_gap : SP_FLT(0.0));
 #line 448 "spms1_osc.rb"
+  lv_num_start = (lv_start * lv_dt_inv);
+#line 449 "spms1_osc.rb"
   lv_num_end = (lv_ending * lv_dt_inv);
-#line 449 "spms1_osc.rb"
+#line 450 "spms1_osc.rb"
   return ((lv_num_end * lv_num_end) - (lv_num_start * lv_num_start));
-#line 449 "spms1_osc.rb"
+#line 450 "spms1_osc.rb"
   return SP_FLT(0.0);
-#line 449 "spms1_osc.rb"
+#line 450 "spms1_osc.rb"
 }
 #line 21 "spms1_noise.rb"
 static void sp_Noise_initialize(sp_Noise *self, sp_int lv_sample_rate) {
@@ -5870,1371 +5873,1371 @@ static inline SP_ALWAYS_INLINE sp_float sp_Noise_low_pass_coef(sp_Noise *self, s
   return SP_FLT(0.0);
 #line 109 "spms1_noise.rb"
 }
-#line 219 "spms1_filter.rb"
+#line 222 "spms1_filter.rb"
 static void sp_Filter_initialize(sp_Filter *self, sp_int lv_sample_rate) {
-#line 219 "spms1_filter.rb"
+#line 222 "spms1_filter.rb"
     SP_GC_SAVE();
-#line 219 "spms1_filter.rb"
+#line 222 "spms1_filter.rb"
     struct { sp_gc_frame_hdr h; sp_RbVal v[1]; void **p[1]; } _gcf = {{1, 1}}; SP_GC_ROOT_FRAME(_gcf);
-#line 219 "spms1_filter.rb"
+#line 222 "spms1_filter.rb"
     sp_float lv_self_osc_fade_end = SP_FLT(0.0);
-#line 219 "spms1_filter.rb"
+#line 222 "spms1_filter.rb"
     sp_int lv_i = 0;
-#line 219 "spms1_filter.rb"
+#line 222 "spms1_filter.rb"
     sp_float lv_freq = SP_FLT(0.0);
-#line 220 "spms1_filter.rb"
+#line 223 "spms1_filter.rb"
   self->iv_sample_rate = lv_sample_rate;
-#line 221 "spms1_filter.rb"
-  self->iv_smoothing_target_blend = ((cst_Spms1__Filter__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__Filter__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
 #line 224 "spms1_filter.rb"
+  self->iv_smoothing_target_blend = ((cst_Spms1__Filter__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__Filter__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
+#line 227 "spms1_filter.rb"
   self->iv_smoothing_16_blend = (SP_FLT(1.0) - sp_float_pow((SP_FLT(1.0) - self->iv_smoothing_target_blend), SP_FLT(4.0)));
-#line 228 "spms1_filter.rb"
-  self->iv_leak_step = ((SP_FLT(0.5) * SP_FLT(48000.0)) / (sp_float)(self->iv_sample_rate));
-#line 229 "spms1_filter.rb"
-  self->iv_one_over_leak_step = (SP_FLT(1.0) / self->iv_leak_step);
-#line 230 "spms1_filter.rb"
-  self->iv_self_osc_kappa = (cst_SELF_OSC_KAPPA * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate))));
 #line 231 "spms1_filter.rb"
-  self->iv_dc_blocker_coefficient = (cst_DC_BLOCKER_COEFFICIENT_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate))));
+  self->iv_leak_step = ((SP_FLT(0.5) * SP_FLT(48000.0)) / (sp_float)(self->iv_sample_rate));
 #line 232 "spms1_filter.rb"
+  self->iv_one_over_leak_step = (SP_FLT(1.0) / self->iv_leak_step);
+#line 233 "spms1_filter.rb"
+  self->iv_self_osc_kappa = (cst_SELF_OSC_KAPPA * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate))));
+#line 234 "spms1_filter.rb"
+  self->iv_dc_blocker_coefficient = (cst_DC_BLOCKER_COEFFICIENT_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate))));
+#line 235 "spms1_filter.rb"
   self->iv_self_osc_seed_lfsr = 44257LL;
-#line 237 "spms1_filter.rb"
+#line 240 "spms1_filter.rb"
   lv_self_osc_fade_end = (SP_FLT(0.47499999999999998) + ({ sp_float _t3 = sp_math_log((sp_float)(((sp_float)(lv_sample_rate) * ((SP_FLT(1.0) / ((SP_FLT(4.7999999999999998) * SP_FLT(440.0)))))))); sp_float _t4 = ((SP_FLT(10.0) * sp_math_log((sp_float)(SP_FLT(2.0))))); (_t3 / _t4); }));
-#line 238 "spms1_filter.rb"
+#line 241 "spms1_filter.rb"
   self->iv_self_osc_fade_scale = (SP_FLT(1.0) / cst_SELF_OSC_FADE_WIDTH);
-#line 239 "spms1_filter.rb"
+#line 242 "spms1_filter.rb"
   self->iv_self_osc_fade_offset = (lv_self_osc_fade_end * self->iv_self_osc_fade_scale);
-#line 245 "spms1_filter.rb"
-  sp_int _t6 = 122LL;
-#line 245 "spms1_filter.rb"
-  sp_float _t7 = SP_FLT(0.0);
-#line 245 "spms1_filter.rb"
-  sp_ary_new_size_chk(_t6);
-#line 245 "spms1_filter.rb"
-  sp_FloatArray *_t8 = sp_FloatArray_new_fill(_t6, _t7);
-#line 245 "spms1_filter.rb"
-  _gcf.p[0] = SP_GC_ENTRY_PTR(_t8);
-#line 245 "spms1_filter.rb"
-  { __typeof__(self) _wb1 = self; _wb1->iv_g_table = _t8; sp_gc_wb((void *)_wb1); }
-#line 246 "spms1_filter.rb"
-  lv_i = 0LL;
-#line 247 "spms1_filter.rb"
-  while ((lv_i < 121LL)) {
 #line 248 "spms1_filter.rb"
-    lv_freq = (SP_FLT(440.0) * (sp_float_pow(SP_FLT(2.0), (((((sp_float)(lv_i)) - SP_FLT(57.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))));
+  sp_int _t6 = 122LL;
+#line 248 "spms1_filter.rb"
+  sp_float _t7 = SP_FLT(0.0);
+#line 248 "spms1_filter.rb"
+  sp_ary_new_size_chk(_t6);
+#line 248 "spms1_filter.rb"
+  sp_FloatArray *_t8 = sp_FloatArray_new_fill(_t6, _t7);
+#line 248 "spms1_filter.rb"
+  _gcf.p[0] = SP_GC_ENTRY_PTR(_t8);
+#line 248 "spms1_filter.rb"
+  { __typeof__(self) _wb1 = self; _wb1->iv_g_table = _t8; sp_gc_wb((void *)_wb1); }
 #line 249 "spms1_filter.rb"
-    { sp_FloatArray *_t11 = self->iv_g_table; _gcf.v[0] = SP_GC_SLOT_PTR(_t11); sp_int _t10 = lv_i; sp_FloatArray_set(_t11, _t10, tan((sp_float)(((SP_FLT_PI * lv_freq) * ((SP_FLT(1.0) / (sp_float)(lv_sample_rate))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+  lv_i = 0LL;
 #line 250 "spms1_filter.rb"
-    lv_i = (sp_int_add(lv_i, 1LL));
-#line 250 "spms1_filter.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 250 "spms1_filter.rb"
-  }
+  while ((lv_i < 121LL)) {
+#line 251 "spms1_filter.rb"
+    lv_freq = (SP_FLT(440.0) * (sp_float_pow(SP_FLT(2.0), (((((sp_float)(lv_i)) - SP_FLT(57.0)) * ((SP_FLT(1.0) / SP_FLT(12.0))))))));
 #line 252 "spms1_filter.rb"
-  sp_FloatArray_set_nilable(self->iv_g_table, 121LL, sp_FloatArray_oget(self->iv_g_table, 120LL));
-#line 254 "spms1_filter.rb"
-  self->iv_cutoff = SP_FLT(1.0);
-#line 255 "spms1_filter.rb"
-  self->iv_resonance = SP_FLT(0.0);
-#line 258 "spms1_filter.rb"
-  self->iv_modulation_1_amount = SP_FLT(0.0);
-#line 259 "spms1_filter.rb"
-  self->iv_modulation_2_amount = SP_FLT(0.0);
-#line 260 "spms1_filter.rb"
-  self->iv_modulation_1_polarity = SP_FLT(1.0);
-#line 261 "spms1_filter.rb"
-  self->iv_modulation_2_polarity = SP_FLT(1.0);
-#line 262 "spms1_filter.rb"
-  self->iv_modulation_1_depth = SP_FLT(0.0);
-#line 263 "spms1_filter.rb"
-  self->iv_modulation_2_depth = SP_FLT(0.0);
-#line 264 "spms1_filter.rb"
-  self->iv_pitch_amount = SP_FLT(0.0);
-#line 265 "spms1_filter.rb"
-  self->iv_pitch_polarity = SP_FLT(1.0);
-#line 266 "spms1_filter.rb"
-  self->iv_pitch_depth = SP_FLT(0.0);
-#line 267 "spms1_filter.rb"
-  self->iv_mode_lp = SP_FLT(1.0);
-#line 268 "spms1_filter.rb"
-  self->iv_mode_hp = SP_FLT(0.0);
-#line 269 "spms1_filter.rb"
-  self->iv_mode_bp = SP_FLT(0.0);
-#line 273 "spms1_filter.rb"
-  self->iv_stage_1_cutoff = SP_FLT(0.0);
-#line 274 "spms1_filter.rb"
-  self->iv_stage_1_resonance = SP_FLT(0.0);
-#line 275 "spms1_filter.rb"
-  self->iv_stage_1_modulation_1_depth = SP_FLT(0.0);
-#line 276 "spms1_filter.rb"
-  self->iv_stage_1_modulation_2_depth = SP_FLT(0.0);
-#line 277 "spms1_filter.rb"
-  self->iv_stage_1_pitch_depth = SP_FLT(0.0);
-#line 278 "spms1_filter.rb"
-  self->iv_stage_1_mode_lp = SP_FLT(1.0);
-#line 279 "spms1_filter.rb"
-  self->iv_stage_1_mode_hp = SP_FLT(0.0);
-#line 280 "spms1_filter.rb"
-  self->iv_stage_1_mode_bp = SP_FLT(0.0);
-#line 281 "spms1_filter.rb"
-  self->iv_current_cutoff = SP_FLT(0.0);
-#line 282 "spms1_filter.rb"
-  self->iv_current_resonance = SP_FLT(0.0);
-#line 283 "spms1_filter.rb"
-  self->iv_current_modulation_1_depth = SP_FLT(0.0);
-#line 284 "spms1_filter.rb"
-  self->iv_current_modulation_2_depth = SP_FLT(0.0);
-#line 285 "spms1_filter.rb"
-  self->iv_current_pitch_depth = SP_FLT(0.0);
-#line 286 "spms1_filter.rb"
-  self->iv_current_mode_lp = SP_FLT(1.0);
-#line 287 "spms1_filter.rb"
-  self->iv_current_mode_hp = SP_FLT(0.0);
-#line 288 "spms1_filter.rb"
-  self->iv_current_mode_bp = SP_FLT(0.0);
-#line 290 "spms1_filter.rb"
-  self->iv_g = SP_FLT(0.0);
-#line 291 "spms1_filter.rb"
-  self->iv_g_plus_k = SP_FLT(0.0);
-#line 292 "spms1_filter.rb"
-  self->iv_one_over_a0 = SP_FLT(1.0);
-#line 293 "spms1_filter.rb"
-  self->iv_output_level = SP_FLT(1.0);
-#line 294 "spms1_filter.rb"
-  self->iv_k = SP_FLT(0.0);
-#line 295 "spms1_filter.rb"
-  self->iv_s1 = SP_FLT(0.0);
-#line 296 "spms1_filter.rb"
-  self->iv_s2 = SP_FLT(0.0);
-#line 297 "spms1_filter.rb"
-  self->iv_dc_blocker = SP_FLT(0.0);
-#line 298 "spms1_filter.rb"
-  self->iv_dc_blocker_hp = SP_FLT(0.0);
-#line 299 "spms1_filter.rb"
-  self->iv_dc_blocker_bp = SP_FLT(0.0);
-#line 300 "spms1_filter.rb"
-  self->iv_output_lp = SP_FLT(0.0);
-#line 301 "spms1_filter.rb"
-  self->iv_output_hp = SP_FLT(0.0);
-#line 302 "spms1_filter.rb"
-  self->iv_output_bp = SP_FLT(0.0);
-#line 304 "spms1_filter.rb"
-  self->iv_current_pitch_input = ({ sp_float _t13 = SP_FLT(0.0); self->iv__nilb[0] = 0; _t13; });
-#line 305 "spms1_filter.rb"
-  self->iv_current_modulation_1_input = ({ sp_float _t14 = SP_FLT(0.0); self->iv__nilb[1] = 0; _t14; });
-#line 306 "spms1_filter.rb"
-  self->iv_current_modulation_2_input = ({ sp_float _t15 = SP_FLT(0.0); self->iv__nilb[2] = 0; _t15; });
-#line 307 "spms1_filter.rb"
-  self->iv_gain_1 = SP_FLT(1.0);
-#line 308 "spms1_filter.rb"
-  self->iv_stage_1_gain_1 = SP_FLT(0.0);
-#line 309 "spms1_filter.rb"
-  self->iv_current_gain_1 = SP_FLT(0.0);
-#line 310 "spms1_filter.rb"
-  self->iv_gain_2 = SP_FLT(1.0);
-#line 311 "spms1_filter.rb"
-  self->iv_stage_1_gain_2 = SP_FLT(0.0);
-#line 312 "spms1_filter.rb"
-  self->iv_current_gain_2 = SP_FLT(0.0);
-#line 313 "spms1_filter.rb"
-  self->iv_drive = SP_FLT(0.0);
-#line 314 "spms1_filter.rb"
-  self->iv_stage_1_drive = SP_FLT(0.0);
-#line 315 "spms1_filter.rb"
-  self->iv_current_drive = SP_FLT(0.0);
-#line 316 "spms1_filter.rb"
-  self->iv_leak_bias = SP_FLT(0.25);
-#line 317 "spms1_filter.rb"
-  self->iv_leak_ceiling = SP_FLT(8.0);
-#line 318 "spms1_filter.rb"
-  self->iv_leak_floor = cst_SOFT_CLIP_FLOOR;
-#line 319 "spms1_filter.rb"
-  self->iv_leak_gain_scale = cst_LEAK_CLIP_GAIN_SCALE;
-#line 320 "spms1_filter.rb"
-  self->iv_leak_offset = cst_LEAK_CLIP_OFFSET;
-#line 321 "spms1_filter.rb"
-  self->iv_leak_slope_scale = cst_LEAK_SLOPE_SCALE;
-#line 322 "spms1_filter.rb"
-  self->iv_leak_bias_gain = cst_SOFT_CLIP_BIAS_GAIN;
-#line 323 "spms1_filter.rb"
-  self->iv_leak_slope_offset = cst_LEAK_SLOPE_OFFSET;
-#line 326 "spms1_filter.rb"
-  self->iv_lp_leak_bias = SP_FLT(0.0);
-#line 327 "spms1_filter.rb"
-  self->iv_lp_leak_bias_gain = SP_FLT(1.0);
-#line 328 "spms1_filter.rb"
-  self->iv_lp_leak_offset = SP_FLT(0.0);
-#line 329 "spms1_filter.rb"
-  self->iv_lp_leak_gain_scale = cst_SOFT_CLIP_GAIN_SCALE;
-#line 330 "spms1_filter.rb"
-  self->iv_lp_leak_step = SP_FLT(0.0);
-#line 332 "spms1_filter.rb"
-  sp_Filter_smooth_mode_and_gains((sp_Filter *)self);
-#line 333 "spms1_filter.rb"
-  sp_Filter_update_resonance((sp_Filter *)self);
-#line 334 "spms1_filter.rb"
-  sp_Filter_update_coefficients((sp_Filter *)self);
-#line 334 "spms1_filter.rb"
-}
-#line 338 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_drive(sp_Filter *self, sp_ofloat lv_drive) {
-#line 339 "spms1_filter.rb"
-  self->iv_drive = sp_Dsp_s_clamp(lv_drive, SP_FLT(0.0), SP_FLT(1.0));
-#line 339 "spms1_filter.rb"
-}
-#line 346 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_gain_1(sp_Filter *self, sp_ofloat lv_gain) {
-#line 346 "spms1_filter.rb"
-    sp_float lv_clamped_gain = SP_FLT(0.0);
-#line 347 "spms1_filter.rb"
-  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, SP_FLT(0.0), SP_FLT(1.0));
-#line 348 "spms1_filter.rb"
-  self->iv_gain_1 = ((SP_FLT(4.0) * lv_clamped_gain) * lv_clamped_gain);
-#line 348 "spms1_filter.rb"
-}
-#line 351 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_gain_2(sp_Filter *self, sp_ofloat lv_gain) {
-#line 351 "spms1_filter.rb"
-    sp_float lv_clamped_gain = SP_FLT(0.0);
-#line 352 "spms1_filter.rb"
-  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, SP_FLT(0.0), SP_FLT(1.0));
-#line 353 "spms1_filter.rb"
-  self->iv_gain_2 = ((SP_FLT(4.0) * lv_clamped_gain) * lv_clamped_gain);
-#line 353 "spms1_filter.rb"
-}
-#line 361 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_cutoff(sp_Filter *self, sp_ofloat lv_cutoff) {
-#line 362 "spms1_filter.rb"
-  self->iv_cutoff = sp_Dsp_s_clamp(lv_cutoff, SP_FLT(0.0), SP_FLT(1.0));
-#line 362 "spms1_filter.rb"
-}
-#line 368 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_modulation_1_amount(sp_Filter *self, sp_ofloat lv_amount) {
-#line 369 "spms1_filter.rb"
-  self->iv_modulation_1_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
-#line 370 "spms1_filter.rb"
-  self->iv_modulation_1_depth = (self->iv_modulation_1_amount * self->iv_modulation_1_polarity);
-#line 370 "spms1_filter.rb"
-}
-#line 373 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_modulation_2_amount(sp_Filter *self, sp_ofloat lv_amount) {
-#line 374 "spms1_filter.rb"
-  self->iv_modulation_2_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
-#line 375 "spms1_filter.rb"
-  self->iv_modulation_2_depth = (self->iv_modulation_2_amount * self->iv_modulation_2_polarity);
-#line 375 "spms1_filter.rb"
-}
-#line 381 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_modulation_1_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
-#line 381 "spms1_filter.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
-#line 382 "spms1_filter.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
-#line 383 "spms1_filter.rb"
-  self->iv_modulation_1_polarity = (lv_clamped + lv_clamped);
-#line 384 "spms1_filter.rb"
-  self->iv_modulation_1_depth = (self->iv_modulation_1_amount * self->iv_modulation_1_polarity);
-#line 384 "spms1_filter.rb"
-}
-#line 387 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_modulation_2_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
-#line 387 "spms1_filter.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
-#line 388 "spms1_filter.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
-#line 389 "spms1_filter.rb"
-  self->iv_modulation_2_polarity = (lv_clamped + lv_clamped);
-#line 390 "spms1_filter.rb"
-  self->iv_modulation_2_depth = (self->iv_modulation_2_amount * self->iv_modulation_2_polarity);
-#line 390 "spms1_filter.rb"
-}
-#line 400 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_pitch_amount(sp_Filter *self, sp_ofloat lv_amount) {
-#line 401 "spms1_filter.rb"
-  self->iv_pitch_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
-#line 402 "spms1_filter.rb"
-  self->iv_pitch_depth = (self->iv_pitch_amount * self->iv_pitch_polarity);
-#line 402 "spms1_filter.rb"
-}
-#line 405 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_pitch_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
-#line 405 "spms1_filter.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
-#line 406 "spms1_filter.rb"
-  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
-#line 407 "spms1_filter.rb"
-  self->iv_pitch_polarity = (lv_clamped + lv_clamped);
-#line 408 "spms1_filter.rb"
-  self->iv_pitch_depth = (self->iv_pitch_amount * self->iv_pitch_polarity);
-#line 408 "spms1_filter.rb"
-}
-#line 413 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_resonance(sp_Filter *self, sp_ofloat lv_resonance) {
-#line 414 "spms1_filter.rb"
-  self->iv_resonance = sp_Dsp_s_clamp(lv_resonance, SP_FLT(0.0), SP_FLT(1.0));
-#line 414 "spms1_filter.rb"
-}
-#line 426 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_set_mode(sp_Filter *self, sp_ofloat lv_mode) {
-#line 426 "spms1_filter.rb"
-    sp_float lv_x = SP_FLT(0.0);
-#line 427 "spms1_filter.rb"
-  lv_x = (sp_Dsp_s_clamp(lv_mode, SP_FLT(0.0), SP_FLT(1.0)) * SP_FLT(4.0));
-#line 428 "spms1_filter.rb"
-  if ((lv_x <= SP_FLT(1.0))) {
-#line 429 "spms1_filter.rb"
-    self->iv_mode_lp = SP_FLT(1.0);
-#line 430 "spms1_filter.rb"
-    self->iv_mode_hp = lv_x;
-#line 431 "spms1_filter.rb"
-    self->iv_mode_bp = SP_FLT(0.0);
-#line 431 "spms1_filter.rb"
+    { sp_FloatArray *_t11 = self->iv_g_table; _gcf.v[0] = SP_GC_SLOT_PTR(_t11); sp_int _t10 = lv_i; sp_FloatArray_set(_t11, _t10, tan((sp_float)(((SP_FLT_PI * lv_freq) * ((SP_FLT(1.0) / (sp_float)(lv_sample_rate))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+#line 253 "spms1_filter.rb"
+    lv_i = (sp_int_add(lv_i, 1LL));
+#line 253 "spms1_filter.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 253 "spms1_filter.rb"
   }
+#line 255 "spms1_filter.rb"
+  sp_FloatArray_set_nilable(self->iv_g_table, 121LL, sp_FloatArray_oget(self->iv_g_table, 120LL));
+#line 256 "spms1_filter.rb"
+  ((void)(sp_Dsp_s_set_table(1LL, self->iv_g_table)), (const char *)0);
+#line 258 "spms1_filter.rb"
+  self->iv_cutoff = SP_FLT(1.0);
+#line 259 "spms1_filter.rb"
+  self->iv_resonance = SP_FLT(0.0);
+#line 262 "spms1_filter.rb"
+  self->iv_modulation_1_amount = SP_FLT(0.0);
+#line 263 "spms1_filter.rb"
+  self->iv_modulation_2_amount = SP_FLT(0.0);
+#line 264 "spms1_filter.rb"
+  self->iv_modulation_1_polarity = SP_FLT(1.0);
+#line 265 "spms1_filter.rb"
+  self->iv_modulation_2_polarity = SP_FLT(1.0);
+#line 266 "spms1_filter.rb"
+  self->iv_modulation_1_depth = SP_FLT(0.0);
+#line 267 "spms1_filter.rb"
+  self->iv_modulation_2_depth = SP_FLT(0.0);
+#line 268 "spms1_filter.rb"
+  self->iv_pitch_amount = SP_FLT(0.0);
+#line 269 "spms1_filter.rb"
+  self->iv_pitch_polarity = SP_FLT(1.0);
+#line 270 "spms1_filter.rb"
+  self->iv_pitch_depth = SP_FLT(0.0);
+#line 271 "spms1_filter.rb"
+  self->iv_mode_lp = SP_FLT(1.0);
+#line 272 "spms1_filter.rb"
+  self->iv_mode_hp = SP_FLT(0.0);
+#line 273 "spms1_filter.rb"
+  self->iv_mode_bp = SP_FLT(0.0);
+#line 277 "spms1_filter.rb"
+  self->iv_stage_1_cutoff = SP_FLT(0.0);
+#line 278 "spms1_filter.rb"
+  self->iv_stage_1_resonance = SP_FLT(0.0);
+#line 279 "spms1_filter.rb"
+  self->iv_stage_1_modulation_1_depth = SP_FLT(0.0);
+#line 280 "spms1_filter.rb"
+  self->iv_stage_1_modulation_2_depth = SP_FLT(0.0);
+#line 281 "spms1_filter.rb"
+  self->iv_stage_1_pitch_depth = SP_FLT(0.0);
+#line 282 "spms1_filter.rb"
+  self->iv_stage_1_mode_lp = SP_FLT(1.0);
+#line 283 "spms1_filter.rb"
+  self->iv_stage_1_mode_hp = SP_FLT(0.0);
+#line 284 "spms1_filter.rb"
+  self->iv_stage_1_mode_bp = SP_FLT(0.0);
+#line 285 "spms1_filter.rb"
+  self->iv_current_cutoff = SP_FLT(0.0);
+#line 286 "spms1_filter.rb"
+  self->iv_current_resonance = SP_FLT(0.0);
+#line 287 "spms1_filter.rb"
+  self->iv_current_modulation_1_depth = SP_FLT(0.0);
+#line 288 "spms1_filter.rb"
+  self->iv_current_modulation_2_depth = SP_FLT(0.0);
+#line 289 "spms1_filter.rb"
+  self->iv_current_pitch_depth = SP_FLT(0.0);
+#line 290 "spms1_filter.rb"
+  self->iv_current_mode_lp = SP_FLT(1.0);
+#line 291 "spms1_filter.rb"
+  self->iv_current_mode_hp = SP_FLT(0.0);
+#line 292 "spms1_filter.rb"
+  self->iv_current_mode_bp = SP_FLT(0.0);
+#line 294 "spms1_filter.rb"
+  self->iv_g = SP_FLT(0.0);
+#line 295 "spms1_filter.rb"
+  self->iv_g_plus_k = SP_FLT(0.0);
+#line 296 "spms1_filter.rb"
+  self->iv_one_over_a0 = SP_FLT(1.0);
+#line 297 "spms1_filter.rb"
+  self->iv_output_level = SP_FLT(1.0);
+#line 298 "spms1_filter.rb"
+  self->iv_k = SP_FLT(0.0);
+#line 299 "spms1_filter.rb"
+  self->iv_s1 = SP_FLT(0.0);
+#line 300 "spms1_filter.rb"
+  self->iv_s2 = SP_FLT(0.0);
+#line 301 "spms1_filter.rb"
+  self->iv_dc_blocker = SP_FLT(0.0);
+#line 302 "spms1_filter.rb"
+  self->iv_dc_blocker_hp = SP_FLT(0.0);
+#line 303 "spms1_filter.rb"
+  self->iv_dc_blocker_bp = SP_FLT(0.0);
+#line 304 "spms1_filter.rb"
+  self->iv_output_lp = SP_FLT(0.0);
+#line 305 "spms1_filter.rb"
+  self->iv_output_hp = SP_FLT(0.0);
+#line 306 "spms1_filter.rb"
+  self->iv_output_bp = SP_FLT(0.0);
+#line 308 "spms1_filter.rb"
+  self->iv_current_pitch_input = ({ sp_float _t14 = SP_FLT(0.0); self->iv__nilb[0] = 0; _t14; });
+#line 309 "spms1_filter.rb"
+  self->iv_current_modulation_1_input = ({ sp_float _t15 = SP_FLT(0.0); self->iv__nilb[1] = 0; _t15; });
+#line 310 "spms1_filter.rb"
+  self->iv_current_modulation_2_input = ({ sp_float _t16 = SP_FLT(0.0); self->iv__nilb[2] = 0; _t16; });
+#line 311 "spms1_filter.rb"
+  self->iv_gain_1 = SP_FLT(1.0);
+#line 312 "spms1_filter.rb"
+  self->iv_stage_1_gain_1 = SP_FLT(0.0);
+#line 313 "spms1_filter.rb"
+  self->iv_current_gain_1 = SP_FLT(0.0);
+#line 314 "spms1_filter.rb"
+  self->iv_gain_2 = SP_FLT(1.0);
+#line 315 "spms1_filter.rb"
+  self->iv_stage_1_gain_2 = SP_FLT(0.0);
+#line 316 "spms1_filter.rb"
+  self->iv_current_gain_2 = SP_FLT(0.0);
+#line 317 "spms1_filter.rb"
+  self->iv_drive = SP_FLT(0.0);
+#line 318 "spms1_filter.rb"
+  self->iv_stage_1_drive = SP_FLT(0.0);
+#line 319 "spms1_filter.rb"
+  self->iv_current_drive = SP_FLT(0.0);
+#line 320 "spms1_filter.rb"
+  self->iv_leak_bias = SP_FLT(0.25);
+#line 321 "spms1_filter.rb"
+  self->iv_leak_ceiling = SP_FLT(8.0);
+#line 322 "spms1_filter.rb"
+  self->iv_leak_floor = cst_SOFT_CLIP_FLOOR;
+#line 323 "spms1_filter.rb"
+  self->iv_leak_gain_scale = cst_LEAK_CLIP_GAIN_SCALE;
+#line 324 "spms1_filter.rb"
+  self->iv_leak_offset = cst_LEAK_CLIP_OFFSET;
+#line 325 "spms1_filter.rb"
+  self->iv_leak_slope_scale = cst_LEAK_SLOPE_SCALE;
+#line 326 "spms1_filter.rb"
+  self->iv_leak_bias_gain = cst_SOFT_CLIP_BIAS_GAIN;
+#line 327 "spms1_filter.rb"
+  self->iv_leak_slope_offset = cst_LEAK_SLOPE_OFFSET;
+#line 330 "spms1_filter.rb"
+  self->iv_lp_leak_bias = SP_FLT(0.0);
+#line 331 "spms1_filter.rb"
+  self->iv_lp_leak_bias_gain = SP_FLT(1.0);
+#line 332 "spms1_filter.rb"
+  self->iv_lp_leak_offset = SP_FLT(0.0);
+#line 333 "spms1_filter.rb"
+  self->iv_lp_leak_gain_scale = cst_SOFT_CLIP_GAIN_SCALE;
+#line 334 "spms1_filter.rb"
+  self->iv_lp_leak_step = SP_FLT(0.0);
+#line 336 "spms1_filter.rb"
+  sp_Filter_smooth_mode_and_gains((sp_Filter *)self);
+#line 337 "spms1_filter.rb"
+  sp_Filter_update_resonance((sp_Filter *)self);
+#line 338 "spms1_filter.rb"
+  sp_Filter_update_coefficients((sp_Filter *)self);
+#line 338 "spms1_filter.rb"
+}
+#line 342 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_drive(sp_Filter *self, sp_ofloat lv_drive) {
+#line 343 "spms1_filter.rb"
+  self->iv_drive = sp_Dsp_s_clamp(lv_drive, SP_FLT(0.0), SP_FLT(1.0));
+#line 343 "spms1_filter.rb"
+}
+#line 350 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_gain_1(sp_Filter *self, sp_ofloat lv_gain) {
+#line 350 "spms1_filter.rb"
+    sp_float lv_clamped_gain = SP_FLT(0.0);
+#line 351 "spms1_filter.rb"
+  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, SP_FLT(0.0), SP_FLT(1.0));
+#line 352 "spms1_filter.rb"
+  self->iv_gain_1 = ((SP_FLT(4.0) * lv_clamped_gain) * lv_clamped_gain);
+#line 352 "spms1_filter.rb"
+}
+#line 355 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_gain_2(sp_Filter *self, sp_ofloat lv_gain) {
+#line 355 "spms1_filter.rb"
+    sp_float lv_clamped_gain = SP_FLT(0.0);
+#line 356 "spms1_filter.rb"
+  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, SP_FLT(0.0), SP_FLT(1.0));
+#line 357 "spms1_filter.rb"
+  self->iv_gain_2 = ((SP_FLT(4.0) * lv_clamped_gain) * lv_clamped_gain);
+#line 357 "spms1_filter.rb"
+}
+#line 365 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_cutoff(sp_Filter *self, sp_ofloat lv_cutoff) {
+#line 366 "spms1_filter.rb"
+  self->iv_cutoff = sp_Dsp_s_clamp(lv_cutoff, SP_FLT(0.0), SP_FLT(1.0));
+#line 366 "spms1_filter.rb"
+}
+#line 372 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_modulation_1_amount(sp_Filter *self, sp_ofloat lv_amount) {
+#line 373 "spms1_filter.rb"
+  self->iv_modulation_1_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
+#line 374 "spms1_filter.rb"
+  self->iv_modulation_1_depth = (self->iv_modulation_1_amount * self->iv_modulation_1_polarity);
+#line 374 "spms1_filter.rb"
+}
+#line 377 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_modulation_2_amount(sp_Filter *self, sp_ofloat lv_amount) {
+#line 378 "spms1_filter.rb"
+  self->iv_modulation_2_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
+#line 379 "spms1_filter.rb"
+  self->iv_modulation_2_depth = (self->iv_modulation_2_amount * self->iv_modulation_2_polarity);
+#line 379 "spms1_filter.rb"
+}
+#line 385 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_modulation_1_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
+#line 385 "spms1_filter.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
+#line 386 "spms1_filter.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+#line 387 "spms1_filter.rb"
+  self->iv_modulation_1_polarity = (lv_clamped + lv_clamped);
+#line 388 "spms1_filter.rb"
+  self->iv_modulation_1_depth = (self->iv_modulation_1_amount * self->iv_modulation_1_polarity);
+#line 388 "spms1_filter.rb"
+}
+#line 391 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_modulation_2_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
+#line 391 "spms1_filter.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
+#line 392 "spms1_filter.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+#line 393 "spms1_filter.rb"
+  self->iv_modulation_2_polarity = (lv_clamped + lv_clamped);
+#line 394 "spms1_filter.rb"
+  self->iv_modulation_2_depth = (self->iv_modulation_2_amount * self->iv_modulation_2_polarity);
+#line 394 "spms1_filter.rb"
+}
+#line 404 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_pitch_amount(sp_Filter *self, sp_ofloat lv_amount) {
+#line 405 "spms1_filter.rb"
+  self->iv_pitch_amount = sp_Dsp_s_clamp(lv_amount, SP_FLT(0.0), SP_FLT(1.0));
+#line 406 "spms1_filter.rb"
+  self->iv_pitch_depth = (self->iv_pitch_amount * self->iv_pitch_polarity);
+#line 406 "spms1_filter.rb"
+}
+#line 409 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_pitch_polarity(sp_Filter *self, sp_ofloat lv_polarity) {
+#line 409 "spms1_filter.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
+#line 410 "spms1_filter.rb"
+  lv_clamped = sp_Dsp_s_clamp(lv_polarity, SP_FLT(-0.5), SP_FLT(0.5));
+#line 411 "spms1_filter.rb"
+  self->iv_pitch_polarity = (lv_clamped + lv_clamped);
+#line 412 "spms1_filter.rb"
+  self->iv_pitch_depth = (self->iv_pitch_amount * self->iv_pitch_polarity);
+#line 412 "spms1_filter.rb"
+}
+#line 417 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_resonance(sp_Filter *self, sp_ofloat lv_resonance) {
+#line 418 "spms1_filter.rb"
+  self->iv_resonance = sp_Dsp_s_clamp(lv_resonance, SP_FLT(0.0), SP_FLT(1.0));
+#line 418 "spms1_filter.rb"
+}
+#line 430 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_set_mode(sp_Filter *self, sp_ofloat lv_mode) {
+#line 430 "spms1_filter.rb"
+    sp_float lv_x = SP_FLT(0.0);
+#line 431 "spms1_filter.rb"
+  lv_x = (sp_Dsp_s_clamp(lv_mode, SP_FLT(0.0), SP_FLT(1.0)) * SP_FLT(4.0));
 #line 432 "spms1_filter.rb"
-  else if ((lv_x <= SP_FLT(2.0))) {
+  if ((lv_x <= SP_FLT(1.0))) {
 #line 433 "spms1_filter.rb"
-    self->iv_mode_lp = (SP_FLT(2.0) - lv_x);
+    self->iv_mode_lp = SP_FLT(1.0);
 #line 434 "spms1_filter.rb"
-    self->iv_mode_hp = SP_FLT(1.0);
+    self->iv_mode_hp = lv_x;
 #line 435 "spms1_filter.rb"
     self->iv_mode_bp = SP_FLT(0.0);
 #line 435 "spms1_filter.rb"
   }
 #line 436 "spms1_filter.rb"
-  else if ((lv_x <= SP_FLT(3.0))) {
+  else if ((lv_x <= SP_FLT(2.0))) {
 #line 437 "spms1_filter.rb"
-    self->iv_mode_lp = SP_FLT(0.0);
+    self->iv_mode_lp = (SP_FLT(2.0) - lv_x);
 #line 438 "spms1_filter.rb"
-    self->iv_mode_hp = (SP_FLT(3.0) - lv_x);
+    self->iv_mode_hp = SP_FLT(1.0);
 #line 439 "spms1_filter.rb"
-    self->iv_mode_bp = (lv_x - SP_FLT(2.0));
+    self->iv_mode_bp = SP_FLT(0.0);
 #line 439 "spms1_filter.rb"
   }
-#line 439 "spms1_filter.rb"
-  else {
+#line 440 "spms1_filter.rb"
+  else if ((lv_x <= SP_FLT(3.0))) {
 #line 441 "spms1_filter.rb"
-    self->iv_mode_lp = (lv_x - SP_FLT(3.0));
+    self->iv_mode_lp = SP_FLT(0.0);
 #line 442 "spms1_filter.rb"
+    self->iv_mode_hp = (SP_FLT(3.0) - lv_x);
+#line 443 "spms1_filter.rb"
+    self->iv_mode_bp = (lv_x - SP_FLT(2.0));
+#line 443 "spms1_filter.rb"
+  }
+#line 443 "spms1_filter.rb"
+  else {
+#line 445 "spms1_filter.rb"
+    self->iv_mode_lp = (lv_x - SP_FLT(3.0));
+#line 446 "spms1_filter.rb"
     self->iv_mode_hp = SP_FLT(0.0);
-#line 443 "spms1_filter.rb"
+#line 447 "spms1_filter.rb"
     self->iv_mode_bp = (SP_FLT(4.0) - lv_x);
-#line 443 "spms1_filter.rb"
+#line 447 "spms1_filter.rb"
   }
-#line 443 "spms1_filter.rb"
+#line 447 "spms1_filter.rb"
 }
-#line 451 "spms1_filter.rb"
-static void sp_Filter_smooth_parameters(sp_Filter *self) {
-#line 451 "spms1_filter.rb"
-    sp_float lv_position = SP_FLT(0.0);
-#line 451 "spms1_filter.rb"
-    sp_int lv_index = 0;
-#line 451 "spms1_filter.rb"
-    sp_float lv_drive_gain = SP_FLT(0.0);
-#line 451 "spms1_filter.rb"
-    sp_float lv_one_over_drive = SP_FLT(0.0);
-#line 451 "spms1_filter.rb"
-    sp_float lv_drive_squared = SP_FLT(0.0);
-#line 451 "spms1_filter.rb"
-    sp_float lv_lp_bias = SP_FLT(0.0);
-#line 451 "spms1_filter.rb"
-    sp_float lv_bp_bias = SP_FLT(0.0);
-#line 451 "spms1_filter.rb"
-    sp_float lv_bp_bias_squared_scaled = SP_FLT(0.0);
-#line 451 "spms1_filter.rb"
-    sp_float lv_lp_bias_squared_scaled = SP_FLT(0.0);
-#line 452 "spms1_filter.rb"
-  self->iv_stage_1_cutoff = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_cutoff), sp_ofloat_of(self->iv_stage_1_cutoff), self->iv_smoothing_16_blend);
-#line 453 "spms1_filter.rb"
-  self->iv_current_cutoff = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_cutoff), sp_ofloat_of(self->iv_current_cutoff), self->iv_smoothing_16_blend);
-#line 454 "spms1_filter.rb"
-  self->iv_stage_1_resonance = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_resonance), sp_ofloat_of(self->iv_stage_1_resonance), self->iv_smoothing_16_blend);
 #line 455 "spms1_filter.rb"
-  self->iv_current_resonance = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_resonance), sp_ofloat_of(self->iv_current_resonance), self->iv_smoothing_16_blend);
+static void sp_Filter_smooth_parameters(sp_Filter *self) {
+#line 455 "spms1_filter.rb"
+    sp_float lv_position = SP_FLT(0.0);
+#line 455 "spms1_filter.rb"
+    sp_int lv_index = 0;
+#line 455 "spms1_filter.rb"
+    sp_float lv_drive_gain = SP_FLT(0.0);
+#line 455 "spms1_filter.rb"
+    sp_float lv_one_over_drive = SP_FLT(0.0);
+#line 455 "spms1_filter.rb"
+    sp_float lv_drive_squared = SP_FLT(0.0);
+#line 455 "spms1_filter.rb"
+    sp_float lv_lp_bias = SP_FLT(0.0);
+#line 455 "spms1_filter.rb"
+    sp_float lv_bp_bias = SP_FLT(0.0);
+#line 455 "spms1_filter.rb"
+    sp_float lv_bp_bias_squared_scaled = SP_FLT(0.0);
+#line 455 "spms1_filter.rb"
+    sp_float lv_lp_bias_squared_scaled = SP_FLT(0.0);
 #line 456 "spms1_filter.rb"
-  self->iv_stage_1_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_1_depth), sp_ofloat_of(self->iv_stage_1_modulation_1_depth), self->iv_smoothing_16_blend);
+  self->iv_stage_1_cutoff = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_cutoff), sp_ofloat_of(self->iv_stage_1_cutoff), self->iv_smoothing_16_blend);
 #line 457 "spms1_filter.rb"
-  self->iv_current_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_1_depth), sp_ofloat_of(self->iv_current_modulation_1_depth), self->iv_smoothing_16_blend);
+  self->iv_current_cutoff = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_cutoff), sp_ofloat_of(self->iv_current_cutoff), self->iv_smoothing_16_blend);
 #line 458 "spms1_filter.rb"
-  self->iv_stage_1_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_2_depth), sp_ofloat_of(self->iv_stage_1_modulation_2_depth), self->iv_smoothing_16_blend);
+  self->iv_stage_1_resonance = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_resonance), sp_ofloat_of(self->iv_stage_1_resonance), self->iv_smoothing_16_blend);
 #line 459 "spms1_filter.rb"
-  self->iv_current_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_2_depth), sp_ofloat_of(self->iv_current_modulation_2_depth), self->iv_smoothing_16_blend);
+  self->iv_current_resonance = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_resonance), sp_ofloat_of(self->iv_current_resonance), self->iv_smoothing_16_blend);
 #line 460 "spms1_filter.rb"
-  self->iv_stage_1_pitch_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pitch_depth), sp_ofloat_of(self->iv_stage_1_pitch_depth), self->iv_smoothing_16_blend);
+  self->iv_stage_1_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_1_depth), sp_ofloat_of(self->iv_stage_1_modulation_1_depth), self->iv_smoothing_16_blend);
 #line 461 "spms1_filter.rb"
-  self->iv_current_pitch_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pitch_depth), sp_ofloat_of(self->iv_current_pitch_depth), self->iv_smoothing_16_blend);
+  self->iv_current_modulation_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_1_depth), sp_ofloat_of(self->iv_current_modulation_1_depth), self->iv_smoothing_16_blend);
 #line 462 "spms1_filter.rb"
-  self->iv_stage_1_drive = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_drive), sp_ofloat_of(self->iv_stage_1_drive), self->iv_smoothing_16_blend);
+  self->iv_stage_1_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_2_depth), sp_ofloat_of(self->iv_stage_1_modulation_2_depth), self->iv_smoothing_16_blend);
 #line 463 "spms1_filter.rb"
-  self->iv_current_drive = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_drive), sp_ofloat_of(self->iv_current_drive), self->iv_smoothing_16_blend);
+  self->iv_current_modulation_2_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_2_depth), sp_ofloat_of(self->iv_current_modulation_2_depth), self->iv_smoothing_16_blend);
+#line 464 "spms1_filter.rb"
+  self->iv_stage_1_pitch_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_pitch_depth), sp_ofloat_of(self->iv_stage_1_pitch_depth), self->iv_smoothing_16_blend);
+#line 465 "spms1_filter.rb"
+  self->iv_current_pitch_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_pitch_depth), sp_ofloat_of(self->iv_current_pitch_depth), self->iv_smoothing_16_blend);
 #line 466 "spms1_filter.rb"
-  lv_position = (self->iv_current_drive * SP_FLT(32.0));
+  self->iv_stage_1_drive = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_drive), sp_ofloat_of(self->iv_stage_1_drive), self->iv_smoothing_16_blend);
 #line 467 "spms1_filter.rb"
-  lv_index = sp_float_to_i_checked(lv_position);
-#line 468 "spms1_filter.rb"
-  lv_drive_gain = ({ sp_ofloat _t16 = sp_FloatArray_oget(cst_DRIVE_TABLE, lv_index); sp_float _t17 = ({ sp_float _t14 = (lv_position - ({ sp_oint _t13 = sp_oint_of(lv_index); _t13.nil ? SP_FLT(0.0) : (sp_float)_t13.v; })); sp_float _t15 = ((sp_ofloat_val(sp_FloatArray_oget(cst_DRIVE_TABLE, sp_int_add(lv_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_DRIVE_TABLE, lv_index)))); (_t14 * _t15); }); (sp_ofloat_val(_t16, "+") + _t17); });
-#line 469 "spms1_filter.rb"
-  lv_one_over_drive = (SP_FLT(1.0) / lv_drive_gain);
+  self->iv_current_drive = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_drive), sp_ofloat_of(self->iv_current_drive), self->iv_smoothing_16_blend);
 #line 470 "spms1_filter.rb"
+  lv_position = (self->iv_current_drive * SP_FLT(32.0));
+#line 471 "spms1_filter.rb"
+  lv_index = sp_float_to_i_checked(lv_position);
+#line 472 "spms1_filter.rb"
+  lv_drive_gain = ({ sp_float _t21 = ((sp_float)(get_table(((int32_t)(4LL)), ((int32_t)(lv_index))))); sp_float _t22 = ({ sp_float _t19 = (lv_position - ({ sp_oint _t14 = sp_oint_of(lv_index); _t14.nil ? SP_FLT(0.0) : (sp_float)_t14.v; })); sp_float _t20 = (({ sp_float _t17 = ((sp_float)(get_table(((int32_t)(4LL)), ((int32_t)(sp_int_add(lv_index, 1LL)))))); sp_float _t18 = ((sp_float)(get_table(((int32_t)(4LL)), ((int32_t)(lv_index))))); (_t17 - _t18); })); (_t19 * _t20); }); (_t21 + _t22); });
+#line 473 "spms1_filter.rb"
+  lv_one_over_drive = (SP_FLT(1.0) / lv_drive_gain);
+#line 474 "spms1_filter.rb"
   lv_drive_squared = (lv_drive_gain * lv_drive_gain);
-#line 478 "spms1_filter.rb"
-  lv_lp_bias = ((sp_float)(float_min(((float)(((lv_drive_gain - SP_FLT(1.0)) * SP_FLT(0.015625)))), ((float)(SP_FLT(0.5))))));
-#line 479 "spms1_filter.rb"
-  lv_bp_bias = ((sp_float)(float_min(((float)((SP_FLT(0.25) + (lv_lp_bias * SP_FLT(0.5))))), ((float)(SP_FLT(0.5))))));
-#line 480 "spms1_filter.rb"
-  lv_bp_bias_squared_scaled = ((lv_bp_bias * lv_bp_bias) * cst_SOFT_CLIP_GAIN_SCALE);
-#line 481 "spms1_filter.rb"
-  lv_lp_bias_squared_scaled = ((lv_lp_bias * lv_lp_bias) * cst_SOFT_CLIP_GAIN_SCALE);
 #line 482 "spms1_filter.rb"
-  self->iv_leak_bias_gain = (SP_FLT(1.0) / ((SP_FLT(1.0) - (SP_FLT(3.0) * lv_bp_bias_squared_scaled))));
+  lv_lp_bias = ((sp_float)(float_min(((float)(((lv_drive_gain - SP_FLT(1.0)) * SP_FLT(0.015625)))), ((float)(SP_FLT(0.5))))));
 #line 483 "spms1_filter.rb"
-  self->iv_leak_slope_offset = (SP_FLT(1.0) - self->iv_leak_bias_gain);
+  lv_bp_bias = ((sp_float)(float_min(((float)((SP_FLT(0.25) + (lv_lp_bias * SP_FLT(0.5))))), ((float)(SP_FLT(0.5))))));
 #line 484 "spms1_filter.rb"
-  self->iv_lp_leak_bias_gain = (SP_FLT(1.0) / ((SP_FLT(1.0) - (SP_FLT(3.0) * lv_lp_bias_squared_scaled))));
+  lv_bp_bias_squared_scaled = ((lv_bp_bias * lv_bp_bias) * cst_SOFT_CLIP_GAIN_SCALE);
 #line 485 "spms1_filter.rb"
-  self->iv_leak_bias = (lv_bp_bias * lv_one_over_drive);
+  lv_lp_bias_squared_scaled = ((lv_lp_bias * lv_lp_bias) * cst_SOFT_CLIP_GAIN_SCALE);
 #line 486 "spms1_filter.rb"
-  self->iv_leak_ceiling = (SP_FLT(8.0) * lv_one_over_drive);
+  self->iv_leak_bias_gain = (SP_FLT(1.0) / ((SP_FLT(1.0) - (SP_FLT(3.0) * lv_bp_bias_squared_scaled))));
 #line 487 "spms1_filter.rb"
-  self->iv_leak_floor = (cst_SOFT_CLIP_FLOOR * lv_one_over_drive);
+  self->iv_leak_slope_offset = (SP_FLT(1.0) - self->iv_leak_bias_gain);
 #line 488 "spms1_filter.rb"
-  self->iv_leak_offset = (((self->iv_leak_bias_gain * lv_bp_bias) * ((SP_FLT(1.0) - lv_bp_bias_squared_scaled))) * lv_one_over_drive);
+  self->iv_lp_leak_bias_gain = (SP_FLT(1.0) / ((SP_FLT(1.0) - (SP_FLT(3.0) * lv_lp_bias_squared_scaled))));
 #line 489 "spms1_filter.rb"
-  self->iv_leak_gain_scale = ((cst_SOFT_CLIP_GAIN_SCALE * self->iv_leak_bias_gain) * lv_drive_squared);
+  self->iv_leak_bias = (lv_bp_bias * lv_one_over_drive);
 #line 490 "spms1_filter.rb"
-  self->iv_leak_slope_scale = (SP_FLT(3.0) * self->iv_leak_gain_scale);
+  self->iv_leak_ceiling = (SP_FLT(8.0) * lv_one_over_drive);
 #line 491 "spms1_filter.rb"
-  self->iv_lp_leak_bias = (lv_lp_bias * lv_one_over_drive);
+  self->iv_leak_floor = (cst_SOFT_CLIP_FLOOR * lv_one_over_drive);
 #line 492 "spms1_filter.rb"
+  self->iv_leak_offset = (((self->iv_leak_bias_gain * lv_bp_bias) * ((SP_FLT(1.0) - lv_bp_bias_squared_scaled))) * lv_one_over_drive);
+#line 493 "spms1_filter.rb"
+  self->iv_leak_gain_scale = ((cst_SOFT_CLIP_GAIN_SCALE * self->iv_leak_bias_gain) * lv_drive_squared);
+#line 494 "spms1_filter.rb"
+  self->iv_leak_slope_scale = (SP_FLT(3.0) * self->iv_leak_gain_scale);
+#line 495 "spms1_filter.rb"
+  self->iv_lp_leak_bias = (lv_lp_bias * lv_one_over_drive);
+#line 496 "spms1_filter.rb"
   self->iv_lp_leak_offset = (((self->iv_lp_leak_bias_gain * lv_lp_bias) * ((SP_FLT(1.0) - lv_lp_bias_squared_scaled))) * lv_one_over_drive);
-#line 493 "spms1_filter.rb"
-  self->iv_lp_leak_gain_scale = ((cst_SOFT_CLIP_GAIN_SCALE * self->iv_lp_leak_bias_gain) * lv_drive_squared);
-#line 493 "spms1_filter.rb"
-}
-#line 496 "spms1_filter.rb"
-static sp_float sp_Filter_process(sp_Filter *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input_1, sp_ofloat lv_audio_input_2, sp_ofloat lv_pitch_input, sp_ofloat lv_modulation_1_input, sp_ofloat lv_modulation_2_input) {
-#line 496 "spms1_filter.rb"
-    sp_float lv_audio_input = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_s2 = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_b = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_a0 = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_guess = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_shifted = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_clamped_squared = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_leak = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_leak_slope = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_band_pass = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_low_pass = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_lp_clamped = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_lp_leak = SP_FLT(0.0);
-#line 496 "spms1_filter.rb"
-    sp_float lv_high_pass = SP_FLT(0.0);
 #line 497 "spms1_filter.rb"
-  self->iv_current_pitch_input = ({ sp_ofloat _t1 = lv_pitch_input; self->iv__nilb[0] = _t1.nil; _t1.v; });
-#line 498 "spms1_filter.rb"
-  self->iv_current_modulation_1_input = ({ sp_ofloat _t2 = lv_modulation_1_input; self->iv__nilb[1] = _t2.nil; _t2.v; });
-#line 499 "spms1_filter.rb"
-  self->iv_current_modulation_2_input = ({ sp_ofloat _t3 = lv_modulation_2_input; self->iv__nilb[2] = _t3.nil; _t3.v; });
-#line 501 "spms1_filter.rb"
-  if (lv_control_tick) {
-#line 502 "spms1_filter.rb"
-    sp_Filter_smooth_mode_and_gains((sp_Filter *)self);
-#line 503 "spms1_filter.rb"
-    sp_Filter_update_resonance((sp_Filter *)self);
-#line 504 "spms1_filter.rb"
-    self->iv_self_osc_seed_lfsr = ((self->iv_self_osc_seed_lfsr >> 1LL) ^ ((sp_int_sub(0LL, ((self->iv_self_osc_seed_lfsr & 1LL))) & 46080LL)));
-#line 505 "spms1_filter.rb"
-    self->iv_s1 = ({ sp_float _t5 = sp_Dsp_s_flush_tiny(self->iv_s1); sp_float _t6 = (SP_FLT(9.9999999999999995e-08) * ((sp_float)(sp_int_sub((self->iv_self_osc_seed_lfsr & 2LL), 1LL)))); (_t5 + _t6); });
-#line 506 "spms1_filter.rb"
-    self->iv_s2 = sp_Dsp_s_flush_tiny(self->iv_s2);
-#line 507 "spms1_filter.rb"
-    self->iv_dc_blocker = sp_Dsp_s_flush_tiny(self->iv_dc_blocker);
-#line 508 "spms1_filter.rb"
-    self->iv_dc_blocker_hp = sp_Dsp_s_flush_tiny(self->iv_dc_blocker_hp);
-#line 509 "spms1_filter.rb"
-    self->iv_dc_blocker_bp = sp_Dsp_s_flush_tiny(self->iv_dc_blocker_bp);
-#line 509 "spms1_filter.rb"
-  }
-#line 515 "spms1_filter.rb"
-  sp_Filter_update_coefficients((sp_Filter *)self);
-#line 517 "spms1_filter.rb"
-  lv_audio_input = ((sp_ofloat_val(lv_audio_input_1, "*") * self->iv_current_gain_1) + (sp_ofloat_val(lv_audio_input_2, "*") * self->iv_current_gain_2));
-#line 523 "spms1_filter.rb"
-  lv_s2 = sp_Dsp_s_clamp(sp_ofloat_of(self->iv_s2), cst_LOW_PASS_STATE_FLOOR, SP_FLT(16.0));
-#line 540 "spms1_filter.rb"
-  lv_b = (self->iv_s1 + (self->iv_g * ((lv_audio_input - lv_s2))));
-#line 541 "spms1_filter.rb"
-  lv_a0 = (SP_FLT(1.0) + (self->iv_g * self->iv_g_plus_k));
-#line 542 "spms1_filter.rb"
-  lv_guess = (lv_b * self->iv_one_over_a0);
-#line 543 "spms1_filter.rb"
-  lv_shifted = (lv_guess + self->iv_leak_bias);
-#line 544 "spms1_filter.rb"
-  lv_clamped = sp_Dsp_s_clamp(sp_ofloat_of(lv_shifted), self->iv_leak_floor, self->iv_leak_ceiling);
-#line 545 "spms1_filter.rb"
-  lv_clamped_squared = (lv_clamped * lv_clamped);
-#line 546 "spms1_filter.rb"
-  lv_leak = ((lv_guess - (lv_clamped * ((self->iv_leak_bias_gain - (lv_clamped_squared * self->iv_leak_gain_scale))))) + self->iv_leak_offset);
-#line 547 "spms1_filter.rb"
-  lv_leak_slope = (self->iv_leak_slope_offset + (lv_clamped_squared * self->iv_leak_slope_scale));
-#line 548 "spms1_filter.rb"
-  lv_band_pass = (lv_guess - ((((lv_a0 * lv_guess) + (self->iv_leak_step * lv_leak)) - lv_b) / ((lv_a0 + (self->iv_leak_step * lv_leak_slope)))));
-#line 553 "spms1_filter.rb"
-  lv_low_pass = (lv_s2 + (self->iv_g * lv_band_pass));
-#line 559 "spms1_filter.rb"
-  lv_lp_clamped = sp_Dsp_s_clamp(sp_ofloat_of((lv_low_pass + self->iv_lp_leak_bias)), self->iv_leak_floor, self->iv_leak_ceiling);
-#line 560 "spms1_filter.rb"
-  lv_lp_leak = ((lv_low_pass - (lv_lp_clamped * ((self->iv_lp_leak_bias_gain - ((lv_lp_clamped * lv_lp_clamped) * self->iv_lp_leak_gain_scale))))) + self->iv_lp_leak_offset);
-#line 561 "spms1_filter.rb"
-  lv_low_pass -= (self->iv_lp_leak_step * lv_lp_leak);
-#line 565 "spms1_filter.rb"
-  lv_high_pass = ((lv_audio_input - lv_s2) - (self->iv_g_plus_k * lv_band_pass));
-#line 566 "spms1_filter.rb"
-  self->iv_s1 = ((lv_band_pass + lv_band_pass) - self->iv_s1);
-#line 567 "spms1_filter.rb"
-  self->iv_s2 = ((lv_low_pass + lv_low_pass) - lv_s2);
-#line 572 "spms1_filter.rb"
-  self->iv_dc_blocker_hp += ((lv_high_pass - self->iv_dc_blocker_hp) * self->iv_dc_blocker_coefficient);
-#line 573 "spms1_filter.rb"
-  sp_float _t14 = ((lv_high_pass - self->iv_dc_blocker_hp) * self->iv_output_level);
-#line 573 "spms1_filter.rb"
-  self->iv_output_hp = sp_Filter_clip_output((sp_Filter *)self, _t14);
-#line 574 "spms1_filter.rb"
-  self->iv_dc_blocker += ((lv_low_pass - self->iv_dc_blocker) * self->iv_dc_blocker_coefficient);
-#line 575 "spms1_filter.rb"
-  sp_float _t15 = ((lv_low_pass - self->iv_dc_blocker) * self->iv_output_level);
-#line 575 "spms1_filter.rb"
-  self->iv_output_lp = sp_Filter_clip_output((sp_Filter *)self, _t15);
-#line 576 "spms1_filter.rb"
-  self->iv_dc_blocker_bp += ((lv_band_pass - self->iv_dc_blocker_bp) * self->iv_dc_blocker_coefficient);
-#line 577 "spms1_filter.rb"
-  sp_float _t16 = ((lv_band_pass - self->iv_dc_blocker_bp) * self->iv_output_level);
-#line 577 "spms1_filter.rb"
-  self->iv_output_bp = sp_Filter_clip_output((sp_Filter *)self, _t16);
-#line 581 "spms1_filter.rb"
-  return (((self->iv_output_lp * self->iv_current_mode_lp) + (self->iv_output_hp * self->iv_current_mode_hp)) + (self->iv_output_bp * self->iv_current_mode_bp));
-#line 581 "spms1_filter.rb"
-  return SP_FLT(0.0);
-#line 581 "spms1_filter.rb"
+  self->iv_lp_leak_gain_scale = ((cst_SOFT_CLIP_GAIN_SCALE * self->iv_lp_leak_bias_gain) * lv_drive_squared);
+#line 497 "spms1_filter.rb"
 }
-#line 587 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_lp(sp_Filter *self) {
-#line 588 "spms1_filter.rb"
-  return self->iv_output_lp;
-#line 588 "spms1_filter.rb"
+#line 500 "spms1_filter.rb"
+static sp_float sp_Filter_process(sp_Filter *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input_1, sp_ofloat lv_audio_input_2, sp_ofloat lv_pitch_input, sp_ofloat lv_modulation_1_input, sp_ofloat lv_modulation_2_input) {
+#line 500 "spms1_filter.rb"
+    sp_float lv_audio_input = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_s2 = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_b = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_a0 = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_guess = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_shifted = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_clamped_squared = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_leak = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_leak_slope = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_band_pass = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_low_pass = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_lp_clamped = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_lp_leak = SP_FLT(0.0);
+#line 500 "spms1_filter.rb"
+    sp_float lv_high_pass = SP_FLT(0.0);
+#line 501 "spms1_filter.rb"
+  self->iv_current_pitch_input = ({ sp_ofloat _t1 = lv_pitch_input; self->iv__nilb[0] = _t1.nil; _t1.v; });
+#line 502 "spms1_filter.rb"
+  self->iv_current_modulation_1_input = ({ sp_ofloat _t2 = lv_modulation_1_input; self->iv__nilb[1] = _t2.nil; _t2.v; });
+#line 503 "spms1_filter.rb"
+  self->iv_current_modulation_2_input = ({ sp_ofloat _t3 = lv_modulation_2_input; self->iv__nilb[2] = _t3.nil; _t3.v; });
+#line 505 "spms1_filter.rb"
+  if (lv_control_tick) {
+#line 506 "spms1_filter.rb"
+    sp_Filter_smooth_mode_and_gains((sp_Filter *)self);
+#line 507 "spms1_filter.rb"
+    sp_Filter_update_resonance((sp_Filter *)self);
+#line 508 "spms1_filter.rb"
+    self->iv_self_osc_seed_lfsr = ((self->iv_self_osc_seed_lfsr >> 1LL) ^ ((sp_int_sub(0LL, ((self->iv_self_osc_seed_lfsr & 1LL))) & 46080LL)));
+#line 509 "spms1_filter.rb"
+    self->iv_s1 = ({ sp_float _t5 = sp_Dsp_s_flush_tiny(self->iv_s1); sp_float _t6 = (SP_FLT(9.9999999999999995e-08) * ((sp_float)(sp_int_sub((self->iv_self_osc_seed_lfsr & 2LL), 1LL)))); (_t5 + _t6); });
+#line 510 "spms1_filter.rb"
+    self->iv_s2 = sp_Dsp_s_flush_tiny(self->iv_s2);
+#line 511 "spms1_filter.rb"
+    self->iv_dc_blocker = sp_Dsp_s_flush_tiny(self->iv_dc_blocker);
+#line 512 "spms1_filter.rb"
+    self->iv_dc_blocker_hp = sp_Dsp_s_flush_tiny(self->iv_dc_blocker_hp);
+#line 513 "spms1_filter.rb"
+    self->iv_dc_blocker_bp = sp_Dsp_s_flush_tiny(self->iv_dc_blocker_bp);
+#line 513 "spms1_filter.rb"
+  }
+#line 519 "spms1_filter.rb"
+  sp_Filter_update_coefficients((sp_Filter *)self);
+#line 521 "spms1_filter.rb"
+  lv_audio_input = ((sp_ofloat_val(lv_audio_input_1, "*") * self->iv_current_gain_1) + (sp_ofloat_val(lv_audio_input_2, "*") * self->iv_current_gain_2));
+#line 527 "spms1_filter.rb"
+  lv_s2 = sp_Dsp_s_clamp(sp_ofloat_of(self->iv_s2), cst_LOW_PASS_STATE_FLOOR, SP_FLT(16.0));
+#line 544 "spms1_filter.rb"
+  lv_b = (self->iv_s1 + (self->iv_g * ((lv_audio_input - lv_s2))));
+#line 545 "spms1_filter.rb"
+  lv_a0 = (SP_FLT(1.0) + (self->iv_g * self->iv_g_plus_k));
+#line 546 "spms1_filter.rb"
+  lv_guess = (lv_b * self->iv_one_over_a0);
+#line 547 "spms1_filter.rb"
+  lv_shifted = (lv_guess + self->iv_leak_bias);
+#line 548 "spms1_filter.rb"
+  lv_clamped = sp_Dsp_s_clamp(sp_ofloat_of(lv_shifted), self->iv_leak_floor, self->iv_leak_ceiling);
+#line 549 "spms1_filter.rb"
+  lv_clamped_squared = (lv_clamped * lv_clamped);
+#line 550 "spms1_filter.rb"
+  lv_leak = ((lv_guess - (lv_clamped * ((self->iv_leak_bias_gain - (lv_clamped_squared * self->iv_leak_gain_scale))))) + self->iv_leak_offset);
+#line 551 "spms1_filter.rb"
+  lv_leak_slope = (self->iv_leak_slope_offset + (lv_clamped_squared * self->iv_leak_slope_scale));
+#line 552 "spms1_filter.rb"
+  lv_band_pass = (lv_guess - ((((lv_a0 * lv_guess) + (self->iv_leak_step * lv_leak)) - lv_b) / ((lv_a0 + (self->iv_leak_step * lv_leak_slope)))));
+#line 557 "spms1_filter.rb"
+  lv_low_pass = (lv_s2 + (self->iv_g * lv_band_pass));
+#line 563 "spms1_filter.rb"
+  lv_lp_clamped = sp_Dsp_s_clamp(sp_ofloat_of((lv_low_pass + self->iv_lp_leak_bias)), self->iv_leak_floor, self->iv_leak_ceiling);
+#line 564 "spms1_filter.rb"
+  lv_lp_leak = ((lv_low_pass - (lv_lp_clamped * ((self->iv_lp_leak_bias_gain - ((lv_lp_clamped * lv_lp_clamped) * self->iv_lp_leak_gain_scale))))) + self->iv_lp_leak_offset);
+#line 565 "spms1_filter.rb"
+  lv_low_pass -= (self->iv_lp_leak_step * lv_lp_leak);
+#line 569 "spms1_filter.rb"
+  lv_high_pass = ((lv_audio_input - lv_s2) - (self->iv_g_plus_k * lv_band_pass));
+#line 570 "spms1_filter.rb"
+  self->iv_s1 = ((lv_band_pass + lv_band_pass) - self->iv_s1);
+#line 571 "spms1_filter.rb"
+  self->iv_s2 = ((lv_low_pass + lv_low_pass) - lv_s2);
+#line 576 "spms1_filter.rb"
+  self->iv_dc_blocker_hp += ((lv_high_pass - self->iv_dc_blocker_hp) * self->iv_dc_blocker_coefficient);
+#line 577 "spms1_filter.rb"
+  sp_float _t14 = ((lv_high_pass - self->iv_dc_blocker_hp) * self->iv_output_level);
+#line 577 "spms1_filter.rb"
+  self->iv_output_hp = sp_Filter_clip_output((sp_Filter *)self, _t14);
+#line 578 "spms1_filter.rb"
+  self->iv_dc_blocker += ((lv_low_pass - self->iv_dc_blocker) * self->iv_dc_blocker_coefficient);
+#line 579 "spms1_filter.rb"
+  sp_float _t15 = ((lv_low_pass - self->iv_dc_blocker) * self->iv_output_level);
+#line 579 "spms1_filter.rb"
+  self->iv_output_lp = sp_Filter_clip_output((sp_Filter *)self, _t15);
+#line 580 "spms1_filter.rb"
+  self->iv_dc_blocker_bp += ((lv_band_pass - self->iv_dc_blocker_bp) * self->iv_dc_blocker_coefficient);
+#line 581 "spms1_filter.rb"
+  sp_float _t16 = ((lv_band_pass - self->iv_dc_blocker_bp) * self->iv_output_level);
+#line 581 "spms1_filter.rb"
+  self->iv_output_bp = sp_Filter_clip_output((sp_Filter *)self, _t16);
+#line 585 "spms1_filter.rb"
+  return (((self->iv_output_lp * self->iv_current_mode_lp) + (self->iv_output_hp * self->iv_current_mode_hp)) + (self->iv_output_bp * self->iv_current_mode_bp));
+#line 585 "spms1_filter.rb"
   return SP_FLT(0.0);
-#line 588 "spms1_filter.rb"
+#line 585 "spms1_filter.rb"
 }
 #line 591 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_br(sp_Filter *self) {
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_lp(sp_Filter *self) {
 #line 592 "spms1_filter.rb"
-  return (self->iv_output_lp + self->iv_output_hp);
+  return self->iv_output_lp;
 #line 592 "spms1_filter.rb"
   return SP_FLT(0.0);
 #line 592 "spms1_filter.rb"
 }
 #line 595 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_hp(sp_Filter *self) {
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_br(sp_Filter *self) {
 #line 596 "spms1_filter.rb"
-  return self->iv_output_hp;
+  return (self->iv_output_lp + self->iv_output_hp);
 #line 596 "spms1_filter.rb"
   return SP_FLT(0.0);
 #line 596 "spms1_filter.rb"
 }
 #line 599 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_hp(sp_Filter *self) {
+#line 600 "spms1_filter.rb"
+  return self->iv_output_hp;
+#line 600 "spms1_filter.rb"
+  return SP_FLT(0.0);
+#line 600 "spms1_filter.rb"
+}
+#line 603 "spms1_filter.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_output_bp(sp_Filter *self) {
-#line 600 "spms1_filter.rb"
+#line 604 "spms1_filter.rb"
   return self->iv_output_bp;
-#line 600 "spms1_filter.rb"
+#line 604 "spms1_filter.rb"
   return SP_FLT(0.0);
-#line 600 "spms1_filter.rb"
+#line 604 "spms1_filter.rb"
 }
-#line 605 "spms1_filter.rb"
+#line 609 "spms1_filter.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Filter_cutoff_to_g_fast(sp_Filter *self, sp_float lv_clamped_cutoff) {
-#line 605 "spms1_filter.rb"
+#line 609 "spms1_filter.rb"
     sp_float lv_internal_cutoff = SP_FLT(0.0);
-#line 605 "spms1_filter.rb"
+#line 609 "spms1_filter.rb"
     sp_int lv_index = 0;
-#line 605 "spms1_filter.rb"
+#line 609 "spms1_filter.rb"
     sp_float lv_fraction = SP_FLT(0.0);
-#line 605 "spms1_filter.rb"
-    sp_ofloat lv_g0 = sp_ofloat_of(SP_FLT(0.0));
-#line 605 "spms1_filter.rb"
-    sp_ofloat lv_g1 = sp_ofloat_of(SP_FLT(0.0));
-#line 606 "spms1_filter.rb"
-  lv_internal_cutoff = (lv_clamped_cutoff * SP_FLT(120.0));
-#line 607 "spms1_filter.rb"
-  lv_index = sp_float_to_i_checked(lv_internal_cutoff);
-#line 608 "spms1_filter.rb"
-  lv_fraction = (lv_internal_cutoff - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
+#line 609 "spms1_filter.rb"
+    sp_float lv_g0 = SP_FLT(0.0);
+#line 609 "spms1_filter.rb"
+    sp_float lv_g1 = SP_FLT(0.0);
 #line 610 "spms1_filter.rb"
-  lv_g0 = sp_FloatArray_oget(self->iv_g_table, lv_index);
+  lv_internal_cutoff = (lv_clamped_cutoff * SP_FLT(120.0));
 #line 611 "spms1_filter.rb"
-  lv_g1 = sp_FloatArray_oget(self->iv_g_table, sp_int_add(lv_index, 1LL));
-#line 613 "spms1_filter.rb"
-  return (sp_ofloat_val(lv_g0, "+") + (lv_fraction * ((sp_ofloat_val(lv_g1, "-") - sp_ofloat_opnd(lv_g0)))));
-#line 613 "spms1_filter.rb"
-  return SP_FLT(0.0);
-#line 613 "spms1_filter.rb"
-}
-#line 616 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_resonance_to_k_fast(sp_Filter *self, sp_float lv_resonance) {
-#line 616 "spms1_filter.rb"
-    sp_float lv_internal_resonance = SP_FLT(0.0);
-#line 616 "spms1_filter.rb"
-    sp_int lv_index = 0;
-#line 616 "spms1_filter.rb"
-    sp_float lv_fraction = SP_FLT(0.0);
-#line 616 "spms1_filter.rb"
-    sp_ofloat lv_k0 = sp_ofloat_of(SP_FLT(0.0));
-#line 616 "spms1_filter.rb"
-    sp_ofloat lv_k1 = sp_ofloat_of(SP_FLT(0.0));
+  lv_index = sp_float_to_i_checked(lv_internal_cutoff);
+#line 612 "spms1_filter.rb"
+  lv_fraction = (lv_internal_cutoff - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
+#line 614 "spms1_filter.rb"
+  lv_g0 = ((sp_float)(get_table(((int32_t)(1LL)), ((int32_t)(lv_index)))));
+#line 615 "spms1_filter.rb"
+  lv_g1 = ((sp_float)(get_table(((int32_t)(1LL)), ((int32_t)(sp_int_add(lv_index, 1LL))))));
 #line 617 "spms1_filter.rb"
-  lv_internal_resonance = (lv_resonance * SP_FLT(120.0));
-#line 618 "spms1_filter.rb"
-  lv_index = sp_float_to_i_checked(lv_internal_resonance);
-#line 619 "spms1_filter.rb"
-  lv_fraction = (lv_internal_resonance - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
+  return (lv_g0 + (lv_fraction * ((lv_g1 - lv_g0))));
+#line 617 "spms1_filter.rb"
+  return SP_FLT(0.0);
+#line 617 "spms1_filter.rb"
+}
+#line 620 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_resonance_to_k_fast(sp_Filter *self, sp_float lv_resonance) {
+#line 620 "spms1_filter.rb"
+    sp_float lv_internal_resonance = SP_FLT(0.0);
+#line 620 "spms1_filter.rb"
+    sp_int lv_index = 0;
+#line 620 "spms1_filter.rb"
+    sp_float lv_fraction = SP_FLT(0.0);
+#line 620 "spms1_filter.rb"
+    sp_float lv_k0 = SP_FLT(0.0);
+#line 620 "spms1_filter.rb"
+    sp_float lv_k1 = SP_FLT(0.0);
 #line 621 "spms1_filter.rb"
-  lv_k0 = sp_FloatArray_oget(cst_K_TABLE, lv_index);
+  lv_internal_resonance = (lv_resonance * SP_FLT(120.0));
 #line 622 "spms1_filter.rb"
-  lv_k1 = sp_FloatArray_oget(cst_K_TABLE, sp_int_add(lv_index, 1LL));
-#line 624 "spms1_filter.rb"
-  return (sp_ofloat_val(lv_k0, "+") + (lv_fraction * ((sp_ofloat_val(lv_k1, "-") - sp_ofloat_opnd(lv_k0)))));
-#line 624 "spms1_filter.rb"
+  lv_index = sp_float_to_i_checked(lv_internal_resonance);
+#line 623 "spms1_filter.rb"
+  lv_fraction = (lv_internal_resonance - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
+#line 625 "spms1_filter.rb"
+  lv_k0 = ((sp_float)(get_table(((int32_t)(2LL)), ((int32_t)(lv_index)))));
+#line 626 "spms1_filter.rb"
+  lv_k1 = ((sp_float)(get_table(((int32_t)(2LL)), ((int32_t)(sp_int_add(lv_index, 1LL))))));
+#line 628 "spms1_filter.rb"
+  return (lv_k0 + (lv_fraction * ((lv_k1 - lv_k0))));
+#line 628 "spms1_filter.rb"
   return SP_FLT(0.0);
-#line 624 "spms1_filter.rb"
+#line 628 "spms1_filter.rb"
 }
-#line 634 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_smooth_mode_and_gains(sp_Filter *self) {
-#line 635 "spms1_filter.rb"
-  self->iv_stage_1_mode_lp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_lp), sp_ofloat_of(self->iv_stage_1_mode_lp), self->iv_smoothing_target_blend);
-#line 636 "spms1_filter.rb"
-  self->iv_current_mode_lp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_lp), sp_ofloat_of(self->iv_current_mode_lp), self->iv_smoothing_target_blend);
-#line 637 "spms1_filter.rb"
-  self->iv_stage_1_mode_hp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_hp), sp_ofloat_of(self->iv_stage_1_mode_hp), self->iv_smoothing_target_blend);
 #line 638 "spms1_filter.rb"
-  self->iv_current_mode_hp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_hp), sp_ofloat_of(self->iv_current_mode_hp), self->iv_smoothing_target_blend);
+static inline SP_ALWAYS_INLINE void sp_Filter_smooth_mode_and_gains(sp_Filter *self) {
 #line 639 "spms1_filter.rb"
-  self->iv_stage_1_mode_bp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_bp), sp_ofloat_of(self->iv_stage_1_mode_bp), self->iv_smoothing_target_blend);
+  self->iv_stage_1_mode_lp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_lp), sp_ofloat_of(self->iv_stage_1_mode_lp), self->iv_smoothing_target_blend);
 #line 640 "spms1_filter.rb"
-  self->iv_current_mode_bp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_bp), sp_ofloat_of(self->iv_current_mode_bp), self->iv_smoothing_target_blend);
+  self->iv_current_mode_lp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_lp), sp_ofloat_of(self->iv_current_mode_lp), self->iv_smoothing_target_blend);
 #line 641 "spms1_filter.rb"
-  self->iv_stage_1_gain_1 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain_1), sp_ofloat_of(self->iv_stage_1_gain_1), self->iv_smoothing_target_blend);
+  self->iv_stage_1_mode_hp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_hp), sp_ofloat_of(self->iv_stage_1_mode_hp), self->iv_smoothing_target_blend);
 #line 642 "spms1_filter.rb"
-  self->iv_current_gain_1 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain_1), sp_ofloat_of(self->iv_current_gain_1), self->iv_smoothing_target_blend);
+  self->iv_current_mode_hp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_hp), sp_ofloat_of(self->iv_current_mode_hp), self->iv_smoothing_target_blend);
 #line 643 "spms1_filter.rb"
+  self->iv_stage_1_mode_bp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mode_bp), sp_ofloat_of(self->iv_stage_1_mode_bp), self->iv_smoothing_target_blend);
+#line 644 "spms1_filter.rb"
+  self->iv_current_mode_bp = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mode_bp), sp_ofloat_of(self->iv_current_mode_bp), self->iv_smoothing_target_blend);
+#line 645 "spms1_filter.rb"
+  self->iv_stage_1_gain_1 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain_1), sp_ofloat_of(self->iv_stage_1_gain_1), self->iv_smoothing_target_blend);
+#line 646 "spms1_filter.rb"
+  self->iv_current_gain_1 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain_1), sp_ofloat_of(self->iv_current_gain_1), self->iv_smoothing_target_blend);
+#line 647 "spms1_filter.rb"
   self->iv_stage_1_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain_2), sp_ofloat_of(self->iv_stage_1_gain_2), self->iv_smoothing_target_blend);
-#line 644 "spms1_filter.rb"
+#line 648 "spms1_filter.rb"
   self->iv_current_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain_2), sp_ofloat_of(self->iv_current_gain_2), self->iv_smoothing_target_blend);
-#line 644 "spms1_filter.rb"
+#line 648 "spms1_filter.rb"
 }
-#line 648 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_modulated_cutoff(sp_Filter *self) {
-#line 648 "spms1_filter.rb"
-    sp_float lv_modulation = SP_FLT(0.0);
-#line 648 "spms1_filter.rb"
-    sp_float lv_total_cutoff = SP_FLT(0.0);
-#line 651 "spms1_filter.rb"
-  lv_modulation = ((sp_ofloat_val(((sp_ofloat){ self->iv_current_modulation_1_input, (self->iv__nilb[1]) != 0 }), "*") * self->iv_current_modulation_1_depth) + ((sp_ofloat_val(((sp_ofloat){ self->iv_current_modulation_2_input, (self->iv__nilb[2]) != 0 }), "*") * self->iv_current_modulation_2_depth)));
 #line 652 "spms1_filter.rb"
-  lv_total_cutoff = ((self->iv_current_cutoff + (sp_ofloat_val(((sp_ofloat){ self->iv_current_pitch_input, (self->iv__nilb[0]) != 0 }), "*") * self->iv_current_pitch_depth)) + lv_modulation);
-#line 653 "spms1_filter.rb"
-  return sp_Dsp_s_clamp(sp_ofloat_of(lv_total_cutoff), SP_FLT(0.0), SP_FLT(1.0));
-#line 653 "spms1_filter.rb"
-  return SP_FLT(0.0);
-#line 653 "spms1_filter.rb"
-}
-#line 659 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_update_resonance(sp_Filter *self) {
-#line 659 "spms1_filter.rb"
-    sp_float lv_clamped_cutoff = SP_FLT(0.0);
-#line 659 "spms1_filter.rb"
-    sp_float lv_g = SP_FLT(0.0);
-#line 659 "spms1_filter.rb"
-    sp_float lv_weight = SP_FLT(0.0);
-#line 659 "spms1_filter.rb"
-    sp_float lv_self_osc_over = SP_FLT(0.0);
-#line 659 "spms1_filter.rb"
-    sp_float lv_resonance = SP_FLT(0.0);
-#line 659 "spms1_filter.rb"
-    sp_float lv_t = SP_FLT(0.0);
-#line 659 "spms1_filter.rb"
-    sp_float lv_k = SP_FLT(0.0);
-#line 659 "spms1_filter.rb"
-    sp_float lv_level_position = SP_FLT(0.0);
-#line 659 "spms1_filter.rb"
-    sp_int lv_level_index = 0;
-#line 659 "spms1_filter.rb"
-    sp_float lv_level_fraction = SP_FLT(0.0);
-#line 660 "spms1_filter.rb"
-  lv_clamped_cutoff = sp_Filter_modulated_cutoff((sp_Filter *)self);
-#line 661 "spms1_filter.rb"
-  sp_float _t1 = lv_clamped_cutoff;
-#line 661 "spms1_filter.rb"
-  lv_g = sp_Filter_cutoff_to_g_fast((sp_Filter *)self, _t1);
-#line 665 "spms1_filter.rb"
-  lv_weight = (self->iv_self_osc_fade_offset - (lv_clamped_cutoff * self->iv_self_osc_fade_scale));
-#line 666 "spms1_filter.rb"
-  lv_weight = sp_Dsp_s_clamp(sp_ofloat_of(lv_weight), SP_FLT(0.0), SP_FLT(1.0));
-#line 667 "spms1_filter.rb"
-  lv_self_osc_over = ((sp_float)(float_max(((float)((self->iv_current_resonance - cst_SELF_OSC_START))), ((float)(SP_FLT(0.0))))));
-#line 668 "spms1_filter.rb"
-  lv_resonance = (self->iv_current_resonance - (lv_self_osc_over * ((SP_FLT(1.0) - lv_weight))));
-#line 672 "spms1_filter.rb"
-  lv_t = ((lv_resonance * SP_FLT(24.0)) - SP_FLT(22.800000000000001));
-#line 673 "spms1_filter.rb"
-  lv_t = sp_Dsp_s_clamp(sp_ofloat_of(lv_t), SP_FLT(0.0), SP_FLT(1.0));
-#line 677 "spms1_filter.rb"
-  self->iv_lp_leak_step = (((sp_float)(float_min(((float)((lv_g * SP_FLT(4.0)))), ((float)(SP_FLT(0.5)))))) * ((SP_FLT(0.25) + ((SP_FLT(1.0) - SP_FLT(0.25)) * lv_weight))));
-#line 678 "spms1_filter.rb"
-  sp_float _t6 = lv_resonance;
-#line 678 "spms1_filter.rb"
-  lv_k = (sp_Filter_resonance_to_k_fast((sp_Filter *)self, _t6) - (((lv_t * self->iv_self_osc_kappa) * ((SP_FLT(1.0) + (self->iv_lp_leak_step * self->iv_one_over_leak_step)))) / lv_g));
-#line 681 "spms1_filter.rb"
-  lv_level_position = (lv_resonance * SP_FLT(120.0));
-#line 682 "spms1_filter.rb"
-  lv_level_index = sp_float_to_i_checked(lv_level_position);
-#line 683 "spms1_filter.rb"
-  lv_level_fraction = (lv_level_position - ({ sp_oint _t7 = sp_oint_of(lv_level_index); _t7.nil ? SP_FLT(0.0) : (sp_float)_t7.v; }));
-#line 684 "spms1_filter.rb"
-  self->iv_output_level = (sp_ofloat_val(sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, lv_level_index), "+") + (lv_level_fraction * ((sp_ofloat_val(sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, sp_int_add(lv_level_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, lv_level_index))))));
-#line 685 "spms1_filter.rb"
-  self->iv_k = ((sp_float)(float_max(((float)(lv_k)), ((float)(SP_FLT(-0.20000000000000001))))));
-#line 685 "spms1_filter.rb"
-}
-#line 689 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE void sp_Filter_update_coefficients(sp_Filter *self) {
-#line 689 "spms1_filter.rb"
-    sp_float lv_g = SP_FLT(0.0);
-#line 689 "spms1_filter.rb"
-    sp_float lv_g_plus_k = SP_FLT(0.0);
-#line 690 "spms1_filter.rb"
-  sp_float _t1 = sp_Filter_modulated_cutoff((sp_Filter *)self);
-#line 690 "spms1_filter.rb"
-  lv_g = sp_Filter_cutoff_to_g_fast((sp_Filter *)self, _t1);
-#line 691 "spms1_filter.rb"
-  lv_g_plus_k = (lv_g + self->iv_k);
-#line 692 "spms1_filter.rb"
-  self->iv_g = lv_g;
-#line 693 "spms1_filter.rb"
-  self->iv_g_plus_k = lv_g_plus_k;
-#line 694 "spms1_filter.rb"
-  self->iv_one_over_a0 = (SP_FLT(1.0) / ((SP_FLT(1.0) + (lv_g * lv_g_plus_k))));
-#line 694 "spms1_filter.rb"
-}
-#line 709 "spms1_filter.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Filter_clip_output(sp_Filter *self, sp_float lv_sample) {
-#line 709 "spms1_filter.rb"
-    sp_float lv_clamped = SP_FLT(0.0);
-#line 709 "spms1_filter.rb"
-    sp_float lv_excess = SP_FLT(0.0);
-#line 710 "spms1_filter.rb"
-  lv_clamped = ((sp_float)(float_min(((float)(((sp_float)(float_max(((float)(lv_sample)), ((float)(cst_OUTPUT_FLOOR))))))), ((float)(cst_OUTPUT_CEILING)))));
-#line 711 "spms1_filter.rb"
-  lv_excess = ({ sp_float _t5 = ((sp_float)(float_max(((float)((lv_clamped - SP_FLT(0.75)))), ((float)(SP_FLT(0.0)))))); sp_float _t6 = ((sp_float)(float_min(((float)((lv_clamped + SP_FLT(0.75)))), ((float)(SP_FLT(0.0)))))); (_t5 + _t6); });
-#line 712 "spms1_filter.rb"
-  return (lv_clamped - ((lv_excess * fabs(lv_excess)) * cst_OUTPUT_KNEE_SCALE));
-#line 712 "spms1_filter.rb"
-  return SP_FLT(0.0);
-#line 712 "spms1_filter.rb"
-}
-#line 85 "spms1_amp.rb"
-static void sp_Amp_initialize(sp_Amp *self, sp_int lv_sample_rate) {
-#line 85 "spms1_amp.rb"
-    SP_GC_SAVE();
-#line 85 "spms1_amp.rb"
-    struct { sp_gc_frame_hdr h; void **p[1]; } _gcf = {{0, 1}}; SP_GC_ROOT_FRAME(_gcf);
-#line 85 "spms1_amp.rb"
-    sp_int lv_lookahead = 0;
-#line 86 "spms1_amp.rb"
-  self->iv_sample_rate = lv_sample_rate;
-#line 87 "spms1_amp.rb"
-  self->iv_smoothing_target_blend = ((cst_Spms1__Amp__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__Amp__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
-#line 88 "spms1_amp.rb"
-  self->iv_gain = SP_FLT(1.0);
-#line 89 "spms1_amp.rb"
-  self->iv_stage_1_gain = SP_FLT(0.0);
-#line 90 "spms1_amp.rb"
-  self->iv_current_gain = SP_FLT(0.0);
-#line 91 "spms1_amp.rb"
-  self->iv_gain_2 = SP_FLT(1.0);
-#line 92 "spms1_amp.rb"
-  self->iv_stage_1_gain_2 = SP_FLT(0.0);
-#line 93 "spms1_amp.rb"
-  self->iv_current_gain_2 = SP_FLT(0.0);
-#line 94 "spms1_amp.rb"
-  self->iv_modulation_mix = SP_FLT(0.0);
-#line 95 "spms1_amp.rb"
-  self->iv_stage_1_modulation_mix = SP_FLT(0.0);
-#line 96 "spms1_amp.rb"
-  self->iv_current_modulation_mix = SP_FLT(0.0);
-#line 98 "spms1_amp.rb"
-  lv_lookahead = ({ sp_float _t1 = ((SP_FLT(0.001) * (sp_float)(self->iv_sample_rate))); if (isinf(_t1)) sp_raise_cls("FloatDomainError", _t1 > 0 ? "Infinity" : "-Infinity"); if (isnan(_t1)) sp_raise_cls("FloatDomainError", "NaN"); sp_float_fit_i(round(_t1)); });
-#line 99 "spms1_amp.rb"
-  self->iv_limiter_lookahead = (((lv_lookahead < cst_LIMITER_LINE_MASK)) ? lv_lookahead : cst_LIMITER_LINE_MASK);
-#line 100 "spms1_amp.rb"
-  self->iv_limiter_threshold = SP_FLT(0.90000000000000002);
-#line 101 "spms1_amp.rb"
-  self->iv_limiter_hold = ({ sp_float _t2 = ((SP_FLT(0.025000000000000001) * (sp_float)(self->iv_sample_rate))); if (isinf(_t2)) sp_raise_cls("FloatDomainError", _t2 > 0 ? "Infinity" : "-Infinity"); if (isnan(_t2)) sp_raise_cls("FloatDomainError", "NaN"); sp_float_fit_i(round(_t2)); });
-#line 102 "spms1_amp.rb"
-  self->iv_limiter_hold_left = self->iv_limiter_hold;
-#line 103 "spms1_amp.rb"
-  self->iv_limiter_release = (SP_FLT(1.0) - exp((sp_float)((SP_FLT(-1.0) / ((SP_FLT(0.10000000000000001) * (sp_float)(self->iv_sample_rate)))))));
-#line 105 "spms1_amp.rb"
-  self->iv_limiter_attack = (SP_FLT(1.0) - (sp_float_pow(SP_FLT(0.01), ((SP_FLT(1.0) / ({ sp_oint _t4 = sp_oint_of(self->iv_limiter_lookahead); _t4.nil ? SP_FLT(0.0) : (sp_float)_t4.v; }))))));
-#line 106 "spms1_amp.rb"
-  sp_int _t6 = 256LL;
-#line 106 "spms1_amp.rb"
-  sp_float _t7 = SP_FLT(0.0);
-#line 106 "spms1_amp.rb"
-  sp_ary_new_size_chk(_t6);
-#line 106 "spms1_amp.rb"
-  sp_FloatArray *_t8 = sp_FloatArray_new_fill(_t6, _t7);
-#line 106 "spms1_amp.rb"
-  _gcf.p[0] = SP_GC_ENTRY_PTR(_t8);
-#line 106 "spms1_amp.rb"
-  { __typeof__(self) _wb1 = self; _wb1->iv_limiter_line = _t8; sp_gc_wb((void *)_wb1); }
-#line 107 "spms1_amp.rb"
-  self->iv_limiter_write_index = 0LL;
-#line 108 "spms1_amp.rb"
-  self->iv_limiter_block_peak = SP_FLT(0.0);
-#line 109 "spms1_amp.rb"
-  self->iv_limiter_last_block_peak = SP_FLT(0.0);
-#line 110 "spms1_amp.rb"
-  self->iv_limiter_gain = SP_FLT(1.0);
-#line 111 "spms1_amp.rb"
-  self->iv_limiter_switch = SP_FLT(1.0);
-#line 112 "spms1_amp.rb"
-  self->iv_distortion = SP_FLT(0.0);
-#line 113 "spms1_amp.rb"
-  self->iv_stage_1_distortion = SP_FLT(0.0);
-#line 114 "spms1_amp.rb"
-  self->iv_current_distortion = SP_FLT(0.0);
-#line 115 "spms1_amp.rb"
-  self->iv_distortion_gain = SP_FLT(1.0);
-#line 116 "spms1_amp.rb"
-  self->iv_distortion_comp = SP_FLT(1.0);
-#line 117 "spms1_amp.rb"
-  self->iv_distortion_last_input = SP_FLT(0.0);
-#line 118 "spms1_amp.rb"
-  self->iv_distortion_last_antiderivative = SP_FLT(0.0);
-#line 121 "spms1_amp.rb"
-  self->iv_distortion_tone_max_rest = exp((sp_float)((((SP_FLT(-2.0) * SP_FLT_PI) * SP_FLT(5000.0)) / (sp_float)(self->iv_sample_rate))));
-#line 122 "spms1_amp.rb"
-  self->iv_distortion_tone = SP_FLT(1.0);
-#line 123 "spms1_amp.rb"
-  self->iv_distortion_tone_rest = SP_FLT(0.0);
-#line 124 "spms1_amp.rb"
-  self->iv_distortion_tone_out = SP_FLT(0.0);
-#line 127 "spms1_amp.rb"
-  self->iv_distortion_dc_rate = (SP_FLT(1.0) - exp((sp_float)((((SP_FLT(-2.0) * SP_FLT_PI) * SP_FLT(3.73)) / (sp_float)(self->iv_sample_rate)))));
-#line 128 "spms1_amp.rb"
-  self->iv_distortion_dc = SP_FLT(0.0);
-#line 128 "spms1_amp.rb"
-}
-#line 133 "spms1_amp.rb"
-static inline SP_ALWAYS_INLINE void sp_Amp_set_distortion(sp_Amp *self, sp_ofloat lv_distortion) {
-#line 134 "spms1_amp.rb"
-  self->iv_distortion = sp_Dsp_s_clamp(lv_distortion, SP_FLT(0.0), SP_FLT(1.0));
-#line 134 "spms1_amp.rb"
-}
-#line 142 "spms1_amp.rb"
-static inline SP_ALWAYS_INLINE void sp_Amp_set_gain_1(sp_Amp *self, sp_ofloat lv_gain) {
-#line 142 "spms1_amp.rb"
-    sp_float lv_clamped_gain = SP_FLT(0.0);
-#line 143 "spms1_amp.rb"
-  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, SP_FLT(0.0), SP_FLT(1.0));
-#line 144 "spms1_amp.rb"
-  self->iv_gain = ((SP_FLT(4.0) * lv_clamped_gain) * lv_clamped_gain);
-#line 144 "spms1_amp.rb"
-}
-#line 148 "spms1_amp.rb"
-static inline SP_ALWAYS_INLINE void sp_Amp_set_gain_2(sp_Amp *self, sp_ofloat lv_gain) {
-#line 148 "spms1_amp.rb"
-    sp_float lv_clamped_gain = SP_FLT(0.0);
-#line 149 "spms1_amp.rb"
-  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, SP_FLT(0.0), SP_FLT(1.0));
-#line 150 "spms1_amp.rb"
-  self->iv_gain_2 = ((SP_FLT(4.0) * lv_clamped_gain) * lv_clamped_gain);
-#line 150 "spms1_amp.rb"
-}
-#line 155 "spms1_amp.rb"
-static inline SP_ALWAYS_INLINE void sp_Amp_set_limiter_switch(sp_Amp *self, sp_ofloat lv_switch) {
-#line 156 "spms1_amp.rb"
-  self->iv_limiter_switch = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 156 "spms1_amp.rb"
-}
-#line 162 "spms1_amp.rb"
-static inline SP_ALWAYS_INLINE void sp_Amp_set_modulation_mix(sp_Amp *self, sp_ofloat lv_mix) {
-#line 163 "spms1_amp.rb"
-  self->iv_modulation_mix = sp_Dsp_s_clamp(lv_mix, SP_FLT(0.0), SP_FLT(1.0));
-#line 163 "spms1_amp.rb"
-}
-#line 166 "spms1_amp.rb"
-static sp_float sp_Amp_process(sp_Amp *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input, sp_ofloat lv_audio_input_2, sp_ofloat lv_modulation_1_input, sp_ofloat lv_modulation_2_input) {
-#line 166 "spms1_amp.rb"
-    sp_float lv_position = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_int lv_index = 0;
-#line 166 "spms1_amp.rb"
-    sp_float lv_fraction = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_modulated_cutoff(sp_Filter *self) {
+#line 652 "spms1_filter.rb"
     sp_float lv_modulation = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_mod = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_gained = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_u = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_a = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_negative = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_ceiling = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_shoulder = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_flat = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_e = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_d = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_curved = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_part = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_antiderivative = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_step = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_short = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_r = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_dc = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_toned = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_amplified = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_level = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_peak = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_over = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_wanted = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_falling = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_rate = SP_FLT(0.0);
-#line 166 "spms1_amp.rb"
-    sp_float lv_output = SP_FLT(0.0);
-#line 168 "spms1_amp.rb"
-  if (lv_control_tick) {
-#line 169 "spms1_amp.rb"
-    self->iv_stage_1_gain = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain), sp_ofloat_of(self->iv_stage_1_gain), self->iv_smoothing_target_blend);
-#line 170 "spms1_amp.rb"
-    self->iv_current_gain = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain), sp_ofloat_of(self->iv_current_gain), self->iv_smoothing_target_blend);
-#line 171 "spms1_amp.rb"
-    self->iv_stage_1_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain_2), sp_ofloat_of(self->iv_stage_1_gain_2), self->iv_smoothing_target_blend);
-#line 172 "spms1_amp.rb"
-    self->iv_current_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain_2), sp_ofloat_of(self->iv_current_gain_2), self->iv_smoothing_target_blend);
-#line 173 "spms1_amp.rb"
-    self->iv_stage_1_modulation_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_mix), sp_ofloat_of(self->iv_stage_1_modulation_mix), self->iv_smoothing_target_blend);
-#line 174 "spms1_amp.rb"
-    self->iv_current_modulation_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_mix), sp_ofloat_of(self->iv_current_modulation_mix), self->iv_smoothing_target_blend);
-#line 175 "spms1_amp.rb"
-    self->iv_stage_1_distortion = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_distortion), sp_ofloat_of(self->iv_stage_1_distortion), self->iv_smoothing_target_blend);
-#line 176 "spms1_amp.rb"
-    self->iv_current_distortion = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_distortion), sp_ofloat_of(self->iv_current_distortion), self->iv_smoothing_target_blend);
-#line 178 "spms1_amp.rb"
-    lv_position = (self->iv_current_distortion * SP_FLT(32.0));
-#line 179 "spms1_amp.rb"
-    lv_index = sp_float_to_i_checked(lv_position);
-#line 180 "spms1_amp.rb"
-    lv_fraction = (lv_position - ({ sp_oint _t9 = sp_oint_of(lv_index); _t9.nil ? SP_FLT(0.0) : (sp_float)_t9.v; }));
-#line 181 "spms1_amp.rb"
-    self->iv_distortion_gain = (sp_ofloat_val(sp_FloatArray_oget(cst_DISTORTION_GAIN_TABLE, lv_index), "+") + (lv_fraction * ((sp_ofloat_val(sp_FloatArray_oget(cst_DISTORTION_GAIN_TABLE, sp_int_add(lv_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_DISTORTION_GAIN_TABLE, lv_index))))));
-#line 182 "spms1_amp.rb"
-    self->iv_distortion_comp = (sp_ofloat_val(sp_FloatArray_oget(cst_DISTORTION_COMP_TABLE, lv_index), "+") + (lv_fraction * ((sp_ofloat_val(sp_FloatArray_oget(cst_DISTORTION_COMP_TABLE, sp_int_add(lv_index, 1LL)), "-") - sp_ofloat_opnd(sp_FloatArray_oget(cst_DISTORTION_COMP_TABLE, lv_index))))));
-#line 183 "spms1_amp.rb"
-    self->iv_distortion_tone_rest = (self->iv_distortion_tone_max_rest * self->iv_current_distortion);
-#line 184 "spms1_amp.rb"
-    self->iv_distortion_tone = (SP_FLT(1.0) - self->iv_distortion_tone_rest);
-#line 184 "spms1_amp.rb"
-  }
-#line 191 "spms1_amp.rb"
-  lv_modulation = ((sp_ofloat_val(lv_modulation_1_input, "*") * ((SP_FLT(1.0) - self->iv_current_modulation_mix))) + (sp_ofloat_val(lv_modulation_2_input, "*") * self->iv_current_modulation_mix));
-#line 192 "spms1_amp.rb"
-  lv_mod = sp_Dsp_s_clamp(sp_ofloat_of(lv_modulation), SP_FLT(-1.0), SP_FLT(1.0));
-#line 193 "spms1_amp.rb"
-  lv_gained = (((sp_ofloat_val(lv_audio_input, "*") * self->iv_current_gain) + (sp_ofloat_val(lv_audio_input_2, "*") * self->iv_current_gain_2)) * lv_mod);
-#line 208 "spms1_amp.rb"
-  lv_u = (lv_gained * self->iv_distortion_gain);
-#line 209 "spms1_amp.rb"
-  lv_a = fabs(lv_u);
-#line 210 "spms1_amp.rb"
-  lv_negative = (((lv_u < SP_FLT(0.0))) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 211 "spms1_amp.rb"
-  lv_ceiling = (SP_FLT(3.0) - lv_negative);
-#line 212 "spms1_amp.rb"
-  lv_shoulder = (SP_FLT(0.25) + (SP_FLT(0.25) * lv_negative));
-#line 213 "spms1_amp.rb"
-  lv_flat = (SP_FLT(1.0) - (SP_FLT(0.5) * lv_negative));
-#line 214 "spms1_amp.rb"
-  lv_e = (sp_Dsp_s_clamp(sp_ofloat_of(lv_a), SP_FLT(1.0), lv_ceiling) - SP_FLT(1.0));
-#line 215 "spms1_amp.rb"
-  lv_d = ((sp_float)(float_max(((float)((lv_a - lv_ceiling))), ((float)(SP_FLT(0.0))))));
-#line 216 "spms1_amp.rb"
-  lv_curved = ((lv_e * lv_e) * lv_shoulder);
-#line 217 "spms1_amp.rb"
-  lv_part = ((lv_curved + lv_d) * (((SP_FLT(2.0) * lv_negative) - SP_FLT(1.0))));
-#line 218 "spms1_amp.rb"
-  lv_antiderivative = (((SP_FLT(0.0) - ((lv_curved * lv_e) * ((SP_FLT(1.0) / SP_FLT(3.0))))) - (lv_flat * lv_d)) - ((lv_d * lv_d) * SP_FLT(0.5)));
-#line 219 "spms1_amp.rb"
-  lv_step = (lv_u - self->iv_distortion_last_input);
-#line 220 "spms1_amp.rb"
-  lv_short = (((fabs(lv_step) < SP_FLT(0.001))) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 221 "spms1_amp.rb"
-  lv_r = ((lv_part * lv_short) + (((lv_antiderivative - self->iv_distortion_last_antiderivative) / ((lv_step + lv_short))) * ((SP_FLT(1.0) - lv_short))));
-#line 222 "spms1_amp.rb"
-  self->iv_distortion_last_input = lv_u;
-#line 223 "spms1_amp.rb"
-  self->iv_distortion_last_antiderivative = lv_antiderivative;
-#line 227 "spms1_amp.rb"
-  lv_dc = (self->iv_distortion_dc + ((lv_r - self->iv_distortion_dc) * self->iv_distortion_dc_rate));
-#line 228 "spms1_amp.rb"
-  self->iv_distortion_dc = lv_dc;
-#line 229 "spms1_amp.rb"
-  lv_toned = (((lv_u + ((lv_r - lv_dc))) * self->iv_distortion_tone) + (self->iv_distortion_tone_out * self->iv_distortion_tone_rest));
-#line 230 "spms1_amp.rb"
-  self->iv_distortion_tone_out = lv_toned;
-#line 231 "spms1_amp.rb"
-  lv_amplified = (lv_toned * self->iv_distortion_comp);
-#line 237 "spms1_amp.rb"
-  lv_level = fabs(lv_amplified);
-#line 238 "spms1_amp.rb"
-  self->iv_limiter_block_peak = (((lv_level > self->iv_limiter_block_peak)) ? lv_level : self->iv_limiter_block_peak);
-#line 239 "spms1_amp.rb"
-  self->iv_limiter_hold_left = (sp_int_sub(self->iv_limiter_hold_left, 1LL));
-#line 240 "spms1_amp.rb"
-  if ((self->iv_limiter_hold_left == 0LL)) {
-#line 241 "spms1_amp.rb"
-    self->iv_limiter_last_block_peak = self->iv_limiter_block_peak;
-#line 242 "spms1_amp.rb"
-    self->iv_limiter_block_peak = SP_FLT(0.0);
-#line 243 "spms1_amp.rb"
-    self->iv_limiter_hold_left = self->iv_limiter_hold;
-#line 243 "spms1_amp.rb"
-  }
-#line 245 "spms1_amp.rb"
-  lv_peak = (((self->iv_limiter_block_peak > self->iv_limiter_last_block_peak)) ? self->iv_limiter_block_peak : self->iv_limiter_last_block_peak);
-#line 246 "spms1_amp.rb"
-  lv_over = (((lv_peak > self->iv_limiter_threshold)) ? lv_peak : self->iv_limiter_threshold);
-#line 247 "spms1_amp.rb"
-  lv_wanted = (SP_FLT(1.0) + (((self->iv_limiter_threshold / lv_over) - SP_FLT(1.0)) * self->iv_limiter_switch));
-#line 251 "spms1_amp.rb"
-  lv_falling = (((lv_wanted < self->iv_limiter_gain)) ? SP_FLT(1.0) : SP_FLT(0.0));
-#line 252 "spms1_amp.rb"
-  lv_rate = (self->iv_limiter_release + ((self->iv_limiter_attack - self->iv_limiter_release) * lv_falling));
-#line 253 "spms1_amp.rb"
-  self->iv_limiter_gain += ((lv_wanted - self->iv_limiter_gain) * lv_rate);
-#line 254 "spms1_amp.rb"
-  self->iv_limiter_write_index = (sp_int_add(self->iv_limiter_write_index, 1LL) & cst_LIMITER_LINE_MASK);
-#line 255 "spms1_amp.rb"
-  sp_FloatArray_set(self->iv_limiter_line, self->iv_limiter_write_index, lv_amplified);
-#line 256 "spms1_amp.rb"
-  lv_output = (sp_ofloat_val(sp_FloatArray_oget(self->iv_limiter_line, (sp_int_sub(self->iv_limiter_write_index, self->iv_limiter_lookahead) & cst_LIMITER_LINE_MASK)), "*") * self->iv_limiter_gain);
-#line 260 "spms1_amp.rb"
-  return sp_Dsp_s_clamp(sp_ofloat_of(lv_output), SP_FLT(-1.0), SP_FLT(1.0));
-#line 260 "spms1_amp.rb"
+#line 652 "spms1_filter.rb"
+    sp_float lv_total_cutoff = SP_FLT(0.0);
+#line 655 "spms1_filter.rb"
+  lv_modulation = ((sp_ofloat_val(((sp_ofloat){ self->iv_current_modulation_1_input, (self->iv__nilb[1]) != 0 }), "*") * self->iv_current_modulation_1_depth) + ((sp_ofloat_val(((sp_ofloat){ self->iv_current_modulation_2_input, (self->iv__nilb[2]) != 0 }), "*") * self->iv_current_modulation_2_depth)));
+#line 656 "spms1_filter.rb"
+  lv_total_cutoff = ((self->iv_current_cutoff + (sp_ofloat_val(((sp_ofloat){ self->iv_current_pitch_input, (self->iv__nilb[0]) != 0 }), "*") * self->iv_current_pitch_depth)) + lv_modulation);
+#line 657 "spms1_filter.rb"
+  return sp_Dsp_s_clamp(sp_ofloat_of(lv_total_cutoff), SP_FLT(0.0), SP_FLT(1.0));
+#line 657 "spms1_filter.rb"
   return SP_FLT(0.0);
-#line 260 "spms1_amp.rb"
+#line 657 "spms1_filter.rb"
 }
-#line 61 "spms1_chorus.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Chorus_output_mono(sp_Chorus *self) {
-#line 62 "spms1_chorus.rb"
-  return ((self->iv_output_l + self->iv_output_r) * SP_FLT(0.5));
-#line 62 "spms1_chorus.rb"
+#line 663 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_update_resonance(sp_Filter *self) {
+#line 663 "spms1_filter.rb"
+    sp_float lv_clamped_cutoff = SP_FLT(0.0);
+#line 663 "spms1_filter.rb"
+    sp_float lv_g = SP_FLT(0.0);
+#line 663 "spms1_filter.rb"
+    sp_float lv_weight = SP_FLT(0.0);
+#line 663 "spms1_filter.rb"
+    sp_float lv_self_osc_over = SP_FLT(0.0);
+#line 663 "spms1_filter.rb"
+    sp_float lv_resonance = SP_FLT(0.0);
+#line 663 "spms1_filter.rb"
+    sp_float lv_t = SP_FLT(0.0);
+#line 663 "spms1_filter.rb"
+    sp_float lv_k = SP_FLT(0.0);
+#line 663 "spms1_filter.rb"
+    sp_float lv_level_position = SP_FLT(0.0);
+#line 663 "spms1_filter.rb"
+    sp_int lv_level_index = 0;
+#line 663 "spms1_filter.rb"
+    sp_float lv_level_fraction = SP_FLT(0.0);
+#line 664 "spms1_filter.rb"
+  lv_clamped_cutoff = sp_Filter_modulated_cutoff((sp_Filter *)self);
+#line 665 "spms1_filter.rb"
+  sp_float _t1 = lv_clamped_cutoff;
+#line 665 "spms1_filter.rb"
+  lv_g = sp_Filter_cutoff_to_g_fast((sp_Filter *)self, _t1);
+#line 669 "spms1_filter.rb"
+  lv_weight = (self->iv_self_osc_fade_offset - (lv_clamped_cutoff * self->iv_self_osc_fade_scale));
+#line 670 "spms1_filter.rb"
+  lv_weight = sp_Dsp_s_clamp(sp_ofloat_of(lv_weight), SP_FLT(0.0), SP_FLT(1.0));
+#line 671 "spms1_filter.rb"
+  lv_self_osc_over = ((sp_float)(float_max(((float)((self->iv_current_resonance - cst_SELF_OSC_START))), ((float)(SP_FLT(0.0))))));
+#line 672 "spms1_filter.rb"
+  lv_resonance = (self->iv_current_resonance - (lv_self_osc_over * ((SP_FLT(1.0) - lv_weight))));
+#line 676 "spms1_filter.rb"
+  lv_t = ((lv_resonance * SP_FLT(24.0)) - SP_FLT(22.800000000000001));
+#line 677 "spms1_filter.rb"
+  lv_t = sp_Dsp_s_clamp(sp_ofloat_of(lv_t), SP_FLT(0.0), SP_FLT(1.0));
+#line 681 "spms1_filter.rb"
+  self->iv_lp_leak_step = (((sp_float)(float_min(((float)((lv_g * SP_FLT(4.0)))), ((float)(SP_FLT(0.5)))))) * ((SP_FLT(0.25) + ((SP_FLT(1.0) - SP_FLT(0.25)) * lv_weight))));
+#line 682 "spms1_filter.rb"
+  sp_float _t6 = lv_resonance;
+#line 682 "spms1_filter.rb"
+  lv_k = (sp_Filter_resonance_to_k_fast((sp_Filter *)self, _t6) - (((lv_t * self->iv_self_osc_kappa) * ((SP_FLT(1.0) + (self->iv_lp_leak_step * self->iv_one_over_leak_step)))) / lv_g));
+#line 685 "spms1_filter.rb"
+  lv_level_position = (lv_resonance * SP_FLT(120.0));
+#line 686 "spms1_filter.rb"
+  lv_level_index = sp_float_to_i_checked(lv_level_position);
+#line 687 "spms1_filter.rb"
+  lv_level_fraction = (lv_level_position - ({ sp_oint _t7 = sp_oint_of(lv_level_index); _t7.nil ? SP_FLT(0.0) : (sp_float)_t7.v; }));
+#line 688 "spms1_filter.rb"
+  self->iv_output_level = ({ sp_float _t13 = ((sp_float)(get_table(((int32_t)(3LL)), ((int32_t)(lv_level_index))))); sp_float _t14 = (lv_level_fraction * (({ sp_float _t11 = ((sp_float)(get_table(((int32_t)(3LL)), ((int32_t)(sp_int_add(lv_level_index, 1LL)))))); sp_float _t12 = ((sp_float)(get_table(((int32_t)(3LL)), ((int32_t)(lv_level_index))))); (_t11 - _t12); }))); (_t13 + _t14); });
+#line 689 "spms1_filter.rb"
+  self->iv_k = ((sp_float)(float_max(((float)(lv_k)), ((float)(SP_FLT(-0.20000000000000001))))));
+#line 689 "spms1_filter.rb"
+}
+#line 693 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE void sp_Filter_update_coefficients(sp_Filter *self) {
+#line 693 "spms1_filter.rb"
+    sp_float lv_g = SP_FLT(0.0);
+#line 693 "spms1_filter.rb"
+    sp_float lv_g_plus_k = SP_FLT(0.0);
+#line 694 "spms1_filter.rb"
+  sp_float _t1 = sp_Filter_modulated_cutoff((sp_Filter *)self);
+#line 694 "spms1_filter.rb"
+  lv_g = sp_Filter_cutoff_to_g_fast((sp_Filter *)self, _t1);
+#line 695 "spms1_filter.rb"
+  lv_g_plus_k = (lv_g + self->iv_k);
+#line 696 "spms1_filter.rb"
+  self->iv_g = lv_g;
+#line 697 "spms1_filter.rb"
+  self->iv_g_plus_k = lv_g_plus_k;
+#line 698 "spms1_filter.rb"
+  self->iv_one_over_a0 = (SP_FLT(1.0) / ((SP_FLT(1.0) + (lv_g * lv_g_plus_k))));
+#line 698 "spms1_filter.rb"
+}
+#line 713 "spms1_filter.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Filter_clip_output(sp_Filter *self, sp_float lv_sample) {
+#line 713 "spms1_filter.rb"
+    sp_float lv_clamped = SP_FLT(0.0);
+#line 713 "spms1_filter.rb"
+    sp_float lv_excess = SP_FLT(0.0);
+#line 714 "spms1_filter.rb"
+  lv_clamped = ((sp_float)(float_min(((float)(((sp_float)(float_max(((float)(lv_sample)), ((float)(cst_OUTPUT_FLOOR))))))), ((float)(cst_OUTPUT_CEILING)))));
+#line 715 "spms1_filter.rb"
+  lv_excess = ({ sp_float _t5 = ((sp_float)(float_max(((float)((lv_clamped - SP_FLT(0.75)))), ((float)(SP_FLT(0.0)))))); sp_float _t6 = ((sp_float)(float_min(((float)((lv_clamped + SP_FLT(0.75)))), ((float)(SP_FLT(0.0)))))); (_t5 + _t6); });
+#line 716 "spms1_filter.rb"
+  return (lv_clamped - ((lv_excess * fabs(lv_excess)) * cst_OUTPUT_KNEE_SCALE));
+#line 716 "spms1_filter.rb"
   return SP_FLT(0.0);
-#line 62 "spms1_chorus.rb"
+#line 716 "spms1_filter.rb"
 }
-#line 65 "spms1_chorus.rb"
-static void sp_Chorus_initialize(sp_Chorus *self, sp_int lv_sample_rate) {
-#line 65 "spms1_chorus.rb"
-    sp_int lv_i = 0;
-#line 66 "spms1_chorus.rb"
+#line 87 "spms1_amp.rb"
+static void sp_Amp_initialize(sp_Amp *self, sp_int lv_sample_rate) {
+#line 87 "spms1_amp.rb"
+    sp_int lv_lookahead = 0;
+#line 87 "spms1_amp.rb"
+    sp_int lv_B29_p5Spms1_d9_3Amp__6ac60fb2_109_i = 0;
+#line 88 "spms1_amp.rb"
   self->iv_sample_rate = lv_sample_rate;
-#line 67 "spms1_chorus.rb"
-  self->iv_smoothing_target_blend = ((cst_Spms1__Chorus__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__Chorus__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
-#line 70 "spms1_chorus.rb"
-  self->iv_smoothing_16_blend = (SP_FLT(1.0) - sp_float_pow((SP_FLT(1.0) - self->iv_smoothing_target_blend), SP_FLT(4.0)));
-#line 73 "spms1_chorus.rb"
-  self->iv_inv_control_rate = (({ sp_oint _t1 = sp_oint_of(cst_Spms1__Chorus__CONTROL_RATE_DIVISOR); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }) / (sp_float)(lv_sample_rate));
-#line 74 "spms1_chorus.rb"
-  self->iv_base_time = (SP_FLT(256.0) * (((sp_float)(self->iv_sample_rate) / SP_FLT(48000.0))));
-#line 75 "spms1_chorus.rb"
-  self->iv_full_scale_depth = (SP_FLT(252.0) * (((sp_float)(self->iv_sample_rate) / SP_FLT(48000.0))));
-#line 76 "spms1_chorus.rb"
-  lv_i = 0LL;
-#line 77 "spms1_chorus.rb"
-  while ((lv_i < cst_Spms1__Chorus__DELAY_LINE_SIZE)) {
-#line 78 "spms1_chorus.rb"
-    (set_chorus_line(((int32_t)(lv_i)), ((float)(SP_FLT(0.0)))), (sp_int)0);
-#line 79 "spms1_chorus.rb"
-    lv_i = (sp_int_add(lv_i, 1LL));
-#line 79 "spms1_chorus.rb"
+#line 89 "spms1_amp.rb"
+  self->iv_smoothing_target_blend = ((cst_Spms1__Amp__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__Amp__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
+#line 90 "spms1_amp.rb"
+  self->iv_gain = SP_FLT(1.0);
+#line 91 "spms1_amp.rb"
+  self->iv_stage_1_gain = SP_FLT(0.0);
+#line 92 "spms1_amp.rb"
+  self->iv_current_gain = SP_FLT(0.0);
+#line 93 "spms1_amp.rb"
+  self->iv_gain_2 = SP_FLT(1.0);
+#line 94 "spms1_amp.rb"
+  self->iv_stage_1_gain_2 = SP_FLT(0.0);
+#line 95 "spms1_amp.rb"
+  self->iv_current_gain_2 = SP_FLT(0.0);
+#line 96 "spms1_amp.rb"
+  self->iv_modulation_mix = SP_FLT(0.0);
+#line 97 "spms1_amp.rb"
+  self->iv_stage_1_modulation_mix = SP_FLT(0.0);
+#line 98 "spms1_amp.rb"
+  self->iv_current_modulation_mix = SP_FLT(0.0);
+#line 100 "spms1_amp.rb"
+  lv_lookahead = ({ sp_float _t1 = ((SP_FLT(0.001) * (sp_float)(self->iv_sample_rate))); if (isinf(_t1)) sp_raise_cls("FloatDomainError", _t1 > 0 ? "Infinity" : "-Infinity"); if (isnan(_t1)) sp_raise_cls("FloatDomainError", "NaN"); sp_float_fit_i(round(_t1)); });
+#line 101 "spms1_amp.rb"
+  self->iv_limiter_lookahead = (((lv_lookahead < cst_LIMITER_LINE_MASK)) ? lv_lookahead : cst_LIMITER_LINE_MASK);
+#line 102 "spms1_amp.rb"
+  self->iv_limiter_threshold = SP_FLT(0.90000000000000002);
+#line 103 "spms1_amp.rb"
+  self->iv_limiter_hold = ({ sp_float _t2 = ((SP_FLT(0.025000000000000001) * (sp_float)(self->iv_sample_rate))); if (isinf(_t2)) sp_raise_cls("FloatDomainError", _t2 > 0 ? "Infinity" : "-Infinity"); if (isnan(_t2)) sp_raise_cls("FloatDomainError", "NaN"); sp_float_fit_i(round(_t2)); });
+#line 104 "spms1_amp.rb"
+  self->iv_limiter_hold_left = self->iv_limiter_hold;
+#line 105 "spms1_amp.rb"
+  self->iv_limiter_release = (SP_FLT(1.0) - exp((sp_float)((SP_FLT(-1.0) / ((SP_FLT(0.10000000000000001) * (sp_float)(self->iv_sample_rate)))))));
+#line 107 "spms1_amp.rb"
+  self->iv_limiter_attack = (SP_FLT(1.0) - (sp_float_pow(SP_FLT(0.01), ((SP_FLT(1.0) / ({ sp_oint _t4 = sp_oint_of(self->iv_limiter_lookahead); _t4.nil ? SP_FLT(0.0) : (sp_float)_t4.v; }))))));
+#line 109 "spms1_amp.rb"
+  sp_int _t6 = 256LL;
+#line 109 "spms1_amp.rb"
+  for (sp_int _t5 = 0; _t5 < _t6; _t5++) {
+#line 109 "spms1_amp.rb"
+    lv_B29_p5Spms1_d9_3Amp__6ac60fb2_109_i = _t5;
+#line 109 "spms1_amp.rb"
+    (set_limiter_line(((int32_t)(lv_B29_p5Spms1_d9_3Amp__6ac60fb2_109_i)), ((float)(SP_FLT(0.0)))), (sp_int)0);
+#line 109 "spms1_amp.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 79 "spms1_chorus.rb"
+#line 109 "spms1_amp.rb"
   }
-#line 81 "spms1_chorus.rb"
-  self->iv_write_index = 0LL;
-#line 83 "spms1_chorus.rb"
-  self->iv_filtered = SP_FLT(0.0);
-#line 87 "spms1_chorus.rb"
-  self->iv_rate = SP_FLT(0.5);
-#line 88 "spms1_chorus.rb"
-  self->iv_stage_1_rate = SP_FLT(0.0);
-#line 89 "spms1_chorus.rb"
-  self->iv_current_rate = SP_FLT(0.0);
-#line 90 "spms1_chorus.rb"
-  self->iv_depth = SP_FLT(0.5);
-#line 91 "spms1_chorus.rb"
-  self->iv_stage_1_depth = SP_FLT(0.0);
-#line 92 "spms1_chorus.rb"
-  self->iv_current_depth = SP_FLT(0.0);
-#line 93 "spms1_chorus.rb"
-  self->iv_mix = SP_FLT(0.25);
-#line 94 "spms1_chorus.rb"
-  self->iv_stage_1_mix = SP_FLT(0.0);
-#line 95 "spms1_chorus.rb"
-  self->iv_current_mix = SP_FLT(0.0);
-#line 97 "spms1_chorus.rb"
-  self->iv_phase = SP_FLT(0.0);
-#line 100 "spms1_chorus.rb"
-  self->iv_delay_l = self->iv_base_time;
-#line 101 "spms1_chorus.rb"
-  self->iv_delay_r = self->iv_base_time;
-#line 102 "spms1_chorus.rb"
-  self->iv_delay_step_l = SP_FLT(0.0);
-#line 103 "spms1_chorus.rb"
-  self->iv_delay_step_r = SP_FLT(0.0);
-#line 105 "spms1_chorus.rb"
-  self->iv_output_l = SP_FLT(0.0);
-#line 106 "spms1_chorus.rb"
-  self->iv_output_wet_l = SP_FLT(0.0);
-#line 107 "spms1_chorus.rb"
-  self->iv_output_wet_r = SP_FLT(0.0);
-#line 108 "spms1_chorus.rb"
-  self->iv_output_r = SP_FLT(0.0);
-#line 108 "spms1_chorus.rb"
+#line 110 "spms1_amp.rb"
+  self->iv_limiter_write_index = 0LL;
+#line 111 "spms1_amp.rb"
+  self->iv_limiter_block_peak = SP_FLT(0.0);
+#line 112 "spms1_amp.rb"
+  self->iv_limiter_last_block_peak = SP_FLT(0.0);
+#line 113 "spms1_amp.rb"
+  self->iv_limiter_gain = SP_FLT(1.0);
+#line 114 "spms1_amp.rb"
+  self->iv_limiter_switch = SP_FLT(1.0);
+#line 115 "spms1_amp.rb"
+  self->iv_distortion = SP_FLT(0.0);
+#line 116 "spms1_amp.rb"
+  self->iv_stage_1_distortion = SP_FLT(0.0);
+#line 117 "spms1_amp.rb"
+  self->iv_current_distortion = SP_FLT(0.0);
+#line 118 "spms1_amp.rb"
+  self->iv_distortion_gain = SP_FLT(1.0);
+#line 119 "spms1_amp.rb"
+  self->iv_distortion_comp = SP_FLT(1.0);
+#line 120 "spms1_amp.rb"
+  self->iv_distortion_last_input = SP_FLT(0.0);
+#line 121 "spms1_amp.rb"
+  self->iv_distortion_last_antiderivative = SP_FLT(0.0);
+#line 124 "spms1_amp.rb"
+  self->iv_distortion_tone_max_rest = exp((sp_float)((((SP_FLT(-2.0) * SP_FLT_PI) * SP_FLT(5000.0)) / (sp_float)(self->iv_sample_rate))));
+#line 125 "spms1_amp.rb"
+  self->iv_distortion_tone = SP_FLT(1.0);
+#line 126 "spms1_amp.rb"
+  self->iv_distortion_tone_rest = SP_FLT(0.0);
+#line 127 "spms1_amp.rb"
+  self->iv_distortion_tone_out = SP_FLT(0.0);
+#line 130 "spms1_amp.rb"
+  self->iv_distortion_dc_rate = (SP_FLT(1.0) - exp((sp_float)((((SP_FLT(-2.0) * SP_FLT_PI) * SP_FLT(3.73)) / (sp_float)(self->iv_sample_rate)))));
+#line 131 "spms1_amp.rb"
+  self->iv_distortion_dc = SP_FLT(0.0);
+#line 131 "spms1_amp.rb"
 }
-#line 113 "spms1_chorus.rb"
-static inline SP_ALWAYS_INLINE void sp_Chorus_set_rate(sp_Chorus *self, sp_ofloat lv_rate) {
-#line 114 "spms1_chorus.rb"
-  self->iv_rate = sp_Dsp_s_clamp(lv_rate, SP_FLT(0.0), SP_FLT(1.0));
-#line 114 "spms1_chorus.rb"
+#line 136 "spms1_amp.rb"
+static inline SP_ALWAYS_INLINE void sp_Amp_set_distortion(sp_Amp *self, sp_ofloat lv_distortion) {
+#line 137 "spms1_amp.rb"
+  self->iv_distortion = sp_Dsp_s_clamp(lv_distortion, SP_FLT(0.0), SP_FLT(1.0));
+#line 137 "spms1_amp.rb"
 }
-#line 119 "spms1_chorus.rb"
-static inline SP_ALWAYS_INLINE void sp_Chorus_set_depth(sp_Chorus *self, sp_ofloat lv_depth) {
-#line 120 "spms1_chorus.rb"
-  self->iv_depth = sp_Dsp_s_clamp(lv_depth, SP_FLT(0.0), SP_FLT(1.0));
-#line 120 "spms1_chorus.rb"
+#line 145 "spms1_amp.rb"
+static inline SP_ALWAYS_INLINE void sp_Amp_set_gain_1(sp_Amp *self, sp_ofloat lv_gain) {
+#line 145 "spms1_amp.rb"
+    sp_float lv_clamped_gain = SP_FLT(0.0);
+#line 146 "spms1_amp.rb"
+  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, SP_FLT(0.0), SP_FLT(1.0));
+#line 147 "spms1_amp.rb"
+  self->iv_gain = ((SP_FLT(4.0) * lv_clamped_gain) * lv_clamped_gain);
+#line 147 "spms1_amp.rb"
 }
-#line 126 "spms1_chorus.rb"
-static inline SP_ALWAYS_INLINE void sp_Chorus_set_mix(sp_Chorus *self, sp_ofloat lv_mix) {
-#line 127 "spms1_chorus.rb"
-  self->iv_mix = sp_Dsp_s_clamp(lv_mix, SP_FLT(0.0), SP_FLT(1.0));
-#line 127 "spms1_chorus.rb"
+#line 151 "spms1_amp.rb"
+static inline SP_ALWAYS_INLINE void sp_Amp_set_gain_2(sp_Amp *self, sp_ofloat lv_gain) {
+#line 151 "spms1_amp.rb"
+    sp_float lv_clamped_gain = SP_FLT(0.0);
+#line 152 "spms1_amp.rb"
+  lv_clamped_gain = sp_Dsp_s_clamp(lv_gain, SP_FLT(0.0), SP_FLT(1.0));
+#line 153 "spms1_amp.rb"
+  self->iv_gain_2 = ((SP_FLT(4.0) * lv_clamped_gain) * lv_clamped_gain);
+#line 153 "spms1_amp.rb"
 }
-#line 134 "spms1_chorus.rb"
-static inline SP_ALWAYS_INLINE void sp_Chorus_smooth_parameters(sp_Chorus *self) {
-#line 135 "spms1_chorus.rb"
-  self->iv_stage_1_rate = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_rate), sp_ofloat_of(self->iv_stage_1_rate), self->iv_smoothing_16_blend);
-#line 136 "spms1_chorus.rb"
-  self->iv_current_rate = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_rate), sp_ofloat_of(self->iv_current_rate), self->iv_smoothing_16_blend);
-#line 137 "spms1_chorus.rb"
-  self->iv_stage_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_depth), sp_ofloat_of(self->iv_stage_1_depth), self->iv_smoothing_16_blend);
-#line 138 "spms1_chorus.rb"
-  self->iv_current_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_depth), sp_ofloat_of(self->iv_current_depth), self->iv_smoothing_16_blend);
-#line 138 "spms1_chorus.rb"
+#line 158 "spms1_amp.rb"
+static inline SP_ALWAYS_INLINE void sp_Amp_set_limiter_switch(sp_Amp *self, sp_ofloat lv_switch) {
+#line 159 "spms1_amp.rb"
+  self->iv_limiter_switch = ((({ sp_float _t1 = sp_ofloat_val(lv_switch, ">="), _t1_r = SP_FLT(0.5); _t1 >= _t1_r; })) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 159 "spms1_amp.rb"
 }
-#line 141 "spms1_chorus.rb"
-static void sp_Chorus_process(sp_Chorus *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input) {
-#line 141 "spms1_chorus.rb"
-    sp_float lv_shifted = SP_FLT(0.0);
-#line 141 "spms1_chorus.rb"
-    sp_float lv_distance = SP_FLT(0.0);
-#line 141 "spms1_chorus.rb"
-    sp_float lv_triangle = SP_FLT(0.0);
-#line 141 "spms1_chorus.rb"
-    sp_float lv_swing = SP_FLT(0.0);
-#line 141 "spms1_chorus.rb"
-    sp_float lv_input = SP_FLT(0.0);
-#line 141 "spms1_chorus.rb"
-    sp_int lv_whole_l = 0;
-#line 141 "spms1_chorus.rb"
-    sp_float lv_delayed_l = SP_FLT(0.0);
-#line 141 "spms1_chorus.rb"
-    sp_int lv_whole_r = 0;
-#line 141 "spms1_chorus.rb"
-    sp_float lv_delayed_r = SP_FLT(0.0);
-#line 142 "spms1_chorus.rb"
-  if (lv_control_tick) {
-#line 143 "spms1_chorus.rb"
-    self->iv_stage_1_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mix), sp_ofloat_of(self->iv_stage_1_mix), self->iv_smoothing_target_blend);
-#line 144 "spms1_chorus.rb"
-    self->iv_current_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mix), sp_ofloat_of(self->iv_current_mix), self->iv_smoothing_target_blend);
-#line 148 "spms1_chorus.rb"
-    lv_shifted = (self->iv_phase + SP_FLT(0.25));
-#line 149 "spms1_chorus.rb"
-    lv_shifted -= (((lv_shifted < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 150 "spms1_chorus.rb"
-    lv_distance = (lv_shifted - SP_FLT(0.5));
-#line 151 "spms1_chorus.rb"
-    lv_triangle = (SP_FLT(1.0) - (SP_FLT(4.0) * fabs(lv_distance)));
-#line 152 "spms1_chorus.rb"
-    sp_float _t3 = self->iv_phase;
-#line 152 "spms1_chorus.rb"
-    sp_float _t4 = self->iv_current_rate;
-#line 152 "spms1_chorus.rb"
-    self->iv_phase = (_t3 + (({ sp_float _t5 = sp_Chorus_rate_to_freq_fast((sp_Chorus *)self, _t4); sp_float _t6 = self->iv_inv_control_rate; (_t5 * _t6); })));
-#line 153 "spms1_chorus.rb"
-    self->iv_phase -= (((self->iv_phase < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
-#line 159 "spms1_chorus.rb"
-    lv_swing = ((lv_triangle * self->iv_current_depth) * self->iv_full_scale_depth);
-#line 160 "spms1_chorus.rb"
-    self->iv_delay_step_l = (((self->iv_base_time - lv_swing) - self->iv_delay_l) * SP_FLT(0.25));
-#line 161 "spms1_chorus.rb"
-    self->iv_delay_step_r = (((self->iv_base_time + lv_swing) - self->iv_delay_r) * SP_FLT(0.25));
-#line 161 "spms1_chorus.rb"
-  }
-#line 165 "spms1_chorus.rb"
-  lv_input = sp_Dsp_s_clamp(lv_audio_input, SP_FLT(-1.0), SP_FLT(1.0));
-#line 167 "spms1_chorus.rb"
-  self->iv_delay_l += self->iv_delay_step_l;
-#line 168 "spms1_chorus.rb"
-  self->iv_delay_r += self->iv_delay_step_r;
-#line 169 "spms1_chorus.rb"
-  self->iv_write_index = (sp_int_add(self->iv_write_index, 1LL) & cst_Spms1__Chorus__DELAY_LINE_MASK);
-#line 176 "spms1_chorus.rb"
-  lv_whole_l = sp_float_to_i_checked(self->iv_delay_l);
-#line 177 "spms1_chorus.rb"
-  sp_int _t8 = sp_int_sub(self->iv_write_index, lv_whole_l);
-#line 177 "spms1_chorus.rb"
-  sp_float _t10 = self->iv_delay_l;
-#line 177 "spms1_chorus.rb"
-  sp_float _t9 = (_t10 - ({ sp_oint _t11 = sp_oint_of(lv_whole_l); _t11.nil ? SP_FLT(0.0) : (sp_float)_t11.v; }));
-#line 177 "spms1_chorus.rb"
-  lv_delayed_l = sp_Chorus_read_cubic((sp_Chorus *)self, _t8, _t9);
-#line 178 "spms1_chorus.rb"
-  lv_whole_r = sp_float_to_i_checked(self->iv_delay_r);
-#line 179 "spms1_chorus.rb"
-  sp_int _t12 = sp_int_sub(self->iv_write_index, lv_whole_r);
-#line 179 "spms1_chorus.rb"
-  sp_float _t14 = self->iv_delay_r;
-#line 179 "spms1_chorus.rb"
-  sp_float _t13 = (_t14 - ({ sp_oint _t15 = sp_oint_of(lv_whole_r); _t15.nil ? SP_FLT(0.0) : (sp_float)_t15.v; }));
-#line 179 "spms1_chorus.rb"
-  lv_delayed_r = sp_Chorus_read_cubic((sp_Chorus *)self, _t12, _t13);
-#line 183 "spms1_chorus.rb"
-  self->iv_filtered = (lv_input + ((self->iv_filtered - lv_input) * SP_FLT(0.25)));
-#line 184 "spms1_chorus.rb"
-  (set_chorus_line(((int32_t)(self->iv_write_index)), ((float)(self->iv_filtered))), (sp_int)0);
-#line 186 "spms1_chorus.rb"
-  self->iv_output_wet_l = lv_delayed_l;
-#line 187 "spms1_chorus.rb"
-  self->iv_output_wet_r = lv_delayed_r;
-#line 188 "spms1_chorus.rb"
-  self->iv_output_l = (lv_input + ((lv_delayed_l - lv_input) * self->iv_current_mix));
-#line 189 "spms1_chorus.rb"
-  self->iv_output_r = (lv_input + ((lv_delayed_r - lv_input) * self->iv_current_mix));
-#line 189 "spms1_chorus.rb"
+#line 165 "spms1_amp.rb"
+static inline SP_ALWAYS_INLINE void sp_Amp_set_modulation_mix(sp_Amp *self, sp_ofloat lv_mix) {
+#line 166 "spms1_amp.rb"
+  self->iv_modulation_mix = sp_Dsp_s_clamp(lv_mix, SP_FLT(0.0), SP_FLT(1.0));
+#line 166 "spms1_amp.rb"
 }
-#line 197 "spms1_chorus.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Chorus_read_cubic(sp_Chorus *self, sp_int lv_index, sp_float lv_fraction) {
-#line 197 "spms1_chorus.rb"
-    sp_float lv_x0 = SP_FLT(0.0);
-#line 197 "spms1_chorus.rb"
-    sp_float lv_x1 = SP_FLT(0.0);
-#line 197 "spms1_chorus.rb"
-    sp_float lv_x2 = SP_FLT(0.0);
-#line 197 "spms1_chorus.rb"
-    sp_float lv_x3 = SP_FLT(0.0);
-#line 197 "spms1_chorus.rb"
-    sp_float lv_c1 = SP_FLT(0.0);
-#line 197 "spms1_chorus.rb"
-    sp_float lv_c2 = SP_FLT(0.0);
-#line 197 "spms1_chorus.rb"
-    sp_float lv_c3 = SP_FLT(0.0);
-#line 197 "spms1_chorus.rb"
-    sp_float lv_y = SP_FLT(0.0);
-#line 198 "spms1_chorus.rb"
-  lv_x0 = ((sp_float)(get_chorus_line(((int32_t)(sp_int_add(lv_index, 1LL))))));
-#line 199 "spms1_chorus.rb"
-  lv_x1 = ((sp_float)(get_chorus_line(((int32_t)(lv_index)))));
-#line 200 "spms1_chorus.rb"
-  lv_x2 = ((sp_float)(get_chorus_line(((int32_t)(sp_int_sub(lv_index, 1LL))))));
-#line 201 "spms1_chorus.rb"
-  lv_x3 = ((sp_float)(get_chorus_line(((int32_t)(sp_int_sub(lv_index, 2LL))))));
-#line 202 "spms1_chorus.rb"
-  lv_c1 = (SP_FLT(0.5) * ((lv_x2 - lv_x0)));
-#line 203 "spms1_chorus.rb"
-  lv_c2 = (((lv_x0 - (SP_FLT(2.5) * lv_x1)) + (SP_FLT(2.0) * lv_x2)) - (SP_FLT(0.5) * lv_x3));
-#line 204 "spms1_chorus.rb"
-  lv_c3 = ((SP_FLT(0.5) * ((lv_x3 - lv_x0))) + (SP_FLT(1.5) * ((lv_x1 - lv_x2))));
-#line 205 "spms1_chorus.rb"
-  lv_y = ((((((lv_c3 * lv_fraction) + lv_c2) * lv_fraction) + lv_c1) * lv_fraction) + lv_x1);
-#line 206 "spms1_chorus.rb"
-  return ((sp_float)(float_min(((float)(((sp_float)(float_max(((float)(lv_y)), ((float)(SP_FLT(-1.0)))))))), ((float)(SP_FLT(1.0))))));
-#line 206 "spms1_chorus.rb"
-  return SP_FLT(0.0);
-#line 206 "spms1_chorus.rb"
-}
-#line 209 "spms1_chorus.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_Chorus_rate_to_freq_fast(sp_Chorus *self, sp_float lv_rate) {
-#line 209 "spms1_chorus.rb"
-    sp_float lv_internal_rate = SP_FLT(0.0);
-#line 209 "spms1_chorus.rb"
+#line 169 "spms1_amp.rb"
+static sp_float sp_Amp_process(sp_Amp *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input, sp_ofloat lv_audio_input_2, sp_ofloat lv_modulation_1_input, sp_ofloat lv_modulation_2_input) {
+#line 169 "spms1_amp.rb"
+    sp_float lv_position = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
     sp_int lv_index = 0;
-#line 209 "spms1_chorus.rb"
+#line 169 "spms1_amp.rb"
     sp_float lv_fraction = SP_FLT(0.0);
-#line 209 "spms1_chorus.rb"
-    sp_ofloat lv_f0 = sp_ofloat_of(SP_FLT(0.0));
-#line 209 "spms1_chorus.rb"
-    sp_ofloat lv_f1 = sp_ofloat_of(SP_FLT(0.0));
-#line 210 "spms1_chorus.rb"
-  lv_internal_rate = (lv_rate * SP_FLT(120.0));
-#line 211 "spms1_chorus.rb"
-  lv_index = sp_float_to_i_checked(lv_internal_rate);
-#line 212 "spms1_chorus.rb"
-  lv_fraction = (lv_internal_rate - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
-#line 213 "spms1_chorus.rb"
-  lv_f0 = sp_FloatArray_oget(cst_Spms1__Chorus__FREQ_TABLE, lv_index);
-#line 214 "spms1_chorus.rb"
-  lv_f1 = sp_FloatArray_oget(cst_Spms1__Chorus__FREQ_TABLE, sp_int_add(lv_index, 1LL));
-#line 215 "spms1_chorus.rb"
-  return (sp_ofloat_val(lv_f0, "+") + (lv_fraction * ((sp_ofloat_val(lv_f1, "-") - sp_ofloat_opnd(lv_f0)))));
-#line 215 "spms1_chorus.rb"
+#line 169 "spms1_amp.rb"
+    sp_float lv_modulation = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_mod = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_gained = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_u = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_a = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_negative = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_ceiling = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_shoulder = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_flat = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_e = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_d = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_curved = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_part = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_antiderivative = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_step = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_short = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_r = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_dc = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_toned = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_amplified = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_level = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_peak = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_over = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_wanted = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_falling = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_rate = SP_FLT(0.0);
+#line 169 "spms1_amp.rb"
+    sp_float lv_output = SP_FLT(0.0);
+#line 171 "spms1_amp.rb"
+  if (lv_control_tick) {
+#line 172 "spms1_amp.rb"
+    self->iv_stage_1_gain = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain), sp_ofloat_of(self->iv_stage_1_gain), self->iv_smoothing_target_blend);
+#line 173 "spms1_amp.rb"
+    self->iv_current_gain = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain), sp_ofloat_of(self->iv_current_gain), self->iv_smoothing_target_blend);
+#line 174 "spms1_amp.rb"
+    self->iv_stage_1_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_gain_2), sp_ofloat_of(self->iv_stage_1_gain_2), self->iv_smoothing_target_blend);
+#line 175 "spms1_amp.rb"
+    self->iv_current_gain_2 = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_gain_2), sp_ofloat_of(self->iv_current_gain_2), self->iv_smoothing_target_blend);
+#line 176 "spms1_amp.rb"
+    self->iv_stage_1_modulation_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_modulation_mix), sp_ofloat_of(self->iv_stage_1_modulation_mix), self->iv_smoothing_target_blend);
+#line 177 "spms1_amp.rb"
+    self->iv_current_modulation_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_modulation_mix), sp_ofloat_of(self->iv_current_modulation_mix), self->iv_smoothing_target_blend);
+#line 178 "spms1_amp.rb"
+    self->iv_stage_1_distortion = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_distortion), sp_ofloat_of(self->iv_stage_1_distortion), self->iv_smoothing_target_blend);
+#line 179 "spms1_amp.rb"
+    self->iv_current_distortion = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_distortion), sp_ofloat_of(self->iv_current_distortion), self->iv_smoothing_target_blend);
+#line 181 "spms1_amp.rb"
+    lv_position = (self->iv_current_distortion * SP_FLT(32.0));
+#line 182 "spms1_amp.rb"
+    lv_index = sp_float_to_i_checked(lv_position);
+#line 183 "spms1_amp.rb"
+    lv_fraction = (lv_position - ({ sp_oint _t9 = sp_oint_of(lv_index); _t9.nil ? SP_FLT(0.0) : (sp_float)_t9.v; }));
+#line 184 "spms1_amp.rb"
+    self->iv_distortion_gain = ({ sp_float _t15 = ((sp_float)(get_table(((int32_t)(5LL)), ((int32_t)(lv_index))))); sp_float _t16 = (lv_fraction * (({ sp_float _t13 = ((sp_float)(get_table(((int32_t)(5LL)), ((int32_t)(sp_int_add(lv_index, 1LL)))))); sp_float _t14 = ((sp_float)(get_table(((int32_t)(5LL)), ((int32_t)(lv_index))))); (_t13 - _t14); }))); (_t15 + _t16); });
+#line 185 "spms1_amp.rb"
+    self->iv_distortion_comp = ({ sp_float _t22 = ((sp_float)(get_table(((int32_t)(6LL)), ((int32_t)(lv_index))))); sp_float _t23 = (lv_fraction * (({ sp_float _t20 = ((sp_float)(get_table(((int32_t)(6LL)), ((int32_t)(sp_int_add(lv_index, 1LL)))))); sp_float _t21 = ((sp_float)(get_table(((int32_t)(6LL)), ((int32_t)(lv_index))))); (_t20 - _t21); }))); (_t22 + _t23); });
+#line 186 "spms1_amp.rb"
+    self->iv_distortion_tone_rest = (self->iv_distortion_tone_max_rest * self->iv_current_distortion);
+#line 187 "spms1_amp.rb"
+    self->iv_distortion_tone = (SP_FLT(1.0) - self->iv_distortion_tone_rest);
+#line 187 "spms1_amp.rb"
+  }
+#line 194 "spms1_amp.rb"
+  lv_modulation = ((sp_ofloat_val(lv_modulation_1_input, "*") * ((SP_FLT(1.0) - self->iv_current_modulation_mix))) + (sp_ofloat_val(lv_modulation_2_input, "*") * self->iv_current_modulation_mix));
+#line 195 "spms1_amp.rb"
+  lv_mod = sp_Dsp_s_clamp(sp_ofloat_of(lv_modulation), SP_FLT(-1.0), SP_FLT(1.0));
+#line 196 "spms1_amp.rb"
+  lv_gained = (((sp_ofloat_val(lv_audio_input, "*") * self->iv_current_gain) + (sp_ofloat_val(lv_audio_input_2, "*") * self->iv_current_gain_2)) * lv_mod);
+#line 211 "spms1_amp.rb"
+  lv_u = (lv_gained * self->iv_distortion_gain);
+#line 212 "spms1_amp.rb"
+  lv_a = fabs(lv_u);
+#line 213 "spms1_amp.rb"
+  lv_negative = (((lv_u < SP_FLT(0.0))) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 214 "spms1_amp.rb"
+  lv_ceiling = (SP_FLT(3.0) - lv_negative);
+#line 215 "spms1_amp.rb"
+  lv_shoulder = (SP_FLT(0.25) + (SP_FLT(0.25) * lv_negative));
+#line 216 "spms1_amp.rb"
+  lv_flat = (SP_FLT(1.0) - (SP_FLT(0.5) * lv_negative));
+#line 217 "spms1_amp.rb"
+  lv_e = (sp_Dsp_s_clamp(sp_ofloat_of(lv_a), SP_FLT(1.0), lv_ceiling) - SP_FLT(1.0));
+#line 218 "spms1_amp.rb"
+  lv_d = ((sp_float)(float_max(((float)((lv_a - lv_ceiling))), ((float)(SP_FLT(0.0))))));
+#line 219 "spms1_amp.rb"
+  lv_curved = ((lv_e * lv_e) * lv_shoulder);
+#line 220 "spms1_amp.rb"
+  lv_part = ((lv_curved + lv_d) * (((SP_FLT(2.0) * lv_negative) - SP_FLT(1.0))));
+#line 221 "spms1_amp.rb"
+  lv_antiderivative = (((SP_FLT(0.0) - ((lv_curved * lv_e) * ((SP_FLT(1.0) / SP_FLT(3.0))))) - (lv_flat * lv_d)) - ((lv_d * lv_d) * SP_FLT(0.5)));
+#line 222 "spms1_amp.rb"
+  lv_step = (lv_u - self->iv_distortion_last_input);
+#line 223 "spms1_amp.rb"
+  lv_short = (((fabs(lv_step) < SP_FLT(0.001))) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 224 "spms1_amp.rb"
+  lv_r = ((lv_part * lv_short) + (((lv_antiderivative - self->iv_distortion_last_antiderivative) / ((lv_step + lv_short))) * ((SP_FLT(1.0) - lv_short))));
+#line 225 "spms1_amp.rb"
+  self->iv_distortion_last_input = lv_u;
+#line 226 "spms1_amp.rb"
+  self->iv_distortion_last_antiderivative = lv_antiderivative;
+#line 230 "spms1_amp.rb"
+  lv_dc = (self->iv_distortion_dc + ((lv_r - self->iv_distortion_dc) * self->iv_distortion_dc_rate));
+#line 231 "spms1_amp.rb"
+  self->iv_distortion_dc = lv_dc;
+#line 232 "spms1_amp.rb"
+  lv_toned = (((lv_u + ((lv_r - lv_dc))) * self->iv_distortion_tone) + (self->iv_distortion_tone_out * self->iv_distortion_tone_rest));
+#line 233 "spms1_amp.rb"
+  self->iv_distortion_tone_out = lv_toned;
+#line 234 "spms1_amp.rb"
+  lv_amplified = (lv_toned * self->iv_distortion_comp);
+#line 240 "spms1_amp.rb"
+  lv_level = fabs(lv_amplified);
+#line 241 "spms1_amp.rb"
+  self->iv_limiter_block_peak = (((lv_level > self->iv_limiter_block_peak)) ? lv_level : self->iv_limiter_block_peak);
+#line 242 "spms1_amp.rb"
+  self->iv_limiter_hold_left = (sp_int_sub(self->iv_limiter_hold_left, 1LL));
+#line 243 "spms1_amp.rb"
+  if ((self->iv_limiter_hold_left == 0LL)) {
+#line 244 "spms1_amp.rb"
+    self->iv_limiter_last_block_peak = self->iv_limiter_block_peak;
+#line 245 "spms1_amp.rb"
+    self->iv_limiter_block_peak = SP_FLT(0.0);
+#line 246 "spms1_amp.rb"
+    self->iv_limiter_hold_left = self->iv_limiter_hold;
+#line 246 "spms1_amp.rb"
+  }
+#line 248 "spms1_amp.rb"
+  lv_peak = (((self->iv_limiter_block_peak > self->iv_limiter_last_block_peak)) ? self->iv_limiter_block_peak : self->iv_limiter_last_block_peak);
+#line 249 "spms1_amp.rb"
+  lv_over = (((lv_peak > self->iv_limiter_threshold)) ? lv_peak : self->iv_limiter_threshold);
+#line 250 "spms1_amp.rb"
+  lv_wanted = (SP_FLT(1.0) + (((self->iv_limiter_threshold / lv_over) - SP_FLT(1.0)) * self->iv_limiter_switch));
+#line 254 "spms1_amp.rb"
+  lv_falling = (((lv_wanted < self->iv_limiter_gain)) ? SP_FLT(1.0) : SP_FLT(0.0));
+#line 255 "spms1_amp.rb"
+  lv_rate = (self->iv_limiter_release + ((self->iv_limiter_attack - self->iv_limiter_release) * lv_falling));
+#line 256 "spms1_amp.rb"
+  self->iv_limiter_gain += ((lv_wanted - self->iv_limiter_gain) * lv_rate);
+#line 257 "spms1_amp.rb"
+  self->iv_limiter_write_index = (sp_int_add(self->iv_limiter_write_index, 1LL) & cst_LIMITER_LINE_MASK);
+#line 258 "spms1_amp.rb"
+  (set_limiter_line(((int32_t)(self->iv_limiter_write_index)), ((float)(lv_amplified))), (sp_int)0);
+#line 259 "spms1_amp.rb"
+  lv_output = ({ sp_float _t29 = ((sp_float)(get_limiter_line(((int32_t)(sp_int_sub(self->iv_limiter_write_index, self->iv_limiter_lookahead)))))); sp_float _t30 = self->iv_limiter_gain; (_t29 * _t30); });
+#line 263 "spms1_amp.rb"
+  return sp_Dsp_s_clamp(sp_ofloat_of(lv_output), SP_FLT(-1.0), SP_FLT(1.0));
+#line 263 "spms1_amp.rb"
   return SP_FLT(0.0);
+#line 263 "spms1_amp.rb"
+}
+#line 62 "spms1_chorus.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Chorus_output_mono(sp_Chorus *self) {
+#line 63 "spms1_chorus.rb"
+  return ((self->iv_output_l + self->iv_output_r) * SP_FLT(0.5));
+#line 63 "spms1_chorus.rb"
+  return SP_FLT(0.0);
+#line 63 "spms1_chorus.rb"
+}
+#line 66 "spms1_chorus.rb"
+static void sp_Chorus_initialize(sp_Chorus *self, sp_int lv_sample_rate) {
+#line 66 "spms1_chorus.rb"
+    sp_int lv_i = 0;
+#line 67 "spms1_chorus.rb"
+  self->iv_sample_rate = lv_sample_rate;
+#line 68 "spms1_chorus.rb"
+  self->iv_smoothing_target_blend = ((cst_Spms1__Chorus__SMOOTHING_TARGET_BLEND_BASE * ((SP_FLT(48000.0) / (sp_float)(self->iv_sample_rate)))) * (((sp_float)(cst_Spms1__Chorus__CONTROL_RATE_DIVISOR) / SP_FLT(4.0))));
+#line 71 "spms1_chorus.rb"
+  self->iv_smoothing_16_blend = (SP_FLT(1.0) - sp_float_pow((SP_FLT(1.0) - self->iv_smoothing_target_blend), SP_FLT(4.0)));
+#line 74 "spms1_chorus.rb"
+  self->iv_inv_control_rate = (({ sp_oint _t1 = sp_oint_of(cst_Spms1__Chorus__CONTROL_RATE_DIVISOR); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }) / (sp_float)(lv_sample_rate));
+#line 75 "spms1_chorus.rb"
+  self->iv_base_time = (SP_FLT(256.0) * (((sp_float)(self->iv_sample_rate) / SP_FLT(48000.0))));
+#line 76 "spms1_chorus.rb"
+  self->iv_full_scale_depth = (SP_FLT(252.0) * (((sp_float)(self->iv_sample_rate) / SP_FLT(48000.0))));
+#line 77 "spms1_chorus.rb"
+  lv_i = 0LL;
+#line 78 "spms1_chorus.rb"
+  while ((lv_i < cst_Spms1__Chorus__DELAY_LINE_SIZE)) {
+#line 79 "spms1_chorus.rb"
+    (set_chorus_line(((int32_t)(lv_i)), ((float)(SP_FLT(0.0)))), (sp_int)0);
+#line 80 "spms1_chorus.rb"
+    lv_i = (sp_int_add(lv_i, 1LL));
+#line 80 "spms1_chorus.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 80 "spms1_chorus.rb"
+  }
+#line 82 "spms1_chorus.rb"
+  self->iv_write_index = 0LL;
+#line 84 "spms1_chorus.rb"
+  self->iv_filtered = SP_FLT(0.0);
+#line 88 "spms1_chorus.rb"
+  self->iv_rate = SP_FLT(0.5);
+#line 89 "spms1_chorus.rb"
+  self->iv_stage_1_rate = SP_FLT(0.0);
+#line 90 "spms1_chorus.rb"
+  self->iv_current_rate = SP_FLT(0.0);
+#line 91 "spms1_chorus.rb"
+  self->iv_depth = SP_FLT(0.5);
+#line 92 "spms1_chorus.rb"
+  self->iv_stage_1_depth = SP_FLT(0.0);
+#line 93 "spms1_chorus.rb"
+  self->iv_current_depth = SP_FLT(0.0);
+#line 94 "spms1_chorus.rb"
+  self->iv_mix = SP_FLT(0.25);
+#line 95 "spms1_chorus.rb"
+  self->iv_stage_1_mix = SP_FLT(0.0);
+#line 96 "spms1_chorus.rb"
+  self->iv_current_mix = SP_FLT(0.0);
+#line 98 "spms1_chorus.rb"
+  self->iv_phase = SP_FLT(0.0);
+#line 101 "spms1_chorus.rb"
+  self->iv_delay_l = self->iv_base_time;
+#line 102 "spms1_chorus.rb"
+  self->iv_delay_r = self->iv_base_time;
+#line 103 "spms1_chorus.rb"
+  self->iv_delay_step_l = SP_FLT(0.0);
+#line 104 "spms1_chorus.rb"
+  self->iv_delay_step_r = SP_FLT(0.0);
+#line 106 "spms1_chorus.rb"
+  self->iv_output_l = SP_FLT(0.0);
+#line 107 "spms1_chorus.rb"
+  self->iv_output_wet_l = SP_FLT(0.0);
+#line 108 "spms1_chorus.rb"
+  self->iv_output_wet_r = SP_FLT(0.0);
+#line 109 "spms1_chorus.rb"
+  self->iv_output_r = SP_FLT(0.0);
+#line 109 "spms1_chorus.rb"
+}
+#line 114 "spms1_chorus.rb"
+static inline SP_ALWAYS_INLINE void sp_Chorus_set_rate(sp_Chorus *self, sp_ofloat lv_rate) {
+#line 115 "spms1_chorus.rb"
+  self->iv_rate = sp_Dsp_s_clamp(lv_rate, SP_FLT(0.0), SP_FLT(1.0));
+#line 115 "spms1_chorus.rb"
+}
+#line 120 "spms1_chorus.rb"
+static inline SP_ALWAYS_INLINE void sp_Chorus_set_depth(sp_Chorus *self, sp_ofloat lv_depth) {
+#line 121 "spms1_chorus.rb"
+  self->iv_depth = sp_Dsp_s_clamp(lv_depth, SP_FLT(0.0), SP_FLT(1.0));
+#line 121 "spms1_chorus.rb"
+}
+#line 127 "spms1_chorus.rb"
+static inline SP_ALWAYS_INLINE void sp_Chorus_set_mix(sp_Chorus *self, sp_ofloat lv_mix) {
+#line 128 "spms1_chorus.rb"
+  self->iv_mix = sp_Dsp_s_clamp(lv_mix, SP_FLT(0.0), SP_FLT(1.0));
+#line 128 "spms1_chorus.rb"
+}
+#line 135 "spms1_chorus.rb"
+static inline SP_ALWAYS_INLINE void sp_Chorus_smooth_parameters(sp_Chorus *self) {
+#line 136 "spms1_chorus.rb"
+  self->iv_stage_1_rate = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_rate), sp_ofloat_of(self->iv_stage_1_rate), self->iv_smoothing_16_blend);
+#line 137 "spms1_chorus.rb"
+  self->iv_current_rate = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_rate), sp_ofloat_of(self->iv_current_rate), self->iv_smoothing_16_blend);
+#line 138 "spms1_chorus.rb"
+  self->iv_stage_1_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_depth), sp_ofloat_of(self->iv_stage_1_depth), self->iv_smoothing_16_blend);
+#line 139 "spms1_chorus.rb"
+  self->iv_current_depth = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_depth), sp_ofloat_of(self->iv_current_depth), self->iv_smoothing_16_blend);
+#line 139 "spms1_chorus.rb"
+}
+#line 142 "spms1_chorus.rb"
+static void sp_Chorus_process(sp_Chorus *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input) {
+#line 142 "spms1_chorus.rb"
+    sp_float lv_shifted = SP_FLT(0.0);
+#line 142 "spms1_chorus.rb"
+    sp_float lv_distance = SP_FLT(0.0);
+#line 142 "spms1_chorus.rb"
+    sp_float lv_triangle = SP_FLT(0.0);
+#line 142 "spms1_chorus.rb"
+    sp_float lv_swing = SP_FLT(0.0);
+#line 142 "spms1_chorus.rb"
+    sp_float lv_input = SP_FLT(0.0);
+#line 142 "spms1_chorus.rb"
+    sp_int lv_whole_l = 0;
+#line 142 "spms1_chorus.rb"
+    sp_float lv_delayed_l = SP_FLT(0.0);
+#line 142 "spms1_chorus.rb"
+    sp_int lv_whole_r = 0;
+#line 142 "spms1_chorus.rb"
+    sp_float lv_delayed_r = SP_FLT(0.0);
+#line 143 "spms1_chorus.rb"
+  if (lv_control_tick) {
+#line 144 "spms1_chorus.rb"
+    self->iv_stage_1_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mix), sp_ofloat_of(self->iv_stage_1_mix), self->iv_smoothing_target_blend);
+#line 145 "spms1_chorus.rb"
+    self->iv_current_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mix), sp_ofloat_of(self->iv_current_mix), self->iv_smoothing_target_blend);
+#line 149 "spms1_chorus.rb"
+    lv_shifted = (self->iv_phase + SP_FLT(0.25));
+#line 150 "spms1_chorus.rb"
+    lv_shifted -= (((lv_shifted < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 151 "spms1_chorus.rb"
+    lv_distance = (lv_shifted - SP_FLT(0.5));
+#line 152 "spms1_chorus.rb"
+    lv_triangle = (SP_FLT(1.0) - (SP_FLT(4.0) * fabs(lv_distance)));
+#line 153 "spms1_chorus.rb"
+    sp_float _t3 = self->iv_phase;
+#line 153 "spms1_chorus.rb"
+    sp_float _t4 = self->iv_current_rate;
+#line 153 "spms1_chorus.rb"
+    self->iv_phase = (_t3 + (({ sp_float _t5 = sp_Chorus_rate_to_freq_fast((sp_Chorus *)self, _t4); sp_float _t6 = self->iv_inv_control_rate; (_t5 * _t6); })));
+#line 154 "spms1_chorus.rb"
+    self->iv_phase -= (((self->iv_phase < SP_FLT(1.0))) ? SP_FLT(0.0) : SP_FLT(1.0));
+#line 160 "spms1_chorus.rb"
+    lv_swing = ((lv_triangle * self->iv_current_depth) * self->iv_full_scale_depth);
+#line 161 "spms1_chorus.rb"
+    self->iv_delay_step_l = (((self->iv_base_time - lv_swing) - self->iv_delay_l) * SP_FLT(0.25));
+#line 162 "spms1_chorus.rb"
+    self->iv_delay_step_r = (((self->iv_base_time + lv_swing) - self->iv_delay_r) * SP_FLT(0.25));
+#line 162 "spms1_chorus.rb"
+  }
+#line 166 "spms1_chorus.rb"
+  lv_input = sp_Dsp_s_clamp(lv_audio_input, SP_FLT(-1.0), SP_FLT(1.0));
+#line 168 "spms1_chorus.rb"
+  self->iv_delay_l += self->iv_delay_step_l;
+#line 169 "spms1_chorus.rb"
+  self->iv_delay_r += self->iv_delay_step_r;
+#line 170 "spms1_chorus.rb"
+  self->iv_write_index = (sp_int_add(self->iv_write_index, 1LL) & cst_Spms1__Chorus__DELAY_LINE_MASK);
+#line 177 "spms1_chorus.rb"
+  lv_whole_l = sp_float_to_i_checked(self->iv_delay_l);
+#line 178 "spms1_chorus.rb"
+  sp_int _t8 = sp_int_sub(self->iv_write_index, lv_whole_l);
+#line 178 "spms1_chorus.rb"
+  sp_float _t10 = self->iv_delay_l;
+#line 178 "spms1_chorus.rb"
+  sp_float _t9 = (_t10 - ({ sp_oint _t11 = sp_oint_of(lv_whole_l); _t11.nil ? SP_FLT(0.0) : (sp_float)_t11.v; }));
+#line 178 "spms1_chorus.rb"
+  lv_delayed_l = sp_Chorus_read_cubic((sp_Chorus *)self, _t8, _t9);
+#line 179 "spms1_chorus.rb"
+  lv_whole_r = sp_float_to_i_checked(self->iv_delay_r);
+#line 180 "spms1_chorus.rb"
+  sp_int _t12 = sp_int_sub(self->iv_write_index, lv_whole_r);
+#line 180 "spms1_chorus.rb"
+  sp_float _t14 = self->iv_delay_r;
+#line 180 "spms1_chorus.rb"
+  sp_float _t13 = (_t14 - ({ sp_oint _t15 = sp_oint_of(lv_whole_r); _t15.nil ? SP_FLT(0.0) : (sp_float)_t15.v; }));
+#line 180 "spms1_chorus.rb"
+  lv_delayed_r = sp_Chorus_read_cubic((sp_Chorus *)self, _t12, _t13);
+#line 184 "spms1_chorus.rb"
+  self->iv_filtered = (lv_input + ((self->iv_filtered - lv_input) * SP_FLT(0.25)));
+#line 185 "spms1_chorus.rb"
+  (set_chorus_line(((int32_t)(self->iv_write_index)), ((float)(self->iv_filtered))), (sp_int)0);
+#line 187 "spms1_chorus.rb"
+  self->iv_output_wet_l = lv_delayed_l;
+#line 188 "spms1_chorus.rb"
+  self->iv_output_wet_r = lv_delayed_r;
+#line 189 "spms1_chorus.rb"
+  self->iv_output_l = (lv_input + ((lv_delayed_l - lv_input) * self->iv_current_mix));
+#line 190 "spms1_chorus.rb"
+  self->iv_output_r = (lv_input + ((lv_delayed_r - lv_input) * self->iv_current_mix));
+#line 190 "spms1_chorus.rb"
+}
+#line 198 "spms1_chorus.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Chorus_read_cubic(sp_Chorus *self, sp_int lv_index, sp_float lv_fraction) {
+#line 198 "spms1_chorus.rb"
+    sp_float lv_x0 = SP_FLT(0.0);
+#line 198 "spms1_chorus.rb"
+    sp_float lv_x1 = SP_FLT(0.0);
+#line 198 "spms1_chorus.rb"
+    sp_float lv_x2 = SP_FLT(0.0);
+#line 198 "spms1_chorus.rb"
+    sp_float lv_x3 = SP_FLT(0.0);
+#line 198 "spms1_chorus.rb"
+    sp_float lv_c1 = SP_FLT(0.0);
+#line 198 "spms1_chorus.rb"
+    sp_float lv_c2 = SP_FLT(0.0);
+#line 198 "spms1_chorus.rb"
+    sp_float lv_c3 = SP_FLT(0.0);
+#line 198 "spms1_chorus.rb"
+    sp_float lv_y = SP_FLT(0.0);
+#line 199 "spms1_chorus.rb"
+  lv_x0 = ((sp_float)(get_chorus_line(((int32_t)(sp_int_add(lv_index, 1LL))))));
+#line 200 "spms1_chorus.rb"
+  lv_x1 = ((sp_float)(get_chorus_line(((int32_t)(lv_index)))));
+#line 201 "spms1_chorus.rb"
+  lv_x2 = ((sp_float)(get_chorus_line(((int32_t)(sp_int_sub(lv_index, 1LL))))));
+#line 202 "spms1_chorus.rb"
+  lv_x3 = ((sp_float)(get_chorus_line(((int32_t)(sp_int_sub(lv_index, 2LL))))));
+#line 203 "spms1_chorus.rb"
+  lv_c1 = (SP_FLT(0.5) * ((lv_x2 - lv_x0)));
+#line 204 "spms1_chorus.rb"
+  lv_c2 = (((lv_x0 - (SP_FLT(2.5) * lv_x1)) + (SP_FLT(2.0) * lv_x2)) - (SP_FLT(0.5) * lv_x3));
+#line 205 "spms1_chorus.rb"
+  lv_c3 = ((SP_FLT(0.5) * ((lv_x3 - lv_x0))) + (SP_FLT(1.5) * ((lv_x1 - lv_x2))));
+#line 206 "spms1_chorus.rb"
+  lv_y = ((((((lv_c3 * lv_fraction) + lv_c2) * lv_fraction) + lv_c1) * lv_fraction) + lv_x1);
+#line 207 "spms1_chorus.rb"
+  return ((sp_float)(float_min(((float)(((sp_float)(float_max(((float)(lv_y)), ((float)(SP_FLT(-1.0)))))))), ((float)(SP_FLT(1.0))))));
+#line 207 "spms1_chorus.rb"
+  return SP_FLT(0.0);
+#line 207 "spms1_chorus.rb"
+}
+#line 210 "spms1_chorus.rb"
+static inline SP_ALWAYS_INLINE sp_float sp_Chorus_rate_to_freq_fast(sp_Chorus *self, sp_float lv_rate) {
+#line 210 "spms1_chorus.rb"
+    sp_float lv_internal_rate = SP_FLT(0.0);
+#line 210 "spms1_chorus.rb"
+    sp_int lv_index = 0;
+#line 210 "spms1_chorus.rb"
+    sp_float lv_fraction = SP_FLT(0.0);
+#line 210 "spms1_chorus.rb"
+    sp_float lv_f0 = SP_FLT(0.0);
+#line 210 "spms1_chorus.rb"
+    sp_float lv_f1 = SP_FLT(0.0);
+#line 211 "spms1_chorus.rb"
+  lv_internal_rate = (lv_rate * SP_FLT(120.0));
+#line 212 "spms1_chorus.rb"
+  lv_index = sp_float_to_i_checked(lv_internal_rate);
+#line 213 "spms1_chorus.rb"
+  lv_fraction = (lv_internal_rate - ({ sp_oint _t1 = sp_oint_of(lv_index); _t1.nil ? SP_FLT(0.0) : (sp_float)_t1.v; }));
+#line 214 "spms1_chorus.rb"
+  lv_f0 = ((sp_float)(get_table(((int32_t)(9LL)), ((int32_t)(lv_index)))));
 #line 215 "spms1_chorus.rb"
+  lv_f1 = ((sp_float)(get_table(((int32_t)(9LL)), ((int32_t)(sp_int_add(lv_index, 1LL))))));
+#line 216 "spms1_chorus.rb"
+  return (lv_f0 + (lv_fraction * ((lv_f1 - lv_f0))));
+#line 216 "spms1_chorus.rb"
+  return SP_FLT(0.0);
+#line 216 "spms1_chorus.rb"
 }
 #line 63 "spms1_delay.rb"
 static inline SP_ALWAYS_INLINE sp_float sp_Delay_output_mono(sp_Delay *self) {
@@ -7247,9 +7250,7 @@ static inline SP_ALWAYS_INLINE sp_float sp_Delay_output_mono(sp_Delay *self) {
 #line 67 "spms1_delay.rb"
 static void sp_Delay_initialize(sp_Delay *self, sp_int lv_sample_rate) {
 #line 67 "spms1_delay.rb"
-    SP_GC_SAVE();
-#line 67 "spms1_delay.rb"
-    struct { sp_gc_frame_hdr h; void **p[2]; } _gcf = {{0, 2}}; SP_GC_ROOT_FRAME(_gcf);
+    sp_int lv_B28_p5Spms1_d11_5Del_ac277388_77_i = 0;
 #line 68 "spms1_delay.rb"
   self->iv_sample_rate = lv_sample_rate;
 #line 69 "spms1_delay.rb"
@@ -7266,221 +7267,211 @@ static void sp_Delay_initialize(sp_Delay *self, sp_int lv_sample_rate) {
   self->iv_time_slew_up = (SP_FLT(0.25) * (sp_float)(cst_Spms1__Delay__CONTROL_RATE_DIVISOR));
 #line 79 "spms1_delay.rb"
   self->iv_time_slew_down = (-self->iv_time_slew_up);
-#line 80 "spms1_delay.rb"
+#line 81 "spms1_delay.rb"
   sp_int _t2 = cst_Spms1__Delay__DELAY_LINE_SIZE;
-#line 80 "spms1_delay.rb"
-  sp_float _t3 = SP_FLT(0.0);
-#line 80 "spms1_delay.rb"
-  sp_ary_new_size_chk(_t2);
-#line 80 "spms1_delay.rb"
-  sp_FloatArray *_t4 = sp_FloatArray_new_fill(_t2, _t3);
-#line 80 "spms1_delay.rb"
-  _gcf.p[0] = SP_GC_ENTRY_PTR(_t4);
-#line 80 "spms1_delay.rb"
-  { __typeof__(self) _wb1 = self; _wb1->iv_delay_line_l = _t4; sp_gc_wb((void *)_wb1); }
 #line 81 "spms1_delay.rb"
-  sp_int _t7 = cst_Spms1__Delay__DELAY_LINE_SIZE;
+  for (sp_int _t1 = 0; _t1 < _t2; _t1++) {
 #line 81 "spms1_delay.rb"
-  sp_float _t8 = SP_FLT(0.0);
-#line 81 "spms1_delay.rb"
-  sp_ary_new_size_chk(_t7);
-#line 81 "spms1_delay.rb"
-  sp_FloatArray *_t9 = sp_FloatArray_new_fill(_t7, _t8);
-#line 81 "spms1_delay.rb"
-  _gcf.p[1] = SP_GC_ENTRY_PTR(_t9);
-#line 81 "spms1_delay.rb"
-  { __typeof__(self) _wb2 = self; _wb2->iv_delay_line_r = _t9; sp_gc_wb((void *)_wb2); }
+    lv_B28_p5Spms1_d11_5Del_ac277388_77_i = _t1;
+#line 82 "spms1_delay.rb"
+    (set_delay_line(((int32_t)(0LL)), ((int32_t)(lv_B28_p5Spms1_d11_5Del_ac277388_77_i)), ((float)(SP_FLT(0.0)))), (sp_int)0);
 #line 83 "spms1_delay.rb"
-  self->iv_write_index = 0LL;
-#line 85 "spms1_delay.rb"
-  self->iv_filtered_l = SP_FLT(0.0);
-#line 86 "spms1_delay.rb"
-  self->iv_filtered_r = SP_FLT(0.0);
-#line 90 "spms1_delay.rb"
-  self->iv_time = SP_FLT(0.5);
-#line 91 "spms1_delay.rb"
-  self->iv_stage_1_time = SP_FLT(0.0);
-#line 92 "spms1_delay.rb"
-  self->iv_current_time = SP_FLT(0.0);
-#line 93 "spms1_delay.rb"
-  self->iv_feedback = SP_FLT(0.25);
-#line 94 "spms1_delay.rb"
-  self->iv_stage_1_feedback = SP_FLT(0.0);
-#line 95 "spms1_delay.rb"
-  self->iv_current_feedback = SP_FLT(0.0);
-#line 96 "spms1_delay.rb"
-  self->iv_mix = SP_FLT(0.25);
-#line 97 "spms1_delay.rb"
-  self->iv_stage_1_mix = SP_FLT(0.0);
-#line 98 "spms1_delay.rb"
-  self->iv_current_mix = SP_FLT(0.0);
-#line 100 "spms1_delay.rb"
-  self->iv_dry_gain = SP_FLT(1.0);
-#line 101 "spms1_delay.rb"
-  self->iv_wet_gain = SP_FLT(0.0);
-#line 105 "spms1_delay.rb"
-  self->iv_delay = (self->iv_full_scale_time * self->iv_current_time);
-#line 106 "spms1_delay.rb"
-  self->iv_delay_step = SP_FLT(0.0);
-#line 108 "spms1_delay.rb"
-  self->iv_output_l = SP_FLT(0.0);
-#line 109 "spms1_delay.rb"
-  self->iv_output_wet_l = SP_FLT(0.0);
-#line 110 "spms1_delay.rb"
-  self->iv_output_wet_r = SP_FLT(0.0);
-#line 111 "spms1_delay.rb"
-  self->iv_output_r = SP_FLT(0.0);
-#line 111 "spms1_delay.rb"
-}
-#line 116 "spms1_delay.rb"
-static inline SP_ALWAYS_INLINE void sp_Delay_set_time(sp_Delay *self, sp_ofloat lv_time) {
-#line 117 "spms1_delay.rb"
-  self->iv_time = sp_Dsp_s_clamp(lv_time, SP_FLT(0.0), SP_FLT(1.0));
-#line 117 "spms1_delay.rb"
-}
-#line 123 "spms1_delay.rb"
-static inline SP_ALWAYS_INLINE void sp_Delay_set_feedback(sp_Delay *self, sp_ofloat lv_feedback) {
-#line 123 "spms1_delay.rb"
-    sp_float lv_clamped_feedback = SP_FLT(0.0);
-#line 124 "spms1_delay.rb"
-  lv_clamped_feedback = sp_Dsp_s_clamp(lv_feedback, SP_FLT(0.0), SP_FLT(1.0));
-#line 125 "spms1_delay.rb"
-  self->iv_feedback = (lv_clamped_feedback * SP_FLT(0.5));
-#line 125 "spms1_delay.rb"
-}
-#line 131 "spms1_delay.rb"
-static inline SP_ALWAYS_INLINE void sp_Delay_set_mix(sp_Delay *self, sp_ofloat lv_mix) {
-#line 132 "spms1_delay.rb"
-  self->iv_mix = sp_Dsp_s_clamp(lv_mix, SP_FLT(0.0), SP_FLT(1.0));
-#line 132 "spms1_delay.rb"
-}
-#line 139 "spms1_delay.rb"
-static inline SP_ALWAYS_INLINE void sp_Delay_smooth_parameters(sp_Delay *self) {
-#line 140 "spms1_delay.rb"
-  self->iv_stage_1_time = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_time), sp_ofloat_of(self->iv_stage_1_time), self->iv_smoothing_16_blend);
-#line 141 "spms1_delay.rb"
-  self->iv_current_time = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_time), sp_ofloat_of(self->iv_current_time), self->iv_smoothing_16_blend);
-#line 141 "spms1_delay.rb"
-}
-#line 144 "spms1_delay.rb"
-static void sp_Delay_process(sp_Delay *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input_l, sp_ofloat lv_audio_input_r) {
-#line 144 "spms1_delay.rb"
-    sp_float lv_dry_gain = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_float lv_wet_gain = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_float lv_target = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_float lv_distance = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_float lv_input_l = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_float lv_input_r = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_int lv_whole = 0;
-#line 144 "spms1_delay.rb"
-    sp_float lv_fraction = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_int lv_newer_index = 0;
-#line 144 "spms1_delay.rb"
-    sp_int lv_older_index = 0;
-#line 144 "spms1_delay.rb"
-    sp_ofloat lv_newer_l = sp_ofloat_of(SP_FLT(0.0));
-#line 144 "spms1_delay.rb"
-    sp_ofloat lv_older_l = sp_ofloat_of(SP_FLT(0.0));
-#line 144 "spms1_delay.rb"
-    sp_float lv_delayed_l = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_ofloat lv_newer_r = sp_ofloat_of(SP_FLT(0.0));
-#line 144 "spms1_delay.rb"
-    sp_ofloat lv_older_r = sp_ofloat_of(SP_FLT(0.0));
-#line 144 "spms1_delay.rb"
-    sp_float lv_delayed_r = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_float lv_loop_input_l = SP_FLT(0.0);
-#line 144 "spms1_delay.rb"
-    sp_float lv_loop_input_r = SP_FLT(0.0);
-#line 145 "spms1_delay.rb"
-  if (lv_control_tick) {
-#line 146 "spms1_delay.rb"
-    self->iv_stage_1_feedback = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_feedback), sp_ofloat_of(self->iv_stage_1_feedback), self->iv_smoothing_target_blend);
-#line 147 "spms1_delay.rb"
-    self->iv_current_feedback = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_feedback), sp_ofloat_of(self->iv_current_feedback), self->iv_smoothing_target_blend);
-#line 148 "spms1_delay.rb"
-    self->iv_stage_1_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mix), sp_ofloat_of(self->iv_stage_1_mix), self->iv_smoothing_target_blend);
-#line 149 "spms1_delay.rb"
-    self->iv_current_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mix), sp_ofloat_of(self->iv_current_mix), self->iv_smoothing_target_blend);
-#line 152 "spms1_delay.rb"
-    lv_dry_gain = (SP_FLT(2.0) - (self->iv_current_mix * SP_FLT(2.0)));
-#line 153 "spms1_delay.rb"
-    lv_wet_gain = (self->iv_current_mix * SP_FLT(2.0));
-#line 154 "spms1_delay.rb"
-    self->iv_dry_gain = (((lv_dry_gain > SP_FLT(1.0))) ? SP_FLT(1.0) : lv_dry_gain);
-#line 155 "spms1_delay.rb"
-    self->iv_wet_gain = (((lv_wet_gain > SP_FLT(1.0))) ? SP_FLT(1.0) : lv_wet_gain);
-#line 159 "spms1_delay.rb"
-    lv_target = (self->iv_full_scale_time * self->iv_current_time);
-#line 160 "spms1_delay.rb"
-    lv_target = (((lv_target < self->iv_min_time)) ? self->iv_min_time : ((((lv_target > self->iv_max_time)) ? self->iv_max_time : lv_target)));
-#line 161 "spms1_delay.rb"
-    lv_distance = (lv_target - self->iv_delay);
-#line 162 "spms1_delay.rb"
-    lv_distance = (((lv_distance < self->iv_time_slew_down)) ? self->iv_time_slew_down : ((((lv_distance > self->iv_time_slew_up)) ? self->iv_time_slew_up : lv_distance)));
-#line 163 "spms1_delay.rb"
-    self->iv_delay_step = (lv_distance * SP_FLT(0.25));
-#line 163 "spms1_delay.rb"
+    (set_delay_line(((int32_t)(1LL)), ((int32_t)(lv_B28_p5Spms1_d11_5Del_ac277388_77_i)), ((float)(SP_FLT(0.0)))), (sp_int)0);
+#line 83 "spms1_delay.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 83 "spms1_delay.rb"
   }
-#line 168 "spms1_delay.rb"
-  lv_input_l = sp_Dsp_s_clamp(lv_audio_input_l, SP_FLT(-1.0), SP_FLT(1.0));
-#line 169 "spms1_delay.rb"
-  lv_input_r = sp_Dsp_s_clamp(lv_audio_input_r, SP_FLT(-1.0), SP_FLT(1.0));
+#line 86 "spms1_delay.rb"
+  self->iv_write_index = 0LL;
+#line 88 "spms1_delay.rb"
+  self->iv_filtered_l = SP_FLT(0.0);
+#line 89 "spms1_delay.rb"
+  self->iv_filtered_r = SP_FLT(0.0);
+#line 93 "spms1_delay.rb"
+  self->iv_time = SP_FLT(0.5);
+#line 94 "spms1_delay.rb"
+  self->iv_stage_1_time = SP_FLT(0.0);
+#line 95 "spms1_delay.rb"
+  self->iv_current_time = SP_FLT(0.0);
+#line 96 "spms1_delay.rb"
+  self->iv_feedback = SP_FLT(0.25);
+#line 97 "spms1_delay.rb"
+  self->iv_stage_1_feedback = SP_FLT(0.0);
+#line 98 "spms1_delay.rb"
+  self->iv_current_feedback = SP_FLT(0.0);
+#line 99 "spms1_delay.rb"
+  self->iv_mix = SP_FLT(0.25);
+#line 100 "spms1_delay.rb"
+  self->iv_stage_1_mix = SP_FLT(0.0);
+#line 101 "spms1_delay.rb"
+  self->iv_current_mix = SP_FLT(0.0);
+#line 103 "spms1_delay.rb"
+  self->iv_dry_gain = SP_FLT(1.0);
+#line 104 "spms1_delay.rb"
+  self->iv_wet_gain = SP_FLT(0.0);
+#line 108 "spms1_delay.rb"
+  self->iv_delay = (self->iv_full_scale_time * self->iv_current_time);
+#line 109 "spms1_delay.rb"
+  self->iv_delay_step = SP_FLT(0.0);
+#line 111 "spms1_delay.rb"
+  self->iv_output_l = SP_FLT(0.0);
+#line 112 "spms1_delay.rb"
+  self->iv_output_wet_l = SP_FLT(0.0);
+#line 113 "spms1_delay.rb"
+  self->iv_output_wet_r = SP_FLT(0.0);
+#line 114 "spms1_delay.rb"
+  self->iv_output_r = SP_FLT(0.0);
+#line 114 "spms1_delay.rb"
+}
+#line 119 "spms1_delay.rb"
+static inline SP_ALWAYS_INLINE void sp_Delay_set_time(sp_Delay *self, sp_ofloat lv_time) {
+#line 120 "spms1_delay.rb"
+  self->iv_time = sp_Dsp_s_clamp(lv_time, SP_FLT(0.0), SP_FLT(1.0));
+#line 120 "spms1_delay.rb"
+}
+#line 126 "spms1_delay.rb"
+static inline SP_ALWAYS_INLINE void sp_Delay_set_feedback(sp_Delay *self, sp_ofloat lv_feedback) {
+#line 126 "spms1_delay.rb"
+    sp_float lv_clamped_feedback = SP_FLT(0.0);
+#line 127 "spms1_delay.rb"
+  lv_clamped_feedback = sp_Dsp_s_clamp(lv_feedback, SP_FLT(0.0), SP_FLT(1.0));
+#line 128 "spms1_delay.rb"
+  self->iv_feedback = (lv_clamped_feedback * SP_FLT(0.5));
+#line 128 "spms1_delay.rb"
+}
+#line 134 "spms1_delay.rb"
+static inline SP_ALWAYS_INLINE void sp_Delay_set_mix(sp_Delay *self, sp_ofloat lv_mix) {
+#line 135 "spms1_delay.rb"
+  self->iv_mix = sp_Dsp_s_clamp(lv_mix, SP_FLT(0.0), SP_FLT(1.0));
+#line 135 "spms1_delay.rb"
+}
+#line 142 "spms1_delay.rb"
+static inline SP_ALWAYS_INLINE void sp_Delay_smooth_parameters(sp_Delay *self) {
+#line 143 "spms1_delay.rb"
+  self->iv_stage_1_time = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_time), sp_ofloat_of(self->iv_stage_1_time), self->iv_smoothing_16_blend);
+#line 144 "spms1_delay.rb"
+  self->iv_current_time = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_time), sp_ofloat_of(self->iv_current_time), self->iv_smoothing_16_blend);
+#line 144 "spms1_delay.rb"
+}
+#line 147 "spms1_delay.rb"
+static void sp_Delay_process(sp_Delay *self, sp_bool lv_control_tick, sp_ofloat lv_audio_input_l, sp_ofloat lv_audio_input_r) {
+#line 147 "spms1_delay.rb"
+    sp_float lv_dry_gain = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_wet_gain = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_target = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_distance = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_input_l = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_input_r = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_int lv_whole = 0;
+#line 147 "spms1_delay.rb"
+    sp_float lv_fraction = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_int lv_newer_index = 0;
+#line 147 "spms1_delay.rb"
+    sp_int lv_older_index = 0;
+#line 147 "spms1_delay.rb"
+    sp_float lv_newer_l = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_older_l = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_delayed_l = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_newer_r = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_older_r = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_delayed_r = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_loop_input_l = SP_FLT(0.0);
+#line 147 "spms1_delay.rb"
+    sp_float lv_loop_input_r = SP_FLT(0.0);
+#line 148 "spms1_delay.rb"
+  if (lv_control_tick) {
+#line 149 "spms1_delay.rb"
+    self->iv_stage_1_feedback = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_feedback), sp_ofloat_of(self->iv_stage_1_feedback), self->iv_smoothing_target_blend);
+#line 150 "spms1_delay.rb"
+    self->iv_current_feedback = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_feedback), sp_ofloat_of(self->iv_current_feedback), self->iv_smoothing_target_blend);
+#line 151 "spms1_delay.rb"
+    self->iv_stage_1_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_mix), sp_ofloat_of(self->iv_stage_1_mix), self->iv_smoothing_target_blend);
+#line 152 "spms1_delay.rb"
+    self->iv_current_mix = sp_Dsp_s_smooth(sp_ofloat_of(self->iv_stage_1_mix), sp_ofloat_of(self->iv_current_mix), self->iv_smoothing_target_blend);
+#line 155 "spms1_delay.rb"
+    lv_dry_gain = (SP_FLT(2.0) - (self->iv_current_mix * SP_FLT(2.0)));
+#line 156 "spms1_delay.rb"
+    lv_wet_gain = (self->iv_current_mix * SP_FLT(2.0));
+#line 157 "spms1_delay.rb"
+    self->iv_dry_gain = (((lv_dry_gain > SP_FLT(1.0))) ? SP_FLT(1.0) : lv_dry_gain);
+#line 158 "spms1_delay.rb"
+    self->iv_wet_gain = (((lv_wet_gain > SP_FLT(1.0))) ? SP_FLT(1.0) : lv_wet_gain);
+#line 162 "spms1_delay.rb"
+    lv_target = (self->iv_full_scale_time * self->iv_current_time);
+#line 163 "spms1_delay.rb"
+    lv_target = (((lv_target < self->iv_min_time)) ? self->iv_min_time : ((((lv_target > self->iv_max_time)) ? self->iv_max_time : lv_target)));
+#line 164 "spms1_delay.rb"
+    lv_distance = (lv_target - self->iv_delay);
+#line 165 "spms1_delay.rb"
+    lv_distance = (((lv_distance < self->iv_time_slew_down)) ? self->iv_time_slew_down : ((((lv_distance > self->iv_time_slew_up)) ? self->iv_time_slew_up : lv_distance)));
+#line 166 "spms1_delay.rb"
+    self->iv_delay_step = (lv_distance * SP_FLT(0.25));
+#line 166 "spms1_delay.rb"
+  }
 #line 171 "spms1_delay.rb"
-  self->iv_delay += self->iv_delay_step;
+  lv_input_l = sp_Dsp_s_clamp(lv_audio_input_l, SP_FLT(-1.0), SP_FLT(1.0));
 #line 172 "spms1_delay.rb"
+  lv_input_r = sp_Dsp_s_clamp(lv_audio_input_r, SP_FLT(-1.0), SP_FLT(1.0));
+#line 174 "spms1_delay.rb"
+  self->iv_delay += self->iv_delay_step;
+#line 175 "spms1_delay.rb"
   self->iv_write_index = (sp_int_add(self->iv_write_index, 1LL) & cst_Spms1__Delay__DELAY_LINE_MASK);
-#line 176 "spms1_delay.rb"
-  lv_whole = sp_float_to_i_checked(self->iv_delay);
-#line 177 "spms1_delay.rb"
-  sp_float _t7 = self->iv_delay;
-#line 177 "spms1_delay.rb"
-  lv_fraction = (_t7 - ({ sp_oint _t8 = sp_oint_of(lv_whole); _t8.nil ? SP_FLT(0.0) : (sp_float)_t8.v; }));
-#line 178 "spms1_delay.rb"
-  lv_newer_index = (sp_int_sub(self->iv_write_index, lv_whole) & cst_Spms1__Delay__DELAY_LINE_MASK);
 #line 179 "spms1_delay.rb"
-  lv_older_index = (sp_int_sub(sp_int_sub(self->iv_write_index, lv_whole), 1LL) & cst_Spms1__Delay__DELAY_LINE_MASK);
+  lv_whole = sp_float_to_i_checked(self->iv_delay);
 #line 180 "spms1_delay.rb"
-  lv_newer_l = sp_FloatArray_oget(self->iv_delay_line_l, lv_newer_index);
+  sp_float _t7 = self->iv_delay;
+#line 180 "spms1_delay.rb"
+  lv_fraction = (_t7 - ({ sp_oint _t8 = sp_oint_of(lv_whole); _t8.nil ? SP_FLT(0.0) : (sp_float)_t8.v; }));
 #line 181 "spms1_delay.rb"
-  lv_older_l = sp_FloatArray_oget(self->iv_delay_line_l, lv_older_index);
+  lv_newer_index = (sp_int_sub(self->iv_write_index, lv_whole) & cst_Spms1__Delay__DELAY_LINE_MASK);
 #line 182 "spms1_delay.rb"
-  lv_delayed_l = (sp_ofloat_val(lv_newer_l, "+") + (lv_fraction * ((sp_ofloat_val(lv_older_l, "-") - sp_ofloat_opnd(lv_newer_l)))));
+  lv_older_index = (sp_int_sub(sp_int_sub(self->iv_write_index, lv_whole), 1LL) & cst_Spms1__Delay__DELAY_LINE_MASK);
 #line 183 "spms1_delay.rb"
-  lv_newer_r = sp_FloatArray_oget(self->iv_delay_line_r, lv_newer_index);
+  lv_newer_l = ((sp_float)(get_delay_line(((int32_t)(0LL)), ((int32_t)(lv_newer_index)))));
 #line 184 "spms1_delay.rb"
-  lv_older_r = sp_FloatArray_oget(self->iv_delay_line_r, lv_older_index);
+  lv_older_l = ((sp_float)(get_delay_line(((int32_t)(0LL)), ((int32_t)(lv_older_index)))));
 #line 185 "spms1_delay.rb"
-  lv_delayed_r = (sp_ofloat_val(lv_newer_r, "+") + (lv_fraction * ((sp_ofloat_val(lv_older_r, "-") - sp_ofloat_opnd(lv_newer_r)))));
-#line 189 "spms1_delay.rb"
-  lv_loop_input_l = ((lv_input_l * SP_FLT(0.5)) + (lv_delayed_l * self->iv_current_feedback));
-#line 190 "spms1_delay.rb"
-  self->iv_filtered_l = (lv_loop_input_l + ((self->iv_filtered_l - lv_loop_input_l) * SP_FLT(0.25)));
-#line 191 "spms1_delay.rb"
-  sp_FloatArray_set(self->iv_delay_line_l, self->iv_write_index, self->iv_filtered_l);
+  lv_delayed_l = (lv_newer_l + (lv_fraction * ((lv_older_l - lv_newer_l))));
+#line 186 "spms1_delay.rb"
+  lv_newer_r = ((sp_float)(get_delay_line(((int32_t)(1LL)), ((int32_t)(lv_newer_index)))));
+#line 187 "spms1_delay.rb"
+  lv_older_r = ((sp_float)(get_delay_line(((int32_t)(1LL)), ((int32_t)(lv_older_index)))));
+#line 188 "spms1_delay.rb"
+  lv_delayed_r = (lv_newer_r + (lv_fraction * ((lv_older_r - lv_newer_r))));
 #line 192 "spms1_delay.rb"
-  lv_loop_input_r = ((lv_input_r * SP_FLT(0.5)) + (lv_delayed_r * self->iv_current_feedback));
+  lv_loop_input_l = ((lv_input_l * SP_FLT(0.5)) + (lv_delayed_l * self->iv_current_feedback));
 #line 193 "spms1_delay.rb"
-  self->iv_filtered_r = (lv_loop_input_r + ((self->iv_filtered_r - lv_loop_input_r) * SP_FLT(0.25)));
+  self->iv_filtered_l = (lv_loop_input_l + ((self->iv_filtered_l - lv_loop_input_l) * SP_FLT(0.25)));
 #line 194 "spms1_delay.rb"
-  sp_FloatArray_set(self->iv_delay_line_r, self->iv_write_index, self->iv_filtered_r);
+  (set_delay_line(((int32_t)(0LL)), ((int32_t)(self->iv_write_index)), ((float)(self->iv_filtered_l))), (sp_int)0);
+#line 195 "spms1_delay.rb"
+  lv_loop_input_r = ((lv_input_r * SP_FLT(0.5)) + (lv_delayed_r * self->iv_current_feedback));
 #line 196 "spms1_delay.rb"
-  self->iv_output_wet_l = lv_delayed_l;
+  self->iv_filtered_r = (lv_loop_input_r + ((self->iv_filtered_r - lv_loop_input_r) * SP_FLT(0.25)));
 #line 197 "spms1_delay.rb"
+  (set_delay_line(((int32_t)(1LL)), ((int32_t)(self->iv_write_index)), ((float)(self->iv_filtered_r))), (sp_int)0);
+#line 199 "spms1_delay.rb"
+  self->iv_output_wet_l = lv_delayed_l;
+#line 200 "spms1_delay.rb"
   self->iv_output_wet_r = lv_delayed_r;
-#line 198 "spms1_delay.rb"
+#line 201 "spms1_delay.rb"
   self->iv_output_l = ((lv_input_l * self->iv_dry_gain) + (lv_delayed_l * self->iv_wet_gain));
-#line 199 "spms1_delay.rb"
+#line 202 "spms1_delay.rb"
   self->iv_output_r = ((lv_input_r * self->iv_dry_gain) + (lv_delayed_r * self->iv_wet_gain));
-#line 199 "spms1_delay.rb"
+#line 202 "spms1_delay.rb"
 }
 #line 601 "spms1_patch.rb"
 static inline SP_ALWAYS_INLINE void sp_spms1_fill_constant_signals(sp_SignalBus * lv_signals) {
@@ -8336,4527 +8327,4515 @@ static void sp_Spms1FaderState_initialize(sp_Spms1FaderState *self) {
   self->iv_output_hold_buffers = 0LL;
 #line 158 "spms1_main.rb"
 }
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
 static void sp_spms1_apply_parameters(sp_SignalBus * lv_signals, sp_Pitch * lv_pitch_1, sp_EnvGen * lv_eg_1, sp_EnvGen * lv_eg_2, sp_LFO * lv_lfo_1, sp_Mixer * lv_mixer_1, sp_Osc * lv_osc_1, sp_Osc * lv_osc_2, sp_Noise * lv_noise_1, sp_Mixer * lv_mixer_2, sp_Filter * lv_filter_1, sp_Filter * lv_filter_2, sp_Amp * lv_amp_1, sp_Chorus * lv_chorus_1, sp_Delay * lv_delay_1) {
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     SP_GC_SAVE();
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     struct { sp_gc_frame_hdr h; void **p[15]; } _gcf = {{0, 15}}; SP_GC_ROOT_FRAME(_gcf);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[0] = SP_GC_ENTRY_PTR(lv_signals);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[1] = SP_GC_ENTRY_PTR(lv_pitch_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[2] = SP_GC_ENTRY_PTR(lv_eg_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[3] = SP_GC_ENTRY_PTR(lv_eg_2);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[4] = SP_GC_ENTRY_PTR(lv_lfo_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[5] = SP_GC_ENTRY_PTR(lv_mixer_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[6] = SP_GC_ENTRY_PTR(lv_osc_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[7] = SP_GC_ENTRY_PTR(lv_osc_2);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[8] = SP_GC_ENTRY_PTR(lv_noise_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[9] = SP_GC_ENTRY_PTR(lv_mixer_2);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[10] = SP_GC_ENTRY_PTR(lv_filter_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[11] = SP_GC_ENTRY_PTR(lv_filter_2);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[12] = SP_GC_ENTRY_PTR(lv_amp_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[13] = SP_GC_ENTRY_PTR(lv_chorus_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     _gcf.p[14] = SP_GC_ENTRY_PTR(lv_delay_1);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_pitch_1_glide = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_pitch_1_out_1_glide_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_pitch_1_out_2_glide_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_pitch_1_bend_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_pitch_1_bend_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_pitch_1_out_1_bend_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_pitch_1_out_2_bend_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_pitch_1_stretch = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_1_attack = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_1_decay = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_1_sustain = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_1_release_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_1_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_2_attack = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_2_decay = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_2_sustain = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_2_release_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_eg_2_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_lfo_1_wave = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_lfo_1_rate = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_lfo_1_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_lfo_1_rate_mod_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_lfo_1_level_mod_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_lfo_1_reset_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_1_level_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_1_level_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_1_level_3 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_1_level_4 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_1_out_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_wave = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_coarse = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_fine = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_mod_1_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_mod_2_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pw_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pw_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pw_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_1_pw_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_wave = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_coarse = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_fine = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_mod_1_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_mod_2_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pw_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pw_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pw_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_pw_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_osc_2_sync_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_noise_1_color = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_noise_1_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_2_level_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_2_level_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_2_level_3 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_2_level_4 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_mixer_2_out_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_mode = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_cutoff = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_resonance = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_drive = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_gain_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_gain_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_pitch_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_pitch_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_1_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_mode = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_cutoff = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_resonance = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_drive = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_gain_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_gain_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_pitch_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_pitch_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_filter_2_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_amp_1_gain_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_amp_1_gain_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_amp_1_distortion = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_amp_1_mod_1_2_mix = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_amp_1_limiter_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_chorus_1_mix = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_chorus_1_rate = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_chorus_1_depth = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_delay_1_mix = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_delay_1_time = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_source_delay_1_feedback = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_pitch_1_glide = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_pitch_1_out_1_glide_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_pitch_1_out_2_glide_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_pitch_1_bend_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_pitch_1_bend_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_pitch_1_out_1_bend_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_pitch_1_out_2_bend_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_pitch_1_stretch = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_1_attack = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_1_decay = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_1_sustain = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_1_release_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_1_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_2_attack = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_2_decay = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_2_sustain = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_2_release_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_eg_2_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_lfo_1_wave = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_lfo_1_rate = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_lfo_1_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_lfo_1_rate_mod_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_lfo_1_level_mod_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_lfo_1_reset_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_1_level_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_1_level_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_1_level_3 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_1_level_4 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_1_out_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_wave = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pitch_coarse = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pitch_fine = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pitch_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pitch_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pitch_mod_1_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pitch_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pitch_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pitch_mod_2_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pw_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pw_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pw_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_1_pw_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_wave = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pitch_coarse = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pitch_fine = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pitch_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pitch_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pitch_mod_1_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pitch_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pitch_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pitch_mod_2_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pw_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pw_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pw_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_pw_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_osc_2_sync_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_noise_1_color = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_noise_1_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_2_level_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_2_level_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_2_level_3 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_2_level_4 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mixer_2_out_level = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_mode = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_cutoff = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_resonance = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_drive = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_gain_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_gain_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_pitch_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_pitch_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_1_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_mode = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_cutoff = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_resonance = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_drive = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_gain_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_gain_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_pitch_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_pitch_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_mod_1_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_mod_1_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_mod_2_amt = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_filter_2_mod_2_pol = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_amp_1_gain_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_amp_1_gain_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_amp_1_distortion = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_amp_1_mod_1_2_mix = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_amp_1_limiter_sw = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_chorus_1_mix = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_chorus_1_rate = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_chorus_1_depth = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_delay_1_mix = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_delay_1_time = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_delay_1_feedback = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_mod_wheel = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_mod_wheel = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_breath = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_breath = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_general_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_general_1 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_cc_general_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_int lv_general_2 = 0;
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_float lv_smoothed_mod_wheel = SP_FLT(0.0);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_float lv_smoothed_breath = SP_FLT(0.0);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_float lv_smoothed_general_1 = SP_FLT(0.0);
-#line 202 "spms1_main.rb"
+#line 199 "spms1_main.rb"
     sp_float lv_smoothed_general_2 = SP_FLT(0.0);
-#line 203 "spms1_main.rb"
+#line 200 "spms1_main.rb"
   lv_source_pitch_1_glide = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(256LL))))), 128LL);
-#line 204 "spms1_main.rb"
+#line 201 "spms1_main.rb"
   lv_source_pitch_1_out_1_glide_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(257LL))))), 129LL);
-#line 205 "spms1_main.rb"
+#line 202 "spms1_main.rb"
   lv_source_pitch_1_out_2_glide_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(258LL))))), 130LL);
-#line 206 "spms1_main.rb"
+#line 203 "spms1_main.rb"
   lv_source_pitch_1_bend_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(259LL))))), 131LL);
-#line 207 "spms1_main.rb"
+#line 204 "spms1_main.rb"
   lv_source_pitch_1_bend_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(260LL))))), 132LL);
-#line 208 "spms1_main.rb"
+#line 205 "spms1_main.rb"
   lv_source_pitch_1_out_1_bend_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(261LL))))), 133LL);
-#line 209 "spms1_main.rb"
+#line 206 "spms1_main.rb"
   lv_source_pitch_1_out_2_bend_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(262LL))))), 134LL);
-#line 210 "spms1_main.rb"
+#line 207 "spms1_main.rb"
   lv_source_pitch_1_stretch = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(263LL))))), 135LL);
-#line 211 "spms1_main.rb"
+#line 208 "spms1_main.rb"
   lv_source_eg_1_attack = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(264LL))))), 136LL);
-#line 212 "spms1_main.rb"
+#line 209 "spms1_main.rb"
   lv_source_eg_1_decay = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(265LL))))), 137LL);
-#line 213 "spms1_main.rb"
+#line 210 "spms1_main.rb"
   lv_source_eg_1_sustain = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(266LL))))), 138LL);
-#line 214 "spms1_main.rb"
+#line 211 "spms1_main.rb"
   lv_source_eg_1_release_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(267LL))))), 139LL);
-#line 215 "spms1_main.rb"
+#line 212 "spms1_main.rb"
   lv_source_eg_1_level = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(268LL))))), 140LL);
-#line 216 "spms1_main.rb"
+#line 213 "spms1_main.rb"
   lv_source_eg_2_attack = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(269LL))))), 141LL);
-#line 217 "spms1_main.rb"
+#line 214 "spms1_main.rb"
   lv_source_eg_2_decay = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(270LL))))), 142LL);
-#line 218 "spms1_main.rb"
+#line 215 "spms1_main.rb"
   lv_source_eg_2_sustain = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(271LL))))), 143LL);
-#line 219 "spms1_main.rb"
+#line 216 "spms1_main.rb"
   lv_source_eg_2_release_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(272LL))))), 144LL);
-#line 220 "spms1_main.rb"
+#line 217 "spms1_main.rb"
   lv_source_eg_2_level = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(273LL))))), 145LL);
-#line 221 "spms1_main.rb"
+#line 218 "spms1_main.rb"
   lv_source_lfo_1_wave = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(274LL))))), 146LL);
-#line 222 "spms1_main.rb"
+#line 219 "spms1_main.rb"
   lv_source_lfo_1_rate = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(275LL))))), 147LL);
-#line 223 "spms1_main.rb"
+#line 220 "spms1_main.rb"
   lv_source_lfo_1_level = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(276LL))))), 148LL);
-#line 224 "spms1_main.rb"
+#line 221 "spms1_main.rb"
   lv_source_lfo_1_rate_mod_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(277LL))))), 149LL);
-#line 225 "spms1_main.rb"
+#line 222 "spms1_main.rb"
   lv_source_lfo_1_level_mod_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(278LL))))), 150LL);
-#line 226 "spms1_main.rb"
+#line 223 "spms1_main.rb"
   lv_source_lfo_1_reset_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(279LL))))), 151LL);
-#line 227 "spms1_main.rb"
+#line 224 "spms1_main.rb"
   lv_source_mixer_1_level_1 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(280LL))))), 152LL);
-#line 228 "spms1_main.rb"
+#line 225 "spms1_main.rb"
   lv_source_mixer_1_level_2 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(281LL))))), 153LL);
-#line 229 "spms1_main.rb"
+#line 226 "spms1_main.rb"
   lv_source_mixer_1_level_3 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(282LL))))), 154LL);
-#line 230 "spms1_main.rb"
+#line 227 "spms1_main.rb"
   lv_source_mixer_1_level_4 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(283LL))))), 155LL);
-#line 231 "spms1_main.rb"
+#line 228 "spms1_main.rb"
   lv_source_mixer_1_out_level = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(284LL))))), 156LL);
-#line 232 "spms1_main.rb"
+#line 229 "spms1_main.rb"
   lv_source_osc_1_wave = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(285LL))))), 157LL);
-#line 233 "spms1_main.rb"
+#line 230 "spms1_main.rb"
   lv_source_osc_1_pw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(286LL))))), 158LL);
-#line 234 "spms1_main.rb"
+#line 231 "spms1_main.rb"
   lv_source_osc_1_pitch_coarse = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(287LL))))), 159LL);
-#line 235 "spms1_main.rb"
+#line 232 "spms1_main.rb"
   lv_source_osc_1_pitch_fine = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(288LL))))), 160LL);
-#line 236 "spms1_main.rb"
+#line 233 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_1_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(289LL))))), 161LL);
-#line 237 "spms1_main.rb"
+#line 234 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_1_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(290LL))))), 162LL);
-#line 238 "spms1_main.rb"
+#line 235 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_1_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(291LL))))), 163LL);
-#line 239 "spms1_main.rb"
+#line 236 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_2_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(292LL))))), 164LL);
-#line 240 "spms1_main.rb"
+#line 237 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_2_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(293LL))))), 165LL);
-#line 241 "spms1_main.rb"
+#line 238 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_2_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(294LL))))), 166LL);
-#line 242 "spms1_main.rb"
+#line 239 "spms1_main.rb"
   lv_source_osc_1_pw_mod_1_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(295LL))))), 167LL);
-#line 243 "spms1_main.rb"
+#line 240 "spms1_main.rb"
   lv_source_osc_1_pw_mod_1_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(296LL))))), 168LL);
-#line 244 "spms1_main.rb"
+#line 241 "spms1_main.rb"
   lv_source_osc_1_pw_mod_2_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(297LL))))), 169LL);
-#line 245 "spms1_main.rb"
+#line 242 "spms1_main.rb"
   lv_source_osc_1_pw_mod_2_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(298LL))))), 170LL);
-#line 246 "spms1_main.rb"
+#line 243 "spms1_main.rb"
   lv_source_osc_2_wave = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(299LL))))), 171LL);
-#line 247 "spms1_main.rb"
+#line 244 "spms1_main.rb"
   lv_source_osc_2_pw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(300LL))))), 172LL);
-#line 248 "spms1_main.rb"
+#line 245 "spms1_main.rb"
   lv_source_osc_2_pitch_coarse = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(301LL))))), 173LL);
-#line 249 "spms1_main.rb"
+#line 246 "spms1_main.rb"
   lv_source_osc_2_pitch_fine = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(302LL))))), 174LL);
-#line 250 "spms1_main.rb"
+#line 247 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_1_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(303LL))))), 175LL);
-#line 251 "spms1_main.rb"
+#line 248 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_1_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(304LL))))), 176LL);
-#line 252 "spms1_main.rb"
+#line 249 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_1_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(305LL))))), 177LL);
-#line 253 "spms1_main.rb"
+#line 250 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_2_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(306LL))))), 178LL);
-#line 254 "spms1_main.rb"
+#line 251 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_2_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(307LL))))), 179LL);
-#line 255 "spms1_main.rb"
+#line 252 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_2_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(308LL))))), 180LL);
-#line 256 "spms1_main.rb"
+#line 253 "spms1_main.rb"
   lv_source_osc_2_pw_mod_1_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(309LL))))), 181LL);
-#line 257 "spms1_main.rb"
+#line 254 "spms1_main.rb"
   lv_source_osc_2_pw_mod_1_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(310LL))))), 182LL);
-#line 258 "spms1_main.rb"
+#line 255 "spms1_main.rb"
   lv_source_osc_2_pw_mod_2_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(311LL))))), 183LL);
-#line 259 "spms1_main.rb"
+#line 256 "spms1_main.rb"
   lv_source_osc_2_pw_mod_2_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(312LL))))), 184LL);
-#line 260 "spms1_main.rb"
+#line 257 "spms1_main.rb"
   lv_source_osc_2_sync_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(313LL))))), 185LL);
-#line 261 "spms1_main.rb"
+#line 258 "spms1_main.rb"
   lv_source_noise_1_color = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(314LL))))), 186LL);
-#line 262 "spms1_main.rb"
+#line 259 "spms1_main.rb"
   lv_source_noise_1_level = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(315LL))))), 187LL);
-#line 263 "spms1_main.rb"
+#line 260 "spms1_main.rb"
   lv_source_mixer_2_level_1 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(316LL))))), 188LL);
-#line 264 "spms1_main.rb"
+#line 261 "spms1_main.rb"
   lv_source_mixer_2_level_2 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(317LL))))), 189LL);
-#line 265 "spms1_main.rb"
+#line 262 "spms1_main.rb"
   lv_source_mixer_2_level_3 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(318LL))))), 190LL);
-#line 266 "spms1_main.rb"
+#line 263 "spms1_main.rb"
   lv_source_mixer_2_level_4 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(319LL))))), 191LL);
-#line 267 "spms1_main.rb"
+#line 264 "spms1_main.rb"
   lv_source_mixer_2_out_level = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(320LL))))), 192LL);
-#line 268 "spms1_main.rb"
+#line 265 "spms1_main.rb"
   lv_source_filter_1_mode = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(321LL))))), 193LL);
-#line 269 "spms1_main.rb"
+#line 266 "spms1_main.rb"
   lv_source_filter_1_cutoff = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(322LL))))), 194LL);
-#line 270 "spms1_main.rb"
+#line 267 "spms1_main.rb"
   lv_source_filter_1_resonance = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(323LL))))), 195LL);
-#line 271 "spms1_main.rb"
+#line 268 "spms1_main.rb"
   lv_source_filter_1_drive = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(324LL))))), 196LL);
-#line 272 "spms1_main.rb"
+#line 269 "spms1_main.rb"
   lv_source_filter_1_gain_1 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(325LL))))), 197LL);
-#line 273 "spms1_main.rb"
+#line 270 "spms1_main.rb"
   lv_source_filter_1_gain_2 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(326LL))))), 198LL);
-#line 274 "spms1_main.rb"
+#line 271 "spms1_main.rb"
   lv_source_filter_1_pitch_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(327LL))))), 199LL);
-#line 275 "spms1_main.rb"
+#line 272 "spms1_main.rb"
   lv_source_filter_1_pitch_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(328LL))))), 200LL);
-#line 276 "spms1_main.rb"
+#line 273 "spms1_main.rb"
   lv_source_filter_1_mod_1_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(329LL))))), 201LL);
-#line 277 "spms1_main.rb"
+#line 274 "spms1_main.rb"
   lv_source_filter_1_mod_1_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(330LL))))), 202LL);
-#line 278 "spms1_main.rb"
+#line 275 "spms1_main.rb"
   lv_source_filter_1_mod_2_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(331LL))))), 203LL);
-#line 279 "spms1_main.rb"
+#line 276 "spms1_main.rb"
   lv_source_filter_1_mod_2_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(332LL))))), 204LL);
-#line 280 "spms1_main.rb"
+#line 277 "spms1_main.rb"
   lv_source_filter_2_mode = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(333LL))))), 205LL);
-#line 281 "spms1_main.rb"
+#line 278 "spms1_main.rb"
   lv_source_filter_2_cutoff = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(334LL))))), 206LL);
-#line 282 "spms1_main.rb"
+#line 279 "spms1_main.rb"
   lv_source_filter_2_resonance = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(335LL))))), 207LL);
-#line 283 "spms1_main.rb"
+#line 280 "spms1_main.rb"
   lv_source_filter_2_drive = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(336LL))))), 208LL);
-#line 284 "spms1_main.rb"
+#line 281 "spms1_main.rb"
   lv_source_filter_2_gain_1 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(337LL))))), 209LL);
-#line 285 "spms1_main.rb"
+#line 282 "spms1_main.rb"
   lv_source_filter_2_gain_2 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(338LL))))), 210LL);
-#line 286 "spms1_main.rb"
+#line 283 "spms1_main.rb"
   lv_source_filter_2_pitch_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(339LL))))), 211LL);
-#line 287 "spms1_main.rb"
+#line 284 "spms1_main.rb"
   lv_source_filter_2_pitch_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(340LL))))), 212LL);
-#line 288 "spms1_main.rb"
+#line 285 "spms1_main.rb"
   lv_source_filter_2_mod_1_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(341LL))))), 213LL);
-#line 289 "spms1_main.rb"
+#line 286 "spms1_main.rb"
   lv_source_filter_2_mod_1_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(342LL))))), 214LL);
-#line 290 "spms1_main.rb"
+#line 287 "spms1_main.rb"
   lv_source_filter_2_mod_2_amt = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(343LL))))), 215LL);
-#line 291 "spms1_main.rb"
+#line 288 "spms1_main.rb"
   lv_source_filter_2_mod_2_pol = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(344LL))))), 216LL);
-#line 292 "spms1_main.rb"
+#line 289 "spms1_main.rb"
   lv_source_amp_1_gain_1 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(345LL))))), 217LL);
-#line 293 "spms1_main.rb"
+#line 290 "spms1_main.rb"
   lv_source_amp_1_gain_2 = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(346LL))))), 218LL);
-#line 294 "spms1_main.rb"
+#line 291 "spms1_main.rb"
   lv_source_amp_1_distortion = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(347LL))))), 219LL);
-#line 295 "spms1_main.rb"
+#line 292 "spms1_main.rb"
   lv_source_amp_1_mod_1_2_mix = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(348LL))))), 220LL);
-#line 296 "spms1_main.rb"
+#line 293 "spms1_main.rb"
   lv_source_amp_1_limiter_sw = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(349LL))))), 221LL);
-#line 297 "spms1_main.rb"
+#line 294 "spms1_main.rb"
   lv_source_chorus_1_mix = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(350LL))))), 222LL);
-#line 298 "spms1_main.rb"
+#line 295 "spms1_main.rb"
   lv_source_chorus_1_rate = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(351LL))))), 223LL);
-#line 299 "spms1_main.rb"
+#line 296 "spms1_main.rb"
   lv_source_chorus_1_depth = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(352LL))))), 224LL);
-#line 300 "spms1_main.rb"
+#line 297 "spms1_main.rb"
   lv_source_delay_1_mix = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(353LL))))), 225LL);
-#line 301 "spms1_main.rb"
+#line 298 "spms1_main.rb"
   lv_source_delay_1_time = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(354LL))))), 226LL);
-#line 302 "spms1_main.rb"
+#line 299 "spms1_main.rb"
   lv_source_delay_1_feedback = sp_source_or_own(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(355LL))))), 227LL);
-#line 303 "spms1_main.rb"
+#line 300 "spms1_main.rb"
   lv_cc_pitch_1_glide = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(384LL)))));
-#line 304 "spms1_main.rb"
+#line 301 "spms1_main.rb"
   sp_int _t102 = 128LL;
-#line 304 "spms1_main.rb"
+#line 301 "spms1_main.rb"
   sp_ofloat _t103 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t106 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_pitch_1_glide))))); sp_int _t107 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(512LL)))));   sp_int _t108 = lv_cc_pitch_1_glide;
-#line 304 "spms1_main.rb"
+#line 301 "spms1_main.rb"
   sp_int _t109 = _t106;
-#line 304 "spms1_main.rb"
+#line 301 "spms1_main.rb"
 sp_cc_or_nrpn(_t108, _t109, _t107); })));
-#line 304 "spms1_main.rb"
+#line 301 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t102, _t103));
-#line 305 "spms1_main.rb"
+#line 302 "spms1_main.rb"
   lv_cc_pitch_1_out_1_glide_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(385LL)))));
-#line 306 "spms1_main.rb"
+#line 303 "spms1_main.rb"
   sp_int _t111 = 129LL;
-#line 306 "spms1_main.rb"
+#line 303 "spms1_main.rb"
   sp_ofloat _t112 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t115 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_pitch_1_out_1_glide_sw))))); sp_int _t116 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(513LL)))));   sp_int _t117 = lv_cc_pitch_1_out_1_glide_sw;
-#line 306 "spms1_main.rb"
+#line 303 "spms1_main.rb"
   sp_int _t118 = _t115;
-#line 306 "spms1_main.rb"
+#line 303 "spms1_main.rb"
 sp_cc_or_nrpn(_t117, _t118, _t116); })));
-#line 306 "spms1_main.rb"
+#line 303 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t111, _t112));
-#line 307 "spms1_main.rb"
+#line 304 "spms1_main.rb"
   lv_cc_pitch_1_out_2_glide_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(386LL)))));
-#line 308 "spms1_main.rb"
+#line 305 "spms1_main.rb"
   sp_int _t120 = 130LL;
-#line 308 "spms1_main.rb"
+#line 305 "spms1_main.rb"
   sp_ofloat _t121 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t124 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_pitch_1_out_2_glide_sw))))); sp_int _t125 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(514LL)))));   sp_int _t126 = lv_cc_pitch_1_out_2_glide_sw;
-#line 308 "spms1_main.rb"
+#line 305 "spms1_main.rb"
   sp_int _t127 = _t124;
-#line 308 "spms1_main.rb"
+#line 305 "spms1_main.rb"
 sp_cc_or_nrpn(_t126, _t127, _t125); })));
-#line 308 "spms1_main.rb"
+#line 305 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t120, _t121));
-#line 309 "spms1_main.rb"
+#line 306 "spms1_main.rb"
   lv_cc_pitch_1_bend_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(387LL)))));
-#line 310 "spms1_main.rb"
+#line 307 "spms1_main.rb"
   sp_int _t129 = 131LL;
-#line 310 "spms1_main.rb"
+#line 307 "spms1_main.rb"
   sp_ofloat _t130 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t133 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_pitch_1_bend_amt))))); sp_int _t134 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(515LL)))));   sp_int _t135 = lv_cc_pitch_1_bend_amt;
-#line 310 "spms1_main.rb"
+#line 307 "spms1_main.rb"
   sp_int _t136 = _t133;
-#line 310 "spms1_main.rb"
+#line 307 "spms1_main.rb"
 sp_cc_or_nrpn(_t135, _t136, _t134); })));
-#line 310 "spms1_main.rb"
+#line 307 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t129, _t130));
-#line 311 "spms1_main.rb"
+#line 308 "spms1_main.rb"
   lv_cc_pitch_1_bend_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(388LL)))));
-#line 312 "spms1_main.rb"
+#line 309 "spms1_main.rb"
   sp_int _t138 = 132LL;
-#line 312 "spms1_main.rb"
+#line 309 "spms1_main.rb"
   sp_ofloat _t139 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t142 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_pitch_1_bend_pol))))); sp_int _t143 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(516LL)))));   sp_int _t144 = lv_cc_pitch_1_bend_pol;
-#line 312 "spms1_main.rb"
+#line 309 "spms1_main.rb"
   sp_int _t145 = _t142;
-#line 312 "spms1_main.rb"
+#line 309 "spms1_main.rb"
 sp_cc_or_nrpn(_t144, _t145, _t143); })));
-#line 312 "spms1_main.rb"
+#line 309 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t138, _t139));
-#line 313 "spms1_main.rb"
+#line 310 "spms1_main.rb"
   lv_cc_pitch_1_out_1_bend_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(389LL)))));
-#line 314 "spms1_main.rb"
+#line 311 "spms1_main.rb"
   sp_int _t147 = 133LL;
-#line 314 "spms1_main.rb"
+#line 311 "spms1_main.rb"
   sp_ofloat _t148 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t151 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_pitch_1_out_1_bend_sw))))); sp_int _t152 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(517LL)))));   sp_int _t153 = lv_cc_pitch_1_out_1_bend_sw;
-#line 314 "spms1_main.rb"
+#line 311 "spms1_main.rb"
   sp_int _t154 = _t151;
-#line 314 "spms1_main.rb"
+#line 311 "spms1_main.rb"
 sp_cc_or_nrpn(_t153, _t154, _t152); })));
-#line 314 "spms1_main.rb"
+#line 311 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t147, _t148));
-#line 315 "spms1_main.rb"
+#line 312 "spms1_main.rb"
   lv_cc_pitch_1_out_2_bend_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(390LL)))));
-#line 316 "spms1_main.rb"
+#line 313 "spms1_main.rb"
   sp_int _t156 = 134LL;
-#line 316 "spms1_main.rb"
+#line 313 "spms1_main.rb"
   sp_ofloat _t157 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t160 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_pitch_1_out_2_bend_sw))))); sp_int _t161 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(518LL)))));   sp_int _t162 = lv_cc_pitch_1_out_2_bend_sw;
-#line 316 "spms1_main.rb"
+#line 313 "spms1_main.rb"
   sp_int _t163 = _t160;
-#line 316 "spms1_main.rb"
+#line 313 "spms1_main.rb"
 sp_cc_or_nrpn(_t162, _t163, _t161); })));
-#line 316 "spms1_main.rb"
+#line 313 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t156, _t157));
-#line 317 "spms1_main.rb"
+#line 314 "spms1_main.rb"
   lv_cc_pitch_1_stretch = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(391LL)))));
-#line 318 "spms1_main.rb"
+#line 315 "spms1_main.rb"
   sp_int _t165 = 135LL;
-#line 318 "spms1_main.rb"
+#line 315 "spms1_main.rb"
   sp_ofloat _t166 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t169 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_pitch_1_stretch))))); sp_int _t170 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(519LL)))));   sp_int _t171 = lv_cc_pitch_1_stretch;
-#line 318 "spms1_main.rb"
+#line 315 "spms1_main.rb"
   sp_int _t172 = _t169;
-#line 318 "spms1_main.rb"
+#line 315 "spms1_main.rb"
 sp_cc_or_nrpn(_t171, _t172, _t170); })));
-#line 318 "spms1_main.rb"
+#line 315 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t165, _t166));
-#line 319 "spms1_main.rb"
+#line 316 "spms1_main.rb"
   lv_cc_eg_1_attack = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(392LL)))));
-#line 320 "spms1_main.rb"
+#line 317 "spms1_main.rb"
   sp_int _t174 = 136LL;
-#line 320 "spms1_main.rb"
+#line 317 "spms1_main.rb"
   sp_ofloat _t175 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t178 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_1_attack))))); sp_int _t179 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(520LL)))));   sp_int _t180 = lv_cc_eg_1_attack;
-#line 320 "spms1_main.rb"
+#line 317 "spms1_main.rb"
   sp_int _t181 = _t178;
-#line 320 "spms1_main.rb"
+#line 317 "spms1_main.rb"
 sp_cc_or_nrpn(_t180, _t181, _t179); })));
-#line 320 "spms1_main.rb"
+#line 317 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t174, _t175));
-#line 321 "spms1_main.rb"
+#line 318 "spms1_main.rb"
   lv_cc_eg_1_decay = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(393LL)))));
-#line 322 "spms1_main.rb"
+#line 319 "spms1_main.rb"
   sp_int _t183 = 137LL;
-#line 322 "spms1_main.rb"
+#line 319 "spms1_main.rb"
   sp_ofloat _t184 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t187 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_1_decay))))); sp_int _t188 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(521LL)))));   sp_int _t189 = lv_cc_eg_1_decay;
-#line 322 "spms1_main.rb"
+#line 319 "spms1_main.rb"
   sp_int _t190 = _t187;
-#line 322 "spms1_main.rb"
+#line 319 "spms1_main.rb"
 sp_cc_or_nrpn(_t189, _t190, _t188); })));
-#line 322 "spms1_main.rb"
+#line 319 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t183, _t184));
-#line 323 "spms1_main.rb"
+#line 320 "spms1_main.rb"
   lv_cc_eg_1_sustain = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(394LL)))));
-#line 324 "spms1_main.rb"
+#line 321 "spms1_main.rb"
   sp_int _t192 = 138LL;
-#line 324 "spms1_main.rb"
+#line 321 "spms1_main.rb"
   sp_ofloat _t193 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t196 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_1_sustain))))); sp_int _t197 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(522LL)))));   sp_int _t198 = lv_cc_eg_1_sustain;
-#line 324 "spms1_main.rb"
+#line 321 "spms1_main.rb"
   sp_int _t199 = _t196;
-#line 324 "spms1_main.rb"
+#line 321 "spms1_main.rb"
 sp_cc_or_nrpn(_t198, _t199, _t197); })));
-#line 324 "spms1_main.rb"
+#line 321 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t192, _t193));
-#line 325 "spms1_main.rb"
+#line 322 "spms1_main.rb"
   lv_cc_eg_1_release_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(395LL)))));
-#line 326 "spms1_main.rb"
+#line 323 "spms1_main.rb"
   sp_int _t201 = 139LL;
-#line 326 "spms1_main.rb"
+#line 323 "spms1_main.rb"
   sp_ofloat _t202 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t205 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_1_release_sw))))); sp_int _t206 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(523LL)))));   sp_int _t207 = lv_cc_eg_1_release_sw;
-#line 326 "spms1_main.rb"
+#line 323 "spms1_main.rb"
   sp_int _t208 = _t205;
-#line 326 "spms1_main.rb"
+#line 323 "spms1_main.rb"
 sp_cc_or_nrpn(_t207, _t208, _t206); })));
-#line 326 "spms1_main.rb"
+#line 323 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t201, _t202));
-#line 327 "spms1_main.rb"
+#line 324 "spms1_main.rb"
   lv_cc_eg_1_level = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(396LL)))));
-#line 328 "spms1_main.rb"
+#line 325 "spms1_main.rb"
   sp_int _t210 = 140LL;
-#line 328 "spms1_main.rb"
+#line 325 "spms1_main.rb"
   sp_ofloat _t211 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t214 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_1_level))))); sp_int _t215 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(524LL)))));   sp_int _t216 = lv_cc_eg_1_level;
-#line 328 "spms1_main.rb"
+#line 325 "spms1_main.rb"
   sp_int _t217 = _t214;
-#line 328 "spms1_main.rb"
+#line 325 "spms1_main.rb"
 sp_cc_or_nrpn(_t216, _t217, _t215); })));
-#line 328 "spms1_main.rb"
+#line 325 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t210, _t211));
-#line 329 "spms1_main.rb"
+#line 326 "spms1_main.rb"
   lv_cc_eg_2_attack = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(397LL)))));
-#line 330 "spms1_main.rb"
+#line 327 "spms1_main.rb"
   sp_int _t219 = 141LL;
-#line 330 "spms1_main.rb"
+#line 327 "spms1_main.rb"
   sp_ofloat _t220 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t223 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_2_attack))))); sp_int _t224 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(525LL)))));   sp_int _t225 = lv_cc_eg_2_attack;
-#line 330 "spms1_main.rb"
+#line 327 "spms1_main.rb"
   sp_int _t226 = _t223;
-#line 330 "spms1_main.rb"
+#line 327 "spms1_main.rb"
 sp_cc_or_nrpn(_t225, _t226, _t224); })));
-#line 330 "spms1_main.rb"
+#line 327 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t219, _t220));
-#line 331 "spms1_main.rb"
+#line 328 "spms1_main.rb"
   lv_cc_eg_2_decay = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(398LL)))));
-#line 332 "spms1_main.rb"
+#line 329 "spms1_main.rb"
   sp_int _t228 = 142LL;
-#line 332 "spms1_main.rb"
+#line 329 "spms1_main.rb"
   sp_ofloat _t229 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t232 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_2_decay))))); sp_int _t233 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(526LL)))));   sp_int _t234 = lv_cc_eg_2_decay;
-#line 332 "spms1_main.rb"
+#line 329 "spms1_main.rb"
   sp_int _t235 = _t232;
-#line 332 "spms1_main.rb"
+#line 329 "spms1_main.rb"
 sp_cc_or_nrpn(_t234, _t235, _t233); })));
-#line 332 "spms1_main.rb"
+#line 329 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t228, _t229));
-#line 333 "spms1_main.rb"
+#line 330 "spms1_main.rb"
   lv_cc_eg_2_sustain = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(399LL)))));
-#line 334 "spms1_main.rb"
+#line 331 "spms1_main.rb"
   sp_int _t237 = 143LL;
-#line 334 "spms1_main.rb"
+#line 331 "spms1_main.rb"
   sp_ofloat _t238 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t241 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_2_sustain))))); sp_int _t242 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(527LL)))));   sp_int _t243 = lv_cc_eg_2_sustain;
-#line 334 "spms1_main.rb"
+#line 331 "spms1_main.rb"
   sp_int _t244 = _t241;
-#line 334 "spms1_main.rb"
+#line 331 "spms1_main.rb"
 sp_cc_or_nrpn(_t243, _t244, _t242); })));
-#line 334 "spms1_main.rb"
+#line 331 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t237, _t238));
-#line 335 "spms1_main.rb"
+#line 332 "spms1_main.rb"
   lv_cc_eg_2_release_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(400LL)))));
-#line 336 "spms1_main.rb"
+#line 333 "spms1_main.rb"
   sp_int _t246 = 144LL;
-#line 336 "spms1_main.rb"
+#line 333 "spms1_main.rb"
   sp_ofloat _t247 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t250 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_2_release_sw))))); sp_int _t251 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(528LL)))));   sp_int _t252 = lv_cc_eg_2_release_sw;
-#line 336 "spms1_main.rb"
+#line 333 "spms1_main.rb"
   sp_int _t253 = _t250;
-#line 336 "spms1_main.rb"
+#line 333 "spms1_main.rb"
 sp_cc_or_nrpn(_t252, _t253, _t251); })));
-#line 336 "spms1_main.rb"
+#line 333 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t246, _t247));
-#line 337 "spms1_main.rb"
+#line 334 "spms1_main.rb"
   lv_cc_eg_2_level = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(401LL)))));
-#line 338 "spms1_main.rb"
+#line 335 "spms1_main.rb"
   sp_int _t255 = 145LL;
-#line 338 "spms1_main.rb"
+#line 335 "spms1_main.rb"
   sp_ofloat _t256 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t259 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_eg_2_level))))); sp_int _t260 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(529LL)))));   sp_int _t261 = lv_cc_eg_2_level;
-#line 338 "spms1_main.rb"
+#line 335 "spms1_main.rb"
   sp_int _t262 = _t259;
-#line 338 "spms1_main.rb"
+#line 335 "spms1_main.rb"
 sp_cc_or_nrpn(_t261, _t262, _t260); })));
-#line 338 "spms1_main.rb"
+#line 335 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t255, _t256));
-#line 339 "spms1_main.rb"
+#line 336 "spms1_main.rb"
   lv_cc_lfo_1_wave = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(402LL)))));
-#line 340 "spms1_main.rb"
+#line 337 "spms1_main.rb"
   sp_int _t264 = 146LL;
-#line 340 "spms1_main.rb"
+#line 337 "spms1_main.rb"
   sp_ofloat _t265 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t268 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_lfo_1_wave))))); sp_int _t269 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(530LL)))));   sp_int _t270 = lv_cc_lfo_1_wave;
-#line 340 "spms1_main.rb"
+#line 337 "spms1_main.rb"
   sp_int _t271 = _t268;
-#line 340 "spms1_main.rb"
+#line 337 "spms1_main.rb"
 sp_cc_or_nrpn(_t270, _t271, _t269); })));
-#line 340 "spms1_main.rb"
+#line 337 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t264, _t265));
-#line 341 "spms1_main.rb"
+#line 338 "spms1_main.rb"
   lv_cc_lfo_1_rate = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(403LL)))));
-#line 342 "spms1_main.rb"
+#line 339 "spms1_main.rb"
   sp_int _t273 = 147LL;
-#line 342 "spms1_main.rb"
+#line 339 "spms1_main.rb"
   sp_ofloat _t274 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t277 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_lfo_1_rate))))); sp_int _t278 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(531LL)))));   sp_int _t279 = lv_cc_lfo_1_rate;
-#line 342 "spms1_main.rb"
+#line 339 "spms1_main.rb"
   sp_int _t280 = _t277;
-#line 342 "spms1_main.rb"
+#line 339 "spms1_main.rb"
 sp_cc_or_nrpn(_t279, _t280, _t278); })));
-#line 342 "spms1_main.rb"
+#line 339 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t273, _t274));
-#line 343 "spms1_main.rb"
+#line 340 "spms1_main.rb"
   lv_cc_lfo_1_level = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(404LL)))));
-#line 344 "spms1_main.rb"
+#line 341 "spms1_main.rb"
   sp_int _t282 = 148LL;
-#line 344 "spms1_main.rb"
+#line 341 "spms1_main.rb"
   sp_ofloat _t283 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t286 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_lfo_1_level))))); sp_int _t287 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(532LL)))));   sp_int _t288 = lv_cc_lfo_1_level;
-#line 344 "spms1_main.rb"
+#line 341 "spms1_main.rb"
   sp_int _t289 = _t286;
-#line 344 "spms1_main.rb"
+#line 341 "spms1_main.rb"
 sp_cc_or_nrpn(_t288, _t289, _t287); })));
-#line 344 "spms1_main.rb"
+#line 341 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t282, _t283));
-#line 345 "spms1_main.rb"
+#line 342 "spms1_main.rb"
   lv_cc_lfo_1_rate_mod_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(405LL)))));
-#line 346 "spms1_main.rb"
+#line 343 "spms1_main.rb"
   sp_int _t291 = 149LL;
-#line 346 "spms1_main.rb"
+#line 343 "spms1_main.rb"
   sp_ofloat _t292 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t295 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_lfo_1_rate_mod_amt))))); sp_int _t296 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(533LL)))));   sp_int _t297 = lv_cc_lfo_1_rate_mod_amt;
-#line 346 "spms1_main.rb"
+#line 343 "spms1_main.rb"
   sp_int _t298 = _t295;
-#line 346 "spms1_main.rb"
+#line 343 "spms1_main.rb"
 sp_cc_or_nrpn(_t297, _t298, _t296); })));
-#line 346 "spms1_main.rb"
+#line 343 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t291, _t292));
-#line 347 "spms1_main.rb"
+#line 344 "spms1_main.rb"
   lv_cc_lfo_1_level_mod_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(406LL)))));
-#line 348 "spms1_main.rb"
+#line 345 "spms1_main.rb"
   sp_int _t300 = 150LL;
-#line 348 "spms1_main.rb"
+#line 345 "spms1_main.rb"
   sp_ofloat _t301 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t304 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_lfo_1_level_mod_amt))))); sp_int _t305 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(534LL)))));   sp_int _t306 = lv_cc_lfo_1_level_mod_amt;
-#line 348 "spms1_main.rb"
+#line 345 "spms1_main.rb"
   sp_int _t307 = _t304;
-#line 348 "spms1_main.rb"
+#line 345 "spms1_main.rb"
 sp_cc_or_nrpn(_t306, _t307, _t305); })));
-#line 348 "spms1_main.rb"
+#line 345 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t300, _t301));
-#line 349 "spms1_main.rb"
+#line 346 "spms1_main.rb"
   lv_cc_lfo_1_reset_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(407LL)))));
-#line 350 "spms1_main.rb"
+#line 347 "spms1_main.rb"
   sp_int _t309 = 151LL;
-#line 350 "spms1_main.rb"
+#line 347 "spms1_main.rb"
   sp_ofloat _t310 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t313 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_lfo_1_reset_sw))))); sp_int _t314 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(535LL)))));   sp_int _t315 = lv_cc_lfo_1_reset_sw;
-#line 350 "spms1_main.rb"
+#line 347 "spms1_main.rb"
   sp_int _t316 = _t313;
-#line 350 "spms1_main.rb"
+#line 347 "spms1_main.rb"
 sp_cc_or_nrpn(_t315, _t316, _t314); })));
-#line 350 "spms1_main.rb"
+#line 347 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t309, _t310));
-#line 351 "spms1_main.rb"
+#line 348 "spms1_main.rb"
   lv_cc_mixer_1_level_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(408LL)))));
-#line 352 "spms1_main.rb"
+#line 349 "spms1_main.rb"
   sp_int _t318 = 152LL;
-#line 352 "spms1_main.rb"
+#line 349 "spms1_main.rb"
   sp_ofloat _t319 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t322 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_1_level_1))))); sp_int _t323 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(536LL)))));   sp_int _t324 = lv_cc_mixer_1_level_1;
-#line 352 "spms1_main.rb"
+#line 349 "spms1_main.rb"
   sp_int _t325 = _t322;
-#line 352 "spms1_main.rb"
+#line 349 "spms1_main.rb"
 sp_cc_or_nrpn(_t324, _t325, _t323); })));
-#line 352 "spms1_main.rb"
+#line 349 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t318, _t319));
-#line 353 "spms1_main.rb"
+#line 350 "spms1_main.rb"
   lv_cc_mixer_1_level_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(409LL)))));
-#line 354 "spms1_main.rb"
+#line 351 "spms1_main.rb"
   sp_int _t327 = 153LL;
-#line 354 "spms1_main.rb"
+#line 351 "spms1_main.rb"
   sp_ofloat _t328 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t331 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_1_level_2))))); sp_int _t332 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(537LL)))));   sp_int _t333 = lv_cc_mixer_1_level_2;
-#line 354 "spms1_main.rb"
+#line 351 "spms1_main.rb"
   sp_int _t334 = _t331;
-#line 354 "spms1_main.rb"
+#line 351 "spms1_main.rb"
 sp_cc_or_nrpn(_t333, _t334, _t332); })));
-#line 354 "spms1_main.rb"
+#line 351 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t327, _t328));
-#line 355 "spms1_main.rb"
+#line 352 "spms1_main.rb"
   lv_cc_mixer_1_level_3 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(410LL)))));
-#line 356 "spms1_main.rb"
+#line 353 "spms1_main.rb"
   sp_int _t336 = 154LL;
-#line 356 "spms1_main.rb"
+#line 353 "spms1_main.rb"
   sp_ofloat _t337 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t340 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_1_level_3))))); sp_int _t341 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(538LL)))));   sp_int _t342 = lv_cc_mixer_1_level_3;
-#line 356 "spms1_main.rb"
+#line 353 "spms1_main.rb"
   sp_int _t343 = _t340;
-#line 356 "spms1_main.rb"
+#line 353 "spms1_main.rb"
 sp_cc_or_nrpn(_t342, _t343, _t341); })));
-#line 356 "spms1_main.rb"
+#line 353 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t336, _t337));
-#line 357 "spms1_main.rb"
+#line 354 "spms1_main.rb"
   lv_cc_mixer_1_level_4 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(411LL)))));
-#line 358 "spms1_main.rb"
+#line 355 "spms1_main.rb"
   sp_int _t345 = 155LL;
-#line 358 "spms1_main.rb"
+#line 355 "spms1_main.rb"
   sp_ofloat _t346 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t349 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_1_level_4))))); sp_int _t350 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(539LL)))));   sp_int _t351 = lv_cc_mixer_1_level_4;
-#line 358 "spms1_main.rb"
+#line 355 "spms1_main.rb"
   sp_int _t352 = _t349;
-#line 358 "spms1_main.rb"
+#line 355 "spms1_main.rb"
 sp_cc_or_nrpn(_t351, _t352, _t350); })));
-#line 358 "spms1_main.rb"
+#line 355 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t345, _t346));
-#line 359 "spms1_main.rb"
+#line 356 "spms1_main.rb"
   lv_cc_mixer_1_out_level = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(412LL)))));
-#line 360 "spms1_main.rb"
+#line 357 "spms1_main.rb"
   sp_int _t354 = 156LL;
-#line 360 "spms1_main.rb"
+#line 357 "spms1_main.rb"
   sp_ofloat _t355 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t358 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_1_out_level))))); sp_int _t359 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(540LL)))));   sp_int _t360 = lv_cc_mixer_1_out_level;
-#line 360 "spms1_main.rb"
+#line 357 "spms1_main.rb"
   sp_int _t361 = _t358;
-#line 360 "spms1_main.rb"
+#line 357 "spms1_main.rb"
 sp_cc_or_nrpn(_t360, _t361, _t359); })));
-#line 360 "spms1_main.rb"
+#line 357 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t354, _t355));
-#line 361 "spms1_main.rb"
+#line 358 "spms1_main.rb"
   lv_cc_osc_1_wave = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(413LL)))));
-#line 362 "spms1_main.rb"
+#line 359 "spms1_main.rb"
   sp_int _t363 = 157LL;
-#line 362 "spms1_main.rb"
+#line 359 "spms1_main.rb"
   sp_ofloat _t364 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t367 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_wave))))); sp_int _t368 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(541LL)))));   sp_int _t369 = lv_cc_osc_1_wave;
-#line 362 "spms1_main.rb"
+#line 359 "spms1_main.rb"
   sp_int _t370 = _t367;
-#line 362 "spms1_main.rb"
+#line 359 "spms1_main.rb"
 sp_cc_or_nrpn(_t369, _t370, _t368); })));
-#line 362 "spms1_main.rb"
+#line 359 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t363, _t364));
-#line 363 "spms1_main.rb"
+#line 360 "spms1_main.rb"
   lv_cc_osc_1_pw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(414LL)))));
-#line 364 "spms1_main.rb"
+#line 361 "spms1_main.rb"
   sp_int _t372 = 158LL;
-#line 364 "spms1_main.rb"
+#line 361 "spms1_main.rb"
   sp_ofloat _t373 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t376 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pw))))); sp_int _t377 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(542LL)))));   sp_int _t378 = lv_cc_osc_1_pw;
-#line 364 "spms1_main.rb"
+#line 361 "spms1_main.rb"
   sp_int _t379 = _t376;
-#line 364 "spms1_main.rb"
+#line 361 "spms1_main.rb"
 sp_cc_or_nrpn(_t378, _t379, _t377); })));
-#line 364 "spms1_main.rb"
+#line 361 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t372, _t373));
-#line 365 "spms1_main.rb"
+#line 362 "spms1_main.rb"
   lv_cc_osc_1_pitch_coarse = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(415LL)))));
-#line 366 "spms1_main.rb"
+#line 363 "spms1_main.rb"
   sp_int _t381 = 159LL;
-#line 366 "spms1_main.rb"
+#line 363 "spms1_main.rb"
   sp_ofloat _t382 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t385 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pitch_coarse))))); sp_int _t386 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(543LL)))));   sp_int _t387 = lv_cc_osc_1_pitch_coarse;
-#line 366 "spms1_main.rb"
+#line 363 "spms1_main.rb"
   sp_int _t388 = _t385;
-#line 366 "spms1_main.rb"
+#line 363 "spms1_main.rb"
 sp_cc_or_nrpn(_t387, _t388, _t386); })));
-#line 366 "spms1_main.rb"
+#line 363 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t381, _t382));
-#line 367 "spms1_main.rb"
+#line 364 "spms1_main.rb"
   lv_cc_osc_1_pitch_fine = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(416LL)))));
-#line 368 "spms1_main.rb"
+#line 365 "spms1_main.rb"
   sp_int _t390 = 160LL;
-#line 368 "spms1_main.rb"
+#line 365 "spms1_main.rb"
   sp_ofloat _t391 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t394 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pitch_fine))))); sp_int _t395 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(544LL)))));   sp_int _t396 = lv_cc_osc_1_pitch_fine;
-#line 368 "spms1_main.rb"
+#line 365 "spms1_main.rb"
   sp_int _t397 = _t394;
-#line 368 "spms1_main.rb"
+#line 365 "spms1_main.rb"
 sp_cc_or_nrpn(_t396, _t397, _t395); })));
-#line 368 "spms1_main.rb"
+#line 365 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t390, _t391));
-#line 369 "spms1_main.rb"
+#line 366 "spms1_main.rb"
   lv_cc_osc_1_pitch_mod_1_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(417LL)))));
-#line 370 "spms1_main.rb"
+#line 367 "spms1_main.rb"
   sp_int _t399 = 161LL;
-#line 370 "spms1_main.rb"
+#line 367 "spms1_main.rb"
   sp_ofloat _t400 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t403 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pitch_mod_1_amt))))); sp_int _t404 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(545LL)))));   sp_int _t405 = lv_cc_osc_1_pitch_mod_1_amt;
-#line 370 "spms1_main.rb"
+#line 367 "spms1_main.rb"
   sp_int _t406 = _t403;
-#line 370 "spms1_main.rb"
+#line 367 "spms1_main.rb"
 sp_cc_or_nrpn(_t405, _t406, _t404); })));
-#line 370 "spms1_main.rb"
+#line 367 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t399, _t400));
-#line 371 "spms1_main.rb"
+#line 368 "spms1_main.rb"
   lv_cc_osc_1_pitch_mod_1_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(418LL)))));
-#line 372 "spms1_main.rb"
+#line 369 "spms1_main.rb"
   sp_int _t408 = 162LL;
-#line 372 "spms1_main.rb"
+#line 369 "spms1_main.rb"
   sp_ofloat _t409 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t412 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pitch_mod_1_pol))))); sp_int _t413 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(546LL)))));   sp_int _t414 = lv_cc_osc_1_pitch_mod_1_pol;
-#line 372 "spms1_main.rb"
+#line 369 "spms1_main.rb"
   sp_int _t415 = _t412;
-#line 372 "spms1_main.rb"
+#line 369 "spms1_main.rb"
 sp_cc_or_nrpn(_t414, _t415, _t413); })));
-#line 372 "spms1_main.rb"
+#line 369 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t408, _t409));
-#line 373 "spms1_main.rb"
+#line 370 "spms1_main.rb"
   lv_cc_osc_1_pitch_mod_1_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(419LL)))));
-#line 374 "spms1_main.rb"
+#line 371 "spms1_main.rb"
   sp_int _t417 = 163LL;
-#line 374 "spms1_main.rb"
+#line 371 "spms1_main.rb"
   sp_ofloat _t418 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t421 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pitch_mod_1_sw))))); sp_int _t422 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(547LL)))));   sp_int _t423 = lv_cc_osc_1_pitch_mod_1_sw;
-#line 374 "spms1_main.rb"
+#line 371 "spms1_main.rb"
   sp_int _t424 = _t421;
-#line 374 "spms1_main.rb"
+#line 371 "spms1_main.rb"
 sp_cc_or_nrpn(_t423, _t424, _t422); })));
-#line 374 "spms1_main.rb"
+#line 371 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t417, _t418));
-#line 375 "spms1_main.rb"
+#line 372 "spms1_main.rb"
   lv_cc_osc_1_pitch_mod_2_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(420LL)))));
-#line 376 "spms1_main.rb"
+#line 373 "spms1_main.rb"
   sp_int _t426 = 164LL;
-#line 376 "spms1_main.rb"
+#line 373 "spms1_main.rb"
   sp_ofloat _t427 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t430 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pitch_mod_2_amt))))); sp_int _t431 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(548LL)))));   sp_int _t432 = lv_cc_osc_1_pitch_mod_2_amt;
-#line 376 "spms1_main.rb"
+#line 373 "spms1_main.rb"
   sp_int _t433 = _t430;
-#line 376 "spms1_main.rb"
+#line 373 "spms1_main.rb"
 sp_cc_or_nrpn(_t432, _t433, _t431); })));
-#line 376 "spms1_main.rb"
+#line 373 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t426, _t427));
-#line 377 "spms1_main.rb"
+#line 374 "spms1_main.rb"
   lv_cc_osc_1_pitch_mod_2_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(421LL)))));
-#line 378 "spms1_main.rb"
+#line 375 "spms1_main.rb"
   sp_int _t435 = 165LL;
-#line 378 "spms1_main.rb"
+#line 375 "spms1_main.rb"
   sp_ofloat _t436 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t439 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pitch_mod_2_pol))))); sp_int _t440 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(549LL)))));   sp_int _t441 = lv_cc_osc_1_pitch_mod_2_pol;
-#line 378 "spms1_main.rb"
+#line 375 "spms1_main.rb"
   sp_int _t442 = _t439;
-#line 378 "spms1_main.rb"
+#line 375 "spms1_main.rb"
 sp_cc_or_nrpn(_t441, _t442, _t440); })));
-#line 378 "spms1_main.rb"
+#line 375 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t435, _t436));
-#line 379 "spms1_main.rb"
+#line 376 "spms1_main.rb"
   lv_cc_osc_1_pitch_mod_2_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(422LL)))));
-#line 380 "spms1_main.rb"
+#line 377 "spms1_main.rb"
   sp_int _t444 = 166LL;
-#line 380 "spms1_main.rb"
+#line 377 "spms1_main.rb"
   sp_ofloat _t445 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t448 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pitch_mod_2_sw))))); sp_int _t449 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(550LL)))));   sp_int _t450 = lv_cc_osc_1_pitch_mod_2_sw;
-#line 380 "spms1_main.rb"
+#line 377 "spms1_main.rb"
   sp_int _t451 = _t448;
-#line 380 "spms1_main.rb"
+#line 377 "spms1_main.rb"
 sp_cc_or_nrpn(_t450, _t451, _t449); })));
-#line 380 "spms1_main.rb"
+#line 377 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t444, _t445));
-#line 381 "spms1_main.rb"
+#line 378 "spms1_main.rb"
   lv_cc_osc_1_pw_mod_1_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(423LL)))));
-#line 382 "spms1_main.rb"
+#line 379 "spms1_main.rb"
   sp_int _t453 = 167LL;
-#line 382 "spms1_main.rb"
+#line 379 "spms1_main.rb"
   sp_ofloat _t454 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t457 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pw_mod_1_amt))))); sp_int _t458 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(551LL)))));   sp_int _t459 = lv_cc_osc_1_pw_mod_1_amt;
-#line 382 "spms1_main.rb"
+#line 379 "spms1_main.rb"
   sp_int _t460 = _t457;
-#line 382 "spms1_main.rb"
+#line 379 "spms1_main.rb"
 sp_cc_or_nrpn(_t459, _t460, _t458); })));
-#line 382 "spms1_main.rb"
+#line 379 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t453, _t454));
-#line 383 "spms1_main.rb"
+#line 380 "spms1_main.rb"
   lv_cc_osc_1_pw_mod_1_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(424LL)))));
-#line 384 "spms1_main.rb"
+#line 381 "spms1_main.rb"
   sp_int _t462 = 168LL;
-#line 384 "spms1_main.rb"
+#line 381 "spms1_main.rb"
   sp_ofloat _t463 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t466 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pw_mod_1_pol))))); sp_int _t467 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(552LL)))));   sp_int _t468 = lv_cc_osc_1_pw_mod_1_pol;
-#line 384 "spms1_main.rb"
+#line 381 "spms1_main.rb"
   sp_int _t469 = _t466;
-#line 384 "spms1_main.rb"
+#line 381 "spms1_main.rb"
 sp_cc_or_nrpn(_t468, _t469, _t467); })));
-#line 384 "spms1_main.rb"
+#line 381 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t462, _t463));
-#line 385 "spms1_main.rb"
+#line 382 "spms1_main.rb"
   lv_cc_osc_1_pw_mod_2_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(425LL)))));
-#line 386 "spms1_main.rb"
+#line 383 "spms1_main.rb"
   sp_int _t471 = 169LL;
-#line 386 "spms1_main.rb"
+#line 383 "spms1_main.rb"
   sp_ofloat _t472 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t475 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pw_mod_2_amt))))); sp_int _t476 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(553LL)))));   sp_int _t477 = lv_cc_osc_1_pw_mod_2_amt;
-#line 386 "spms1_main.rb"
+#line 383 "spms1_main.rb"
   sp_int _t478 = _t475;
-#line 386 "spms1_main.rb"
+#line 383 "spms1_main.rb"
 sp_cc_or_nrpn(_t477, _t478, _t476); })));
-#line 386 "spms1_main.rb"
+#line 383 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t471, _t472));
-#line 387 "spms1_main.rb"
+#line 384 "spms1_main.rb"
   lv_cc_osc_1_pw_mod_2_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(426LL)))));
-#line 388 "spms1_main.rb"
+#line 385 "spms1_main.rb"
   sp_int _t480 = 170LL;
-#line 388 "spms1_main.rb"
+#line 385 "spms1_main.rb"
   sp_ofloat _t481 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t484 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_1_pw_mod_2_pol))))); sp_int _t485 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(554LL)))));   sp_int _t486 = lv_cc_osc_1_pw_mod_2_pol;
-#line 388 "spms1_main.rb"
+#line 385 "spms1_main.rb"
   sp_int _t487 = _t484;
-#line 388 "spms1_main.rb"
+#line 385 "spms1_main.rb"
 sp_cc_or_nrpn(_t486, _t487, _t485); })));
-#line 388 "spms1_main.rb"
+#line 385 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t480, _t481));
-#line 389 "spms1_main.rb"
+#line 386 "spms1_main.rb"
   lv_cc_osc_2_wave = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(427LL)))));
-#line 390 "spms1_main.rb"
+#line 387 "spms1_main.rb"
   sp_int _t489 = 171LL;
-#line 390 "spms1_main.rb"
+#line 387 "spms1_main.rb"
   sp_ofloat _t490 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t493 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_wave))))); sp_int _t494 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(555LL)))));   sp_int _t495 = lv_cc_osc_2_wave;
-#line 390 "spms1_main.rb"
+#line 387 "spms1_main.rb"
   sp_int _t496 = _t493;
-#line 390 "spms1_main.rb"
+#line 387 "spms1_main.rb"
 sp_cc_or_nrpn(_t495, _t496, _t494); })));
-#line 390 "spms1_main.rb"
+#line 387 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t489, _t490));
-#line 391 "spms1_main.rb"
+#line 388 "spms1_main.rb"
   lv_cc_osc_2_pw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(428LL)))));
-#line 392 "spms1_main.rb"
+#line 389 "spms1_main.rb"
   sp_int _t498 = 172LL;
-#line 392 "spms1_main.rb"
+#line 389 "spms1_main.rb"
   sp_ofloat _t499 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t502 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pw))))); sp_int _t503 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(556LL)))));   sp_int _t504 = lv_cc_osc_2_pw;
-#line 392 "spms1_main.rb"
+#line 389 "spms1_main.rb"
   sp_int _t505 = _t502;
-#line 392 "spms1_main.rb"
+#line 389 "spms1_main.rb"
 sp_cc_or_nrpn(_t504, _t505, _t503); })));
-#line 392 "spms1_main.rb"
+#line 389 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t498, _t499));
-#line 393 "spms1_main.rb"
+#line 390 "spms1_main.rb"
   lv_cc_osc_2_pitch_coarse = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(429LL)))));
-#line 394 "spms1_main.rb"
+#line 391 "spms1_main.rb"
   sp_int _t507 = 173LL;
-#line 394 "spms1_main.rb"
+#line 391 "spms1_main.rb"
   sp_ofloat _t508 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t511 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pitch_coarse))))); sp_int _t512 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(557LL)))));   sp_int _t513 = lv_cc_osc_2_pitch_coarse;
-#line 394 "spms1_main.rb"
+#line 391 "spms1_main.rb"
   sp_int _t514 = _t511;
-#line 394 "spms1_main.rb"
+#line 391 "spms1_main.rb"
 sp_cc_or_nrpn(_t513, _t514, _t512); })));
-#line 394 "spms1_main.rb"
+#line 391 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t507, _t508));
-#line 395 "spms1_main.rb"
+#line 392 "spms1_main.rb"
   lv_cc_osc_2_pitch_fine = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(430LL)))));
-#line 396 "spms1_main.rb"
+#line 393 "spms1_main.rb"
   sp_int _t516 = 174LL;
-#line 396 "spms1_main.rb"
+#line 393 "spms1_main.rb"
   sp_ofloat _t517 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t520 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pitch_fine))))); sp_int _t521 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(558LL)))));   sp_int _t522 = lv_cc_osc_2_pitch_fine;
-#line 396 "spms1_main.rb"
+#line 393 "spms1_main.rb"
   sp_int _t523 = _t520;
-#line 396 "spms1_main.rb"
+#line 393 "spms1_main.rb"
 sp_cc_or_nrpn(_t522, _t523, _t521); })));
-#line 396 "spms1_main.rb"
+#line 393 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t516, _t517));
-#line 397 "spms1_main.rb"
+#line 394 "spms1_main.rb"
   lv_cc_osc_2_pitch_mod_1_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(431LL)))));
-#line 398 "spms1_main.rb"
+#line 395 "spms1_main.rb"
   sp_int _t525 = 175LL;
-#line 398 "spms1_main.rb"
+#line 395 "spms1_main.rb"
   sp_ofloat _t526 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t529 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pitch_mod_1_amt))))); sp_int _t530 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(559LL)))));   sp_int _t531 = lv_cc_osc_2_pitch_mod_1_amt;
-#line 398 "spms1_main.rb"
+#line 395 "spms1_main.rb"
   sp_int _t532 = _t529;
-#line 398 "spms1_main.rb"
+#line 395 "spms1_main.rb"
 sp_cc_or_nrpn(_t531, _t532, _t530); })));
-#line 398 "spms1_main.rb"
+#line 395 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t525, _t526));
-#line 399 "spms1_main.rb"
+#line 396 "spms1_main.rb"
   lv_cc_osc_2_pitch_mod_1_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(432LL)))));
-#line 400 "spms1_main.rb"
+#line 397 "spms1_main.rb"
   sp_int _t534 = 176LL;
-#line 400 "spms1_main.rb"
+#line 397 "spms1_main.rb"
   sp_ofloat _t535 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t538 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pitch_mod_1_pol))))); sp_int _t539 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(560LL)))));   sp_int _t540 = lv_cc_osc_2_pitch_mod_1_pol;
-#line 400 "spms1_main.rb"
+#line 397 "spms1_main.rb"
   sp_int _t541 = _t538;
-#line 400 "spms1_main.rb"
+#line 397 "spms1_main.rb"
 sp_cc_or_nrpn(_t540, _t541, _t539); })));
-#line 400 "spms1_main.rb"
+#line 397 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t534, _t535));
-#line 401 "spms1_main.rb"
+#line 398 "spms1_main.rb"
   lv_cc_osc_2_pitch_mod_1_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(433LL)))));
-#line 402 "spms1_main.rb"
+#line 399 "spms1_main.rb"
   sp_int _t543 = 177LL;
-#line 402 "spms1_main.rb"
+#line 399 "spms1_main.rb"
   sp_ofloat _t544 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t547 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pitch_mod_1_sw))))); sp_int _t548 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(561LL)))));   sp_int _t549 = lv_cc_osc_2_pitch_mod_1_sw;
-#line 402 "spms1_main.rb"
+#line 399 "spms1_main.rb"
   sp_int _t550 = _t547;
-#line 402 "spms1_main.rb"
+#line 399 "spms1_main.rb"
 sp_cc_or_nrpn(_t549, _t550, _t548); })));
-#line 402 "spms1_main.rb"
+#line 399 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t543, _t544));
-#line 403 "spms1_main.rb"
+#line 400 "spms1_main.rb"
   lv_cc_osc_2_pitch_mod_2_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(434LL)))));
-#line 404 "spms1_main.rb"
+#line 401 "spms1_main.rb"
   sp_int _t552 = 178LL;
-#line 404 "spms1_main.rb"
+#line 401 "spms1_main.rb"
   sp_ofloat _t553 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t556 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pitch_mod_2_amt))))); sp_int _t557 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(562LL)))));   sp_int _t558 = lv_cc_osc_2_pitch_mod_2_amt;
-#line 404 "spms1_main.rb"
+#line 401 "spms1_main.rb"
   sp_int _t559 = _t556;
-#line 404 "spms1_main.rb"
+#line 401 "spms1_main.rb"
 sp_cc_or_nrpn(_t558, _t559, _t557); })));
-#line 404 "spms1_main.rb"
+#line 401 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t552, _t553));
-#line 405 "spms1_main.rb"
+#line 402 "spms1_main.rb"
   lv_cc_osc_2_pitch_mod_2_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(435LL)))));
-#line 406 "spms1_main.rb"
+#line 403 "spms1_main.rb"
   sp_int _t561 = 179LL;
-#line 406 "spms1_main.rb"
+#line 403 "spms1_main.rb"
   sp_ofloat _t562 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t565 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pitch_mod_2_pol))))); sp_int _t566 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(563LL)))));   sp_int _t567 = lv_cc_osc_2_pitch_mod_2_pol;
-#line 406 "spms1_main.rb"
+#line 403 "spms1_main.rb"
   sp_int _t568 = _t565;
-#line 406 "spms1_main.rb"
+#line 403 "spms1_main.rb"
 sp_cc_or_nrpn(_t567, _t568, _t566); })));
-#line 406 "spms1_main.rb"
+#line 403 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t561, _t562));
-#line 407 "spms1_main.rb"
+#line 404 "spms1_main.rb"
   lv_cc_osc_2_pitch_mod_2_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(436LL)))));
-#line 408 "spms1_main.rb"
+#line 405 "spms1_main.rb"
   sp_int _t570 = 180LL;
-#line 408 "spms1_main.rb"
+#line 405 "spms1_main.rb"
   sp_ofloat _t571 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t574 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pitch_mod_2_sw))))); sp_int _t575 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(564LL)))));   sp_int _t576 = lv_cc_osc_2_pitch_mod_2_sw;
-#line 408 "spms1_main.rb"
+#line 405 "spms1_main.rb"
   sp_int _t577 = _t574;
-#line 408 "spms1_main.rb"
+#line 405 "spms1_main.rb"
 sp_cc_or_nrpn(_t576, _t577, _t575); })));
-#line 408 "spms1_main.rb"
+#line 405 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t570, _t571));
-#line 409 "spms1_main.rb"
+#line 406 "spms1_main.rb"
   lv_cc_osc_2_pw_mod_1_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(437LL)))));
-#line 410 "spms1_main.rb"
+#line 407 "spms1_main.rb"
   sp_int _t579 = 181LL;
-#line 410 "spms1_main.rb"
+#line 407 "spms1_main.rb"
   sp_ofloat _t580 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t583 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pw_mod_1_amt))))); sp_int _t584 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(565LL)))));   sp_int _t585 = lv_cc_osc_2_pw_mod_1_amt;
-#line 410 "spms1_main.rb"
+#line 407 "spms1_main.rb"
   sp_int _t586 = _t583;
-#line 410 "spms1_main.rb"
+#line 407 "spms1_main.rb"
 sp_cc_or_nrpn(_t585, _t586, _t584); })));
-#line 410 "spms1_main.rb"
+#line 407 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t579, _t580));
-#line 411 "spms1_main.rb"
+#line 408 "spms1_main.rb"
   lv_cc_osc_2_pw_mod_1_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(438LL)))));
-#line 412 "spms1_main.rb"
+#line 409 "spms1_main.rb"
   sp_int _t588 = 182LL;
-#line 412 "spms1_main.rb"
+#line 409 "spms1_main.rb"
   sp_ofloat _t589 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t592 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pw_mod_1_pol))))); sp_int _t593 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(566LL)))));   sp_int _t594 = lv_cc_osc_2_pw_mod_1_pol;
-#line 412 "spms1_main.rb"
+#line 409 "spms1_main.rb"
   sp_int _t595 = _t592;
-#line 412 "spms1_main.rb"
+#line 409 "spms1_main.rb"
 sp_cc_or_nrpn(_t594, _t595, _t593); })));
-#line 412 "spms1_main.rb"
+#line 409 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t588, _t589));
-#line 413 "spms1_main.rb"
+#line 410 "spms1_main.rb"
   lv_cc_osc_2_pw_mod_2_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(439LL)))));
-#line 414 "spms1_main.rb"
+#line 411 "spms1_main.rb"
   sp_int _t597 = 183LL;
-#line 414 "spms1_main.rb"
+#line 411 "spms1_main.rb"
   sp_ofloat _t598 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t601 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pw_mod_2_amt))))); sp_int _t602 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(567LL)))));   sp_int _t603 = lv_cc_osc_2_pw_mod_2_amt;
-#line 414 "spms1_main.rb"
+#line 411 "spms1_main.rb"
   sp_int _t604 = _t601;
-#line 414 "spms1_main.rb"
+#line 411 "spms1_main.rb"
 sp_cc_or_nrpn(_t603, _t604, _t602); })));
-#line 414 "spms1_main.rb"
+#line 411 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t597, _t598));
-#line 415 "spms1_main.rb"
+#line 412 "spms1_main.rb"
   lv_cc_osc_2_pw_mod_2_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(440LL)))));
-#line 416 "spms1_main.rb"
+#line 413 "spms1_main.rb"
   sp_int _t606 = 184LL;
-#line 416 "spms1_main.rb"
+#line 413 "spms1_main.rb"
   sp_ofloat _t607 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t610 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_pw_mod_2_pol))))); sp_int _t611 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(568LL)))));   sp_int _t612 = lv_cc_osc_2_pw_mod_2_pol;
-#line 416 "spms1_main.rb"
+#line 413 "spms1_main.rb"
   sp_int _t613 = _t610;
-#line 416 "spms1_main.rb"
+#line 413 "spms1_main.rb"
 sp_cc_or_nrpn(_t612, _t613, _t611); })));
-#line 416 "spms1_main.rb"
+#line 413 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t606, _t607));
-#line 417 "spms1_main.rb"
+#line 414 "spms1_main.rb"
   lv_cc_osc_2_sync_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(441LL)))));
-#line 418 "spms1_main.rb"
+#line 415 "spms1_main.rb"
   sp_int _t615 = 185LL;
-#line 418 "spms1_main.rb"
+#line 415 "spms1_main.rb"
   sp_ofloat _t616 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t619 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_osc_2_sync_sw))))); sp_int _t620 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(569LL)))));   sp_int _t621 = lv_cc_osc_2_sync_sw;
-#line 418 "spms1_main.rb"
+#line 415 "spms1_main.rb"
   sp_int _t622 = _t619;
-#line 418 "spms1_main.rb"
+#line 415 "spms1_main.rb"
 sp_cc_or_nrpn(_t621, _t622, _t620); })));
-#line 418 "spms1_main.rb"
+#line 415 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t615, _t616));
-#line 419 "spms1_main.rb"
+#line 416 "spms1_main.rb"
   lv_cc_noise_1_color = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(442LL)))));
-#line 420 "spms1_main.rb"
+#line 417 "spms1_main.rb"
   sp_int _t624 = 186LL;
-#line 420 "spms1_main.rb"
+#line 417 "spms1_main.rb"
   sp_ofloat _t625 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t628 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_noise_1_color))))); sp_int _t629 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(570LL)))));   sp_int _t630 = lv_cc_noise_1_color;
-#line 420 "spms1_main.rb"
+#line 417 "spms1_main.rb"
   sp_int _t631 = _t628;
-#line 420 "spms1_main.rb"
+#line 417 "spms1_main.rb"
 sp_cc_or_nrpn(_t630, _t631, _t629); })));
-#line 420 "spms1_main.rb"
+#line 417 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t624, _t625));
-#line 421 "spms1_main.rb"
+#line 418 "spms1_main.rb"
   lv_cc_noise_1_level = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(443LL)))));
-#line 422 "spms1_main.rb"
+#line 419 "spms1_main.rb"
   sp_int _t633 = 187LL;
-#line 422 "spms1_main.rb"
+#line 419 "spms1_main.rb"
   sp_ofloat _t634 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t637 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_noise_1_level))))); sp_int _t638 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(571LL)))));   sp_int _t639 = lv_cc_noise_1_level;
-#line 422 "spms1_main.rb"
+#line 419 "spms1_main.rb"
   sp_int _t640 = _t637;
-#line 422 "spms1_main.rb"
+#line 419 "spms1_main.rb"
 sp_cc_or_nrpn(_t639, _t640, _t638); })));
-#line 422 "spms1_main.rb"
+#line 419 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t633, _t634));
-#line 423 "spms1_main.rb"
+#line 420 "spms1_main.rb"
   lv_cc_mixer_2_level_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(444LL)))));
-#line 424 "spms1_main.rb"
+#line 421 "spms1_main.rb"
   sp_int _t642 = 188LL;
-#line 424 "spms1_main.rb"
+#line 421 "spms1_main.rb"
   sp_ofloat _t643 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t646 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_2_level_1))))); sp_int _t647 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(572LL)))));   sp_int _t648 = lv_cc_mixer_2_level_1;
-#line 424 "spms1_main.rb"
+#line 421 "spms1_main.rb"
   sp_int _t649 = _t646;
-#line 424 "spms1_main.rb"
+#line 421 "spms1_main.rb"
 sp_cc_or_nrpn(_t648, _t649, _t647); })));
-#line 424 "spms1_main.rb"
+#line 421 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t642, _t643));
-#line 425 "spms1_main.rb"
+#line 422 "spms1_main.rb"
   lv_cc_mixer_2_level_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(445LL)))));
-#line 426 "spms1_main.rb"
+#line 423 "spms1_main.rb"
   sp_int _t651 = 189LL;
-#line 426 "spms1_main.rb"
+#line 423 "spms1_main.rb"
   sp_ofloat _t652 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t655 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_2_level_2))))); sp_int _t656 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(573LL)))));   sp_int _t657 = lv_cc_mixer_2_level_2;
-#line 426 "spms1_main.rb"
+#line 423 "spms1_main.rb"
   sp_int _t658 = _t655;
-#line 426 "spms1_main.rb"
+#line 423 "spms1_main.rb"
 sp_cc_or_nrpn(_t657, _t658, _t656); })));
-#line 426 "spms1_main.rb"
+#line 423 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t651, _t652));
-#line 427 "spms1_main.rb"
+#line 424 "spms1_main.rb"
   lv_cc_mixer_2_level_3 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(446LL)))));
-#line 428 "spms1_main.rb"
+#line 425 "spms1_main.rb"
   sp_int _t660 = 190LL;
-#line 428 "spms1_main.rb"
+#line 425 "spms1_main.rb"
   sp_ofloat _t661 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t664 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_2_level_3))))); sp_int _t665 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(574LL)))));   sp_int _t666 = lv_cc_mixer_2_level_3;
-#line 428 "spms1_main.rb"
+#line 425 "spms1_main.rb"
   sp_int _t667 = _t664;
-#line 428 "spms1_main.rb"
+#line 425 "spms1_main.rb"
 sp_cc_or_nrpn(_t666, _t667, _t665); })));
-#line 428 "spms1_main.rb"
+#line 425 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t660, _t661));
-#line 429 "spms1_main.rb"
+#line 426 "spms1_main.rb"
   lv_cc_mixer_2_level_4 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(447LL)))));
-#line 430 "spms1_main.rb"
+#line 427 "spms1_main.rb"
   sp_int _t669 = 191LL;
-#line 430 "spms1_main.rb"
+#line 427 "spms1_main.rb"
   sp_ofloat _t670 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t673 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_2_level_4))))); sp_int _t674 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(575LL)))));   sp_int _t675 = lv_cc_mixer_2_level_4;
-#line 430 "spms1_main.rb"
+#line 427 "spms1_main.rb"
   sp_int _t676 = _t673;
-#line 430 "spms1_main.rb"
+#line 427 "spms1_main.rb"
 sp_cc_or_nrpn(_t675, _t676, _t674); })));
-#line 430 "spms1_main.rb"
+#line 427 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t669, _t670));
-#line 431 "spms1_main.rb"
+#line 428 "spms1_main.rb"
   lv_cc_mixer_2_out_level = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(448LL)))));
-#line 432 "spms1_main.rb"
+#line 429 "spms1_main.rb"
   sp_int _t678 = 192LL;
-#line 432 "spms1_main.rb"
+#line 429 "spms1_main.rb"
   sp_ofloat _t679 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t682 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mixer_2_out_level))))); sp_int _t683 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(576LL)))));   sp_int _t684 = lv_cc_mixer_2_out_level;
-#line 432 "spms1_main.rb"
+#line 429 "spms1_main.rb"
   sp_int _t685 = _t682;
-#line 432 "spms1_main.rb"
+#line 429 "spms1_main.rb"
 sp_cc_or_nrpn(_t684, _t685, _t683); })));
-#line 432 "spms1_main.rb"
+#line 429 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t678, _t679));
-#line 433 "spms1_main.rb"
+#line 430 "spms1_main.rb"
   lv_cc_filter_1_mode = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(449LL)))));
-#line 434 "spms1_main.rb"
+#line 431 "spms1_main.rb"
   sp_int _t687 = 193LL;
-#line 434 "spms1_main.rb"
+#line 431 "spms1_main.rb"
   sp_ofloat _t688 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t691 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_mode))))); sp_int _t692 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(577LL)))));   sp_int _t693 = lv_cc_filter_1_mode;
-#line 434 "spms1_main.rb"
+#line 431 "spms1_main.rb"
   sp_int _t694 = _t691;
-#line 434 "spms1_main.rb"
+#line 431 "spms1_main.rb"
 sp_cc_or_nrpn(_t693, _t694, _t692); })));
-#line 434 "spms1_main.rb"
+#line 431 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t687, _t688));
-#line 435 "spms1_main.rb"
+#line 432 "spms1_main.rb"
   lv_cc_filter_1_cutoff = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(450LL)))));
-#line 436 "spms1_main.rb"
+#line 433 "spms1_main.rb"
   sp_int _t696 = 194LL;
-#line 436 "spms1_main.rb"
+#line 433 "spms1_main.rb"
   sp_ofloat _t697 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t700 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_cutoff))))); sp_int _t701 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(578LL)))));   sp_int _t702 = lv_cc_filter_1_cutoff;
-#line 436 "spms1_main.rb"
+#line 433 "spms1_main.rb"
   sp_int _t703 = _t700;
-#line 436 "spms1_main.rb"
+#line 433 "spms1_main.rb"
 sp_cc_or_nrpn(_t702, _t703, _t701); })));
-#line 436 "spms1_main.rb"
+#line 433 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t696, _t697));
-#line 437 "spms1_main.rb"
+#line 434 "spms1_main.rb"
   lv_cc_filter_1_resonance = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(451LL)))));
-#line 438 "spms1_main.rb"
+#line 435 "spms1_main.rb"
   sp_int _t705 = 195LL;
-#line 438 "spms1_main.rb"
+#line 435 "spms1_main.rb"
   sp_ofloat _t706 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t709 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_resonance))))); sp_int _t710 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(579LL)))));   sp_int _t711 = lv_cc_filter_1_resonance;
-#line 438 "spms1_main.rb"
+#line 435 "spms1_main.rb"
   sp_int _t712 = _t709;
-#line 438 "spms1_main.rb"
+#line 435 "spms1_main.rb"
 sp_cc_or_nrpn(_t711, _t712, _t710); })));
-#line 438 "spms1_main.rb"
+#line 435 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t705, _t706));
-#line 439 "spms1_main.rb"
+#line 436 "spms1_main.rb"
   lv_cc_filter_1_drive = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(452LL)))));
-#line 440 "spms1_main.rb"
+#line 437 "spms1_main.rb"
   sp_int _t714 = 196LL;
-#line 440 "spms1_main.rb"
+#line 437 "spms1_main.rb"
   sp_ofloat _t715 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t718 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_drive))))); sp_int _t719 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(580LL)))));   sp_int _t720 = lv_cc_filter_1_drive;
-#line 440 "spms1_main.rb"
+#line 437 "spms1_main.rb"
   sp_int _t721 = _t718;
-#line 440 "spms1_main.rb"
+#line 437 "spms1_main.rb"
 sp_cc_or_nrpn(_t720, _t721, _t719); })));
-#line 440 "spms1_main.rb"
+#line 437 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t714, _t715));
-#line 441 "spms1_main.rb"
+#line 438 "spms1_main.rb"
   lv_cc_filter_1_gain_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(453LL)))));
-#line 442 "spms1_main.rb"
+#line 439 "spms1_main.rb"
   sp_int _t723 = 197LL;
-#line 442 "spms1_main.rb"
+#line 439 "spms1_main.rb"
   sp_ofloat _t724 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t727 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_gain_1))))); sp_int _t728 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(581LL)))));   sp_int _t729 = lv_cc_filter_1_gain_1;
-#line 442 "spms1_main.rb"
+#line 439 "spms1_main.rb"
   sp_int _t730 = _t727;
-#line 442 "spms1_main.rb"
+#line 439 "spms1_main.rb"
 sp_cc_or_nrpn(_t729, _t730, _t728); })));
-#line 442 "spms1_main.rb"
+#line 439 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t723, _t724));
-#line 443 "spms1_main.rb"
+#line 440 "spms1_main.rb"
   lv_cc_filter_1_gain_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(454LL)))));
-#line 444 "spms1_main.rb"
+#line 441 "spms1_main.rb"
   sp_int _t732 = 198LL;
-#line 444 "spms1_main.rb"
+#line 441 "spms1_main.rb"
   sp_ofloat _t733 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t736 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_gain_2))))); sp_int _t737 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(582LL)))));   sp_int _t738 = lv_cc_filter_1_gain_2;
-#line 444 "spms1_main.rb"
+#line 441 "spms1_main.rb"
   sp_int _t739 = _t736;
-#line 444 "spms1_main.rb"
+#line 441 "spms1_main.rb"
 sp_cc_or_nrpn(_t738, _t739, _t737); })));
-#line 444 "spms1_main.rb"
+#line 441 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t732, _t733));
-#line 445 "spms1_main.rb"
+#line 442 "spms1_main.rb"
   lv_cc_filter_1_pitch_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(455LL)))));
-#line 446 "spms1_main.rb"
+#line 443 "spms1_main.rb"
   sp_int _t741 = 199LL;
-#line 446 "spms1_main.rb"
+#line 443 "spms1_main.rb"
   sp_ofloat _t742 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t745 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_pitch_amt))))); sp_int _t746 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(583LL)))));   sp_int _t747 = lv_cc_filter_1_pitch_amt;
-#line 446 "spms1_main.rb"
+#line 443 "spms1_main.rb"
   sp_int _t748 = _t745;
-#line 446 "spms1_main.rb"
+#line 443 "spms1_main.rb"
 sp_cc_or_nrpn(_t747, _t748, _t746); })));
-#line 446 "spms1_main.rb"
+#line 443 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t741, _t742));
-#line 447 "spms1_main.rb"
+#line 444 "spms1_main.rb"
   lv_cc_filter_1_pitch_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(456LL)))));
-#line 448 "spms1_main.rb"
+#line 445 "spms1_main.rb"
   sp_int _t750 = 200LL;
-#line 448 "spms1_main.rb"
+#line 445 "spms1_main.rb"
   sp_ofloat _t751 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t754 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_pitch_pol))))); sp_int _t755 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(584LL)))));   sp_int _t756 = lv_cc_filter_1_pitch_pol;
-#line 448 "spms1_main.rb"
+#line 445 "spms1_main.rb"
   sp_int _t757 = _t754;
-#line 448 "spms1_main.rb"
+#line 445 "spms1_main.rb"
 sp_cc_or_nrpn(_t756, _t757, _t755); })));
-#line 448 "spms1_main.rb"
+#line 445 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t750, _t751));
-#line 449 "spms1_main.rb"
+#line 446 "spms1_main.rb"
   lv_cc_filter_1_mod_1_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(457LL)))));
-#line 450 "spms1_main.rb"
+#line 447 "spms1_main.rb"
   sp_int _t759 = 201LL;
-#line 450 "spms1_main.rb"
+#line 447 "spms1_main.rb"
   sp_ofloat _t760 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t763 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_mod_1_amt))))); sp_int _t764 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(585LL)))));   sp_int _t765 = lv_cc_filter_1_mod_1_amt;
-#line 450 "spms1_main.rb"
+#line 447 "spms1_main.rb"
   sp_int _t766 = _t763;
-#line 450 "spms1_main.rb"
+#line 447 "spms1_main.rb"
 sp_cc_or_nrpn(_t765, _t766, _t764); })));
-#line 450 "spms1_main.rb"
+#line 447 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t759, _t760));
-#line 451 "spms1_main.rb"
+#line 448 "spms1_main.rb"
   lv_cc_filter_1_mod_1_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(458LL)))));
-#line 452 "spms1_main.rb"
+#line 449 "spms1_main.rb"
   sp_int _t768 = 202LL;
-#line 452 "spms1_main.rb"
+#line 449 "spms1_main.rb"
   sp_ofloat _t769 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t772 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_mod_1_pol))))); sp_int _t773 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(586LL)))));   sp_int _t774 = lv_cc_filter_1_mod_1_pol;
-#line 452 "spms1_main.rb"
+#line 449 "spms1_main.rb"
   sp_int _t775 = _t772;
-#line 452 "spms1_main.rb"
+#line 449 "spms1_main.rb"
 sp_cc_or_nrpn(_t774, _t775, _t773); })));
-#line 452 "spms1_main.rb"
+#line 449 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t768, _t769));
-#line 453 "spms1_main.rb"
+#line 450 "spms1_main.rb"
   lv_cc_filter_1_mod_2_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(459LL)))));
-#line 454 "spms1_main.rb"
+#line 451 "spms1_main.rb"
   sp_int _t777 = 203LL;
-#line 454 "spms1_main.rb"
+#line 451 "spms1_main.rb"
   sp_ofloat _t778 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t781 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_mod_2_amt))))); sp_int _t782 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(587LL)))));   sp_int _t783 = lv_cc_filter_1_mod_2_amt;
-#line 454 "spms1_main.rb"
+#line 451 "spms1_main.rb"
   sp_int _t784 = _t781;
-#line 454 "spms1_main.rb"
+#line 451 "spms1_main.rb"
 sp_cc_or_nrpn(_t783, _t784, _t782); })));
-#line 454 "spms1_main.rb"
+#line 451 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t777, _t778));
-#line 455 "spms1_main.rb"
+#line 452 "spms1_main.rb"
   lv_cc_filter_1_mod_2_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(460LL)))));
-#line 456 "spms1_main.rb"
+#line 453 "spms1_main.rb"
   sp_int _t786 = 204LL;
-#line 456 "spms1_main.rb"
+#line 453 "spms1_main.rb"
   sp_ofloat _t787 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t790 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_1_mod_2_pol))))); sp_int _t791 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(588LL)))));   sp_int _t792 = lv_cc_filter_1_mod_2_pol;
-#line 456 "spms1_main.rb"
+#line 453 "spms1_main.rb"
   sp_int _t793 = _t790;
-#line 456 "spms1_main.rb"
+#line 453 "spms1_main.rb"
 sp_cc_or_nrpn(_t792, _t793, _t791); })));
-#line 456 "spms1_main.rb"
+#line 453 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t786, _t787));
-#line 457 "spms1_main.rb"
+#line 454 "spms1_main.rb"
   lv_cc_filter_2_mode = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(461LL)))));
-#line 458 "spms1_main.rb"
+#line 455 "spms1_main.rb"
   sp_int _t795 = 205LL;
-#line 458 "spms1_main.rb"
+#line 455 "spms1_main.rb"
   sp_ofloat _t796 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t799 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_mode))))); sp_int _t800 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(589LL)))));   sp_int _t801 = lv_cc_filter_2_mode;
-#line 458 "spms1_main.rb"
+#line 455 "spms1_main.rb"
   sp_int _t802 = _t799;
-#line 458 "spms1_main.rb"
+#line 455 "spms1_main.rb"
 sp_cc_or_nrpn(_t801, _t802, _t800); })));
-#line 458 "spms1_main.rb"
+#line 455 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t795, _t796));
-#line 459 "spms1_main.rb"
+#line 456 "spms1_main.rb"
   lv_cc_filter_2_cutoff = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(462LL)))));
-#line 460 "spms1_main.rb"
+#line 457 "spms1_main.rb"
   sp_int _t804 = 206LL;
-#line 460 "spms1_main.rb"
+#line 457 "spms1_main.rb"
   sp_ofloat _t805 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t808 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_cutoff))))); sp_int _t809 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(590LL)))));   sp_int _t810 = lv_cc_filter_2_cutoff;
-#line 460 "spms1_main.rb"
+#line 457 "spms1_main.rb"
   sp_int _t811 = _t808;
-#line 460 "spms1_main.rb"
+#line 457 "spms1_main.rb"
 sp_cc_or_nrpn(_t810, _t811, _t809); })));
-#line 460 "spms1_main.rb"
+#line 457 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t804, _t805));
-#line 461 "spms1_main.rb"
+#line 458 "spms1_main.rb"
   lv_cc_filter_2_resonance = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(463LL)))));
-#line 462 "spms1_main.rb"
+#line 459 "spms1_main.rb"
   sp_int _t813 = 207LL;
-#line 462 "spms1_main.rb"
+#line 459 "spms1_main.rb"
   sp_ofloat _t814 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t817 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_resonance))))); sp_int _t818 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(591LL)))));   sp_int _t819 = lv_cc_filter_2_resonance;
-#line 462 "spms1_main.rb"
+#line 459 "spms1_main.rb"
   sp_int _t820 = _t817;
-#line 462 "spms1_main.rb"
+#line 459 "spms1_main.rb"
 sp_cc_or_nrpn(_t819, _t820, _t818); })));
-#line 462 "spms1_main.rb"
+#line 459 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t813, _t814));
-#line 463 "spms1_main.rb"
+#line 460 "spms1_main.rb"
   lv_cc_filter_2_drive = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(464LL)))));
-#line 464 "spms1_main.rb"
+#line 461 "spms1_main.rb"
   sp_int _t822 = 208LL;
-#line 464 "spms1_main.rb"
+#line 461 "spms1_main.rb"
   sp_ofloat _t823 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t826 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_drive))))); sp_int _t827 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(592LL)))));   sp_int _t828 = lv_cc_filter_2_drive;
-#line 464 "spms1_main.rb"
+#line 461 "spms1_main.rb"
   sp_int _t829 = _t826;
-#line 464 "spms1_main.rb"
+#line 461 "spms1_main.rb"
 sp_cc_or_nrpn(_t828, _t829, _t827); })));
-#line 464 "spms1_main.rb"
+#line 461 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t822, _t823));
-#line 465 "spms1_main.rb"
+#line 462 "spms1_main.rb"
   lv_cc_filter_2_gain_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(465LL)))));
-#line 466 "spms1_main.rb"
+#line 463 "spms1_main.rb"
   sp_int _t831 = 209LL;
-#line 466 "spms1_main.rb"
+#line 463 "spms1_main.rb"
   sp_ofloat _t832 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t835 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_gain_1))))); sp_int _t836 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(593LL)))));   sp_int _t837 = lv_cc_filter_2_gain_1;
-#line 466 "spms1_main.rb"
+#line 463 "spms1_main.rb"
   sp_int _t838 = _t835;
-#line 466 "spms1_main.rb"
+#line 463 "spms1_main.rb"
 sp_cc_or_nrpn(_t837, _t838, _t836); })));
-#line 466 "spms1_main.rb"
+#line 463 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t831, _t832));
-#line 467 "spms1_main.rb"
+#line 464 "spms1_main.rb"
   lv_cc_filter_2_gain_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(466LL)))));
-#line 468 "spms1_main.rb"
+#line 465 "spms1_main.rb"
   sp_int _t840 = 210LL;
-#line 468 "spms1_main.rb"
+#line 465 "spms1_main.rb"
   sp_ofloat _t841 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t844 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_gain_2))))); sp_int _t845 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(594LL)))));   sp_int _t846 = lv_cc_filter_2_gain_2;
-#line 468 "spms1_main.rb"
+#line 465 "spms1_main.rb"
   sp_int _t847 = _t844;
-#line 468 "spms1_main.rb"
+#line 465 "spms1_main.rb"
 sp_cc_or_nrpn(_t846, _t847, _t845); })));
-#line 468 "spms1_main.rb"
+#line 465 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t840, _t841));
-#line 469 "spms1_main.rb"
+#line 466 "spms1_main.rb"
   lv_cc_filter_2_pitch_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(467LL)))));
-#line 470 "spms1_main.rb"
+#line 467 "spms1_main.rb"
   sp_int _t849 = 211LL;
-#line 470 "spms1_main.rb"
+#line 467 "spms1_main.rb"
   sp_ofloat _t850 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t853 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_pitch_amt))))); sp_int _t854 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(595LL)))));   sp_int _t855 = lv_cc_filter_2_pitch_amt;
-#line 470 "spms1_main.rb"
+#line 467 "spms1_main.rb"
   sp_int _t856 = _t853;
-#line 470 "spms1_main.rb"
+#line 467 "spms1_main.rb"
 sp_cc_or_nrpn(_t855, _t856, _t854); })));
-#line 470 "spms1_main.rb"
+#line 467 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t849, _t850));
-#line 471 "spms1_main.rb"
+#line 468 "spms1_main.rb"
   lv_cc_filter_2_pitch_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(468LL)))));
-#line 472 "spms1_main.rb"
+#line 469 "spms1_main.rb"
   sp_int _t858 = 212LL;
-#line 472 "spms1_main.rb"
+#line 469 "spms1_main.rb"
   sp_ofloat _t859 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t862 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_pitch_pol))))); sp_int _t863 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(596LL)))));   sp_int _t864 = lv_cc_filter_2_pitch_pol;
-#line 472 "spms1_main.rb"
+#line 469 "spms1_main.rb"
   sp_int _t865 = _t862;
-#line 472 "spms1_main.rb"
+#line 469 "spms1_main.rb"
 sp_cc_or_nrpn(_t864, _t865, _t863); })));
-#line 472 "spms1_main.rb"
+#line 469 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t858, _t859));
-#line 473 "spms1_main.rb"
+#line 470 "spms1_main.rb"
   lv_cc_filter_2_mod_1_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(469LL)))));
-#line 474 "spms1_main.rb"
+#line 471 "spms1_main.rb"
   sp_int _t867 = 213LL;
-#line 474 "spms1_main.rb"
+#line 471 "spms1_main.rb"
   sp_ofloat _t868 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t871 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_mod_1_amt))))); sp_int _t872 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(597LL)))));   sp_int _t873 = lv_cc_filter_2_mod_1_amt;
-#line 474 "spms1_main.rb"
+#line 471 "spms1_main.rb"
   sp_int _t874 = _t871;
-#line 474 "spms1_main.rb"
+#line 471 "spms1_main.rb"
 sp_cc_or_nrpn(_t873, _t874, _t872); })));
-#line 474 "spms1_main.rb"
+#line 471 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t867, _t868));
-#line 475 "spms1_main.rb"
+#line 472 "spms1_main.rb"
   lv_cc_filter_2_mod_1_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(470LL)))));
-#line 476 "spms1_main.rb"
+#line 473 "spms1_main.rb"
   sp_int _t876 = 214LL;
-#line 476 "spms1_main.rb"
+#line 473 "spms1_main.rb"
   sp_ofloat _t877 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t880 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_mod_1_pol))))); sp_int _t881 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(598LL)))));   sp_int _t882 = lv_cc_filter_2_mod_1_pol;
-#line 476 "spms1_main.rb"
+#line 473 "spms1_main.rb"
   sp_int _t883 = _t880;
-#line 476 "spms1_main.rb"
+#line 473 "spms1_main.rb"
 sp_cc_or_nrpn(_t882, _t883, _t881); })));
-#line 476 "spms1_main.rb"
+#line 473 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t876, _t877));
-#line 477 "spms1_main.rb"
+#line 474 "spms1_main.rb"
   lv_cc_filter_2_mod_2_amt = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(471LL)))));
-#line 478 "spms1_main.rb"
+#line 475 "spms1_main.rb"
   sp_int _t885 = 215LL;
-#line 478 "spms1_main.rb"
+#line 475 "spms1_main.rb"
   sp_ofloat _t886 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t889 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_mod_2_amt))))); sp_int _t890 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(599LL)))));   sp_int _t891 = lv_cc_filter_2_mod_2_amt;
-#line 478 "spms1_main.rb"
+#line 475 "spms1_main.rb"
   sp_int _t892 = _t889;
-#line 478 "spms1_main.rb"
+#line 475 "spms1_main.rb"
 sp_cc_or_nrpn(_t891, _t892, _t890); })));
-#line 478 "spms1_main.rb"
+#line 475 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t885, _t886));
-#line 479 "spms1_main.rb"
+#line 476 "spms1_main.rb"
   lv_cc_filter_2_mod_2_pol = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(472LL)))));
-#line 480 "spms1_main.rb"
+#line 477 "spms1_main.rb"
   sp_int _t894 = 216LL;
-#line 480 "spms1_main.rb"
+#line 477 "spms1_main.rb"
   sp_ofloat _t895 = sp_ofloat_of(sp_cc_to_bipolar(({ sp_int _t898 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_filter_2_mod_2_pol))))); sp_int _t899 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(600LL)))));   sp_int _t900 = lv_cc_filter_2_mod_2_pol;
-#line 480 "spms1_main.rb"
+#line 477 "spms1_main.rb"
   sp_int _t901 = _t898;
-#line 480 "spms1_main.rb"
+#line 477 "spms1_main.rb"
 sp_cc_or_nrpn(_t900, _t901, _t899); })));
-#line 480 "spms1_main.rb"
+#line 477 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t894, _t895));
-#line 481 "spms1_main.rb"
+#line 478 "spms1_main.rb"
   lv_cc_amp_1_gain_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(473LL)))));
-#line 482 "spms1_main.rb"
+#line 479 "spms1_main.rb"
   sp_int _t903 = 217LL;
-#line 482 "spms1_main.rb"
+#line 479 "spms1_main.rb"
   sp_ofloat _t904 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t907 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_amp_1_gain_1))))); sp_int _t908 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(601LL)))));   sp_int _t909 = lv_cc_amp_1_gain_1;
-#line 482 "spms1_main.rb"
+#line 479 "spms1_main.rb"
   sp_int _t910 = _t907;
-#line 482 "spms1_main.rb"
+#line 479 "spms1_main.rb"
 sp_cc_or_nrpn(_t909, _t910, _t908); })));
-#line 482 "spms1_main.rb"
+#line 479 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t903, _t904));
-#line 483 "spms1_main.rb"
+#line 480 "spms1_main.rb"
   lv_cc_amp_1_gain_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(474LL)))));
-#line 484 "spms1_main.rb"
+#line 481 "spms1_main.rb"
   sp_int _t912 = 218LL;
-#line 484 "spms1_main.rb"
+#line 481 "spms1_main.rb"
   sp_ofloat _t913 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t916 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_amp_1_gain_2))))); sp_int _t917 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(602LL)))));   sp_int _t918 = lv_cc_amp_1_gain_2;
-#line 484 "spms1_main.rb"
+#line 481 "spms1_main.rb"
   sp_int _t919 = _t916;
-#line 484 "spms1_main.rb"
+#line 481 "spms1_main.rb"
 sp_cc_or_nrpn(_t918, _t919, _t917); })));
-#line 484 "spms1_main.rb"
+#line 481 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t912, _t913));
-#line 485 "spms1_main.rb"
+#line 482 "spms1_main.rb"
   lv_cc_amp_1_distortion = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(475LL)))));
-#line 486 "spms1_main.rb"
+#line 483 "spms1_main.rb"
   sp_int _t921 = 219LL;
-#line 486 "spms1_main.rb"
+#line 483 "spms1_main.rb"
   sp_ofloat _t922 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t925 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_amp_1_distortion))))); sp_int _t926 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(603LL)))));   sp_int _t927 = lv_cc_amp_1_distortion;
-#line 486 "spms1_main.rb"
+#line 483 "spms1_main.rb"
   sp_int _t928 = _t925;
-#line 486 "spms1_main.rb"
+#line 483 "spms1_main.rb"
 sp_cc_or_nrpn(_t927, _t928, _t926); })));
-#line 486 "spms1_main.rb"
+#line 483 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t921, _t922));
-#line 487 "spms1_main.rb"
+#line 484 "spms1_main.rb"
   lv_cc_amp_1_mod_1_2_mix = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(476LL)))));
-#line 488 "spms1_main.rb"
+#line 485 "spms1_main.rb"
   sp_int _t930 = 220LL;
-#line 488 "spms1_main.rb"
+#line 485 "spms1_main.rb"
   sp_ofloat _t931 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t934 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_amp_1_mod_1_2_mix))))); sp_int _t935 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(604LL)))));   sp_int _t936 = lv_cc_amp_1_mod_1_2_mix;
-#line 488 "spms1_main.rb"
+#line 485 "spms1_main.rb"
   sp_int _t937 = _t934;
-#line 488 "spms1_main.rb"
+#line 485 "spms1_main.rb"
 sp_cc_or_nrpn(_t936, _t937, _t935); })));
-#line 488 "spms1_main.rb"
+#line 485 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t930, _t931));
-#line 489 "spms1_main.rb"
+#line 486 "spms1_main.rb"
   lv_cc_amp_1_limiter_sw = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(477LL)))));
-#line 490 "spms1_main.rb"
+#line 487 "spms1_main.rb"
   sp_int _t939 = 221LL;
-#line 490 "spms1_main.rb"
+#line 487 "spms1_main.rb"
   sp_ofloat _t940 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t943 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_amp_1_limiter_sw))))); sp_int _t944 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(605LL)))));   sp_int _t945 = lv_cc_amp_1_limiter_sw;
-#line 490 "spms1_main.rb"
+#line 487 "spms1_main.rb"
   sp_int _t946 = _t943;
-#line 490 "spms1_main.rb"
+#line 487 "spms1_main.rb"
 sp_cc_or_nrpn(_t945, _t946, _t944); })));
-#line 490 "spms1_main.rb"
+#line 487 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t939, _t940));
-#line 491 "spms1_main.rb"
+#line 488 "spms1_main.rb"
   lv_cc_chorus_1_mix = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(478LL)))));
-#line 492 "spms1_main.rb"
+#line 489 "spms1_main.rb"
   sp_int _t948 = 222LL;
-#line 492 "spms1_main.rb"
+#line 489 "spms1_main.rb"
   sp_ofloat _t949 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t952 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_chorus_1_mix))))); sp_int _t953 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(606LL)))));   sp_int _t954 = lv_cc_chorus_1_mix;
-#line 492 "spms1_main.rb"
+#line 489 "spms1_main.rb"
   sp_int _t955 = _t952;
-#line 492 "spms1_main.rb"
+#line 489 "spms1_main.rb"
 sp_cc_or_nrpn(_t954, _t955, _t953); })));
-#line 492 "spms1_main.rb"
+#line 489 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t948, _t949));
-#line 493 "spms1_main.rb"
+#line 490 "spms1_main.rb"
   lv_cc_chorus_1_rate = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(479LL)))));
-#line 494 "spms1_main.rb"
+#line 491 "spms1_main.rb"
   sp_int _t957 = 223LL;
-#line 494 "spms1_main.rb"
+#line 491 "spms1_main.rb"
   sp_ofloat _t958 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t961 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_chorus_1_rate))))); sp_int _t962 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(607LL)))));   sp_int _t963 = lv_cc_chorus_1_rate;
-#line 494 "spms1_main.rb"
+#line 491 "spms1_main.rb"
   sp_int _t964 = _t961;
-#line 494 "spms1_main.rb"
+#line 491 "spms1_main.rb"
 sp_cc_or_nrpn(_t963, _t964, _t962); })));
-#line 494 "spms1_main.rb"
+#line 491 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t957, _t958));
-#line 495 "spms1_main.rb"
+#line 492 "spms1_main.rb"
   lv_cc_chorus_1_depth = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(480LL)))));
-#line 496 "spms1_main.rb"
+#line 493 "spms1_main.rb"
   sp_int _t966 = 224LL;
-#line 496 "spms1_main.rb"
+#line 493 "spms1_main.rb"
   sp_ofloat _t967 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t970 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_chorus_1_depth))))); sp_int _t971 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(608LL)))));   sp_int _t972 = lv_cc_chorus_1_depth;
-#line 496 "spms1_main.rb"
+#line 493 "spms1_main.rb"
   sp_int _t973 = _t970;
-#line 496 "spms1_main.rb"
+#line 493 "spms1_main.rb"
 sp_cc_or_nrpn(_t972, _t973, _t971); })));
-#line 496 "spms1_main.rb"
+#line 493 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t966, _t967));
-#line 497 "spms1_main.rb"
+#line 494 "spms1_main.rb"
   lv_cc_delay_1_mix = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(481LL)))));
-#line 498 "spms1_main.rb"
+#line 495 "spms1_main.rb"
   sp_int _t975 = 225LL;
-#line 498 "spms1_main.rb"
+#line 495 "spms1_main.rb"
   sp_ofloat _t976 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t979 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_delay_1_mix))))); sp_int _t980 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(609LL)))));   sp_int _t981 = lv_cc_delay_1_mix;
-#line 498 "spms1_main.rb"
+#line 495 "spms1_main.rb"
   sp_int _t982 = _t979;
-#line 498 "spms1_main.rb"
+#line 495 "spms1_main.rb"
 sp_cc_or_nrpn(_t981, _t982, _t980); })));
-#line 498 "spms1_main.rb"
+#line 495 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t975, _t976));
-#line 499 "spms1_main.rb"
+#line 496 "spms1_main.rb"
   lv_cc_delay_1_time = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(482LL)))));
-#line 500 "spms1_main.rb"
+#line 497 "spms1_main.rb"
   sp_int _t984 = 226LL;
-#line 500 "spms1_main.rb"
+#line 497 "spms1_main.rb"
   sp_ofloat _t985 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t988 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_delay_1_time))))); sp_int _t989 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(610LL)))));   sp_int _t990 = lv_cc_delay_1_time;
-#line 500 "spms1_main.rb"
+#line 497 "spms1_main.rb"
   sp_int _t991 = _t988;
-#line 500 "spms1_main.rb"
+#line 497 "spms1_main.rb"
 sp_cc_or_nrpn(_t990, _t991, _t989); })));
-#line 500 "spms1_main.rb"
+#line 497 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t984, _t985));
-#line 501 "spms1_main.rb"
+#line 498 "spms1_main.rb"
   lv_cc_delay_1_feedback = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(483LL)))));
-#line 502 "spms1_main.rb"
+#line 499 "spms1_main.rb"
   sp_int _t993 = 227LL;
-#line 502 "spms1_main.rb"
+#line 499 "spms1_main.rb"
   sp_ofloat _t994 = sp_ofloat_of(sp_cc_to_unipolar(({ sp_int _t997 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_delay_1_feedback))))); sp_int _t998 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(611LL)))));   sp_int _t999 = lv_cc_delay_1_feedback;
-#line 502 "spms1_main.rb"
+#line 499 "spms1_main.rb"
   sp_int _t1000 = _t997;
-#line 502 "spms1_main.rb"
+#line 499 "spms1_main.rb"
 sp_cc_or_nrpn(_t999, _t1000, _t998); })));
-#line 502 "spms1_main.rb"
+#line 499 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t993, _t994));
-#line 503 "spms1_main.rb"
+#line 500 "spms1_main.rb"
   lv_cc_mod_wheel = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(484LL)))));
-#line 504 "spms1_main.rb"
+#line 501 "spms1_main.rb"
   lv_mod_wheel = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_mod_wheel)))));
-#line 505 "spms1_main.rb"
+#line 502 "spms1_main.rb"
   sp_int _t1003 = 8LL;
-#line 505 "spms1_main.rb"
+#line 502 "spms1_main.rb"
   sp_int _t1005 = lv_cc_mod_wheel;
-#line 505 "spms1_main.rb"
+#line 502 "spms1_main.rb"
   sp_ofloat _t1004 = sp_ofloat_of(sp_cc_or_zero(_t1005, sp_cc_to_unipolar(lv_mod_wheel)));
-#line 505 "spms1_main.rb"
+#line 502 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1003, _t1004));
-#line 506 "spms1_main.rb"
+#line 503 "spms1_main.rb"
   sp_int _t1006 = 9LL;
-#line 506 "spms1_main.rb"
+#line 503 "spms1_main.rb"
   sp_int _t1008 = 8LL;
-#line 506 "spms1_main.rb"
+#line 503 "spms1_main.rb"
   sp_ofloat _t1007 = sp_ofloat_of((SP_FLT(1.0) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1008)))));
-#line 506 "spms1_main.rb"
+#line 503 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1006, _t1007));
-#line 507 "spms1_main.rb"
+#line 504 "spms1_main.rb"
   sp_int _t1009 = 10LL;
-#line 507 "spms1_main.rb"
+#line 504 "spms1_main.rb"
   sp_int _t1011 = 8LL;
-#line 507 "spms1_main.rb"
+#line 504 "spms1_main.rb"
   sp_ofloat _t1010 = sp_ofloat_of((SP_FLT(0.0) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1011)))));
-#line 507 "spms1_main.rb"
+#line 504 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1009, _t1010));
-#line 508 "spms1_main.rb"
+#line 505 "spms1_main.rb"
   sp_int _t1012 = 11LL;
-#line 508 "spms1_main.rb"
+#line 505 "spms1_main.rb"
   sp_int _t1014 = 8LL;
-#line 508 "spms1_main.rb"
+#line 505 "spms1_main.rb"
   sp_ofloat _t1013 = sp_ofloat_of((sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1014)), "-") - SP_FLT(1.0)));
-#line 508 "spms1_main.rb"
+#line 505 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1012, _t1013));
-#line 509 "spms1_main.rb"
+#line 506 "spms1_main.rb"
   lv_cc_breath = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(485LL)))));
-#line 510 "spms1_main.rb"
+#line 507 "spms1_main.rb"
   lv_breath = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_breath)))));
-#line 511 "spms1_main.rb"
+#line 508 "spms1_main.rb"
   sp_int _t1017 = 12LL;
-#line 511 "spms1_main.rb"
+#line 508 "spms1_main.rb"
   sp_int _t1019 = lv_cc_breath;
-#line 511 "spms1_main.rb"
+#line 508 "spms1_main.rb"
   sp_ofloat _t1018 = sp_ofloat_of(sp_cc_or_zero(_t1019, sp_cc_to_unipolar(lv_breath)));
-#line 511 "spms1_main.rb"
+#line 508 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1017, _t1018));
-#line 512 "spms1_main.rb"
+#line 509 "spms1_main.rb"
   sp_int _t1020 = 13LL;
-#line 512 "spms1_main.rb"
+#line 509 "spms1_main.rb"
   sp_int _t1022 = 12LL;
-#line 512 "spms1_main.rb"
+#line 509 "spms1_main.rb"
   sp_ofloat _t1021 = sp_ofloat_of((SP_FLT(1.0) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1022)))));
-#line 512 "spms1_main.rb"
+#line 509 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1020, _t1021));
-#line 513 "spms1_main.rb"
+#line 510 "spms1_main.rb"
   sp_int _t1023 = 14LL;
-#line 513 "spms1_main.rb"
+#line 510 "spms1_main.rb"
   sp_int _t1025 = 12LL;
-#line 513 "spms1_main.rb"
+#line 510 "spms1_main.rb"
   sp_ofloat _t1024 = sp_ofloat_of((SP_FLT(0.0) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1025)))));
-#line 513 "spms1_main.rb"
+#line 510 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1023, _t1024));
-#line 514 "spms1_main.rb"
+#line 511 "spms1_main.rb"
   sp_int _t1026 = 15LL;
-#line 514 "spms1_main.rb"
+#line 511 "spms1_main.rb"
   sp_int _t1028 = 12LL;
-#line 514 "spms1_main.rb"
+#line 511 "spms1_main.rb"
   sp_ofloat _t1027 = sp_ofloat_of((sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1028)), "-") - SP_FLT(1.0)));
-#line 514 "spms1_main.rb"
+#line 511 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1026, _t1027));
-#line 515 "spms1_main.rb"
+#line 512 "spms1_main.rb"
   lv_cc_general_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(486LL)))));
-#line 516 "spms1_main.rb"
+#line 513 "spms1_main.rb"
   lv_general_1 = ({ sp_int _t1032 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_general_1))))); sp_int _t1033 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(614LL)))));   sp_int _t1034 = lv_cc_general_1;
-#line 516 "spms1_main.rb"
+#line 513 "spms1_main.rb"
   sp_int _t1035 = _t1032;
-#line 516 "spms1_main.rb"
+#line 513 "spms1_main.rb"
 sp_cc_or_nrpn(_t1034, _t1035, _t1033); });
-#line 517 "spms1_main.rb"
+#line 514 "spms1_main.rb"
   sp_int _t1036 = 16LL;
-#line 517 "spms1_main.rb"
+#line 514 "spms1_main.rb"
   sp_ofloat _t1037 = sp_ofloat_of(sp_cc_to_unipolar(lv_general_1));
-#line 517 "spms1_main.rb"
+#line 514 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1036, _t1037));
-#line 518 "spms1_main.rb"
+#line 515 "spms1_main.rb"
   sp_int _t1038 = 17LL;
-#line 518 "spms1_main.rb"
+#line 515 "spms1_main.rb"
   sp_int _t1040 = 16LL;
-#line 518 "spms1_main.rb"
+#line 515 "spms1_main.rb"
   sp_ofloat _t1039 = sp_ofloat_of((SP_FLT(1.0) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1040)))));
-#line 518 "spms1_main.rb"
+#line 515 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1038, _t1039));
-#line 519 "spms1_main.rb"
+#line 516 "spms1_main.rb"
   sp_int _t1041 = 18LL;
-#line 519 "spms1_main.rb"
+#line 516 "spms1_main.rb"
   sp_int _t1043 = 16LL;
-#line 519 "spms1_main.rb"
+#line 516 "spms1_main.rb"
   sp_ofloat _t1042 = sp_ofloat_of((SP_FLT(0.0) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1043)))));
-#line 519 "spms1_main.rb"
+#line 516 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1041, _t1042));
-#line 520 "spms1_main.rb"
+#line 517 "spms1_main.rb"
   sp_int _t1044 = 19LL;
-#line 520 "spms1_main.rb"
+#line 517 "spms1_main.rb"
   sp_int _t1046 = 16LL;
-#line 520 "spms1_main.rb"
+#line 517 "spms1_main.rb"
   sp_ofloat _t1045 = sp_ofloat_of((sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1046)), "-") - SP_FLT(1.0)));
-#line 520 "spms1_main.rb"
+#line 517 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1044, _t1045));
-#line 521 "spms1_main.rb"
+#line 518 "spms1_main.rb"
   sp_int _t1047 = 20LL;
-#line 521 "spms1_main.rb"
+#line 518 "spms1_main.rb"
   sp_int _t1049 = 16LL;
-#line 521 "spms1_main.rb"
+#line 518 "spms1_main.rb"
   sp_ofloat _t1048 = sp_ofloat_of((sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1049)), "-") - SP_FLT(0.5)));
-#line 521 "spms1_main.rb"
+#line 518 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1047, _t1048));
-#line 522 "spms1_main.rb"
+#line 519 "spms1_main.rb"
   sp_int _t1050 = 21LL;
-#line 522 "spms1_main.rb"
+#line 519 "spms1_main.rb"
   sp_int _t1052 = 16LL;
-#line 522 "spms1_main.rb"
+#line 519 "spms1_main.rb"
   sp_ofloat _t1051 = sp_ofloat_of((SP_FLT(0.5) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1052)))));
-#line 522 "spms1_main.rb"
+#line 519 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1050, _t1051));
-#line 523 "spms1_main.rb"
+#line 520 "spms1_main.rb"
   sp_int _t1053 = 22LL;
-#line 523 "spms1_main.rb"
+#line 520 "spms1_main.rb"
   sp_ofloat _t1054 = sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, sp_int_sub(120LL, sp_value_table_index(lv_general_1)));
-#line 523 "spms1_main.rb"
+#line 520 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1053, _t1054));
-#line 524 "spms1_main.rb"
+#line 521 "spms1_main.rb"
   sp_int _t1055 = 23LL;
-#line 524 "spms1_main.rb"
+#line 521 "spms1_main.rb"
   sp_ofloat _t1056 = sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, sp_value_table_index(lv_general_1));
-#line 524 "spms1_main.rb"
+#line 521 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1055, _t1056));
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
   sp_int _t1057 = 24LL;
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
   sp_int _t1065 = 16LL;
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
   sp_ofloat _t1058 = sp_ofloat_of(({ sp_float _t1063 = {0}; if ((({ sp_float _t1064 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1065)), "<"), _t1064_r = SP_FLT(0.5); _t1064 < _t1064_r; }))) {
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
  _t1063 = SP_FLT(1.0);
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
 }
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
 else {
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
   sp_int _t1059 = 16LL;
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
  _t1063 = ((SP_FLT(2.0) - (({ sp_float _t1061 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1059);   sp_int _t1060 = 16LL;
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
 sp_float _t1062 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1060); (sp_ofloat_val(sp_ofloat_of(_t1061), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1062))); }))));
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
 } _t1063; }));
-#line 525 "spms1_main.rb"
+#line 522 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1057, _t1058));
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
   sp_int _t1066 = 25LL;
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
   sp_int _t1074 = 16LL;
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
   sp_ofloat _t1067 = sp_ofloat_of(({ sp_float _t1072 = {0}; if ((({ sp_float _t1073 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1074)), ">"), _t1073_r = SP_FLT(0.5); _t1073 > _t1073_r; }))) {
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
  _t1072 = SP_FLT(1.0);
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
 }
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
 else {
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
   sp_int _t1068 = 16LL;
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
  _t1072 = (({ sp_float _t1070 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1068);   sp_int _t1069 = 16LL;
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
 sp_float _t1071 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1069); (sp_ofloat_val(sp_ofloat_of(_t1070), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1071))); }));
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
 } _t1072; }));
-#line 526 "spms1_main.rb"
+#line 523 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1066, _t1067));
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
   sp_int _t1075 = 26LL;
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
   sp_int _t1083 = 16LL;
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
   sp_ofloat _t1076 = sp_ofloat_of(({ sp_float _t1081 = {0}; if ((({ sp_float _t1082 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1083)), ">"), _t1082_r = SP_FLT(0.5); _t1082 > _t1082_r; }))) {
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
  _t1081 = SP_FLT(0.0);
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
 }
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
 else {
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
   sp_int _t1077 = 16LL;
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
  _t1081 = ((SP_FLT(1.0) - (({ sp_float _t1079 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1077);   sp_int _t1078 = 16LL;
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
 sp_float _t1080 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1078); (sp_ofloat_val(sp_ofloat_of(_t1079), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1080))); }))));
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
 } _t1081; }));
-#line 527 "spms1_main.rb"
+#line 524 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1075, _t1076));
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
   sp_int _t1084 = 27LL;
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
   sp_int _t1096 = 16LL;
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
   sp_ofloat _t1085 = sp_ofloat_of(({ sp_float _t1094 = {0}; if ((({ sp_float _t1095 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1096)), "<"), _t1095_r = SP_FLT(0.5); _t1095 < _t1095_r; }))) {
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
   sp_int _t1086 = 16LL;
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
  _t1094 = (({ sp_float _t1088 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1086);   sp_int _t1087 = 16LL;
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
 sp_float _t1089 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1087); (sp_ofloat_val(sp_ofloat_of(_t1088), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1089))); }));
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
 }
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
 else {
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
   sp_int _t1090 = 16LL;
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
  _t1094 = ((SP_FLT(2.0) - (({ sp_float _t1092 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1090);   sp_int _t1091 = 16LL;
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
 sp_float _t1093 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1091); (sp_ofloat_val(sp_ofloat_of(_t1092), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1093))); }))));
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
 } _t1094; }));
-#line 528 "spms1_main.rb"
+#line 525 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1084, _t1085));
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
   sp_int _t1097 = 28LL;
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
   sp_int _t1105 = 16LL;
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
   sp_ofloat _t1098 = sp_ofloat_of(({ sp_float _t1103 = {0}; if ((({ sp_float _t1104 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1105)), "<"), _t1104_r = SP_FLT(0.5); _t1104 < _t1104_r; }))) {
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
  _t1103 = SP_FLT(0.0);
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
 }
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
 else {
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
   sp_int _t1099 = 16LL;
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
  _t1103 = ((({ sp_float _t1101 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1099);   sp_int _t1100 = 16LL;
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
 sp_float _t1102 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1100); (sp_ofloat_val(sp_ofloat_of(_t1101), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1102))); }) - SP_FLT(1.0)));
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
 } _t1103; }));
-#line 529 "spms1_main.rb"
+#line 526 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1097, _t1098));
-#line 530 "spms1_main.rb"
+#line 527 "spms1_main.rb"
   lv_cc_general_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(487LL)))));
-#line 531 "spms1_main.rb"
+#line 528 "spms1_main.rb"
   lv_general_2 = ({ sp_int _t1109 = ((sp_int)(get_midi_cc_value(((uint8_t)(0LL)), ((uint8_t)(lv_cc_general_2))))); sp_int _t1110 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(615LL)))));   sp_int _t1111 = lv_cc_general_2;
-#line 531 "spms1_main.rb"
+#line 528 "spms1_main.rb"
   sp_int _t1112 = _t1109;
-#line 531 "spms1_main.rb"
+#line 528 "spms1_main.rb"
 sp_cc_or_nrpn(_t1111, _t1112, _t1110); });
-#line 532 "spms1_main.rb"
+#line 529 "spms1_main.rb"
   sp_int _t1113 = 29LL;
-#line 532 "spms1_main.rb"
+#line 529 "spms1_main.rb"
   sp_ofloat _t1114 = sp_ofloat_of(sp_cc_to_unipolar(lv_general_2));
-#line 532 "spms1_main.rb"
+#line 529 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1113, _t1114));
-#line 533 "spms1_main.rb"
+#line 530 "spms1_main.rb"
   sp_int _t1115 = 30LL;
-#line 533 "spms1_main.rb"
+#line 530 "spms1_main.rb"
   sp_int _t1117 = 29LL;
-#line 533 "spms1_main.rb"
+#line 530 "spms1_main.rb"
   sp_ofloat _t1116 = sp_ofloat_of((SP_FLT(1.0) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1117)))));
-#line 533 "spms1_main.rb"
+#line 530 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1115, _t1116));
-#line 534 "spms1_main.rb"
+#line 531 "spms1_main.rb"
   sp_int _t1118 = 31LL;
-#line 534 "spms1_main.rb"
+#line 531 "spms1_main.rb"
   sp_int _t1120 = 29LL;
-#line 534 "spms1_main.rb"
+#line 531 "spms1_main.rb"
   sp_ofloat _t1119 = sp_ofloat_of((SP_FLT(0.0) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1120)))));
-#line 534 "spms1_main.rb"
+#line 531 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1118, _t1119));
-#line 535 "spms1_main.rb"
+#line 532 "spms1_main.rb"
   sp_int _t1121 = 32LL;
-#line 535 "spms1_main.rb"
+#line 532 "spms1_main.rb"
   sp_int _t1123 = 29LL;
-#line 535 "spms1_main.rb"
+#line 532 "spms1_main.rb"
   sp_ofloat _t1122 = sp_ofloat_of((sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1123)), "-") - SP_FLT(1.0)));
-#line 535 "spms1_main.rb"
+#line 532 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1121, _t1122));
-#line 536 "spms1_main.rb"
+#line 533 "spms1_main.rb"
   sp_int _t1124 = 33LL;
-#line 536 "spms1_main.rb"
+#line 533 "spms1_main.rb"
   sp_int _t1126 = 29LL;
-#line 536 "spms1_main.rb"
+#line 533 "spms1_main.rb"
   sp_ofloat _t1125 = sp_ofloat_of((sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1126)), "-") - SP_FLT(0.5)));
-#line 536 "spms1_main.rb"
+#line 533 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1124, _t1125));
-#line 537 "spms1_main.rb"
+#line 534 "spms1_main.rb"
   sp_int _t1127 = 34LL;
-#line 537 "spms1_main.rb"
+#line 534 "spms1_main.rb"
   sp_int _t1129 = 29LL;
-#line 537 "spms1_main.rb"
+#line 534 "spms1_main.rb"
   sp_ofloat _t1128 = sp_ofloat_of((SP_FLT(0.5) - sp_ofloat_opnd(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1129)))));
-#line 537 "spms1_main.rb"
+#line 534 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1127, _t1128));
-#line 538 "spms1_main.rb"
+#line 535 "spms1_main.rb"
   sp_int _t1130 = 35LL;
-#line 538 "spms1_main.rb"
+#line 535 "spms1_main.rb"
   sp_ofloat _t1131 = sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, sp_int_sub(120LL, sp_value_table_index(lv_general_2)));
-#line 538 "spms1_main.rb"
+#line 535 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1130, _t1131));
-#line 539 "spms1_main.rb"
+#line 536 "spms1_main.rb"
   sp_int _t1132 = 36LL;
-#line 539 "spms1_main.rb"
+#line 536 "spms1_main.rb"
   sp_ofloat _t1133 = sp_FloatArray_oget(cst_QUARTER_SINE_TABLE, sp_value_table_index(lv_general_2));
-#line 539 "spms1_main.rb"
+#line 536 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1132, _t1133));
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
   sp_int _t1134 = 37LL;
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
   sp_int _t1142 = 29LL;
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
   sp_ofloat _t1135 = sp_ofloat_of(({ sp_float _t1140 = {0}; if ((({ sp_float _t1141 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1142)), "<"), _t1141_r = SP_FLT(0.5); _t1141 < _t1141_r; }))) {
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
  _t1140 = SP_FLT(1.0);
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
 }
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
 else {
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
   sp_int _t1136 = 29LL;
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
  _t1140 = ((SP_FLT(2.0) - (({ sp_float _t1138 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1136);   sp_int _t1137 = 29LL;
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
 sp_float _t1139 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1137); (sp_ofloat_val(sp_ofloat_of(_t1138), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1139))); }))));
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
 } _t1140; }));
-#line 540 "spms1_main.rb"
+#line 537 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1134, _t1135));
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
   sp_int _t1143 = 38LL;
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
   sp_int _t1151 = 29LL;
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
   sp_ofloat _t1144 = sp_ofloat_of(({ sp_float _t1149 = {0}; if ((({ sp_float _t1150 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1151)), ">"), _t1150_r = SP_FLT(0.5); _t1150 > _t1150_r; }))) {
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
  _t1149 = SP_FLT(1.0);
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
 }
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
 else {
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
   sp_int _t1145 = 29LL;
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
  _t1149 = (({ sp_float _t1147 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1145);   sp_int _t1146 = 29LL;
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
 sp_float _t1148 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1146); (sp_ofloat_val(sp_ofloat_of(_t1147), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1148))); }));
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
 } _t1149; }));
-#line 541 "spms1_main.rb"
+#line 538 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1143, _t1144));
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
   sp_int _t1152 = 39LL;
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
   sp_int _t1160 = 29LL;
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
   sp_ofloat _t1153 = sp_ofloat_of(({ sp_float _t1158 = {0}; if ((({ sp_float _t1159 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1160)), ">"), _t1159_r = SP_FLT(0.5); _t1159 > _t1159_r; }))) {
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
  _t1158 = SP_FLT(0.0);
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
 }
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
 else {
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
   sp_int _t1154 = 29LL;
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
  _t1158 = ((SP_FLT(1.0) - (({ sp_float _t1156 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1154);   sp_int _t1155 = 29LL;
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
 sp_float _t1157 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1155); (sp_ofloat_val(sp_ofloat_of(_t1156), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1157))); }))));
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
 } _t1158; }));
-#line 542 "spms1_main.rb"
+#line 539 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1152, _t1153));
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
   sp_int _t1161 = 40LL;
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
   sp_int _t1173 = 29LL;
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
   sp_ofloat _t1162 = sp_ofloat_of(({ sp_float _t1171 = {0}; if ((({ sp_float _t1172 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1173)), "<"), _t1172_r = SP_FLT(0.5); _t1172 < _t1172_r; }))) {
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
   sp_int _t1163 = 29LL;
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
  _t1171 = (({ sp_float _t1165 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1163);   sp_int _t1164 = 29LL;
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
 sp_float _t1166 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1164); (sp_ofloat_val(sp_ofloat_of(_t1165), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1166))); }));
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
 }
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
 else {
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
   sp_int _t1167 = 29LL;
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
  _t1171 = ((SP_FLT(2.0) - (({ sp_float _t1169 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1167);   sp_int _t1168 = 29LL;
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
 sp_float _t1170 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1168); (sp_ofloat_val(sp_ofloat_of(_t1169), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1170))); }))));
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
 } _t1171; }));
-#line 543 "spms1_main.rb"
+#line 540 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1161, _t1162));
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
   sp_int _t1174 = 41LL;
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
   sp_int _t1182 = 29LL;
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
   sp_ofloat _t1175 = sp_ofloat_of(({ sp_float _t1180 = {0}; if ((({ sp_float _t1181 = sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1182)), "<"), _t1181_r = SP_FLT(0.5); _t1181 < _t1181_r; }))) {
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
  _t1180 = SP_FLT(0.0);
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
 }
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
 else {
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
   sp_int _t1176 = 29LL;
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
  _t1180 = ((({ sp_float _t1178 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1176);   sp_int _t1177 = 29LL;
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
 sp_float _t1179 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1177); (sp_ofloat_val(sp_ofloat_of(_t1178), "+") + sp_ofloat_opnd(sp_ofloat_of(_t1179))); }) - SP_FLT(1.0)));
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
 } _t1180; }));
-#line 544 "spms1_main.rb"
+#line 541 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1174, _t1175));
-#line 545 "spms1_main.rb"
+#line 542 "spms1_main.rb"
   sp_int _t1183 = 508LL;
-#line 545 "spms1_main.rb"
+#line 542 "spms1_main.rb"
   sp_int _t1185 = 8LL;
-#line 545 "spms1_main.rb"
+#line 542 "spms1_main.rb"
   sp_ofloat _t1184 = sp_ofloat_of(({ sp_float _t1187 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1185);   sp_int _t1186 = 508LL;
-#line 545 "spms1_main.rb"
+#line 542 "spms1_main.rb"
 sp_float _t1188 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1186);   sp_float _t1190 = _t1187;
-#line 545 "spms1_main.rb"
+#line 542 "spms1_main.rb"
 sp_Dsp_s_smooth(sp_ofloat_of(_t1190), sp_ofloat_of(_t1188), cst_CONTROLLER_SMOOTHING_BLEND); }));
-#line 545 "spms1_main.rb"
+#line 542 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1183, _t1184));
-#line 546 "spms1_main.rb"
+#line 543 "spms1_main.rb"
   sp_int _t1191 = 508LL;
-#line 546 "spms1_main.rb"
+#line 543 "spms1_main.rb"
   lv_smoothed_mod_wheel = ({ sp_float _t1193 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1191);   sp_int _t1192 = 474LL;
-#line 546 "spms1_main.rb"
+#line 543 "spms1_main.rb"
 sp_float _t1194 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1192);   sp_float _t1196 = _t1193;
-#line 546 "spms1_main.rb"
+#line 543 "spms1_main.rb"
 sp_Dsp_s_smooth(sp_ofloat_of(_t1196), sp_ofloat_of(_t1194), cst_CONTROLLER_SMOOTHING_BLEND); });
-#line 547 "spms1_main.rb"
+#line 544 "spms1_main.rb"
   sp_int _t1197 = 474LL;
-#line 547 "spms1_main.rb"
+#line 544 "spms1_main.rb"
   sp_ofloat _t1198 = sp_ofloat_of(lv_smoothed_mod_wheel);
-#line 547 "spms1_main.rb"
+#line 544 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1197, _t1198));
-#line 548 "spms1_main.rb"
+#line 545 "spms1_main.rb"
   sp_int _t1199 = 475LL;
-#line 548 "spms1_main.rb"
+#line 545 "spms1_main.rb"
   sp_ofloat _t1200 = sp_ofloat_of((SP_FLT(1.0) - lv_smoothed_mod_wheel));
-#line 548 "spms1_main.rb"
+#line 545 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1199, _t1200));
-#line 549 "spms1_main.rb"
+#line 546 "spms1_main.rb"
   sp_int _t1201 = 476LL;
-#line 549 "spms1_main.rb"
+#line 546 "spms1_main.rb"
   sp_ofloat _t1202 = sp_ofloat_of((SP_FLT(0.0) - lv_smoothed_mod_wheel));
-#line 549 "spms1_main.rb"
+#line 546 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1201, _t1202));
-#line 550 "spms1_main.rb"
+#line 547 "spms1_main.rb"
   sp_int _t1203 = 477LL;
-#line 550 "spms1_main.rb"
+#line 547 "spms1_main.rb"
   sp_ofloat _t1204 = sp_ofloat_of((lv_smoothed_mod_wheel - SP_FLT(1.0)));
-#line 550 "spms1_main.rb"
+#line 547 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1203, _t1204));
-#line 551 "spms1_main.rb"
+#line 548 "spms1_main.rb"
   sp_int _t1205 = 509LL;
-#line 551 "spms1_main.rb"
+#line 548 "spms1_main.rb"
   sp_int _t1207 = 12LL;
-#line 551 "spms1_main.rb"
+#line 548 "spms1_main.rb"
   sp_ofloat _t1206 = sp_ofloat_of(({ sp_float _t1209 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1207);   sp_int _t1208 = 509LL;
-#line 551 "spms1_main.rb"
+#line 548 "spms1_main.rb"
 sp_float _t1210 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1208);   sp_float _t1212 = _t1209;
-#line 551 "spms1_main.rb"
+#line 548 "spms1_main.rb"
 sp_Dsp_s_smooth(sp_ofloat_of(_t1212), sp_ofloat_of(_t1210), cst_CONTROLLER_SMOOTHING_BLEND); }));
-#line 551 "spms1_main.rb"
+#line 548 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1205, _t1206));
-#line 552 "spms1_main.rb"
+#line 549 "spms1_main.rb"
   sp_int _t1213 = 509LL;
-#line 552 "spms1_main.rb"
+#line 549 "spms1_main.rb"
   lv_smoothed_breath = ({ sp_float _t1215 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1213);   sp_int _t1214 = 478LL;
-#line 552 "spms1_main.rb"
+#line 549 "spms1_main.rb"
 sp_float _t1216 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1214);   sp_float _t1218 = _t1215;
-#line 552 "spms1_main.rb"
+#line 549 "spms1_main.rb"
 sp_Dsp_s_smooth(sp_ofloat_of(_t1218), sp_ofloat_of(_t1216), cst_CONTROLLER_SMOOTHING_BLEND); });
-#line 553 "spms1_main.rb"
+#line 550 "spms1_main.rb"
   sp_int _t1219 = 478LL;
-#line 553 "spms1_main.rb"
+#line 550 "spms1_main.rb"
   sp_ofloat _t1220 = sp_ofloat_of(lv_smoothed_breath);
-#line 553 "spms1_main.rb"
+#line 550 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1219, _t1220));
-#line 554 "spms1_main.rb"
+#line 551 "spms1_main.rb"
   sp_int _t1221 = 479LL;
-#line 554 "spms1_main.rb"
+#line 551 "spms1_main.rb"
   sp_ofloat _t1222 = sp_ofloat_of((SP_FLT(1.0) - lv_smoothed_breath));
-#line 554 "spms1_main.rb"
+#line 551 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1221, _t1222));
-#line 555 "spms1_main.rb"
+#line 552 "spms1_main.rb"
   sp_int _t1223 = 480LL;
-#line 555 "spms1_main.rb"
+#line 552 "spms1_main.rb"
   sp_ofloat _t1224 = sp_ofloat_of((SP_FLT(0.0) - lv_smoothed_breath));
-#line 555 "spms1_main.rb"
+#line 552 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1223, _t1224));
-#line 556 "spms1_main.rb"
+#line 553 "spms1_main.rb"
   sp_int _t1225 = 481LL;
-#line 556 "spms1_main.rb"
+#line 553 "spms1_main.rb"
   sp_ofloat _t1226 = sp_ofloat_of((lv_smoothed_breath - SP_FLT(1.0)));
-#line 556 "spms1_main.rb"
+#line 553 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1225, _t1226));
-#line 557 "spms1_main.rb"
+#line 554 "spms1_main.rb"
   sp_int _t1227 = 510LL;
-#line 557 "spms1_main.rb"
+#line 554 "spms1_main.rb"
   sp_int _t1229 = 16LL;
-#line 557 "spms1_main.rb"
+#line 554 "spms1_main.rb"
   sp_ofloat _t1228 = sp_ofloat_of(({ sp_float _t1231 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1229);   sp_int _t1230 = 510LL;
-#line 557 "spms1_main.rb"
+#line 554 "spms1_main.rb"
 sp_float _t1232 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1230);   sp_float _t1234 = _t1231;
-#line 557 "spms1_main.rb"
+#line 554 "spms1_main.rb"
 sp_Dsp_s_smooth(sp_ofloat_of(_t1234), sp_ofloat_of(_t1232), cst_CONTROLLER_SMOOTHING_BLEND); }));
-#line 557 "spms1_main.rb"
+#line 554 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1227, _t1228));
-#line 558 "spms1_main.rb"
+#line 555 "spms1_main.rb"
   sp_int _t1235 = 510LL;
-#line 558 "spms1_main.rb"
+#line 555 "spms1_main.rb"
   lv_smoothed_general_1 = ({ sp_float _t1237 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1235);   sp_int _t1236 = 482LL;
-#line 558 "spms1_main.rb"
+#line 555 "spms1_main.rb"
 sp_float _t1238 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1236);   sp_float _t1240 = _t1237;
-#line 558 "spms1_main.rb"
+#line 555 "spms1_main.rb"
 sp_Dsp_s_smooth(sp_ofloat_of(_t1240), sp_ofloat_of(_t1238), cst_CONTROLLER_SMOOTHING_BLEND); });
-#line 559 "spms1_main.rb"
+#line 556 "spms1_main.rb"
   sp_int _t1241 = 482LL;
-#line 559 "spms1_main.rb"
+#line 556 "spms1_main.rb"
   sp_ofloat _t1242 = sp_ofloat_of(lv_smoothed_general_1);
-#line 559 "spms1_main.rb"
+#line 556 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1241, _t1242));
-#line 560 "spms1_main.rb"
+#line 557 "spms1_main.rb"
   sp_int _t1243 = 483LL;
-#line 560 "spms1_main.rb"
+#line 557 "spms1_main.rb"
   sp_ofloat _t1244 = sp_ofloat_of((SP_FLT(1.0) - lv_smoothed_general_1));
-#line 560 "spms1_main.rb"
+#line 557 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1243, _t1244));
-#line 561 "spms1_main.rb"
+#line 558 "spms1_main.rb"
   sp_int _t1245 = 484LL;
-#line 561 "spms1_main.rb"
+#line 558 "spms1_main.rb"
   sp_ofloat _t1246 = sp_ofloat_of((SP_FLT(0.0) - lv_smoothed_general_1));
-#line 561 "spms1_main.rb"
+#line 558 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1245, _t1246));
-#line 562 "spms1_main.rb"
+#line 559 "spms1_main.rb"
   sp_int _t1247 = 485LL;
-#line 562 "spms1_main.rb"
+#line 559 "spms1_main.rb"
   sp_ofloat _t1248 = sp_ofloat_of((lv_smoothed_general_1 - SP_FLT(1.0)));
-#line 562 "spms1_main.rb"
+#line 559 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1247, _t1248));
-#line 563 "spms1_main.rb"
+#line 560 "spms1_main.rb"
   sp_int _t1249 = 486LL;
-#line 563 "spms1_main.rb"
+#line 560 "spms1_main.rb"
   sp_ofloat _t1250 = sp_ofloat_of((lv_smoothed_general_1 - SP_FLT(0.5)));
-#line 563 "spms1_main.rb"
+#line 560 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1249, _t1250));
-#line 564 "spms1_main.rb"
+#line 561 "spms1_main.rb"
   sp_int _t1251 = 487LL;
-#line 564 "spms1_main.rb"
+#line 561 "spms1_main.rb"
   sp_ofloat _t1252 = sp_ofloat_of((SP_FLT(0.5) - lv_smoothed_general_1));
-#line 564 "spms1_main.rb"
+#line 561 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1251, _t1252));
-#line 565 "spms1_main.rb"
+#line 562 "spms1_main.rb"
   sp_int _t1253 = 488LL;
-#line 565 "spms1_main.rb"
+#line 562 "spms1_main.rb"
   sp_ofloat _t1254 = sp_ofloat_of(sp_quarter_sine((SP_FLT(1.0) - lv_smoothed_general_1)));
-#line 565 "spms1_main.rb"
+#line 562 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1253, _t1254));
-#line 566 "spms1_main.rb"
+#line 563 "spms1_main.rb"
   sp_int _t1255 = 489LL;
-#line 566 "spms1_main.rb"
+#line 563 "spms1_main.rb"
   sp_ofloat _t1256 = sp_ofloat_of(sp_quarter_sine(lv_smoothed_general_1));
-#line 566 "spms1_main.rb"
+#line 563 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1255, _t1256));
-#line 567 "spms1_main.rb"
+#line 564 "spms1_main.rb"
   sp_int _t1257 = 490LL;
-#line 567 "spms1_main.rb"
+#line 564 "spms1_main.rb"
   sp_ofloat _t1258 = sp_ofloat_of((((lv_smoothed_general_1 < SP_FLT(0.5))) ? SP_FLT(1.0) : ((SP_FLT(2.0) - ((lv_smoothed_general_1 + lv_smoothed_general_1))))));
-#line 567 "spms1_main.rb"
+#line 564 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1257, _t1258));
-#line 568 "spms1_main.rb"
+#line 565 "spms1_main.rb"
   sp_int _t1259 = 491LL;
-#line 568 "spms1_main.rb"
+#line 565 "spms1_main.rb"
   sp_ofloat _t1260 = sp_ofloat_of((((lv_smoothed_general_1 > SP_FLT(0.5))) ? SP_FLT(1.0) : ((lv_smoothed_general_1 + lv_smoothed_general_1))));
-#line 568 "spms1_main.rb"
+#line 565 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1259, _t1260));
-#line 569 "spms1_main.rb"
+#line 566 "spms1_main.rb"
   sp_int _t1261 = 492LL;
-#line 569 "spms1_main.rb"
+#line 566 "spms1_main.rb"
   sp_ofloat _t1262 = sp_ofloat_of((((lv_smoothed_general_1 > SP_FLT(0.5))) ? SP_FLT(0.0) : ((SP_FLT(1.0) - ((lv_smoothed_general_1 + lv_smoothed_general_1))))));
-#line 569 "spms1_main.rb"
+#line 566 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1261, _t1262));
-#line 570 "spms1_main.rb"
+#line 567 "spms1_main.rb"
   sp_int _t1263 = 493LL;
-#line 570 "spms1_main.rb"
+#line 567 "spms1_main.rb"
   sp_ofloat _t1264 = sp_ofloat_of((((lv_smoothed_general_1 < SP_FLT(0.5))) ? ((lv_smoothed_general_1 + lv_smoothed_general_1)) : ((SP_FLT(2.0) - ((lv_smoothed_general_1 + lv_smoothed_general_1))))));
-#line 570 "spms1_main.rb"
+#line 567 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1263, _t1264));
-#line 571 "spms1_main.rb"
+#line 568 "spms1_main.rb"
   sp_int _t1265 = 494LL;
-#line 571 "spms1_main.rb"
+#line 568 "spms1_main.rb"
   sp_ofloat _t1266 = sp_ofloat_of((((lv_smoothed_general_1 < SP_FLT(0.5))) ? SP_FLT(0.0) : (((lv_smoothed_general_1 + lv_smoothed_general_1) - SP_FLT(1.0)))));
-#line 571 "spms1_main.rb"
+#line 568 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1265, _t1266));
-#line 572 "spms1_main.rb"
+#line 569 "spms1_main.rb"
   sp_int _t1267 = 511LL;
-#line 572 "spms1_main.rb"
+#line 569 "spms1_main.rb"
   sp_int _t1269 = 29LL;
-#line 572 "spms1_main.rb"
+#line 569 "spms1_main.rb"
   sp_ofloat _t1268 = sp_ofloat_of(({ sp_float _t1271 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1269);   sp_int _t1270 = 511LL;
-#line 572 "spms1_main.rb"
+#line 569 "spms1_main.rb"
 sp_float _t1272 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1270);   sp_float _t1274 = _t1271;
-#line 572 "spms1_main.rb"
+#line 569 "spms1_main.rb"
 sp_Dsp_s_smooth(sp_ofloat_of(_t1274), sp_ofloat_of(_t1272), cst_CONTROLLER_SMOOTHING_BLEND); }));
-#line 572 "spms1_main.rb"
+#line 569 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1267, _t1268));
-#line 573 "spms1_main.rb"
+#line 570 "spms1_main.rb"
   sp_int _t1275 = 511LL;
-#line 573 "spms1_main.rb"
+#line 570 "spms1_main.rb"
   lv_smoothed_general_2 = ({ sp_float _t1277 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1275);   sp_int _t1276 = 495LL;
-#line 573 "spms1_main.rb"
+#line 570 "spms1_main.rb"
 sp_float _t1278 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1276);   sp_float _t1280 = _t1277;
-#line 573 "spms1_main.rb"
+#line 570 "spms1_main.rb"
 sp_Dsp_s_smooth(sp_ofloat_of(_t1280), sp_ofloat_of(_t1278), cst_CONTROLLER_SMOOTHING_BLEND); });
-#line 574 "spms1_main.rb"
+#line 571 "spms1_main.rb"
   sp_int _t1281 = 495LL;
-#line 574 "spms1_main.rb"
+#line 571 "spms1_main.rb"
   sp_ofloat _t1282 = sp_ofloat_of(lv_smoothed_general_2);
-#line 574 "spms1_main.rb"
+#line 571 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1281, _t1282));
-#line 575 "spms1_main.rb"
+#line 572 "spms1_main.rb"
   sp_int _t1283 = 496LL;
-#line 575 "spms1_main.rb"
+#line 572 "spms1_main.rb"
   sp_ofloat _t1284 = sp_ofloat_of((SP_FLT(1.0) - lv_smoothed_general_2));
-#line 575 "spms1_main.rb"
+#line 572 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1283, _t1284));
-#line 576 "spms1_main.rb"
+#line 573 "spms1_main.rb"
   sp_int _t1285 = 497LL;
-#line 576 "spms1_main.rb"
+#line 573 "spms1_main.rb"
   sp_ofloat _t1286 = sp_ofloat_of((SP_FLT(0.0) - lv_smoothed_general_2));
-#line 576 "spms1_main.rb"
+#line 573 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1285, _t1286));
-#line 577 "spms1_main.rb"
+#line 574 "spms1_main.rb"
   sp_int _t1287 = 498LL;
-#line 577 "spms1_main.rb"
+#line 574 "spms1_main.rb"
   sp_ofloat _t1288 = sp_ofloat_of((lv_smoothed_general_2 - SP_FLT(1.0)));
-#line 577 "spms1_main.rb"
+#line 574 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1287, _t1288));
-#line 578 "spms1_main.rb"
+#line 575 "spms1_main.rb"
   sp_int _t1289 = 499LL;
-#line 578 "spms1_main.rb"
+#line 575 "spms1_main.rb"
   sp_ofloat _t1290 = sp_ofloat_of((lv_smoothed_general_2 - SP_FLT(0.5)));
-#line 578 "spms1_main.rb"
+#line 575 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1289, _t1290));
-#line 579 "spms1_main.rb"
+#line 576 "spms1_main.rb"
   sp_int _t1291 = 500LL;
-#line 579 "spms1_main.rb"
+#line 576 "spms1_main.rb"
   sp_ofloat _t1292 = sp_ofloat_of((SP_FLT(0.5) - lv_smoothed_general_2));
-#line 579 "spms1_main.rb"
+#line 576 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1291, _t1292));
-#line 580 "spms1_main.rb"
+#line 577 "spms1_main.rb"
   sp_int _t1293 = 501LL;
-#line 580 "spms1_main.rb"
+#line 577 "spms1_main.rb"
   sp_ofloat _t1294 = sp_ofloat_of(sp_quarter_sine((SP_FLT(1.0) - lv_smoothed_general_2)));
-#line 580 "spms1_main.rb"
+#line 577 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1293, _t1294));
-#line 581 "spms1_main.rb"
+#line 578 "spms1_main.rb"
   sp_int _t1295 = 502LL;
-#line 581 "spms1_main.rb"
+#line 578 "spms1_main.rb"
   sp_ofloat _t1296 = sp_ofloat_of(sp_quarter_sine(lv_smoothed_general_2));
-#line 581 "spms1_main.rb"
+#line 578 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1295, _t1296));
-#line 582 "spms1_main.rb"
+#line 579 "spms1_main.rb"
   sp_int _t1297 = 503LL;
-#line 582 "spms1_main.rb"
+#line 579 "spms1_main.rb"
   sp_ofloat _t1298 = sp_ofloat_of((((lv_smoothed_general_2 < SP_FLT(0.5))) ? SP_FLT(1.0) : ((SP_FLT(2.0) - ((lv_smoothed_general_2 + lv_smoothed_general_2))))));
-#line 582 "spms1_main.rb"
+#line 579 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1297, _t1298));
-#line 583 "spms1_main.rb"
+#line 580 "spms1_main.rb"
   sp_int _t1299 = 504LL;
-#line 583 "spms1_main.rb"
+#line 580 "spms1_main.rb"
   sp_ofloat _t1300 = sp_ofloat_of((((lv_smoothed_general_2 > SP_FLT(0.5))) ? SP_FLT(1.0) : ((lv_smoothed_general_2 + lv_smoothed_general_2))));
-#line 583 "spms1_main.rb"
+#line 580 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1299, _t1300));
-#line 584 "spms1_main.rb"
+#line 581 "spms1_main.rb"
   sp_int _t1301 = 505LL;
-#line 584 "spms1_main.rb"
+#line 581 "spms1_main.rb"
   sp_ofloat _t1302 = sp_ofloat_of((((lv_smoothed_general_2 > SP_FLT(0.5))) ? SP_FLT(0.0) : ((SP_FLT(1.0) - ((lv_smoothed_general_2 + lv_smoothed_general_2))))));
-#line 584 "spms1_main.rb"
+#line 581 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1301, _t1302));
-#line 585 "spms1_main.rb"
+#line 582 "spms1_main.rb"
   sp_int _t1303 = 506LL;
-#line 585 "spms1_main.rb"
+#line 582 "spms1_main.rb"
   sp_ofloat _t1304 = sp_ofloat_of((((lv_smoothed_general_2 < SP_FLT(0.5))) ? ((lv_smoothed_general_2 + lv_smoothed_general_2)) : ((SP_FLT(2.0) - ((lv_smoothed_general_2 + lv_smoothed_general_2))))));
-#line 585 "spms1_main.rb"
+#line 582 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1303, _t1304));
-#line 586 "spms1_main.rb"
+#line 583 "spms1_main.rb"
   sp_int _t1305 = 507LL;
-#line 586 "spms1_main.rb"
+#line 583 "spms1_main.rb"
   sp_ofloat _t1306 = sp_ofloat_of((((lv_smoothed_general_2 < SP_FLT(0.5))) ? SP_FLT(0.0) : (((lv_smoothed_general_2 + lv_smoothed_general_2) - SP_FLT(1.0)))));
-#line 586 "spms1_main.rb"
+#line 583 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t1305, _t1306));
-#line 587 "spms1_main.rb"
+#line 584 "spms1_main.rb"
   sp_int _t1308 = lv_source_pitch_1_glide;
-#line 587 "spms1_main.rb"
+#line 584 "spms1_main.rb"
   sp_ofloat _t1307 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1308));
-#line 587 "spms1_main.rb"
+#line 584 "spms1_main.rb"
   sp_Pitch_set_glide((sp_Pitch *)lv_pitch_1, _t1307);
-#line 588 "spms1_main.rb"
+#line 585 "spms1_main.rb"
   sp_int _t1310 = lv_source_pitch_1_out_1_glide_sw;
-#line 588 "spms1_main.rb"
+#line 585 "spms1_main.rb"
   sp_ofloat _t1309 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1310));
-#line 588 "spms1_main.rb"
+#line 585 "spms1_main.rb"
   sp_Pitch_set_glide_1_switch((sp_Pitch *)lv_pitch_1, _t1309);
-#line 589 "spms1_main.rb"
+#line 586 "spms1_main.rb"
   sp_int _t1312 = lv_source_pitch_1_out_2_glide_sw;
-#line 589 "spms1_main.rb"
+#line 586 "spms1_main.rb"
   sp_ofloat _t1311 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1312));
-#line 589 "spms1_main.rb"
+#line 586 "spms1_main.rb"
   sp_Pitch_set_glide_2_switch((sp_Pitch *)lv_pitch_1, _t1311);
-#line 590 "spms1_main.rb"
+#line 587 "spms1_main.rb"
   sp_int _t1314 = lv_source_pitch_1_bend_amt;
-#line 590 "spms1_main.rb"
+#line 587 "spms1_main.rb"
   sp_ofloat _t1313 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1314));
-#line 590 "spms1_main.rb"
+#line 587 "spms1_main.rb"
   sp_Pitch_set_bend_amount((sp_Pitch *)lv_pitch_1, _t1313);
-#line 591 "spms1_main.rb"
+#line 588 "spms1_main.rb"
   sp_int _t1316 = lv_source_pitch_1_bend_pol;
-#line 591 "spms1_main.rb"
+#line 588 "spms1_main.rb"
   sp_ofloat _t1315 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1316));
-#line 591 "spms1_main.rb"
+#line 588 "spms1_main.rb"
   sp_Pitch_set_bend_polarity((sp_Pitch *)lv_pitch_1, _t1315);
-#line 592 "spms1_main.rb"
+#line 589 "spms1_main.rb"
   sp_int _t1318 = lv_source_pitch_1_out_1_bend_sw;
-#line 592 "spms1_main.rb"
+#line 589 "spms1_main.rb"
   sp_ofloat _t1317 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1318));
-#line 592 "spms1_main.rb"
+#line 589 "spms1_main.rb"
   sp_Pitch_set_bend_1_switch((sp_Pitch *)lv_pitch_1, _t1317);
-#line 593 "spms1_main.rb"
+#line 590 "spms1_main.rb"
   sp_int _t1320 = lv_source_pitch_1_out_2_bend_sw;
-#line 593 "spms1_main.rb"
+#line 590 "spms1_main.rb"
   sp_ofloat _t1319 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1320));
-#line 593 "spms1_main.rb"
+#line 590 "spms1_main.rb"
   sp_Pitch_set_bend_2_switch((sp_Pitch *)lv_pitch_1, _t1319);
-#line 594 "spms1_main.rb"
+#line 591 "spms1_main.rb"
   sp_int _t1322 = lv_source_pitch_1_stretch;
-#line 594 "spms1_main.rb"
+#line 591 "spms1_main.rb"
   sp_ofloat _t1321 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1322));
-#line 594 "spms1_main.rb"
+#line 591 "spms1_main.rb"
   sp_Pitch_set_stretch((sp_Pitch *)lv_pitch_1, _t1321);
-#line 595 "spms1_main.rb"
+#line 592 "spms1_main.rb"
   sp_int _t1324 = lv_source_eg_1_attack;
-#line 595 "spms1_main.rb"
+#line 592 "spms1_main.rb"
   sp_ofloat _t1323 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1324));
-#line 595 "spms1_main.rb"
+#line 592 "spms1_main.rb"
   sp_EnvGen_set_attack((sp_EnvGen *)lv_eg_1, _t1323);
-#line 596 "spms1_main.rb"
+#line 593 "spms1_main.rb"
   sp_int _t1326 = lv_source_eg_1_decay;
-#line 596 "spms1_main.rb"
+#line 593 "spms1_main.rb"
   sp_ofloat _t1325 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1326));
-#line 596 "spms1_main.rb"
+#line 593 "spms1_main.rb"
   sp_EnvGen_set_decay((sp_EnvGen *)lv_eg_1, _t1325);
-#line 597 "spms1_main.rb"
+#line 594 "spms1_main.rb"
   sp_int _t1328 = lv_source_eg_1_sustain;
-#line 597 "spms1_main.rb"
+#line 594 "spms1_main.rb"
   sp_ofloat _t1327 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1328));
-#line 597 "spms1_main.rb"
+#line 594 "spms1_main.rb"
   sp_EnvGen_set_sustain((sp_EnvGen *)lv_eg_1, _t1327);
-#line 598 "spms1_main.rb"
+#line 595 "spms1_main.rb"
   sp_int _t1330 = lv_source_eg_1_release_sw;
-#line 598 "spms1_main.rb"
+#line 595 "spms1_main.rb"
   sp_ofloat _t1329 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1330));
-#line 598 "spms1_main.rb"
+#line 595 "spms1_main.rb"
   sp_EnvGen_set_release_switch((sp_EnvGen *)lv_eg_1, _t1329);
-#line 599 "spms1_main.rb"
+#line 596 "spms1_main.rb"
   sp_int _t1332 = lv_source_eg_1_level;
-#line 599 "spms1_main.rb"
+#line 596 "spms1_main.rb"
   sp_ofloat _t1331 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1332));
-#line 599 "spms1_main.rb"
+#line 596 "spms1_main.rb"
   sp_EnvGen_set_level((sp_EnvGen *)lv_eg_1, _t1331);
-#line 600 "spms1_main.rb"
+#line 597 "spms1_main.rb"
   sp_int _t1334 = lv_source_eg_2_attack;
-#line 600 "spms1_main.rb"
+#line 597 "spms1_main.rb"
   sp_ofloat _t1333 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1334));
-#line 600 "spms1_main.rb"
+#line 597 "spms1_main.rb"
   sp_EnvGen_set_attack((sp_EnvGen *)lv_eg_2, _t1333);
-#line 601 "spms1_main.rb"
+#line 598 "spms1_main.rb"
   sp_int _t1336 = lv_source_eg_2_decay;
-#line 601 "spms1_main.rb"
+#line 598 "spms1_main.rb"
   sp_ofloat _t1335 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1336));
-#line 601 "spms1_main.rb"
+#line 598 "spms1_main.rb"
   sp_EnvGen_set_decay((sp_EnvGen *)lv_eg_2, _t1335);
-#line 602 "spms1_main.rb"
+#line 599 "spms1_main.rb"
   sp_int _t1338 = lv_source_eg_2_sustain;
-#line 602 "spms1_main.rb"
+#line 599 "spms1_main.rb"
   sp_ofloat _t1337 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1338));
-#line 602 "spms1_main.rb"
+#line 599 "spms1_main.rb"
   sp_EnvGen_set_sustain((sp_EnvGen *)lv_eg_2, _t1337);
-#line 603 "spms1_main.rb"
+#line 600 "spms1_main.rb"
   sp_int _t1340 = lv_source_eg_2_release_sw;
-#line 603 "spms1_main.rb"
+#line 600 "spms1_main.rb"
   sp_ofloat _t1339 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1340));
-#line 603 "spms1_main.rb"
+#line 600 "spms1_main.rb"
   sp_EnvGen_set_release_switch((sp_EnvGen *)lv_eg_2, _t1339);
-#line 604 "spms1_main.rb"
+#line 601 "spms1_main.rb"
   sp_int _t1342 = lv_source_eg_2_level;
-#line 604 "spms1_main.rb"
+#line 601 "spms1_main.rb"
   sp_ofloat _t1341 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1342));
-#line 604 "spms1_main.rb"
+#line 601 "spms1_main.rb"
   sp_EnvGen_set_level((sp_EnvGen *)lv_eg_2, _t1341);
-#line 605 "spms1_main.rb"
+#line 602 "spms1_main.rb"
   sp_int _t1344 = lv_source_lfo_1_wave;
-#line 605 "spms1_main.rb"
+#line 602 "spms1_main.rb"
   sp_ofloat _t1343 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1344));
-#line 605 "spms1_main.rb"
+#line 602 "spms1_main.rb"
   sp_LFO_set_wave((sp_LFO *)lv_lfo_1, _t1343);
-#line 606 "spms1_main.rb"
+#line 603 "spms1_main.rb"
   sp_int _t1346 = lv_source_lfo_1_rate;
-#line 606 "spms1_main.rb"
+#line 603 "spms1_main.rb"
   sp_ofloat _t1345 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1346));
-#line 606 "spms1_main.rb"
+#line 603 "spms1_main.rb"
   sp_LFO_set_rate((sp_LFO *)lv_lfo_1, _t1345);
-#line 607 "spms1_main.rb"
+#line 604 "spms1_main.rb"
   sp_int _t1348 = lv_source_lfo_1_level;
-#line 607 "spms1_main.rb"
+#line 604 "spms1_main.rb"
   sp_ofloat _t1347 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1348));
-#line 607 "spms1_main.rb"
+#line 604 "spms1_main.rb"
   sp_LFO_set_level((sp_LFO *)lv_lfo_1, _t1347);
-#line 608 "spms1_main.rb"
+#line 605 "spms1_main.rb"
   sp_int _t1350 = lv_source_lfo_1_rate_mod_amt;
-#line 608 "spms1_main.rb"
+#line 605 "spms1_main.rb"
   sp_ofloat _t1349 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1350));
-#line 608 "spms1_main.rb"
+#line 605 "spms1_main.rb"
   sp_LFO_set_rate_modulation_amount((sp_LFO *)lv_lfo_1, _t1349);
-#line 609 "spms1_main.rb"
+#line 606 "spms1_main.rb"
   sp_int _t1352 = lv_source_lfo_1_level_mod_amt;
-#line 609 "spms1_main.rb"
+#line 606 "spms1_main.rb"
   sp_ofloat _t1351 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1352));
-#line 609 "spms1_main.rb"
+#line 606 "spms1_main.rb"
   sp_LFO_set_level_modulation_amount((sp_LFO *)lv_lfo_1, _t1351);
-#line 610 "spms1_main.rb"
+#line 607 "spms1_main.rb"
   sp_int _t1354 = lv_source_lfo_1_reset_sw;
-#line 610 "spms1_main.rb"
+#line 607 "spms1_main.rb"
   sp_ofloat _t1353 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1354));
-#line 610 "spms1_main.rb"
+#line 607 "spms1_main.rb"
   sp_LFO_set_reset_switch((sp_LFO *)lv_lfo_1, _t1353);
-#line 611 "spms1_main.rb"
+#line 608 "spms1_main.rb"
   sp_int _t1356 = lv_source_mixer_1_level_1;
-#line 611 "spms1_main.rb"
+#line 608 "spms1_main.rb"
   sp_ofloat _t1355 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1356));
-#line 611 "spms1_main.rb"
+#line 608 "spms1_main.rb"
   sp_Mixer_set_level_1((sp_Mixer *)lv_mixer_1, _t1355);
-#line 612 "spms1_main.rb"
+#line 609 "spms1_main.rb"
   sp_int _t1358 = lv_source_mixer_1_level_2;
-#line 612 "spms1_main.rb"
+#line 609 "spms1_main.rb"
   sp_ofloat _t1357 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1358));
-#line 612 "spms1_main.rb"
+#line 609 "spms1_main.rb"
   sp_Mixer_set_level_2((sp_Mixer *)lv_mixer_1, _t1357);
-#line 613 "spms1_main.rb"
+#line 610 "spms1_main.rb"
   sp_int _t1360 = lv_source_mixer_1_level_3;
-#line 613 "spms1_main.rb"
+#line 610 "spms1_main.rb"
   sp_ofloat _t1359 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1360));
-#line 613 "spms1_main.rb"
+#line 610 "spms1_main.rb"
   sp_Mixer_set_level_3((sp_Mixer *)lv_mixer_1, _t1359);
-#line 614 "spms1_main.rb"
+#line 611 "spms1_main.rb"
   sp_int _t1362 = lv_source_mixer_1_level_4;
-#line 614 "spms1_main.rb"
+#line 611 "spms1_main.rb"
   sp_ofloat _t1361 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1362));
-#line 614 "spms1_main.rb"
+#line 611 "spms1_main.rb"
   sp_Mixer_set_level_4((sp_Mixer *)lv_mixer_1, _t1361);
-#line 615 "spms1_main.rb"
+#line 612 "spms1_main.rb"
   sp_int _t1364 = lv_source_mixer_1_out_level;
-#line 615 "spms1_main.rb"
+#line 612 "spms1_main.rb"
   sp_ofloat _t1363 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1364));
-#line 615 "spms1_main.rb"
+#line 612 "spms1_main.rb"
   sp_Mixer_set_out_level((sp_Mixer *)lv_mixer_1, _t1363);
-#line 616 "spms1_main.rb"
+#line 613 "spms1_main.rb"
   sp_int _t1366 = lv_source_osc_1_wave;
-#line 616 "spms1_main.rb"
+#line 613 "spms1_main.rb"
   sp_ofloat _t1365 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1366));
-#line 616 "spms1_main.rb"
+#line 613 "spms1_main.rb"
   sp_Osc_set_waveform((sp_Osc *)lv_osc_1, _t1365);
-#line 617 "spms1_main.rb"
+#line 614 "spms1_main.rb"
   sp_int _t1368 = lv_source_osc_1_pw;
-#line 617 "spms1_main.rb"
+#line 614 "spms1_main.rb"
   sp_ofloat _t1367 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1368));
-#line 617 "spms1_main.rb"
+#line 614 "spms1_main.rb"
   sp_Osc_set_pulse_width((sp_Osc *)lv_osc_1, _t1367);
-#line 618 "spms1_main.rb"
+#line 615 "spms1_main.rb"
   sp_int _t1370 = lv_source_osc_1_pitch_coarse;
-#line 618 "spms1_main.rb"
+#line 615 "spms1_main.rb"
   sp_ofloat _t1369 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1370));
-#line 618 "spms1_main.rb"
+#line 615 "spms1_main.rb"
   sp_Osc_set_pitch_coarse((sp_Osc *)lv_osc_1, _t1369);
-#line 619 "spms1_main.rb"
+#line 616 "spms1_main.rb"
   sp_int _t1372 = lv_source_osc_1_pitch_fine;
-#line 619 "spms1_main.rb"
+#line 616 "spms1_main.rb"
   sp_ofloat _t1371 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1372));
-#line 619 "spms1_main.rb"
+#line 616 "spms1_main.rb"
   sp_Osc_set_pitch_fine((sp_Osc *)lv_osc_1, _t1371);
-#line 620 "spms1_main.rb"
+#line 617 "spms1_main.rb"
   sp_int _t1374 = lv_source_osc_1_pitch_mod_1_amt;
-#line 620 "spms1_main.rb"
+#line 617 "spms1_main.rb"
   sp_ofloat _t1373 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1374));
-#line 620 "spms1_main.rb"
+#line 617 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_1_amount((sp_Osc *)lv_osc_1, _t1373);
-#line 621 "spms1_main.rb"
+#line 618 "spms1_main.rb"
   sp_int _t1376 = lv_source_osc_1_pitch_mod_1_pol;
-#line 621 "spms1_main.rb"
+#line 618 "spms1_main.rb"
   sp_ofloat _t1375 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1376));
-#line 621 "spms1_main.rb"
+#line 618 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_1_polarity((sp_Osc *)lv_osc_1, _t1375);
-#line 622 "spms1_main.rb"
+#line 619 "spms1_main.rb"
   sp_int _t1378 = lv_source_osc_1_pitch_mod_1_sw;
-#line 622 "spms1_main.rb"
+#line 619 "spms1_main.rb"
   sp_ofloat _t1377 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1378));
-#line 622 "spms1_main.rb"
+#line 619 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_1_switch((sp_Osc *)lv_osc_1, _t1377);
-#line 623 "spms1_main.rb"
+#line 620 "spms1_main.rb"
   sp_int _t1380 = lv_source_osc_1_pitch_mod_2_amt;
-#line 623 "spms1_main.rb"
+#line 620 "spms1_main.rb"
   sp_ofloat _t1379 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1380));
-#line 623 "spms1_main.rb"
+#line 620 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_2_amount((sp_Osc *)lv_osc_1, _t1379);
-#line 624 "spms1_main.rb"
+#line 621 "spms1_main.rb"
   sp_int _t1382 = lv_source_osc_1_pitch_mod_2_pol;
-#line 624 "spms1_main.rb"
+#line 621 "spms1_main.rb"
   sp_ofloat _t1381 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1382));
-#line 624 "spms1_main.rb"
+#line 621 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_2_polarity((sp_Osc *)lv_osc_1, _t1381);
-#line 625 "spms1_main.rb"
+#line 622 "spms1_main.rb"
   sp_int _t1384 = lv_source_osc_1_pitch_mod_2_sw;
-#line 625 "spms1_main.rb"
+#line 622 "spms1_main.rb"
   sp_ofloat _t1383 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1384));
-#line 625 "spms1_main.rb"
+#line 622 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_2_switch((sp_Osc *)lv_osc_1, _t1383);
-#line 626 "spms1_main.rb"
+#line 623 "spms1_main.rb"
   sp_int _t1386 = lv_source_osc_1_pw_mod_1_amt;
-#line 626 "spms1_main.rb"
+#line 623 "spms1_main.rb"
   sp_ofloat _t1385 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1386));
-#line 626 "spms1_main.rb"
+#line 623 "spms1_main.rb"
   sp_Osc_set_pw_modulation_1_amount((sp_Osc *)lv_osc_1, _t1385);
-#line 627 "spms1_main.rb"
+#line 624 "spms1_main.rb"
   sp_int _t1388 = lv_source_osc_1_pw_mod_1_pol;
-#line 627 "spms1_main.rb"
+#line 624 "spms1_main.rb"
   sp_ofloat _t1387 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1388));
-#line 627 "spms1_main.rb"
+#line 624 "spms1_main.rb"
   sp_Osc_set_pw_modulation_1_polarity((sp_Osc *)lv_osc_1, _t1387);
-#line 628 "spms1_main.rb"
+#line 625 "spms1_main.rb"
   sp_int _t1390 = lv_source_osc_1_pw_mod_2_amt;
-#line 628 "spms1_main.rb"
+#line 625 "spms1_main.rb"
   sp_ofloat _t1389 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1390));
-#line 628 "spms1_main.rb"
+#line 625 "spms1_main.rb"
   sp_Osc_set_pw_modulation_2_amount((sp_Osc *)lv_osc_1, _t1389);
-#line 629 "spms1_main.rb"
+#line 626 "spms1_main.rb"
   sp_int _t1392 = lv_source_osc_1_pw_mod_2_pol;
-#line 629 "spms1_main.rb"
+#line 626 "spms1_main.rb"
   sp_ofloat _t1391 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1392));
-#line 629 "spms1_main.rb"
+#line 626 "spms1_main.rb"
   sp_Osc_set_pw_modulation_2_polarity((sp_Osc *)lv_osc_1, _t1391);
-#line 630 "spms1_main.rb"
+#line 627 "spms1_main.rb"
   sp_int _t1394 = lv_source_osc_2_wave;
-#line 630 "spms1_main.rb"
+#line 627 "spms1_main.rb"
   sp_ofloat _t1393 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1394));
-#line 630 "spms1_main.rb"
+#line 627 "spms1_main.rb"
   sp_Osc_set_waveform((sp_Osc *)lv_osc_2, _t1393);
-#line 631 "spms1_main.rb"
+#line 628 "spms1_main.rb"
   sp_int _t1396 = lv_source_osc_2_pw;
-#line 631 "spms1_main.rb"
+#line 628 "spms1_main.rb"
   sp_ofloat _t1395 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1396));
-#line 631 "spms1_main.rb"
+#line 628 "spms1_main.rb"
   sp_Osc_set_pulse_width((sp_Osc *)lv_osc_2, _t1395);
-#line 632 "spms1_main.rb"
+#line 629 "spms1_main.rb"
   sp_int _t1398 = lv_source_osc_2_pitch_coarse;
-#line 632 "spms1_main.rb"
+#line 629 "spms1_main.rb"
   sp_ofloat _t1397 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1398));
-#line 632 "spms1_main.rb"
+#line 629 "spms1_main.rb"
   sp_Osc_set_pitch_coarse((sp_Osc *)lv_osc_2, _t1397);
-#line 633 "spms1_main.rb"
+#line 630 "spms1_main.rb"
   sp_int _t1400 = lv_source_osc_2_pitch_fine;
-#line 633 "spms1_main.rb"
+#line 630 "spms1_main.rb"
   sp_ofloat _t1399 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1400));
-#line 633 "spms1_main.rb"
+#line 630 "spms1_main.rb"
   sp_Osc_set_pitch_fine((sp_Osc *)lv_osc_2, _t1399);
-#line 634 "spms1_main.rb"
+#line 631 "spms1_main.rb"
   sp_int _t1402 = lv_source_osc_2_pitch_mod_1_amt;
-#line 634 "spms1_main.rb"
+#line 631 "spms1_main.rb"
   sp_ofloat _t1401 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1402));
-#line 634 "spms1_main.rb"
+#line 631 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_1_amount((sp_Osc *)lv_osc_2, _t1401);
-#line 635 "spms1_main.rb"
+#line 632 "spms1_main.rb"
   sp_int _t1404 = lv_source_osc_2_pitch_mod_1_pol;
-#line 635 "spms1_main.rb"
+#line 632 "spms1_main.rb"
   sp_ofloat _t1403 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1404));
-#line 635 "spms1_main.rb"
+#line 632 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_1_polarity((sp_Osc *)lv_osc_2, _t1403);
-#line 636 "spms1_main.rb"
+#line 633 "spms1_main.rb"
   sp_int _t1406 = lv_source_osc_2_pitch_mod_1_sw;
-#line 636 "spms1_main.rb"
+#line 633 "spms1_main.rb"
   sp_ofloat _t1405 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1406));
-#line 636 "spms1_main.rb"
+#line 633 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_1_switch((sp_Osc *)lv_osc_2, _t1405);
-#line 637 "spms1_main.rb"
+#line 634 "spms1_main.rb"
   sp_int _t1408 = lv_source_osc_2_pitch_mod_2_amt;
-#line 637 "spms1_main.rb"
+#line 634 "spms1_main.rb"
   sp_ofloat _t1407 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1408));
-#line 637 "spms1_main.rb"
+#line 634 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_2_amount((sp_Osc *)lv_osc_2, _t1407);
-#line 638 "spms1_main.rb"
+#line 635 "spms1_main.rb"
   sp_int _t1410 = lv_source_osc_2_pitch_mod_2_pol;
-#line 638 "spms1_main.rb"
+#line 635 "spms1_main.rb"
   sp_ofloat _t1409 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1410));
-#line 638 "spms1_main.rb"
+#line 635 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_2_polarity((sp_Osc *)lv_osc_2, _t1409);
-#line 639 "spms1_main.rb"
+#line 636 "spms1_main.rb"
   sp_int _t1412 = lv_source_osc_2_pitch_mod_2_sw;
-#line 639 "spms1_main.rb"
+#line 636 "spms1_main.rb"
   sp_ofloat _t1411 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1412));
-#line 639 "spms1_main.rb"
+#line 636 "spms1_main.rb"
   sp_Osc_set_pitch_modulation_2_switch((sp_Osc *)lv_osc_2, _t1411);
-#line 640 "spms1_main.rb"
+#line 637 "spms1_main.rb"
   sp_int _t1414 = lv_source_osc_2_pw_mod_1_amt;
-#line 640 "spms1_main.rb"
+#line 637 "spms1_main.rb"
   sp_ofloat _t1413 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1414));
-#line 640 "spms1_main.rb"
+#line 637 "spms1_main.rb"
   sp_Osc_set_pw_modulation_1_amount((sp_Osc *)lv_osc_2, _t1413);
-#line 641 "spms1_main.rb"
+#line 638 "spms1_main.rb"
   sp_int _t1416 = lv_source_osc_2_pw_mod_1_pol;
-#line 641 "spms1_main.rb"
+#line 638 "spms1_main.rb"
   sp_ofloat _t1415 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1416));
-#line 641 "spms1_main.rb"
+#line 638 "spms1_main.rb"
   sp_Osc_set_pw_modulation_1_polarity((sp_Osc *)lv_osc_2, _t1415);
-#line 642 "spms1_main.rb"
+#line 639 "spms1_main.rb"
   sp_int _t1418 = lv_source_osc_2_pw_mod_2_amt;
-#line 642 "spms1_main.rb"
+#line 639 "spms1_main.rb"
   sp_ofloat _t1417 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1418));
-#line 642 "spms1_main.rb"
+#line 639 "spms1_main.rb"
   sp_Osc_set_pw_modulation_2_amount((sp_Osc *)lv_osc_2, _t1417);
-#line 643 "spms1_main.rb"
+#line 640 "spms1_main.rb"
   sp_int _t1420 = lv_source_osc_2_pw_mod_2_pol;
-#line 643 "spms1_main.rb"
+#line 640 "spms1_main.rb"
   sp_ofloat _t1419 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1420));
-#line 643 "spms1_main.rb"
+#line 640 "spms1_main.rb"
   sp_Osc_set_pw_modulation_2_polarity((sp_Osc *)lv_osc_2, _t1419);
-#line 644 "spms1_main.rb"
+#line 641 "spms1_main.rb"
   sp_int _t1422 = lv_source_osc_2_sync_sw;
-#line 644 "spms1_main.rb"
+#line 641 "spms1_main.rb"
   sp_ofloat _t1421 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1422));
-#line 644 "spms1_main.rb"
+#line 641 "spms1_main.rb"
   sp_Osc_set_sync_switch((sp_Osc *)lv_osc_2, _t1421);
-#line 645 "spms1_main.rb"
+#line 642 "spms1_main.rb"
   sp_int _t1424 = lv_source_noise_1_color;
-#line 645 "spms1_main.rb"
+#line 642 "spms1_main.rb"
   sp_ofloat _t1423 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1424));
-#line 645 "spms1_main.rb"
+#line 642 "spms1_main.rb"
   sp_Noise_set_color((sp_Noise *)lv_noise_1, _t1423);
-#line 646 "spms1_main.rb"
+#line 643 "spms1_main.rb"
   sp_int _t1426 = lv_source_noise_1_level;
-#line 646 "spms1_main.rb"
+#line 643 "spms1_main.rb"
   sp_ofloat _t1425 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1426));
-#line 646 "spms1_main.rb"
+#line 643 "spms1_main.rb"
   sp_Noise_set_level((sp_Noise *)lv_noise_1, _t1425);
-#line 647 "spms1_main.rb"
+#line 644 "spms1_main.rb"
   sp_int _t1428 = lv_source_mixer_2_level_1;
-#line 647 "spms1_main.rb"
+#line 644 "spms1_main.rb"
   sp_ofloat _t1427 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1428));
-#line 647 "spms1_main.rb"
+#line 644 "spms1_main.rb"
   sp_Mixer_set_level_1((sp_Mixer *)lv_mixer_2, _t1427);
-#line 648 "spms1_main.rb"
+#line 645 "spms1_main.rb"
   sp_int _t1430 = lv_source_mixer_2_level_2;
-#line 648 "spms1_main.rb"
+#line 645 "spms1_main.rb"
   sp_ofloat _t1429 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1430));
-#line 648 "spms1_main.rb"
+#line 645 "spms1_main.rb"
   sp_Mixer_set_level_2((sp_Mixer *)lv_mixer_2, _t1429);
-#line 649 "spms1_main.rb"
+#line 646 "spms1_main.rb"
   sp_int _t1432 = lv_source_mixer_2_level_3;
-#line 649 "spms1_main.rb"
+#line 646 "spms1_main.rb"
   sp_ofloat _t1431 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1432));
-#line 649 "spms1_main.rb"
+#line 646 "spms1_main.rb"
   sp_Mixer_set_level_3((sp_Mixer *)lv_mixer_2, _t1431);
-#line 650 "spms1_main.rb"
+#line 647 "spms1_main.rb"
   sp_int _t1434 = lv_source_mixer_2_level_4;
-#line 650 "spms1_main.rb"
+#line 647 "spms1_main.rb"
   sp_ofloat _t1433 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1434));
-#line 650 "spms1_main.rb"
+#line 647 "spms1_main.rb"
   sp_Mixer_set_level_4((sp_Mixer *)lv_mixer_2, _t1433);
-#line 651 "spms1_main.rb"
+#line 648 "spms1_main.rb"
   sp_int _t1436 = lv_source_mixer_2_out_level;
-#line 651 "spms1_main.rb"
+#line 648 "spms1_main.rb"
   sp_ofloat _t1435 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1436));
-#line 651 "spms1_main.rb"
+#line 648 "spms1_main.rb"
   sp_Mixer_set_out_level((sp_Mixer *)lv_mixer_2, _t1435);
-#line 652 "spms1_main.rb"
+#line 649 "spms1_main.rb"
   sp_int _t1438 = lv_source_filter_1_mode;
-#line 652 "spms1_main.rb"
+#line 649 "spms1_main.rb"
   sp_ofloat _t1437 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1438));
-#line 652 "spms1_main.rb"
+#line 649 "spms1_main.rb"
   sp_Filter_set_mode((sp_Filter *)lv_filter_1, _t1437);
-#line 653 "spms1_main.rb"
+#line 650 "spms1_main.rb"
   sp_int _t1440 = lv_source_filter_1_cutoff;
-#line 653 "spms1_main.rb"
+#line 650 "spms1_main.rb"
   sp_ofloat _t1439 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1440));
-#line 653 "spms1_main.rb"
+#line 650 "spms1_main.rb"
   sp_Filter_set_cutoff((sp_Filter *)lv_filter_1, _t1439);
-#line 654 "spms1_main.rb"
+#line 651 "spms1_main.rb"
   sp_int _t1442 = lv_source_filter_1_resonance;
-#line 654 "spms1_main.rb"
+#line 651 "spms1_main.rb"
   sp_ofloat _t1441 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1442));
-#line 654 "spms1_main.rb"
+#line 651 "spms1_main.rb"
   sp_Filter_set_resonance((sp_Filter *)lv_filter_1, _t1441);
-#line 655 "spms1_main.rb"
+#line 652 "spms1_main.rb"
   sp_int _t1444 = lv_source_filter_1_drive;
-#line 655 "spms1_main.rb"
+#line 652 "spms1_main.rb"
   sp_ofloat _t1443 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1444));
-#line 655 "spms1_main.rb"
+#line 652 "spms1_main.rb"
   sp_Filter_set_drive((sp_Filter *)lv_filter_1, _t1443);
-#line 656 "spms1_main.rb"
+#line 653 "spms1_main.rb"
   sp_int _t1446 = lv_source_filter_1_gain_1;
-#line 656 "spms1_main.rb"
+#line 653 "spms1_main.rb"
   sp_ofloat _t1445 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1446));
-#line 656 "spms1_main.rb"
+#line 653 "spms1_main.rb"
   sp_Filter_set_gain_1((sp_Filter *)lv_filter_1, _t1445);
-#line 657 "spms1_main.rb"
+#line 654 "spms1_main.rb"
   sp_int _t1448 = lv_source_filter_1_gain_2;
-#line 657 "spms1_main.rb"
+#line 654 "spms1_main.rb"
   sp_ofloat _t1447 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1448));
-#line 657 "spms1_main.rb"
+#line 654 "spms1_main.rb"
   sp_Filter_set_gain_2((sp_Filter *)lv_filter_1, _t1447);
-#line 658 "spms1_main.rb"
+#line 655 "spms1_main.rb"
   sp_int _t1450 = lv_source_filter_1_pitch_amt;
-#line 658 "spms1_main.rb"
+#line 655 "spms1_main.rb"
   sp_ofloat _t1449 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1450));
-#line 658 "spms1_main.rb"
+#line 655 "spms1_main.rb"
   sp_Filter_set_pitch_amount((sp_Filter *)lv_filter_1, _t1449);
-#line 659 "spms1_main.rb"
+#line 656 "spms1_main.rb"
   sp_int _t1452 = lv_source_filter_1_pitch_pol;
-#line 659 "spms1_main.rb"
+#line 656 "spms1_main.rb"
   sp_ofloat _t1451 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1452));
-#line 659 "spms1_main.rb"
+#line 656 "spms1_main.rb"
   sp_Filter_set_pitch_polarity((sp_Filter *)lv_filter_1, _t1451);
-#line 660 "spms1_main.rb"
+#line 657 "spms1_main.rb"
   sp_int _t1454 = lv_source_filter_1_mod_1_amt;
-#line 660 "spms1_main.rb"
+#line 657 "spms1_main.rb"
   sp_ofloat _t1453 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1454));
-#line 660 "spms1_main.rb"
+#line 657 "spms1_main.rb"
   sp_Filter_set_modulation_1_amount((sp_Filter *)lv_filter_1, _t1453);
-#line 661 "spms1_main.rb"
+#line 658 "spms1_main.rb"
   sp_int _t1456 = lv_source_filter_1_mod_1_pol;
-#line 661 "spms1_main.rb"
+#line 658 "spms1_main.rb"
   sp_ofloat _t1455 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1456));
-#line 661 "spms1_main.rb"
+#line 658 "spms1_main.rb"
   sp_Filter_set_modulation_1_polarity((sp_Filter *)lv_filter_1, _t1455);
-#line 662 "spms1_main.rb"
+#line 659 "spms1_main.rb"
   sp_int _t1458 = lv_source_filter_1_mod_2_amt;
-#line 662 "spms1_main.rb"
+#line 659 "spms1_main.rb"
   sp_ofloat _t1457 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1458));
-#line 662 "spms1_main.rb"
+#line 659 "spms1_main.rb"
   sp_Filter_set_modulation_2_amount((sp_Filter *)lv_filter_1, _t1457);
-#line 663 "spms1_main.rb"
+#line 660 "spms1_main.rb"
   sp_int _t1460 = lv_source_filter_1_mod_2_pol;
-#line 663 "spms1_main.rb"
+#line 660 "spms1_main.rb"
   sp_ofloat _t1459 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1460));
-#line 663 "spms1_main.rb"
+#line 660 "spms1_main.rb"
   sp_Filter_set_modulation_2_polarity((sp_Filter *)lv_filter_1, _t1459);
-#line 664 "spms1_main.rb"
+#line 661 "spms1_main.rb"
   sp_int _t1462 = lv_source_filter_2_mode;
-#line 664 "spms1_main.rb"
+#line 661 "spms1_main.rb"
   sp_ofloat _t1461 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1462));
-#line 664 "spms1_main.rb"
+#line 661 "spms1_main.rb"
   sp_Filter_set_mode((sp_Filter *)lv_filter_2, _t1461);
-#line 665 "spms1_main.rb"
+#line 662 "spms1_main.rb"
   sp_int _t1464 = lv_source_filter_2_cutoff;
-#line 665 "spms1_main.rb"
+#line 662 "spms1_main.rb"
   sp_ofloat _t1463 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1464));
-#line 665 "spms1_main.rb"
+#line 662 "spms1_main.rb"
   sp_Filter_set_cutoff((sp_Filter *)lv_filter_2, _t1463);
-#line 666 "spms1_main.rb"
+#line 663 "spms1_main.rb"
   sp_int _t1466 = lv_source_filter_2_resonance;
-#line 666 "spms1_main.rb"
+#line 663 "spms1_main.rb"
   sp_ofloat _t1465 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1466));
-#line 666 "spms1_main.rb"
+#line 663 "spms1_main.rb"
   sp_Filter_set_resonance((sp_Filter *)lv_filter_2, _t1465);
-#line 667 "spms1_main.rb"
+#line 664 "spms1_main.rb"
   sp_int _t1468 = lv_source_filter_2_drive;
-#line 667 "spms1_main.rb"
+#line 664 "spms1_main.rb"
   sp_ofloat _t1467 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1468));
-#line 667 "spms1_main.rb"
+#line 664 "spms1_main.rb"
   sp_Filter_set_drive((sp_Filter *)lv_filter_2, _t1467);
-#line 668 "spms1_main.rb"
+#line 665 "spms1_main.rb"
   sp_int _t1470 = lv_source_filter_2_gain_1;
-#line 668 "spms1_main.rb"
+#line 665 "spms1_main.rb"
   sp_ofloat _t1469 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1470));
-#line 668 "spms1_main.rb"
+#line 665 "spms1_main.rb"
   sp_Filter_set_gain_1((sp_Filter *)lv_filter_2, _t1469);
-#line 669 "spms1_main.rb"
+#line 666 "spms1_main.rb"
   sp_int _t1472 = lv_source_filter_2_gain_2;
-#line 669 "spms1_main.rb"
+#line 666 "spms1_main.rb"
   sp_ofloat _t1471 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1472));
-#line 669 "spms1_main.rb"
+#line 666 "spms1_main.rb"
   sp_Filter_set_gain_2((sp_Filter *)lv_filter_2, _t1471);
-#line 670 "spms1_main.rb"
+#line 667 "spms1_main.rb"
   sp_int _t1474 = lv_source_filter_2_pitch_amt;
-#line 670 "spms1_main.rb"
+#line 667 "spms1_main.rb"
   sp_ofloat _t1473 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1474));
-#line 670 "spms1_main.rb"
+#line 667 "spms1_main.rb"
   sp_Filter_set_pitch_amount((sp_Filter *)lv_filter_2, _t1473);
-#line 671 "spms1_main.rb"
+#line 668 "spms1_main.rb"
   sp_int _t1476 = lv_source_filter_2_pitch_pol;
-#line 671 "spms1_main.rb"
+#line 668 "spms1_main.rb"
   sp_ofloat _t1475 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1476));
-#line 671 "spms1_main.rb"
+#line 668 "spms1_main.rb"
   sp_Filter_set_pitch_polarity((sp_Filter *)lv_filter_2, _t1475);
-#line 672 "spms1_main.rb"
+#line 669 "spms1_main.rb"
   sp_int _t1478 = lv_source_filter_2_mod_1_amt;
-#line 672 "spms1_main.rb"
+#line 669 "spms1_main.rb"
   sp_ofloat _t1477 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1478));
-#line 672 "spms1_main.rb"
+#line 669 "spms1_main.rb"
   sp_Filter_set_modulation_1_amount((sp_Filter *)lv_filter_2, _t1477);
-#line 673 "spms1_main.rb"
+#line 670 "spms1_main.rb"
   sp_int _t1480 = lv_source_filter_2_mod_1_pol;
-#line 673 "spms1_main.rb"
+#line 670 "spms1_main.rb"
   sp_ofloat _t1479 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1480));
-#line 673 "spms1_main.rb"
+#line 670 "spms1_main.rb"
   sp_Filter_set_modulation_1_polarity((sp_Filter *)lv_filter_2, _t1479);
-#line 674 "spms1_main.rb"
+#line 671 "spms1_main.rb"
   sp_int _t1482 = lv_source_filter_2_mod_2_amt;
-#line 674 "spms1_main.rb"
+#line 671 "spms1_main.rb"
   sp_ofloat _t1481 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1482));
-#line 674 "spms1_main.rb"
+#line 671 "spms1_main.rb"
   sp_Filter_set_modulation_2_amount((sp_Filter *)lv_filter_2, _t1481);
-#line 675 "spms1_main.rb"
+#line 672 "spms1_main.rb"
   sp_int _t1484 = lv_source_filter_2_mod_2_pol;
-#line 675 "spms1_main.rb"
+#line 672 "spms1_main.rb"
   sp_ofloat _t1483 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1484));
-#line 675 "spms1_main.rb"
+#line 672 "spms1_main.rb"
   sp_Filter_set_modulation_2_polarity((sp_Filter *)lv_filter_2, _t1483);
-#line 676 "spms1_main.rb"
+#line 673 "spms1_main.rb"
   sp_int _t1486 = lv_source_amp_1_gain_1;
-#line 676 "spms1_main.rb"
+#line 673 "spms1_main.rb"
   sp_ofloat _t1485 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1486));
-#line 676 "spms1_main.rb"
+#line 673 "spms1_main.rb"
   sp_Amp_set_gain_1((sp_Amp *)lv_amp_1, _t1485);
-#line 677 "spms1_main.rb"
+#line 674 "spms1_main.rb"
   sp_int _t1488 = lv_source_amp_1_gain_2;
-#line 677 "spms1_main.rb"
+#line 674 "spms1_main.rb"
   sp_ofloat _t1487 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1488));
-#line 677 "spms1_main.rb"
+#line 674 "spms1_main.rb"
   sp_Amp_set_gain_2((sp_Amp *)lv_amp_1, _t1487);
-#line 678 "spms1_main.rb"
+#line 675 "spms1_main.rb"
   sp_int _t1490 = lv_source_amp_1_distortion;
-#line 678 "spms1_main.rb"
+#line 675 "spms1_main.rb"
   sp_ofloat _t1489 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1490));
-#line 678 "spms1_main.rb"
+#line 675 "spms1_main.rb"
   sp_Amp_set_distortion((sp_Amp *)lv_amp_1, _t1489);
-#line 679 "spms1_main.rb"
+#line 676 "spms1_main.rb"
   sp_int _t1492 = lv_source_amp_1_mod_1_2_mix;
-#line 679 "spms1_main.rb"
+#line 676 "spms1_main.rb"
   sp_ofloat _t1491 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1492));
-#line 679 "spms1_main.rb"
+#line 676 "spms1_main.rb"
   sp_Amp_set_modulation_mix((sp_Amp *)lv_amp_1, _t1491);
-#line 680 "spms1_main.rb"
+#line 677 "spms1_main.rb"
   sp_int _t1494 = lv_source_amp_1_limiter_sw;
-#line 680 "spms1_main.rb"
+#line 677 "spms1_main.rb"
   sp_ofloat _t1493 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1494));
-#line 680 "spms1_main.rb"
+#line 677 "spms1_main.rb"
   sp_Amp_set_limiter_switch((sp_Amp *)lv_amp_1, _t1493);
-#line 681 "spms1_main.rb"
+#line 678 "spms1_main.rb"
   sp_int _t1496 = lv_source_chorus_1_mix;
-#line 681 "spms1_main.rb"
+#line 678 "spms1_main.rb"
   sp_ofloat _t1495 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1496));
-#line 681 "spms1_main.rb"
+#line 678 "spms1_main.rb"
   sp_Chorus_set_mix((sp_Chorus *)lv_chorus_1, _t1495);
-#line 682 "spms1_main.rb"
+#line 679 "spms1_main.rb"
   sp_int _t1498 = lv_source_chorus_1_rate;
-#line 682 "spms1_main.rb"
+#line 679 "spms1_main.rb"
   sp_ofloat _t1497 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1498));
-#line 682 "spms1_main.rb"
+#line 679 "spms1_main.rb"
   sp_Chorus_set_rate((sp_Chorus *)lv_chorus_1, _t1497);
-#line 683 "spms1_main.rb"
+#line 680 "spms1_main.rb"
   sp_int _t1500 = lv_source_chorus_1_depth;
-#line 683 "spms1_main.rb"
+#line 680 "spms1_main.rb"
   sp_ofloat _t1499 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1500));
-#line 683 "spms1_main.rb"
+#line 680 "spms1_main.rb"
   sp_Chorus_set_depth((sp_Chorus *)lv_chorus_1, _t1499);
-#line 684 "spms1_main.rb"
+#line 681 "spms1_main.rb"
   sp_int _t1502 = lv_source_delay_1_mix;
-#line 684 "spms1_main.rb"
+#line 681 "spms1_main.rb"
   sp_ofloat _t1501 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1502));
-#line 684 "spms1_main.rb"
+#line 681 "spms1_main.rb"
   sp_Delay_set_mix((sp_Delay *)lv_delay_1, _t1501);
-#line 685 "spms1_main.rb"
+#line 682 "spms1_main.rb"
   sp_int _t1504 = lv_source_delay_1_time;
-#line 685 "spms1_main.rb"
+#line 682 "spms1_main.rb"
   sp_ofloat _t1503 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1504));
-#line 685 "spms1_main.rb"
+#line 682 "spms1_main.rb"
   sp_Delay_set_time((sp_Delay *)lv_delay_1, _t1503);
-#line 686 "spms1_main.rb"
+#line 683 "spms1_main.rb"
   sp_int _t1506 = lv_source_delay_1_feedback;
-#line 686 "spms1_main.rb"
+#line 683 "spms1_main.rb"
   sp_ofloat _t1505 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t1506));
-#line 686 "spms1_main.rb"
+#line 683 "spms1_main.rb"
   sp_Delay_set_feedback((sp_Delay *)lv_delay_1, _t1505);
-#line 687 "spms1_main.rb"
+#line 684 "spms1_main.rb"
   SP_FLT(0.0);
-#line 687 "spms1_main.rb"
+#line 684 "spms1_main.rb"
 }
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
 sp_int sp_Spms1_s_process_buffer(void) {
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     SP_GC_SAVE();
-#line 695 "spms1_main.rb"
-    struct { sp_gc_frame_hdr h; sp_RbVal v[1]; void **p[20]; } _gcf = {{1, 20}}; SP_GC_ROOT_FRAME(_gcf);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
+    struct { sp_gc_frame_hdr h; sp_RbVal v[1]; void **p[18]; } _gcf = {{1, 18}}; SP_GC_ROOT_FRAME(_gcf);
+#line 692 "spms1_main.rb"
     sp_Pitch * lv_pitch_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[0] = SP_GC_ENTRY_PTR(lv_pitch_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_EnvGen * lv_eg_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[1] = SP_GC_ENTRY_PTR(lv_eg_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_EnvGen * lv_eg_2 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[2] = SP_GC_ENTRY_PTR(lv_eg_2);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_LFO * lv_lfo_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[3] = SP_GC_ENTRY_PTR(lv_lfo_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Mixer * lv_mixer_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[4] = SP_GC_ENTRY_PTR(lv_mixer_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Osc * lv_osc_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[5] = SP_GC_ENTRY_PTR(lv_osc_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Osc * lv_osc_2 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[6] = SP_GC_ENTRY_PTR(lv_osc_2);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Noise * lv_noise_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[7] = SP_GC_ENTRY_PTR(lv_noise_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Mixer * lv_mixer_2 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[8] = SP_GC_ENTRY_PTR(lv_mixer_2);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Filter * lv_filter_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[9] = SP_GC_ENTRY_PTR(lv_filter_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Filter * lv_filter_2 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[10] = SP_GC_ENTRY_PTR(lv_filter_2);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Amp * lv_amp_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[11] = SP_GC_ENTRY_PTR(lv_amp_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Chorus * lv_chorus_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[12] = SP_GC_ENTRY_PTR(lv_chorus_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_Delay * lv_delay_1 = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[13] = SP_GC_ENTRY_PTR(lv_delay_1);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_IntArray * lv_winning_slot = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[14] = SP_GC_ENTRY_PTR(lv_winning_slot);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_IntArray * lv_order_written = NULL;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     _gcf.p[15] = SP_GC_ENTRY_PTR(lv_order_written);
-#line 695 "spms1_main.rb"
-    sp_FloatArray * lv_audio_buffer_l = NULL;
-#line 695 "spms1_main.rb"
-    _gcf.p[16] = SP_GC_ENTRY_PTR(lv_audio_buffer_l);
-#line 695 "spms1_main.rb"
-    sp_FloatArray * lv_audio_buffer_r = NULL;
-#line 695 "spms1_main.rb"
-    _gcf.p[17] = SP_GC_ENTRY_PTR(lv_audio_buffer_r);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_SignalBus * lv_signals = NULL;
-#line 695 "spms1_main.rb"
-    _gcf.p[18] = SP_GC_ENTRY_PTR(lv_signals);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
+    _gcf.p[16] = SP_GC_ENTRY_PTR(lv_signals);
+#line 692 "spms1_main.rb"
     sp_Spms1FaderState * lv_fader_state = NULL;
-#line 695 "spms1_main.rb"
-    _gcf.p[19] = SP_GC_ENTRY_PTR(lv_fader_state);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
+    _gcf.p[17] = SP_GC_ENTRY_PTR(lv_fader_state);
+#line 692 "spms1_main.rb"
     sp_int lv_output_fade_position = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_output_fade_direction = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_mute_count = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_bool lv_mute_waiting = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_save_count = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_bool lv_save_waiting = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_program_count = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_bool lv_program_waiting = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_output_hold_buffers = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_bool lv_muted = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_bool lv_saving = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_bool lv_loading = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_float lv_output_gain = SP_FLT(0.0);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_float lv_output_gain_step = SP_FLT(0.0);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_slot = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_listed_count = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_module_id = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_oint lv_winner = sp_oint_of(0);
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_active_count = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_pitch_1_pitch_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_pitch_1_gate_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_pitch_1_bend_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_eg_1_gate_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_eg_2_gate_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_lfo_1_rate_mod_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_lfo_1_level_mod_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_lfo_1_reset_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_mixer_1_in_1 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_mixer_1_in_2 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_mixer_1_in_3 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_mixer_1_in_4 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_mod_1_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_1_pitch_mod_2_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_1_pw_mod_1_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_1_pw_mod_2_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_mod_1_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_2_pitch_mod_2_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_2_pw_mod_1_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_2_pw_mod_2_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_osc_2_sync_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_mixer_2_in_1 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_mixer_2_in_2 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_mixer_2_in_3 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_mixer_2_in_4 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_1_audio_in_1 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_1_audio_in_2 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_1_pitch_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_1_mod_1_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_1_mod_2_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_2_audio_in_1 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_2_audio_in_2 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_2_pitch_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_2_mod_1_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_filter_2_mod_2_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_amp_1_audio_in_1 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_amp_1_audio_in_2 = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_amp_1_mod_1_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_amp_1_mod_2_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_chorus_1_audio_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_delay_1_audio_in_l = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_delay_1_audio_in_r = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_output_l = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_output_r = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_source_lfo_1_s_h_in = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_int lv_i = 0;
-#line 695 "spms1_main.rb"
+#line 692 "spms1_main.rb"
     sp_bool lv_control_tick = 0;
+#line 692 "spms1_main.rb"
+    sp_int lv_B23_ps14process_buffer_2388_i = 0;
 #line 695 "spms1_main.rb"
-    sp_int lv_B23_ps14process_buffer_2390_i = 0;
-#line 698 "spms1_main.rb"
   lv_pitch_1 = (sp_init_in_progress_PITCH_1 ? (sp_raise_cls("NameError", "uninitialized constant PITCH_1"), cst_PITCH_1) : cst_PITCH_1);
-#line 699 "spms1_main.rb"
+#line 696 "spms1_main.rb"
   lv_eg_1 = (sp_init_in_progress_EG_1 ? (sp_raise_cls("NameError", "uninitialized constant EG_1"), cst_EG_1) : cst_EG_1);
-#line 700 "spms1_main.rb"
+#line 697 "spms1_main.rb"
   lv_eg_2 = (sp_init_in_progress_EG_2 ? (sp_raise_cls("NameError", "uninitialized constant EG_2"), cst_EG_2) : cst_EG_2);
-#line 701 "spms1_main.rb"
+#line 698 "spms1_main.rb"
   lv_lfo_1 = (sp_init_in_progress_LFO_1 ? (sp_raise_cls("NameError", "uninitialized constant LFO_1"), cst_LFO_1) : cst_LFO_1);
-#line 702 "spms1_main.rb"
+#line 699 "spms1_main.rb"
   lv_mixer_1 = (sp_init_in_progress_MIXER_1 ? (sp_raise_cls("NameError", "uninitialized constant MIXER_1"), cst_MIXER_1) : cst_MIXER_1);
-#line 703 "spms1_main.rb"
+#line 700 "spms1_main.rb"
   lv_osc_1 = (sp_init_in_progress_OSC_1 ? (sp_raise_cls("NameError", "uninitialized constant OSC_1"), cst_OSC_1) : cst_OSC_1);
-#line 704 "spms1_main.rb"
+#line 701 "spms1_main.rb"
   lv_osc_2 = (sp_init_in_progress_OSC_2 ? (sp_raise_cls("NameError", "uninitialized constant OSC_2"), cst_OSC_2) : cst_OSC_2);
-#line 705 "spms1_main.rb"
+#line 702 "spms1_main.rb"
   lv_noise_1 = (sp_init_in_progress_NOISE_1 ? (sp_raise_cls("NameError", "uninitialized constant NOISE_1"), cst_NOISE_1) : cst_NOISE_1);
-#line 706 "spms1_main.rb"
+#line 703 "spms1_main.rb"
   lv_mixer_2 = (sp_init_in_progress_MIXER_2 ? (sp_raise_cls("NameError", "uninitialized constant MIXER_2"), cst_MIXER_2) : cst_MIXER_2);
-#line 707 "spms1_main.rb"
+#line 704 "spms1_main.rb"
   lv_filter_1 = (sp_init_in_progress_FILTER_1 ? (sp_raise_cls("NameError", "uninitialized constant FILTER_1"), cst_FILTER_1) : cst_FILTER_1);
-#line 708 "spms1_main.rb"
+#line 705 "spms1_main.rb"
   lv_filter_2 = (sp_init_in_progress_FILTER_2 ? (sp_raise_cls("NameError", "uninitialized constant FILTER_2"), cst_FILTER_2) : cst_FILTER_2);
-#line 709 "spms1_main.rb"
+#line 706 "spms1_main.rb"
   lv_amp_1 = (sp_init_in_progress_AMP_1 ? (sp_raise_cls("NameError", "uninitialized constant AMP_1"), cst_AMP_1) : cst_AMP_1);
-#line 710 "spms1_main.rb"
+#line 707 "spms1_main.rb"
   lv_chorus_1 = (sp_init_in_progress_CHORUS_1 ? (sp_raise_cls("NameError", "uninitialized constant CHORUS_1"), cst_CHORUS_1) : cst_CHORUS_1);
-#line 711 "spms1_main.rb"
+#line 708 "spms1_main.rb"
   lv_delay_1 = (sp_init_in_progress_DELAY_1 ? (sp_raise_cls("NameError", "uninitialized constant DELAY_1"), cst_DELAY_1) : cst_DELAY_1);
-#line 713 "spms1_main.rb"
+#line 710 "spms1_main.rb"
   lv_winning_slot = cst_WINNING_SLOT;
-#line 714 "spms1_main.rb"
+#line 711 "spms1_main.rb"
   lv_order_written = cst_ORDER_WRITTEN;
-#line 715 "spms1_main.rb"
-  lv_audio_buffer_l = cst_AUDIO_BUFFER_L;
-#line 716 "spms1_main.rb"
-  lv_audio_buffer_r = cst_AUDIO_BUFFER_R;
-#line 717 "spms1_main.rb"
+#line 712 "spms1_main.rb"
   lv_signals = (sp_init_in_progress_SIGNALS ? (sp_raise_cls("NameError", "uninitialized constant SIGNALS"), cst_SIGNALS) : cst_SIGNALS);
-#line 718 "spms1_main.rb"
+#line 713 "spms1_main.rb"
   lv_fader_state = (sp_init_in_progress_FADER_STATE ? (sp_raise_cls("NameError", "uninitialized constant FADER_STATE"), cst_FADER_STATE) : cst_FADER_STATE);
-#line 719 "spms1_main.rb"
+#line 714 "spms1_main.rb"
   lv_output_fade_position = (lv_fader_state)->iv_output_fade_position;
-#line 720 "spms1_main.rb"
+#line 715 "spms1_main.rb"
   lv_output_fade_direction = (lv_fader_state)->iv_output_fade_direction;
-#line 721 "spms1_main.rb"
+#line 716 "spms1_main.rb"
   lv_mute_count = (lv_fader_state)->iv_mute_count;
-#line 722 "spms1_main.rb"
+#line 717 "spms1_main.rb"
   lv_mute_waiting = (lv_fader_state)->iv_mute_waiting;
-#line 723 "spms1_main.rb"
+#line 718 "spms1_main.rb"
   lv_save_count = (lv_fader_state)->iv_save_count;
-#line 724 "spms1_main.rb"
+#line 719 "spms1_main.rb"
   lv_save_waiting = (lv_fader_state)->iv_save_waiting;
-#line 725 "spms1_main.rb"
+#line 720 "spms1_main.rb"
   lv_program_count = (lv_fader_state)->iv_program_count;
-#line 726 "spms1_main.rb"
+#line 721 "spms1_main.rb"
   lv_program_waiting = (lv_fader_state)->iv_program_waiting;
-#line 727 "spms1_main.rb"
+#line 722 "spms1_main.rb"
   lv_output_hold_buffers = (lv_fader_state)->iv_output_hold_buffers;
-#line 729 "spms1_main.rb"
+#line 724 "spms1_main.rb"
   ((void)(sp_midi_receive()), (const char *)0);
-#line 731 "spms1_main.rb"
+#line 726 "spms1_main.rb"
   (start_debug_measure(), (sp_int)0);
-#line 733 "spms1_main.rb"
+#line 728 "spms1_main.rb"
   sp_int _t2 = 5LL;
-#line 733 "spms1_main.rb"
+#line 728 "spms1_main.rb"
   sp_ofloat _t3 = sp_ofloat_of(((({ sp_oint _t5 = sp_oint_of(((sp_int)(get_midi_note_on_pitch(((uint8_t)(0LL)))))); _t5.nil ? SP_FLT(0.0) : (sp_float)_t5.v; }) * ((SP_FLT(1.0) / SP_FLT(120.0)))) - SP_FLT(0.5)));
-#line 733 "spms1_main.rb"
+#line 728 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t2, _t3));
-#line 734 "spms1_main.rb"
+#line 729 "spms1_main.rb"
   sp_int _t6 = 6LL;
-#line 734 "spms1_main.rb"
+#line 729 "spms1_main.rb"
   sp_ofloat _t7 = sp_ofloat_of(({ sp_oint _t9 = sp_oint_of(((sp_int)(get_midi_note_on_state(((uint8_t)(0LL)))))); _t9.nil ? SP_FLT(0.0) : (sp_float)_t9.v; }));
-#line 734 "spms1_main.rb"
+#line 729 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t6, _t7));
-#line 742 "spms1_main.rb"
+#line 737 "spms1_main.rb"
   sp_int _t10 = 7LL;
-#line 742 "spms1_main.rb"
+#line 737 "spms1_main.rb"
   sp_ofloat _t11 = sp_ofloat_of((((sp_float)(sp_idiv(sp_int_add(((sp_int)(get_midi_pitch_bend(((uint8_t)(0LL))))), 1LL), 2LL))) * ((SP_FLT(1.0) / SP_FLT(8192.0)))));
-#line 742 "spms1_main.rb"
+#line 737 "spms1_main.rb"
   (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t10, _t11));
-#line 747 "spms1_main.rb"
+#line 742 "spms1_main.rb"
   if ((((sp_int)(get_midi_mute_count(((uint8_t)(0LL))))) != lv_mute_count)) {
-#line 748 "spms1_main.rb"
+#line 743 "spms1_main.rb"
     lv_mute_count = ((sp_int)(get_midi_mute_count(((uint8_t)(0LL)))));
-#line 749 "spms1_main.rb"
+#line 744 "spms1_main.rb"
     lv_mute_waiting = 1;
-#line 749 "spms1_main.rb"
+#line 744 "spms1_main.rb"
   }
-#line 751 "spms1_main.rb"
+#line 746 "spms1_main.rb"
   if ((((sp_int)(get_midi_save_count(((uint8_t)(0LL))))) != lv_save_count)) {
-#line 752 "spms1_main.rb"
+#line 747 "spms1_main.rb"
     lv_save_count = ((sp_int)(get_midi_save_count(((uint8_t)(0LL)))));
-#line 753 "spms1_main.rb"
+#line 748 "spms1_main.rb"
     lv_save_waiting = 1;
-#line 753 "spms1_main.rb"
+#line 748 "spms1_main.rb"
   }
-#line 755 "spms1_main.rb"
+#line 750 "spms1_main.rb"
   if ((((sp_int)(get_midi_program_count(((uint8_t)(0LL))))) != lv_program_count)) {
-#line 756 "spms1_main.rb"
+#line 751 "spms1_main.rb"
     lv_program_count = ((sp_int)(get_midi_program_count(((uint8_t)(0LL)))));
-#line 757 "spms1_main.rb"
+#line 752 "spms1_main.rb"
     lv_program_waiting = 1;
-#line 757 "spms1_main.rb"
+#line 752 "spms1_main.rb"
   }
-#line 759 "spms1_main.rb"
+#line 754 "spms1_main.rb"
   lv_muted = (((sp_int)(get_midi_mute(((uint8_t)(0LL))))) != 0LL);
-#line 760 "spms1_main.rb"
+#line 755 "spms1_main.rb"
   lv_saving = 0;
-#line 761 "spms1_main.rb"
+#line 756 "spms1_main.rb"
   lv_loading = 0;
-#line 762 "spms1_main.rb"
+#line 757 "spms1_main.rb"
   if ((lv_output_fade_position == 0LL)) {
-#line 763 "spms1_main.rb"
+#line 758 "spms1_main.rb"
     lv_mute_waiting = 0;
-#line 764 "spms1_main.rb"
+#line 759 "spms1_main.rb"
     lv_saving = lv_save_waiting;
-#line 765 "spms1_main.rb"
+#line 760 "spms1_main.rb"
     lv_save_waiting = 0;
-#line 766 "spms1_main.rb"
+#line 761 "spms1_main.rb"
     lv_loading = lv_program_waiting;
-#line 767 "spms1_main.rb"
+#line 762 "spms1_main.rb"
     lv_program_waiting = 0;
-#line 768 "spms1_main.rb"
+#line 763 "spms1_main.rb"
     lv_output_hold_buffers = (sp_int_sub(lv_output_hold_buffers, (((lv_output_hold_buffers > 0LL)) ? 1LL : 0LL)));
-#line 769 "spms1_main.rb"
+#line 764 "spms1_main.rb"
     lv_output_fade_direction = ((((((!lv_muted) && (!lv_saving)) && (!lv_loading)) && (lv_output_hold_buffers == 0LL))) ? 1LL : 0LL);
+#line 764 "spms1_main.rb"
+  }
+#line 765 "spms1_main.rb"
+  else if (((lv_output_fade_position == cst_OUTPUT_FADE_SAMPLES) && ((((lv_muted || lv_mute_waiting) || lv_save_waiting) || lv_program_waiting)))) {
+#line 766 "spms1_main.rb"
+    lv_output_fade_direction = -1LL;
+#line 767 "spms1_main.rb"
+    lv_output_hold_buffers = cst_OUTPUT_HOLD_BUFFERS;
+#line 767 "spms1_main.rb"
+  }
+#line 768 "spms1_main.rb"
+  else if ((lv_output_fade_position == cst_OUTPUT_FADE_SAMPLES)) {
+#line 769 "spms1_main.rb"
+    lv_output_fade_direction = 0LL;
 #line 769 "spms1_main.rb"
   }
-#line 770 "spms1_main.rb"
-  else if (((lv_output_fade_position == cst_OUTPUT_FADE_SAMPLES) && ((((lv_muted || lv_mute_waiting) || lv_save_waiting) || lv_program_waiting)))) {
 #line 771 "spms1_main.rb"
-    lv_output_fade_direction = -1LL;
-#line 772 "spms1_main.rb"
-    lv_output_hold_buffers = cst_OUTPUT_HOLD_BUFFERS;
-#line 772 "spms1_main.rb"
-  }
-#line 773 "spms1_main.rb"
-  else if ((lv_output_fade_position == cst_OUTPUT_FADE_SAMPLES)) {
-#line 774 "spms1_main.rb"
-    lv_output_fade_direction = 0LL;
-#line 774 "spms1_main.rb"
-  }
-#line 776 "spms1_main.rb"
   lv_output_gain = ({ sp_float _t22 = ({ sp_oint _t20 = sp_oint_of(lv_output_fade_position); _t20.nil ? SP_FLT(0.0) : (sp_float)_t20.v; }); sp_float _t23 = ({ sp_oint _t21 = sp_oint_of(cst_OUTPUT_FADE_SAMPLES); _t21.nil ? SP_FLT(0.0) : (sp_float)_t21.v; }); (_t22 / _t23); });
-#line 777 "spms1_main.rb"
+#line 772 "spms1_main.rb"
   lv_output_gain_step = (({ sp_oint _t24 = sp_oint_of(lv_output_fade_direction); _t24.nil ? SP_FLT(0.0) : (sp_float)_t24.v; }) * cst_OUTPUT_FADE_STEP);
-#line 781 "spms1_main.rb"
+#line 776 "spms1_main.rb"
   lv_slot = 0LL;
-#line 782 "spms1_main.rb"
+#line 777 "spms1_main.rb"
   while ((lv_slot < 32LL)) {
-#line 783 "spms1_main.rb"
+#line 778 "spms1_main.rb"
     (set_active_module(((int32_t)(lv_slot)), ((int32_t)(((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(sp_int_add(0LL, lv_slot))))))))), (sp_int)0);
-#line 784 "spms1_main.rb"
+#line 779 "spms1_main.rb"
     lv_slot = (sp_int_add(lv_slot, 1LL));
-#line 784 "spms1_main.rb"
+#line 779 "spms1_main.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 784 "spms1_main.rb"
+#line 779 "spms1_main.rb"
   }
-#line 787 "spms1_main.rb"
+#line 782 "spms1_main.rb"
   lv_listed_count = 0LL;
-#line 788 "spms1_main.rb"
+#line 783 "spms1_main.rb"
   while (((lv_listed_count < 32LL) && (((sp_int)(get_active_module(((int32_t)(lv_listed_count))))) != 0LL))) {
-#line 789 "spms1_main.rb"
+#line 784 "spms1_main.rb"
     { sp_IntArray *_t29 = lv_order_written; _gcf.v[0] = SP_GC_SLOT_PTR(_t29); sp_int _t28 = lv_listed_count; sp_IntArray_set(_t29, _t28, ((sp_int)(get_midi_run_order_written(((uint8_t)(0LL)), ((int32_t)(lv_listed_count)))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
-#line 790 "spms1_main.rb"
+#line 785 "spms1_main.rb"
     { sp_IntArray *_t32 = lv_winning_slot; _gcf.v[0] = SP_GC_SLOT_PTR(_t32); sp_int _t31 = ((sp_int)(get_active_module(((int32_t)(lv_listed_count))))); sp_IntArray_set(_t32, _t31, -1LL); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
-#line 791 "spms1_main.rb"
+#line 786 "spms1_main.rb"
     lv_listed_count = (sp_int_add(lv_listed_count, 1LL));
-#line 791 "spms1_main.rb"
+#line 786 "spms1_main.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 791 "spms1_main.rb"
+#line 786 "spms1_main.rb"
   }
-#line 797 "spms1_main.rb"
+#line 792 "spms1_main.rb"
   lv_slot = 0LL;
-#line 798 "spms1_main.rb"
+#line 793 "spms1_main.rb"
   while ((lv_slot < lv_listed_count)) {
-#line 799 "spms1_main.rb"
+#line 794 "spms1_main.rb"
     lv_module_id = ((sp_int)(get_active_module(((int32_t)(lv_slot)))));
-#line 800 "spms1_main.rb"
+#line 795 "spms1_main.rb"
     lv_winner = sp_IntArray_oget(lv_winning_slot, lv_module_id);
-#line 801 "spms1_main.rb"
+#line 796 "spms1_main.rb"
     if ((({ sp_int _t36 = sp_oint_val(lv_winner, "<"), _t36_r = 0LL; _t36 < _t36_r; }) || ({ sp_oint _t35o = sp_IntArray_oget(lv_order_written, lv_slot); sp_oint _t35ro = sp_IntArray_oget(lv_order_written, sp_oint_arg(lv_winner)); sp_int _t35 = sp_oint_val(_t35o, ">="); sp_int _t35_r = sp_oint_cmp_opnd(_t35ro, ">=", "Integer"); _t35 >= _t35_r; }))) {
-#line 802 "spms1_main.rb"
+#line 797 "spms1_main.rb"
       sp_IntArray_set(lv_winning_slot, lv_module_id, lv_slot);
-#line 802 "spms1_main.rb"
+#line 797 "spms1_main.rb"
     }
-#line 804 "spms1_main.rb"
+#line 799 "spms1_main.rb"
     lv_slot = (sp_int_add(lv_slot, 1LL));
-#line 804 "spms1_main.rb"
+#line 799 "spms1_main.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 804 "spms1_main.rb"
+#line 799 "spms1_main.rb"
   }
-#line 809 "spms1_main.rb"
+#line 804 "spms1_main.rb"
   lv_active_count = 0LL;
-#line 810 "spms1_main.rb"
+#line 805 "spms1_main.rb"
   lv_slot = 0LL;
-#line 811 "spms1_main.rb"
+#line 806 "spms1_main.rb"
   while ((lv_slot < lv_listed_count)) {
-#line 812 "spms1_main.rb"
+#line 807 "spms1_main.rb"
     lv_module_id = ((sp_int)(get_active_module(((int32_t)(lv_slot)))));
-#line 813 "spms1_main.rb"
+#line 808 "spms1_main.rb"
     if (({ sp_oint _t38 = sp_IntArray_oget(lv_winning_slot, lv_module_id); sp_oint _t39 = sp_oint_of(lv_slot); sp_oint_eq(_t38, _t39); })) {
-#line 814 "spms1_main.rb"
+#line 809 "spms1_main.rb"
       (set_active_module(((int32_t)(lv_active_count)), ((int32_t)(lv_module_id))), (sp_int)0);
-#line 815 "spms1_main.rb"
+#line 810 "spms1_main.rb"
       lv_active_count = (sp_int_add(lv_active_count, 1LL));
-#line 815 "spms1_main.rb"
+#line 810 "spms1_main.rb"
     }
-#line 817 "spms1_main.rb"
+#line 812 "spms1_main.rb"
     lv_slot = (sp_int_add(lv_slot, 1LL));
-#line 817 "spms1_main.rb"
+#line 812 "spms1_main.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 817 "spms1_main.rb"
+#line 812 "spms1_main.rb"
   }
-#line 824 "spms1_main.rb"
+#line 819 "spms1_main.rb"
   lv_source_pitch_1_pitch_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(128LL)))));
-#line 825 "spms1_main.rb"
+#line 820 "spms1_main.rb"
   lv_source_pitch_1_pitch_in = (sp_int_add(lv_source_pitch_1_pitch_in, (((sp_int_sub(lv_source_pitch_1_pitch_in, 8LL) | (sp_int_sub(41LL, lv_source_pitch_1_pitch_in))) >= 0LL) ? 466LL : 0LL)));
-#line 826 "spms1_main.rb"
+#line 821 "spms1_main.rb"
   lv_source_pitch_1_gate_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(129LL)))));
-#line 827 "spms1_main.rb"
+#line 822 "spms1_main.rb"
   lv_source_pitch_1_bend_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(130LL)))));
-#line 828 "spms1_main.rb"
+#line 823 "spms1_main.rb"
   lv_source_pitch_1_bend_in = (sp_int_add(lv_source_pitch_1_bend_in, (((sp_int_sub(lv_source_pitch_1_bend_in, 8LL) | (sp_int_sub(41LL, lv_source_pitch_1_bend_in))) >= 0LL) ? 466LL : 0LL)));
-#line 829 "spms1_main.rb"
+#line 824 "spms1_main.rb"
   lv_source_eg_1_gate_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(131LL)))));
-#line 830 "spms1_main.rb"
+#line 825 "spms1_main.rb"
   lv_source_eg_2_gate_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(132LL)))));
-#line 831 "spms1_main.rb"
+#line 826 "spms1_main.rb"
   lv_source_lfo_1_rate_mod_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(133LL)))));
-#line 832 "spms1_main.rb"
+#line 827 "spms1_main.rb"
   lv_source_lfo_1_rate_mod_in = (sp_int_add(lv_source_lfo_1_rate_mod_in, (((sp_int_sub(lv_source_lfo_1_rate_mod_in, 8LL) | (sp_int_sub(41LL, lv_source_lfo_1_rate_mod_in))) >= 0LL) ? 466LL : 0LL)));
-#line 833 "spms1_main.rb"
+#line 828 "spms1_main.rb"
   lv_source_lfo_1_level_mod_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(134LL)))));
-#line 834 "spms1_main.rb"
+#line 829 "spms1_main.rb"
   lv_source_lfo_1_level_mod_in = (sp_int_add(lv_source_lfo_1_level_mod_in, (((sp_int_sub(lv_source_lfo_1_level_mod_in, 8LL) | (sp_int_sub(41LL, lv_source_lfo_1_level_mod_in))) >= 0LL) ? 466LL : 0LL)));
-#line 835 "spms1_main.rb"
+#line 830 "spms1_main.rb"
   lv_source_lfo_1_reset_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(135LL)))));
-#line 836 "spms1_main.rb"
+#line 831 "spms1_main.rb"
   lv_source_mixer_1_in_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(136LL)))));
-#line 837 "spms1_main.rb"
+#line 832 "spms1_main.rb"
   lv_source_mixer_1_in_1 = (sp_int_add(lv_source_mixer_1_in_1, (((sp_int_sub(lv_source_mixer_1_in_1, 8LL) | (sp_int_sub(41LL, lv_source_mixer_1_in_1))) >= 0LL) ? 466LL : 0LL)));
-#line 838 "spms1_main.rb"
+#line 833 "spms1_main.rb"
   lv_source_mixer_1_in_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(137LL)))));
-#line 839 "spms1_main.rb"
+#line 834 "spms1_main.rb"
   lv_source_mixer_1_in_2 = (sp_int_add(lv_source_mixer_1_in_2, (((sp_int_sub(lv_source_mixer_1_in_2, 8LL) | (sp_int_sub(41LL, lv_source_mixer_1_in_2))) >= 0LL) ? 466LL : 0LL)));
-#line 840 "spms1_main.rb"
+#line 835 "spms1_main.rb"
   lv_source_mixer_1_in_3 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(138LL)))));
-#line 841 "spms1_main.rb"
+#line 836 "spms1_main.rb"
   lv_source_mixer_1_in_3 = (sp_int_add(lv_source_mixer_1_in_3, (((sp_int_sub(lv_source_mixer_1_in_3, 8LL) | (sp_int_sub(41LL, lv_source_mixer_1_in_3))) >= 0LL) ? 466LL : 0LL)));
-#line 842 "spms1_main.rb"
+#line 837 "spms1_main.rb"
   lv_source_mixer_1_in_4 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(139LL)))));
-#line 843 "spms1_main.rb"
+#line 838 "spms1_main.rb"
   lv_source_mixer_1_in_4 = (sp_int_add(lv_source_mixer_1_in_4, (((sp_int_sub(lv_source_mixer_1_in_4, 8LL) | (sp_int_sub(41LL, lv_source_mixer_1_in_4))) >= 0LL) ? 466LL : 0LL)));
-#line 844 "spms1_main.rb"
+#line 839 "spms1_main.rb"
   lv_source_osc_1_pitch_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(140LL)))));
-#line 845 "spms1_main.rb"
+#line 840 "spms1_main.rb"
   lv_source_osc_1_pitch_in = (sp_int_add(lv_source_osc_1_pitch_in, (((sp_int_sub(lv_source_osc_1_pitch_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_1_pitch_in))) >= 0LL) ? 466LL : 0LL)));
-#line 846 "spms1_main.rb"
+#line 841 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_1_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(141LL)))));
-#line 847 "spms1_main.rb"
+#line 842 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_1_in = (sp_int_add(lv_source_osc_1_pitch_mod_1_in, (((sp_int_sub(lv_source_osc_1_pitch_mod_1_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_1_pitch_mod_1_in))) >= 0LL) ? 466LL : 0LL)));
-#line 848 "spms1_main.rb"
+#line 843 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_2_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(142LL)))));
-#line 849 "spms1_main.rb"
+#line 844 "spms1_main.rb"
   lv_source_osc_1_pitch_mod_2_in = (sp_int_add(lv_source_osc_1_pitch_mod_2_in, (((sp_int_sub(lv_source_osc_1_pitch_mod_2_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_1_pitch_mod_2_in))) >= 0LL) ? 466LL : 0LL)));
-#line 850 "spms1_main.rb"
+#line 845 "spms1_main.rb"
   lv_source_osc_1_pw_mod_1_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(143LL)))));
-#line 851 "spms1_main.rb"
+#line 846 "spms1_main.rb"
   lv_source_osc_1_pw_mod_1_in = (sp_int_add(lv_source_osc_1_pw_mod_1_in, (((sp_int_sub(lv_source_osc_1_pw_mod_1_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_1_pw_mod_1_in))) >= 0LL) ? 466LL : 0LL)));
-#line 852 "spms1_main.rb"
+#line 847 "spms1_main.rb"
   lv_source_osc_1_pw_mod_2_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(144LL)))));
-#line 853 "spms1_main.rb"
+#line 848 "spms1_main.rb"
   lv_source_osc_1_pw_mod_2_in = (sp_int_add(lv_source_osc_1_pw_mod_2_in, (((sp_int_sub(lv_source_osc_1_pw_mod_2_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_1_pw_mod_2_in))) >= 0LL) ? 466LL : 0LL)));
-#line 854 "spms1_main.rb"
+#line 849 "spms1_main.rb"
   lv_source_osc_2_pitch_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(145LL)))));
-#line 855 "spms1_main.rb"
+#line 850 "spms1_main.rb"
   lv_source_osc_2_pitch_in = (sp_int_add(lv_source_osc_2_pitch_in, (((sp_int_sub(lv_source_osc_2_pitch_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_2_pitch_in))) >= 0LL) ? 466LL : 0LL)));
-#line 856 "spms1_main.rb"
+#line 851 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_1_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(146LL)))));
-#line 857 "spms1_main.rb"
+#line 852 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_1_in = (sp_int_add(lv_source_osc_2_pitch_mod_1_in, (((sp_int_sub(lv_source_osc_2_pitch_mod_1_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_2_pitch_mod_1_in))) >= 0LL) ? 466LL : 0LL)));
-#line 858 "spms1_main.rb"
+#line 853 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_2_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(147LL)))));
-#line 859 "spms1_main.rb"
+#line 854 "spms1_main.rb"
   lv_source_osc_2_pitch_mod_2_in = (sp_int_add(lv_source_osc_2_pitch_mod_2_in, (((sp_int_sub(lv_source_osc_2_pitch_mod_2_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_2_pitch_mod_2_in))) >= 0LL) ? 466LL : 0LL)));
-#line 860 "spms1_main.rb"
+#line 855 "spms1_main.rb"
   lv_source_osc_2_pw_mod_1_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(148LL)))));
-#line 861 "spms1_main.rb"
+#line 856 "spms1_main.rb"
   lv_source_osc_2_pw_mod_1_in = (sp_int_add(lv_source_osc_2_pw_mod_1_in, (((sp_int_sub(lv_source_osc_2_pw_mod_1_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_2_pw_mod_1_in))) >= 0LL) ? 466LL : 0LL)));
-#line 862 "spms1_main.rb"
+#line 857 "spms1_main.rb"
   lv_source_osc_2_pw_mod_2_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(149LL)))));
-#line 863 "spms1_main.rb"
+#line 858 "spms1_main.rb"
   lv_source_osc_2_pw_mod_2_in = (sp_int_add(lv_source_osc_2_pw_mod_2_in, (((sp_int_sub(lv_source_osc_2_pw_mod_2_in, 8LL) | (sp_int_sub(41LL, lv_source_osc_2_pw_mod_2_in))) >= 0LL) ? 466LL : 0LL)));
-#line 864 "spms1_main.rb"
+#line 859 "spms1_main.rb"
   lv_source_osc_2_sync_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(150LL)))));
-#line 865 "spms1_main.rb"
+#line 860 "spms1_main.rb"
   lv_source_mixer_2_in_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(151LL)))));
-#line 866 "spms1_main.rb"
+#line 861 "spms1_main.rb"
   lv_source_mixer_2_in_1 = (sp_int_add(lv_source_mixer_2_in_1, (((sp_int_sub(lv_source_mixer_2_in_1, 8LL) | (sp_int_sub(41LL, lv_source_mixer_2_in_1))) >= 0LL) ? 466LL : 0LL)));
-#line 867 "spms1_main.rb"
+#line 862 "spms1_main.rb"
   lv_source_mixer_2_in_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(152LL)))));
-#line 868 "spms1_main.rb"
+#line 863 "spms1_main.rb"
   lv_source_mixer_2_in_2 = (sp_int_add(lv_source_mixer_2_in_2, (((sp_int_sub(lv_source_mixer_2_in_2, 8LL) | (sp_int_sub(41LL, lv_source_mixer_2_in_2))) >= 0LL) ? 466LL : 0LL)));
-#line 869 "spms1_main.rb"
+#line 864 "spms1_main.rb"
   lv_source_mixer_2_in_3 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(153LL)))));
-#line 870 "spms1_main.rb"
+#line 865 "spms1_main.rb"
   lv_source_mixer_2_in_3 = (sp_int_add(lv_source_mixer_2_in_3, (((sp_int_sub(lv_source_mixer_2_in_3, 8LL) | (sp_int_sub(41LL, lv_source_mixer_2_in_3))) >= 0LL) ? 466LL : 0LL)));
-#line 871 "spms1_main.rb"
+#line 866 "spms1_main.rb"
   lv_source_mixer_2_in_4 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(154LL)))));
-#line 872 "spms1_main.rb"
+#line 867 "spms1_main.rb"
   lv_source_mixer_2_in_4 = (sp_int_add(lv_source_mixer_2_in_4, (((sp_int_sub(lv_source_mixer_2_in_4, 8LL) | (sp_int_sub(41LL, lv_source_mixer_2_in_4))) >= 0LL) ? 466LL : 0LL)));
-#line 873 "spms1_main.rb"
+#line 868 "spms1_main.rb"
   lv_source_filter_1_audio_in_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(155LL)))));
-#line 874 "spms1_main.rb"
+#line 869 "spms1_main.rb"
   lv_source_filter_1_audio_in_1 = (sp_int_add(lv_source_filter_1_audio_in_1, (((sp_int_sub(lv_source_filter_1_audio_in_1, 8LL) | (sp_int_sub(41LL, lv_source_filter_1_audio_in_1))) >= 0LL) ? 466LL : 0LL)));
-#line 875 "spms1_main.rb"
+#line 870 "spms1_main.rb"
   lv_source_filter_1_audio_in_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(156LL)))));
-#line 876 "spms1_main.rb"
+#line 871 "spms1_main.rb"
   lv_source_filter_1_audio_in_2 = (sp_int_add(lv_source_filter_1_audio_in_2, (((sp_int_sub(lv_source_filter_1_audio_in_2, 8LL) | (sp_int_sub(41LL, lv_source_filter_1_audio_in_2))) >= 0LL) ? 466LL : 0LL)));
-#line 877 "spms1_main.rb"
+#line 872 "spms1_main.rb"
   lv_source_filter_1_pitch_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(157LL)))));
-#line 878 "spms1_main.rb"
+#line 873 "spms1_main.rb"
   lv_source_filter_1_pitch_in = (sp_int_add(lv_source_filter_1_pitch_in, (((sp_int_sub(lv_source_filter_1_pitch_in, 8LL) | (sp_int_sub(41LL, lv_source_filter_1_pitch_in))) >= 0LL) ? 466LL : 0LL)));
-#line 879 "spms1_main.rb"
+#line 874 "spms1_main.rb"
   lv_source_filter_1_mod_1_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(158LL)))));
-#line 880 "spms1_main.rb"
+#line 875 "spms1_main.rb"
   lv_source_filter_1_mod_1_in = (sp_int_add(lv_source_filter_1_mod_1_in, (((sp_int_sub(lv_source_filter_1_mod_1_in, 8LL) | (sp_int_sub(41LL, lv_source_filter_1_mod_1_in))) >= 0LL) ? 466LL : 0LL)));
-#line 881 "spms1_main.rb"
+#line 876 "spms1_main.rb"
   lv_source_filter_1_mod_2_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(159LL)))));
-#line 882 "spms1_main.rb"
+#line 877 "spms1_main.rb"
   lv_source_filter_1_mod_2_in = (sp_int_add(lv_source_filter_1_mod_2_in, (((sp_int_sub(lv_source_filter_1_mod_2_in, 8LL) | (sp_int_sub(41LL, lv_source_filter_1_mod_2_in))) >= 0LL) ? 466LL : 0LL)));
-#line 883 "spms1_main.rb"
+#line 878 "spms1_main.rb"
   lv_source_filter_2_audio_in_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(160LL)))));
-#line 884 "spms1_main.rb"
+#line 879 "spms1_main.rb"
   lv_source_filter_2_audio_in_1 = (sp_int_add(lv_source_filter_2_audio_in_1, (((sp_int_sub(lv_source_filter_2_audio_in_1, 8LL) | (sp_int_sub(41LL, lv_source_filter_2_audio_in_1))) >= 0LL) ? 466LL : 0LL)));
-#line 885 "spms1_main.rb"
+#line 880 "spms1_main.rb"
   lv_source_filter_2_audio_in_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(161LL)))));
-#line 886 "spms1_main.rb"
+#line 881 "spms1_main.rb"
   lv_source_filter_2_audio_in_2 = (sp_int_add(lv_source_filter_2_audio_in_2, (((sp_int_sub(lv_source_filter_2_audio_in_2, 8LL) | (sp_int_sub(41LL, lv_source_filter_2_audio_in_2))) >= 0LL) ? 466LL : 0LL)));
-#line 887 "spms1_main.rb"
+#line 882 "spms1_main.rb"
   lv_source_filter_2_pitch_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(162LL)))));
-#line 888 "spms1_main.rb"
+#line 883 "spms1_main.rb"
   lv_source_filter_2_pitch_in = (sp_int_add(lv_source_filter_2_pitch_in, (((sp_int_sub(lv_source_filter_2_pitch_in, 8LL) | (sp_int_sub(41LL, lv_source_filter_2_pitch_in))) >= 0LL) ? 466LL : 0LL)));
-#line 889 "spms1_main.rb"
+#line 884 "spms1_main.rb"
   lv_source_filter_2_mod_1_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(163LL)))));
-#line 890 "spms1_main.rb"
+#line 885 "spms1_main.rb"
   lv_source_filter_2_mod_1_in = (sp_int_add(lv_source_filter_2_mod_1_in, (((sp_int_sub(lv_source_filter_2_mod_1_in, 8LL) | (sp_int_sub(41LL, lv_source_filter_2_mod_1_in))) >= 0LL) ? 466LL : 0LL)));
-#line 891 "spms1_main.rb"
+#line 886 "spms1_main.rb"
   lv_source_filter_2_mod_2_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(164LL)))));
-#line 892 "spms1_main.rb"
+#line 887 "spms1_main.rb"
   lv_source_filter_2_mod_2_in = (sp_int_add(lv_source_filter_2_mod_2_in, (((sp_int_sub(lv_source_filter_2_mod_2_in, 8LL) | (sp_int_sub(41LL, lv_source_filter_2_mod_2_in))) >= 0LL) ? 466LL : 0LL)));
-#line 893 "spms1_main.rb"
+#line 888 "spms1_main.rb"
   lv_source_amp_1_audio_in_1 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(165LL)))));
-#line 894 "spms1_main.rb"
+#line 889 "spms1_main.rb"
   lv_source_amp_1_audio_in_1 = (sp_int_add(lv_source_amp_1_audio_in_1, (((sp_int_sub(lv_source_amp_1_audio_in_1, 8LL) | (sp_int_sub(41LL, lv_source_amp_1_audio_in_1))) >= 0LL) ? 466LL : 0LL)));
-#line 895 "spms1_main.rb"
+#line 890 "spms1_main.rb"
   lv_source_amp_1_audio_in_2 = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(166LL)))));
-#line 896 "spms1_main.rb"
+#line 891 "spms1_main.rb"
   lv_source_amp_1_audio_in_2 = (sp_int_add(lv_source_amp_1_audio_in_2, (((sp_int_sub(lv_source_amp_1_audio_in_2, 8LL) | (sp_int_sub(41LL, lv_source_amp_1_audio_in_2))) >= 0LL) ? 466LL : 0LL)));
-#line 897 "spms1_main.rb"
+#line 892 "spms1_main.rb"
   lv_source_amp_1_mod_1_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(167LL)))));
-#line 898 "spms1_main.rb"
+#line 893 "spms1_main.rb"
   lv_source_amp_1_mod_1_in = (sp_int_add(lv_source_amp_1_mod_1_in, (((sp_int_sub(lv_source_amp_1_mod_1_in, 8LL) | (sp_int_sub(41LL, lv_source_amp_1_mod_1_in))) >= 0LL) ? 466LL : 0LL)));
-#line 899 "spms1_main.rb"
+#line 894 "spms1_main.rb"
   lv_source_amp_1_mod_2_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(168LL)))));
-#line 900 "spms1_main.rb"
+#line 895 "spms1_main.rb"
   lv_source_amp_1_mod_2_in = (sp_int_add(lv_source_amp_1_mod_2_in, (((sp_int_sub(lv_source_amp_1_mod_2_in, 8LL) | (sp_int_sub(41LL, lv_source_amp_1_mod_2_in))) >= 0LL) ? 466LL : 0LL)));
-#line 901 "spms1_main.rb"
+#line 896 "spms1_main.rb"
   lv_source_chorus_1_audio_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(169LL)))));
-#line 902 "spms1_main.rb"
+#line 897 "spms1_main.rb"
   lv_source_chorus_1_audio_in = (sp_int_add(lv_source_chorus_1_audio_in, (((sp_int_sub(lv_source_chorus_1_audio_in, 8LL) | (sp_int_sub(41LL, lv_source_chorus_1_audio_in))) >= 0LL) ? 466LL : 0LL)));
-#line 903 "spms1_main.rb"
+#line 898 "spms1_main.rb"
   lv_source_delay_1_audio_in_l = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(170LL)))));
-#line 904 "spms1_main.rb"
+#line 899 "spms1_main.rb"
   lv_source_delay_1_audio_in_l = (sp_int_add(lv_source_delay_1_audio_in_l, (((sp_int_sub(lv_source_delay_1_audio_in_l, 8LL) | (sp_int_sub(41LL, lv_source_delay_1_audio_in_l))) >= 0LL) ? 466LL : 0LL)));
-#line 905 "spms1_main.rb"
+#line 900 "spms1_main.rb"
   lv_source_delay_1_audio_in_r = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(171LL)))));
-#line 906 "spms1_main.rb"
+#line 901 "spms1_main.rb"
   lv_source_delay_1_audio_in_r = (sp_int_add(lv_source_delay_1_audio_in_r, (((sp_int_sub(lv_source_delay_1_audio_in_r, 8LL) | (sp_int_sub(41LL, lv_source_delay_1_audio_in_r))) >= 0LL) ? 466LL : 0LL)));
-#line 907 "spms1_main.rb"
+#line 902 "spms1_main.rb"
   lv_source_output_l = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(172LL)))));
-#line 908 "spms1_main.rb"
+#line 903 "spms1_main.rb"
   lv_source_output_r = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(173LL)))));
-#line 909 "spms1_main.rb"
+#line 904 "spms1_main.rb"
   lv_source_lfo_1_s_h_in = ((sp_int)(get_midi_nrpn_value(((uint8_t)(0LL)), ((int32_t)(174LL)))));
-#line 910 "spms1_main.rb"
+#line 905 "spms1_main.rb"
   lv_source_lfo_1_s_h_in = (sp_int_add(lv_source_lfo_1_s_h_in, (((sp_int_sub(lv_source_lfo_1_s_h_in, 8LL) | (sp_int_sub(41LL, lv_source_lfo_1_s_h_in))) >= 0LL) ? 466LL : 0LL)));
-#line 915 "spms1_main.rb"
+#line 910 "spms1_main.rb"
   sp_spms1_apply_parameters(lv_signals, lv_pitch_1, lv_eg_1, lv_eg_2, lv_lfo_1, lv_mixer_1, lv_osc_1, lv_osc_2, lv_noise_1, lv_mixer_2, lv_filter_1, lv_filter_2, lv_amp_1, lv_chorus_1, lv_delay_1);
-#line 917 "spms1_main.rb"
+#line 912 "spms1_main.rb"
   lv_i = 0LL;
-#line 918 "spms1_main.rb"
+#line 913 "spms1_main.rb"
   while ((lv_i < 64LL)) {
-#line 924 "spms1_main.rb"
+#line 919 "spms1_main.rb"
     lv_control_tick = ((lv_i & 3LL) == 0LL);
-#line 927 "spms1_main.rb"
+#line 922 "spms1_main.rb"
     if (((lv_i & 15LL) == 0LL)) {
-#line 929 "spms1_main.rb"
+#line 924 "spms1_main.rb"
       sp_Pitch_smooth_parameters((sp_Pitch *)lv_pitch_1);
-#line 930 "spms1_main.rb"
+#line 925 "spms1_main.rb"
       sp_LFO_smooth_parameters((sp_LFO *)lv_lfo_1);
-#line 931 "spms1_main.rb"
+#line 926 "spms1_main.rb"
       sp_Osc_smooth_parameters((sp_Osc *)lv_osc_1);
-#line 932 "spms1_main.rb"
+#line 927 "spms1_main.rb"
       sp_Osc_smooth_parameters((sp_Osc *)lv_osc_2);
-#line 933 "spms1_main.rb"
+#line 928 "spms1_main.rb"
       sp_Filter_smooth_parameters((sp_Filter *)lv_filter_1);
-#line 934 "spms1_main.rb"
+#line 929 "spms1_main.rb"
       sp_Filter_smooth_parameters((sp_Filter *)lv_filter_2);
-#line 935 "spms1_main.rb"
+#line 930 "spms1_main.rb"
       sp_Chorus_smooth_parameters((sp_Chorus *)lv_chorus_1);
-#line 936 "spms1_main.rb"
+#line 931 "spms1_main.rb"
       sp_Delay_smooth_parameters((sp_Delay *)lv_delay_1);
-#line 936 "spms1_main.rb"
+#line 931 "spms1_main.rb"
     }
-#line 939 "spms1_main.rb"
+#line 934 "spms1_main.rb"
     lv_slot = 0LL;
-#line 940 "spms1_main.rb"
+#line 935 "spms1_main.rb"
     while ((lv_slot < lv_active_count)) {
-#line 941 "spms1_main.rb"
+#line 936 "spms1_main.rb"
       lv_module_id = ((sp_int)(get_active_module(((int32_t)(lv_slot)))));
-#line 955 "spms1_main.rb"
+#line 950 "spms1_main.rb"
       sp_int _t89 = lv_module_id;
-#line 955 "spms1_main.rb"
+#line 950 "spms1_main.rb"
       switch (_t89) {
-#line 955 "spms1_main.rb"
+#line 950 "spms1_main.rb"
       case 1LL:
-#line 955 "spms1_main.rb"
+#line 950 "spms1_main.rb"
       {
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
         sp_int _t90 = 42LL;
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
         sp_int _t92 = lv_source_pitch_1_pitch_in;
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
         sp_ofloat _t91 = sp_ofloat_of(({ sp_float _t95 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t92);         sp_int _t93 = lv_source_pitch_1_gate_in;
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
 sp_float _t96 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t93);         sp_int _t94 = lv_source_pitch_1_bend_in;
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
 sp_float _t97 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t94);         sp_bool _t98 = lv_control_tick;
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
         sp_ofloat _t99 = sp_ofloat_of(_t95);
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
         sp_ofloat _t100 = sp_ofloat_of(_t96);
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
         sp_ofloat _t101 = sp_ofloat_of(_t97);
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
 sp_Pitch_process((sp_Pitch *)lv_pitch_1, _t98, _t99, _t100, _t101); }));
-#line 958 "spms1_main.rb"
+#line 953 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t90, _t91));
-#line 959 "spms1_main.rb"
+#line 954 "spms1_main.rb"
         sp_int _t102 = 43LL;
-#line 959 "spms1_main.rb"
+#line 954 "spms1_main.rb"
         sp_ofloat _t103 = sp_ofloat_of(sp_Pitch_output_2((sp_Pitch *)lv_pitch_1));
-#line 959 "spms1_main.rb"
+#line 954 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t102, _t103));
-#line 959 "spms1_main.rb"
+#line 954 "spms1_main.rb"
         break;
-#line 959 "spms1_main.rb"
+#line 954 "spms1_main.rb"
       }
-#line 959 "spms1_main.rb"
+#line 954 "spms1_main.rb"
       case 2LL:
-#line 959 "spms1_main.rb"
+#line 954 "spms1_main.rb"
       {
-#line 961 "spms1_main.rb"
+#line 956 "spms1_main.rb"
         sp_int _t104 = 44LL;
-#line 961 "spms1_main.rb"
+#line 956 "spms1_main.rb"
         sp_bool _t106 = lv_control_tick;
-#line 961 "spms1_main.rb"
+#line 956 "spms1_main.rb"
         sp_int _t108 = lv_source_eg_1_gate_in;
-#line 961 "spms1_main.rb"
+#line 956 "spms1_main.rb"
         sp_ofloat _t107 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t108));
-#line 961 "spms1_main.rb"
+#line 956 "spms1_main.rb"
         sp_ofloat _t105 = sp_ofloat_of(sp_EnvGen_process((sp_EnvGen *)lv_eg_1, _t106, _t107));
-#line 961 "spms1_main.rb"
+#line 956 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t104, _t105));
-#line 962 "spms1_main.rb"
+#line 957 "spms1_main.rb"
         sp_int _t109 = 45LL;
-#line 962 "spms1_main.rb"
+#line 957 "spms1_main.rb"
         sp_ofloat _t110 = sp_ofloat_of(sp_EnvGen_output_inverted((sp_EnvGen *)lv_eg_1));
-#line 962 "spms1_main.rb"
+#line 957 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t109, _t110));
-#line 962 "spms1_main.rb"
+#line 957 "spms1_main.rb"
         break;
-#line 962 "spms1_main.rb"
+#line 957 "spms1_main.rb"
       }
-#line 962 "spms1_main.rb"
+#line 957 "spms1_main.rb"
       case 3LL:
-#line 962 "spms1_main.rb"
+#line 957 "spms1_main.rb"
       {
-#line 964 "spms1_main.rb"
+#line 959 "spms1_main.rb"
         sp_int _t111 = 46LL;
-#line 964 "spms1_main.rb"
+#line 959 "spms1_main.rb"
         sp_bool _t113 = lv_control_tick;
-#line 964 "spms1_main.rb"
+#line 959 "spms1_main.rb"
         sp_int _t115 = lv_source_eg_2_gate_in;
-#line 964 "spms1_main.rb"
+#line 959 "spms1_main.rb"
         sp_ofloat _t114 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t115));
-#line 964 "spms1_main.rb"
+#line 959 "spms1_main.rb"
         sp_ofloat _t112 = sp_ofloat_of(sp_EnvGen_process((sp_EnvGen *)lv_eg_2, _t113, _t114));
-#line 964 "spms1_main.rb"
+#line 959 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t111, _t112));
-#line 965 "spms1_main.rb"
+#line 960 "spms1_main.rb"
         sp_int _t116 = 47LL;
-#line 965 "spms1_main.rb"
+#line 960 "spms1_main.rb"
         sp_ofloat _t117 = sp_ofloat_of(sp_EnvGen_output_inverted((sp_EnvGen *)lv_eg_2));
-#line 965 "spms1_main.rb"
+#line 960 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t116, _t117));
-#line 965 "spms1_main.rb"
+#line 960 "spms1_main.rb"
         break;
-#line 965 "spms1_main.rb"
+#line 960 "spms1_main.rb"
       }
-#line 965 "spms1_main.rb"
+#line 960 "spms1_main.rb"
       case 4LL:
-#line 965 "spms1_main.rb"
+#line 960 "spms1_main.rb"
       {
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
         sp_int _t118 = 48LL;
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
         sp_int _t120 = lv_source_lfo_1_rate_mod_in;
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
         sp_ofloat _t119 = sp_ofloat_of(({ sp_float _t124 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t120);         sp_int _t121 = lv_source_lfo_1_level_mod_in;
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
 sp_float _t125 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t121);         sp_int _t122 = lv_source_lfo_1_reset_in;
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
 sp_float _t126 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t122);         sp_int _t123 = lv_source_lfo_1_s_h_in;
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
 sp_float _t127 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t123);         sp_bool _t128 = lv_control_tick;
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
         sp_ofloat _t129 = sp_ofloat_of(_t124);
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
         sp_ofloat _t130 = sp_ofloat_of(_t125);
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
         sp_ofloat _t131 = sp_ofloat_of(_t126);
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
         sp_ofloat _t132 = sp_ofloat_of(_t127);
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
 sp_LFO_process((sp_LFO *)lv_lfo_1, _t128, _t129, _t130, _t131, _t132); }));
-#line 967 "spms1_main.rb"
+#line 962 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t118, _t119));
-#line 968 "spms1_main.rb"
+#line 963 "spms1_main.rb"
         sp_int _t133 = 49LL;
-#line 968 "spms1_main.rb"
+#line 963 "spms1_main.rb"
         sp_ofloat _t134 = sp_ofloat_of(sp_LFO_output_inverted((sp_LFO *)lv_lfo_1));
-#line 968 "spms1_main.rb"
+#line 963 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t133, _t134));
-#line 969 "spms1_main.rb"
+#line 964 "spms1_main.rb"
         sp_int _t135 = 50LL;
-#line 969 "spms1_main.rb"
+#line 964 "spms1_main.rb"
         sp_ofloat _t136 = sp_ofloat_of(sp_LFO_output_triangle((sp_LFO *)lv_lfo_1));
-#line 969 "spms1_main.rb"
+#line 964 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t135, _t136));
-#line 970 "spms1_main.rb"
+#line 965 "spms1_main.rb"
         sp_int _t137 = 51LL;
-#line 970 "spms1_main.rb"
+#line 965 "spms1_main.rb"
         sp_ofloat _t138 = sp_ofloat_of(sp_LFO_output_triangle_inverted((sp_LFO *)lv_lfo_1));
-#line 970 "spms1_main.rb"
+#line 965 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t137, _t138));
-#line 971 "spms1_main.rb"
+#line 966 "spms1_main.rb"
         sp_int _t139 = 52LL;
-#line 971 "spms1_main.rb"
+#line 966 "spms1_main.rb"
         sp_ofloat _t140 = sp_ofloat_of(sp_LFO_output_square((sp_LFO *)lv_lfo_1));
-#line 971 "spms1_main.rb"
+#line 966 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t139, _t140));
-#line 972 "spms1_main.rb"
+#line 967 "spms1_main.rb"
         sp_int _t141 = 53LL;
-#line 972 "spms1_main.rb"
+#line 967 "spms1_main.rb"
         sp_ofloat _t142 = sp_ofloat_of(sp_LFO_output_square_inverted((sp_LFO *)lv_lfo_1));
-#line 972 "spms1_main.rb"
+#line 967 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t141, _t142));
-#line 973 "spms1_main.rb"
+#line 968 "spms1_main.rb"
         sp_int _t143 = 89LL;
-#line 973 "spms1_main.rb"
+#line 968 "spms1_main.rb"
         sp_ofloat _t144 = sp_ofloat_of(sp_LFO_output_sample_hold((sp_LFO *)lv_lfo_1));
-#line 973 "spms1_main.rb"
+#line 968 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t143, _t144));
-#line 973 "spms1_main.rb"
+#line 968 "spms1_main.rb"
         break;
-#line 973 "spms1_main.rb"
+#line 968 "spms1_main.rb"
       }
-#line 973 "spms1_main.rb"
+#line 968 "spms1_main.rb"
       case 5LL:
-#line 973 "spms1_main.rb"
+#line 968 "spms1_main.rb"
       {
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
         sp_int _t145 = 54LL;
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
         sp_int _t147 = lv_source_mixer_1_in_1;
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
         sp_ofloat _t146 = sp_ofloat_of(({ sp_float _t151 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t147);         sp_int _t148 = lv_source_mixer_1_in_2;
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
 sp_float _t152 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t148);         sp_int _t149 = lv_source_mixer_1_in_3;
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
 sp_float _t153 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t149);         sp_int _t150 = lv_source_mixer_1_in_4;
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
 sp_float _t154 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t150);         sp_bool _t155 = lv_control_tick;
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
         sp_ofloat _t156 = sp_ofloat_of(_t151);
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
         sp_ofloat _t157 = sp_ofloat_of(_t152);
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
         sp_ofloat _t158 = sp_ofloat_of(_t153);
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
         sp_ofloat _t159 = sp_ofloat_of(_t154);
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
 sp_Mixer_process((sp_Mixer *)lv_mixer_1, _t155, _t156, _t157, _t158, _t159); }));
-#line 975 "spms1_main.rb"
+#line 970 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t145, _t146));
-#line 976 "spms1_main.rb"
+#line 971 "spms1_main.rb"
         sp_int _t160 = 55LL;
-#line 976 "spms1_main.rb"
+#line 971 "spms1_main.rb"
         sp_ofloat _t161 = sp_ofloat_of(sp_Mixer_output_inverted((sp_Mixer *)lv_mixer_1));
-#line 976 "spms1_main.rb"
+#line 971 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t160, _t161));
-#line 976 "spms1_main.rb"
+#line 971 "spms1_main.rb"
         break;
-#line 976 "spms1_main.rb"
+#line 971 "spms1_main.rb"
       }
-#line 976 "spms1_main.rb"
+#line 971 "spms1_main.rb"
       case 6LL:
+#line 971 "spms1_main.rb"
+      {
+#line 973 "spms1_main.rb"
+        sp_int _t162 = 56LL;
+#line 973 "spms1_main.rb"
+        sp_int _t164 = lv_source_osc_1_pitch_in;
+#line 973 "spms1_main.rb"
+        sp_ofloat _t163 = sp_ofloat_of(({ sp_float _t169 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t164);         sp_int _t165 = lv_source_osc_1_pitch_mod_1_in;
+#line 973 "spms1_main.rb"
+sp_float _t170 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t165);         sp_int _t166 = lv_source_osc_1_pitch_mod_2_in;
+#line 973 "spms1_main.rb"
+sp_float _t171 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t166);         sp_int _t167 = lv_source_osc_1_pw_mod_1_in;
+#line 973 "spms1_main.rb"
+sp_float _t172 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t167);         sp_int _t168 = lv_source_osc_1_pw_mod_2_in;
+#line 973 "spms1_main.rb"
+sp_float _t173 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t168);         sp_bool _t174 = lv_control_tick;
+#line 973 "spms1_main.rb"
+        sp_ofloat _t175 = sp_ofloat_of(_t169);
+#line 973 "spms1_main.rb"
+        sp_ofloat _t176 = sp_ofloat_of(_t170);
+#line 973 "spms1_main.rb"
+        sp_ofloat _t177 = sp_ofloat_of(_t171);
+#line 973 "spms1_main.rb"
+        sp_ofloat _t178 = sp_ofloat_of(_t172);
+#line 973 "spms1_main.rb"
+        sp_ofloat _t179 = sp_ofloat_of(_t173);
+#line 973 "spms1_main.rb"
+sp_Osc_process((sp_Osc *)lv_osc_1, _t174, _t175, _t176, _t177, _t178, _t179); }));
+#line 973 "spms1_main.rb"
+        (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t162, _t163));
+#line 974 "spms1_main.rb"
+        sp_int _t180 = 57LL;
+#line 974 "spms1_main.rb"
+        sp_ofloat _t181 = sp_ofloat_of(sp_Osc_output_saw((sp_Osc *)lv_osc_1));
+#line 974 "spms1_main.rb"
+        (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t180, _t181));
+#line 975 "spms1_main.rb"
+        sp_int _t182 = 58LL;
+#line 975 "spms1_main.rb"
+        sp_ofloat _t183 = sp_ofloat_of(sp_Osc_output_pulse((sp_Osc *)lv_osc_1));
+#line 975 "spms1_main.rb"
+        (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t182, _t183));
+#line 976 "spms1_main.rb"
+        sp_int _t184 = 59LL;
+#line 976 "spms1_main.rb"
+        sp_ofloat _t185 = sp_ofloat_of(sp_Osc_output_sub((sp_Osc *)lv_osc_1));
+#line 976 "spms1_main.rb"
+        (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t184, _t185));
+#line 976 "spms1_main.rb"
+        break;
+#line 976 "spms1_main.rb"
+      }
+#line 976 "spms1_main.rb"
+      case 7LL:
 #line 976 "spms1_main.rb"
       {
 #line 978 "spms1_main.rb"
-        sp_int _t162 = 56LL;
-#line 978 "spms1_main.rb"
-        sp_int _t164 = lv_source_osc_1_pitch_in;
-#line 978 "spms1_main.rb"
-        sp_ofloat _t163 = sp_ofloat_of(({ sp_float _t169 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t164);         sp_int _t165 = lv_source_osc_1_pitch_mod_1_in;
-#line 978 "spms1_main.rb"
-sp_float _t170 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t165);         sp_int _t166 = lv_source_osc_1_pitch_mod_2_in;
-#line 978 "spms1_main.rb"
-sp_float _t171 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t166);         sp_int _t167 = lv_source_osc_1_pw_mod_1_in;
-#line 978 "spms1_main.rb"
-sp_float _t172 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t167);         sp_int _t168 = lv_source_osc_1_pw_mod_2_in;
-#line 978 "spms1_main.rb"
-sp_float _t173 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t168);         sp_bool _t174 = lv_control_tick;
-#line 978 "spms1_main.rb"
-        sp_ofloat _t175 = sp_ofloat_of(_t169);
-#line 978 "spms1_main.rb"
-        sp_ofloat _t176 = sp_ofloat_of(_t170);
-#line 978 "spms1_main.rb"
-        sp_ofloat _t177 = sp_ofloat_of(_t171);
-#line 978 "spms1_main.rb"
-        sp_ofloat _t178 = sp_ofloat_of(_t172);
-#line 978 "spms1_main.rb"
-        sp_ofloat _t179 = sp_ofloat_of(_t173);
-#line 978 "spms1_main.rb"
-sp_Osc_process((sp_Osc *)lv_osc_1, _t174, _t175, _t176, _t177, _t178, _t179); }));
-#line 978 "spms1_main.rb"
-        (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t162, _t163));
-#line 979 "spms1_main.rb"
-        sp_int _t180 = 57LL;
-#line 979 "spms1_main.rb"
-        sp_ofloat _t181 = sp_ofloat_of(sp_Osc_output_saw((sp_Osc *)lv_osc_1));
-#line 979 "spms1_main.rb"
-        (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t180, _t181));
-#line 980 "spms1_main.rb"
-        sp_int _t182 = 58LL;
-#line 980 "spms1_main.rb"
-        sp_ofloat _t183 = sp_ofloat_of(sp_Osc_output_pulse((sp_Osc *)lv_osc_1));
-#line 980 "spms1_main.rb"
-        (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t182, _t183));
-#line 981 "spms1_main.rb"
-        sp_int _t184 = 59LL;
-#line 981 "spms1_main.rb"
-        sp_ofloat _t185 = sp_ofloat_of(sp_Osc_output_sub((sp_Osc *)lv_osc_1));
-#line 981 "spms1_main.rb"
-        (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t184, _t185));
-#line 981 "spms1_main.rb"
-        break;
-#line 981 "spms1_main.rb"
-      }
-#line 981 "spms1_main.rb"
-      case 7LL:
-#line 981 "spms1_main.rb"
-      {
-#line 983 "spms1_main.rb"
         sp_int _t186 = 60LL;
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
         sp_int _t188 = lv_source_osc_2_pitch_in;
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
         sp_ofloat _t187 = sp_ofloat_of(({ sp_float _t194 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t188);         sp_int _t189 = lv_source_osc_2_pitch_mod_1_in;
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
 sp_float _t195 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t189);         sp_int _t190 = lv_source_osc_2_pitch_mod_2_in;
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
 sp_float _t196 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t190);         sp_int _t191 = lv_source_osc_2_pw_mod_1_in;
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
 sp_float _t197 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t191);         sp_int _t192 = lv_source_osc_2_pw_mod_2_in;
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
 sp_float _t198 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t192);         sp_int _t193 = lv_source_osc_2_sync_in;
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
 sp_float _t199 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t193);         sp_bool _t200 = lv_control_tick;
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
         sp_ofloat _t201 = sp_ofloat_of(_t194);
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
         sp_ofloat _t202 = sp_ofloat_of(_t195);
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
         sp_ofloat _t203 = sp_ofloat_of(_t196);
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
         sp_ofloat _t204 = sp_ofloat_of(_t197);
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
         sp_ofloat _t205 = sp_ofloat_of(_t198);
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
         sp_ofloat _t206 = sp_ofloat_of(_t199);
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
 sp_Osc_process_synced((sp_Osc *)lv_osc_2, _t200, _t201, _t202, _t203, _t204, _t205, _t206); }));
-#line 983 "spms1_main.rb"
+#line 978 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t186, _t187));
-#line 984 "spms1_main.rb"
+#line 979 "spms1_main.rb"
         sp_int _t207 = 61LL;
-#line 984 "spms1_main.rb"
+#line 979 "spms1_main.rb"
         sp_ofloat _t208 = sp_ofloat_of(sp_Osc_output_saw((sp_Osc *)lv_osc_2));
-#line 984 "spms1_main.rb"
+#line 979 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t207, _t208));
-#line 985 "spms1_main.rb"
+#line 980 "spms1_main.rb"
         sp_int _t209 = 62LL;
-#line 985 "spms1_main.rb"
+#line 980 "spms1_main.rb"
         sp_ofloat _t210 = sp_ofloat_of(sp_Osc_output_pulse((sp_Osc *)lv_osc_2));
-#line 985 "spms1_main.rb"
+#line 980 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t209, _t210));
-#line 985 "spms1_main.rb"
+#line 980 "spms1_main.rb"
         break;
-#line 985 "spms1_main.rb"
+#line 980 "spms1_main.rb"
       }
-#line 985 "spms1_main.rb"
+#line 980 "spms1_main.rb"
       case 8LL:
-#line 985 "spms1_main.rb"
+#line 980 "spms1_main.rb"
       {
-#line 987 "spms1_main.rb"
+#line 982 "spms1_main.rb"
         sp_int _t211 = 63LL;
-#line 987 "spms1_main.rb"
+#line 982 "spms1_main.rb"
         sp_bool _t213 = lv_control_tick;
-#line 987 "spms1_main.rb"
+#line 982 "spms1_main.rb"
         sp_ofloat _t212 = sp_ofloat_of(sp_Noise_process((sp_Noise *)lv_noise_1, _t213));
-#line 987 "spms1_main.rb"
+#line 982 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t211, _t212));
-#line 988 "spms1_main.rb"
+#line 983 "spms1_main.rb"
         sp_int _t214 = 64LL;
-#line 988 "spms1_main.rb"
+#line 983 "spms1_main.rb"
         sp_ofloat _t215 = sp_ofloat_of(sp_Noise_output_white((sp_Noise *)lv_noise_1));
-#line 988 "spms1_main.rb"
+#line 983 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t214, _t215));
-#line 989 "spms1_main.rb"
+#line 984 "spms1_main.rb"
         sp_int _t216 = 65LL;
-#line 989 "spms1_main.rb"
+#line 984 "spms1_main.rb"
         sp_ofloat _t217 = sp_ofloat_of(sp_Noise_output_red((sp_Noise *)lv_noise_1));
-#line 989 "spms1_main.rb"
+#line 984 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t216, _t217));
-#line 989 "spms1_main.rb"
+#line 984 "spms1_main.rb"
         break;
-#line 989 "spms1_main.rb"
+#line 984 "spms1_main.rb"
       }
-#line 989 "spms1_main.rb"
+#line 984 "spms1_main.rb"
       case 9LL:
-#line 989 "spms1_main.rb"
+#line 984 "spms1_main.rb"
       {
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
         sp_int _t218 = 66LL;
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
         sp_int _t220 = lv_source_mixer_2_in_1;
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
         sp_ofloat _t219 = sp_ofloat_of(({ sp_float _t224 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t220);         sp_int _t221 = lv_source_mixer_2_in_2;
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
 sp_float _t225 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t221);         sp_int _t222 = lv_source_mixer_2_in_3;
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
 sp_float _t226 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t222);         sp_int _t223 = lv_source_mixer_2_in_4;
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
 sp_float _t227 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t223);         sp_bool _t228 = lv_control_tick;
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
         sp_ofloat _t229 = sp_ofloat_of(_t224);
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
         sp_ofloat _t230 = sp_ofloat_of(_t225);
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
         sp_ofloat _t231 = sp_ofloat_of(_t226);
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
         sp_ofloat _t232 = sp_ofloat_of(_t227);
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
 sp_Mixer_process((sp_Mixer *)lv_mixer_2, _t228, _t229, _t230, _t231, _t232); }));
-#line 991 "spms1_main.rb"
+#line 986 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t218, _t219));
-#line 992 "spms1_main.rb"
+#line 987 "spms1_main.rb"
         sp_int _t233 = 67LL;
-#line 992 "spms1_main.rb"
+#line 987 "spms1_main.rb"
         sp_ofloat _t234 = sp_ofloat_of(sp_Mixer_output_inverted((sp_Mixer *)lv_mixer_2));
-#line 992 "spms1_main.rb"
+#line 987 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t233, _t234));
-#line 992 "spms1_main.rb"
+#line 987 "spms1_main.rb"
         break;
-#line 992 "spms1_main.rb"
+#line 987 "spms1_main.rb"
       }
-#line 992 "spms1_main.rb"
+#line 987 "spms1_main.rb"
       case 10LL:
-#line 992 "spms1_main.rb"
+#line 987 "spms1_main.rb"
       {
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
         sp_int _t235 = 68LL;
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
         sp_int _t237 = lv_source_filter_1_audio_in_1;
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
         sp_ofloat _t236 = sp_ofloat_of(({ sp_float _t242 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t237);         sp_int _t238 = lv_source_filter_1_audio_in_2;
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
 sp_float _t243 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t238);         sp_int _t239 = lv_source_filter_1_pitch_in;
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
 sp_float _t244 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t239);         sp_int _t240 = lv_source_filter_1_mod_1_in;
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
 sp_float _t245 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t240);         sp_int _t241 = lv_source_filter_1_mod_2_in;
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
 sp_float _t246 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t241);         sp_bool _t247 = lv_control_tick;
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
         sp_ofloat _t248 = sp_ofloat_of(_t242);
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
         sp_ofloat _t249 = sp_ofloat_of(_t243);
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
         sp_ofloat _t250 = sp_ofloat_of(_t244);
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
         sp_ofloat _t251 = sp_ofloat_of(_t245);
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
         sp_ofloat _t252 = sp_ofloat_of(_t246);
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
 sp_Filter_process((sp_Filter *)lv_filter_1, _t247, _t248, _t249, _t250, _t251, _t252); }));
-#line 994 "spms1_main.rb"
+#line 989 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t235, _t236));
-#line 995 "spms1_main.rb"
+#line 990 "spms1_main.rb"
         sp_int _t253 = 69LL;
-#line 995 "spms1_main.rb"
+#line 990 "spms1_main.rb"
         sp_ofloat _t254 = sp_ofloat_of(sp_Filter_output_lp((sp_Filter *)lv_filter_1));
-#line 995 "spms1_main.rb"
+#line 990 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t253, _t254));
-#line 996 "spms1_main.rb"
+#line 991 "spms1_main.rb"
         sp_int _t255 = 70LL;
-#line 996 "spms1_main.rb"
+#line 991 "spms1_main.rb"
         sp_ofloat _t256 = sp_ofloat_of(sp_Filter_output_br((sp_Filter *)lv_filter_1));
-#line 996 "spms1_main.rb"
+#line 991 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t255, _t256));
-#line 997 "spms1_main.rb"
+#line 992 "spms1_main.rb"
         sp_int _t257 = 71LL;
-#line 997 "spms1_main.rb"
+#line 992 "spms1_main.rb"
         sp_ofloat _t258 = sp_ofloat_of(sp_Filter_output_hp((sp_Filter *)lv_filter_1));
-#line 997 "spms1_main.rb"
+#line 992 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t257, _t258));
-#line 998 "spms1_main.rb"
+#line 993 "spms1_main.rb"
         sp_int _t259 = 72LL;
-#line 998 "spms1_main.rb"
+#line 993 "spms1_main.rb"
         sp_ofloat _t260 = sp_ofloat_of(sp_Filter_output_bp((sp_Filter *)lv_filter_1));
-#line 998 "spms1_main.rb"
+#line 993 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t259, _t260));
-#line 998 "spms1_main.rb"
+#line 993 "spms1_main.rb"
         break;
-#line 998 "spms1_main.rb"
+#line 993 "spms1_main.rb"
       }
-#line 998 "spms1_main.rb"
+#line 993 "spms1_main.rb"
       case 11LL:
-#line 998 "spms1_main.rb"
+#line 993 "spms1_main.rb"
       {
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
         sp_int _t261 = 73LL;
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
         sp_int _t263 = lv_source_filter_2_audio_in_1;
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
         sp_ofloat _t262 = sp_ofloat_of(({ sp_float _t268 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t263);         sp_int _t264 = lv_source_filter_2_audio_in_2;
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
 sp_float _t269 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t264);         sp_int _t265 = lv_source_filter_2_pitch_in;
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
 sp_float _t270 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t265);         sp_int _t266 = lv_source_filter_2_mod_1_in;
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
 sp_float _t271 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t266);         sp_int _t267 = lv_source_filter_2_mod_2_in;
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
 sp_float _t272 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t267);         sp_bool _t273 = lv_control_tick;
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
         sp_ofloat _t274 = sp_ofloat_of(_t268);
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
         sp_ofloat _t275 = sp_ofloat_of(_t269);
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
         sp_ofloat _t276 = sp_ofloat_of(_t270);
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
         sp_ofloat _t277 = sp_ofloat_of(_t271);
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
         sp_ofloat _t278 = sp_ofloat_of(_t272);
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
 sp_Filter_process((sp_Filter *)lv_filter_2, _t273, _t274, _t275, _t276, _t277, _t278); }));
-#line 1000 "spms1_main.rb"
+#line 995 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t261, _t262));
-#line 1001 "spms1_main.rb"
+#line 996 "spms1_main.rb"
         sp_int _t279 = 74LL;
-#line 1001 "spms1_main.rb"
+#line 996 "spms1_main.rb"
         sp_ofloat _t280 = sp_ofloat_of(sp_Filter_output_lp((sp_Filter *)lv_filter_2));
-#line 1001 "spms1_main.rb"
+#line 996 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t279, _t280));
-#line 1002 "spms1_main.rb"
+#line 997 "spms1_main.rb"
         sp_int _t281 = 75LL;
-#line 1002 "spms1_main.rb"
+#line 997 "spms1_main.rb"
         sp_ofloat _t282 = sp_ofloat_of(sp_Filter_output_br((sp_Filter *)lv_filter_2));
-#line 1002 "spms1_main.rb"
+#line 997 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t281, _t282));
-#line 1003 "spms1_main.rb"
+#line 998 "spms1_main.rb"
         sp_int _t283 = 76LL;
-#line 1003 "spms1_main.rb"
+#line 998 "spms1_main.rb"
         sp_ofloat _t284 = sp_ofloat_of(sp_Filter_output_hp((sp_Filter *)lv_filter_2));
-#line 1003 "spms1_main.rb"
+#line 998 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t283, _t284));
-#line 1004 "spms1_main.rb"
+#line 999 "spms1_main.rb"
         sp_int _t285 = 77LL;
-#line 1004 "spms1_main.rb"
+#line 999 "spms1_main.rb"
         sp_ofloat _t286 = sp_ofloat_of(sp_Filter_output_bp((sp_Filter *)lv_filter_2));
-#line 1004 "spms1_main.rb"
+#line 999 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t285, _t286));
-#line 1004 "spms1_main.rb"
+#line 999 "spms1_main.rb"
         break;
-#line 1004 "spms1_main.rb"
+#line 999 "spms1_main.rb"
       }
-#line 1004 "spms1_main.rb"
+#line 999 "spms1_main.rb"
       case 12LL:
-#line 1004 "spms1_main.rb"
+#line 999 "spms1_main.rb"
       {
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
         sp_int _t287 = 78LL;
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
         sp_int _t289 = lv_source_amp_1_audio_in_1;
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
         sp_ofloat _t288 = sp_ofloat_of(({ sp_float _t293 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t289);         sp_int _t290 = lv_source_amp_1_audio_in_2;
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
 sp_float _t294 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t290);         sp_int _t291 = lv_source_amp_1_mod_1_in;
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
 sp_float _t295 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t291);         sp_int _t292 = lv_source_amp_1_mod_2_in;
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
 sp_float _t296 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t292);         sp_bool _t297 = lv_control_tick;
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
         sp_ofloat _t298 = sp_ofloat_of(_t293);
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
         sp_ofloat _t299 = sp_ofloat_of(_t294);
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
         sp_ofloat _t300 = sp_ofloat_of(_t295);
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
         sp_ofloat _t301 = sp_ofloat_of(_t296);
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
 sp_Amp_process((sp_Amp *)lv_amp_1, _t297, _t298, _t299, _t300, _t301); }));
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t287, _t288));
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
         break;
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
       }
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
       case 13LL:
-#line 1006 "spms1_main.rb"
+#line 1001 "spms1_main.rb"
       {
-#line 1008 "spms1_main.rb"
+#line 1003 "spms1_main.rb"
         sp_bool _t302 = lv_control_tick;
-#line 1008 "spms1_main.rb"
+#line 1003 "spms1_main.rb"
         sp_int _t304 = lv_source_chorus_1_audio_in;
-#line 1008 "spms1_main.rb"
+#line 1003 "spms1_main.rb"
         sp_ofloat _t303 = sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t304));
-#line 1008 "spms1_main.rb"
+#line 1003 "spms1_main.rb"
         sp_Chorus_process((sp_Chorus *)lv_chorus_1, _t302, _t303);
-#line 1009 "spms1_main.rb"
+#line 1004 "spms1_main.rb"
         sp_int _t305 = 79LL;
-#line 1009 "spms1_main.rb"
+#line 1004 "spms1_main.rb"
         sp_ofloat _t306 = sp_ofloat_of((lv_chorus_1)->iv_output_l);
-#line 1009 "spms1_main.rb"
+#line 1004 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t305, _t306));
-#line 1010 "spms1_main.rb"
+#line 1005 "spms1_main.rb"
         sp_int _t307 = 80LL;
-#line 1010 "spms1_main.rb"
+#line 1005 "spms1_main.rb"
         sp_ofloat _t308 = sp_ofloat_of((lv_chorus_1)->iv_output_r);
-#line 1010 "spms1_main.rb"
+#line 1005 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t307, _t308));
-#line 1011 "spms1_main.rb"
+#line 1006 "spms1_main.rb"
         sp_int _t309 = 81LL;
-#line 1011 "spms1_main.rb"
+#line 1006 "spms1_main.rb"
         sp_ofloat _t310 = sp_ofloat_of(sp_Chorus_output_mono((sp_Chorus *)lv_chorus_1));
-#line 1011 "spms1_main.rb"
+#line 1006 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t309, _t310));
-#line 1012 "spms1_main.rb"
+#line 1007 "spms1_main.rb"
         sp_int _t311 = 82LL;
-#line 1012 "spms1_main.rb"
+#line 1007 "spms1_main.rb"
         sp_ofloat _t312 = sp_ofloat_of((lv_chorus_1)->iv_output_wet_l);
-#line 1012 "spms1_main.rb"
+#line 1007 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t311, _t312));
-#line 1013 "spms1_main.rb"
+#line 1008 "spms1_main.rb"
         sp_int _t313 = 83LL;
-#line 1013 "spms1_main.rb"
+#line 1008 "spms1_main.rb"
         sp_ofloat _t314 = sp_ofloat_of((lv_chorus_1)->iv_output_wet_r);
-#line 1013 "spms1_main.rb"
+#line 1008 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t313, _t314));
-#line 1013 "spms1_main.rb"
+#line 1008 "spms1_main.rb"
         break;
-#line 1013 "spms1_main.rb"
+#line 1008 "spms1_main.rb"
       }
-#line 1013 "spms1_main.rb"
+#line 1008 "spms1_main.rb"
       case 14LL:
-#line 1013 "spms1_main.rb"
+#line 1008 "spms1_main.rb"
       {
-#line 1015 "spms1_main.rb"
+#line 1010 "spms1_main.rb"
         sp_int _t315 = lv_source_delay_1_audio_in_l;
-#line 1015 "spms1_main.rb"
+#line 1010 "spms1_main.rb"
         ({ sp_float _t317 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t315);         sp_int _t316 = lv_source_delay_1_audio_in_r;
-#line 1015 "spms1_main.rb"
+#line 1010 "spms1_main.rb"
 sp_float _t318 = sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t316);         sp_bool _t319 = lv_control_tick;
-#line 1015 "spms1_main.rb"
+#line 1010 "spms1_main.rb"
         sp_ofloat _t320 = sp_ofloat_of(_t317);
-#line 1015 "spms1_main.rb"
+#line 1010 "spms1_main.rb"
         sp_ofloat _t321 = sp_ofloat_of(_t318);
-#line 1015 "spms1_main.rb"
+#line 1010 "spms1_main.rb"
 sp_Delay_process((sp_Delay *)lv_delay_1, _t319, _t320, _t321); });
-#line 1016 "spms1_main.rb"
+#line 1011 "spms1_main.rb"
         sp_int _t322 = 84LL;
-#line 1016 "spms1_main.rb"
+#line 1011 "spms1_main.rb"
         sp_ofloat _t323 = sp_ofloat_of((lv_delay_1)->iv_output_l);
-#line 1016 "spms1_main.rb"
+#line 1011 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t322, _t323));
-#line 1017 "spms1_main.rb"
+#line 1012 "spms1_main.rb"
         sp_int _t324 = 85LL;
-#line 1017 "spms1_main.rb"
+#line 1012 "spms1_main.rb"
         sp_ofloat _t325 = sp_ofloat_of((lv_delay_1)->iv_output_r);
-#line 1017 "spms1_main.rb"
+#line 1012 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t324, _t325));
-#line 1018 "spms1_main.rb"
+#line 1013 "spms1_main.rb"
         sp_int _t326 = 86LL;
-#line 1018 "spms1_main.rb"
+#line 1013 "spms1_main.rb"
         sp_ofloat _t327 = sp_ofloat_of(sp_Delay_output_mono((sp_Delay *)lv_delay_1));
-#line 1018 "spms1_main.rb"
+#line 1013 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t326, _t327));
-#line 1019 "spms1_main.rb"
+#line 1014 "spms1_main.rb"
         sp_int _t328 = 87LL;
-#line 1019 "spms1_main.rb"
+#line 1014 "spms1_main.rb"
         sp_ofloat _t329 = sp_ofloat_of((lv_delay_1)->iv_output_wet_l);
-#line 1019 "spms1_main.rb"
+#line 1014 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t328, _t329));
-#line 1020 "spms1_main.rb"
+#line 1015 "spms1_main.rb"
         sp_int _t330 = 88LL;
-#line 1020 "spms1_main.rb"
+#line 1015 "spms1_main.rb"
         sp_ofloat _t331 = sp_ofloat_of((lv_delay_1)->iv_output_wet_r);
-#line 1020 "spms1_main.rb"
+#line 1015 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t330, _t331));
-#line 1020 "spms1_main.rb"
+#line 1015 "spms1_main.rb"
         break;
-#line 1020 "spms1_main.rb"
+#line 1015 "spms1_main.rb"
       }
-#line 1020 "spms1_main.rb"
+#line 1015 "spms1_main.rb"
       }
-#line 1024 "spms1_main.rb"
+#line 1019 "spms1_main.rb"
       lv_slot = (sp_int_add(lv_slot, 1LL));
-#line 1024 "spms1_main.rb"
+#line 1019 "spms1_main.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 1024 "spms1_main.rb"
+#line 1019 "spms1_main.rb"
     }
-#line 1027 "spms1_main.rb"
-    { sp_FloatArray *_t333 = lv_audio_buffer_l; _gcf.v[0] = SP_GC_SLOT_PTR(_t333); sp_int _t332 = lv_i;     sp_int _t334 = lv_source_output_l;
-#line 1027 "spms1_main.rb"
-sp_FloatArray_set(_t333, _t332, (sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t334)), "*") * lv_output_gain)); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
-#line 1028 "spms1_main.rb"
-    { sp_FloatArray *_t336 = lv_audio_buffer_r; _gcf.v[0] = SP_GC_SLOT_PTR(_t336); sp_int _t335 = lv_i;     sp_int _t337 = lv_source_output_r;
-#line 1028 "spms1_main.rb"
-sp_FloatArray_set(_t336, _t335, (sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t337)), "*") * lv_output_gain)); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
-#line 1029 "spms1_main.rb"
+#line 1022 "spms1_main.rb"
+    sp_int _t333 = lv_source_output_l;
+#line 1022 "spms1_main.rb"
+    (set_output(((int32_t)(0LL)), ((int32_t)(lv_i)), ((float)((sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t333)), "*") * lv_output_gain)))), (sp_int)0);
+#line 1023 "spms1_main.rb"
+    sp_int _t335 = lv_source_output_r;
+#line 1023 "spms1_main.rb"
+    (set_output(((int32_t)(1LL)), ((int32_t)(lv_i)), ((float)((sp_ofloat_val(sp_ofloat_of(sp_SignalBus__lb_rb((sp_SignalBus *)lv_signals, _t335)), "*") * lv_output_gain)))), (sp_int)0);
+#line 1024 "spms1_main.rb"
     lv_output_gain += lv_output_gain_step;
-#line 1030 "spms1_main.rb"
+#line 1025 "spms1_main.rb"
     lv_i = (sp_int_add(lv_i, 1LL));
-#line 1030 "spms1_main.rb"
+#line 1025 "spms1_main.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 1030 "spms1_main.rb"
+#line 1025 "spms1_main.rb"
   }
-#line 1033 "spms1_main.rb"
+#line 1028 "spms1_main.rb"
   lv_output_fade_position = (sp_int_add(lv_output_fade_position, sp_int_mul(lv_output_fade_direction, 64LL)));
-#line 1035 "spms1_main.rb"
+#line 1030 "spms1_main.rb"
   (stop_debug_measure(), (sp_int)0);
-#line 1037 "spms1_main.rb"
-  sp_int _t340 = 64LL;
-#line 1037 "spms1_main.rb"
-  for (sp_int _t339 = 0; _t339 < _t340; _t339++) {
-#line 1037 "spms1_main.rb"
-    lv_B23_ps14process_buffer_2390_i = _t339;
-#line 1038 "spms1_main.rb"
-    ({ sp_ofloat _t341 = sp_FloatArray_oget(lv_audio_buffer_l, lv_B23_ps14process_buffer_2390_i); sp_ofloat _t342 = sp_FloatArray_oget(lv_audio_buffer_r, lv_B23_ps14process_buffer_2390_i); (write_to_audio_buffer(((float)sp_ffi_dbl_of_f(_t341)), ((float)sp_ffi_dbl_of_f(_t342))), (sp_int)0); });
-#line 1038 "spms1_main.rb"
+#line 1032 "spms1_main.rb"
+  sp_int _t338 = 64LL;
+#line 1032 "spms1_main.rb"
+  for (sp_int _t337 = 0; _t337 < _t338; _t337++) {
+#line 1032 "spms1_main.rb"
+    lv_B23_ps14process_buffer_2388_i = _t337;
+#line 1033 "spms1_main.rb"
+    ({ sp_float _t341 = ((sp_float)(get_output(((int32_t)(0LL)), ((int32_t)(lv_B23_ps14process_buffer_2388_i))))); sp_float _t342 = ((sp_float)(get_output(((int32_t)(1LL)), ((int32_t)(lv_B23_ps14process_buffer_2388_i))))); (write_to_audio_buffer(((float)(_t341)), ((float)(_t342))), (sp_int)0); });
+#line 1033 "spms1_main.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 1033 "spms1_main.rb"
+  }
+#line 1037 "spms1_main.rb"
+  if (lv_saving) {
 #line 1038 "spms1_main.rb"
+    (store_patch_image(((uint8_t)(0LL))), (sp_int)0);
+#line 1039 "spms1_main.rb"
+    lv_output_hold_buffers = cst_OUTPUT_HOLD_BUFFERS;
+#line 1039 "spms1_main.rb"
   }
 #line 1042 "spms1_main.rb"
-  if (lv_saving) {
+  if (lv_loading) {
 #line 1043 "spms1_main.rb"
-    (store_patch_image(((uint8_t)(0LL))), (sp_int)0);
+    (load_program_patch(((uint8_t)(0LL))), (sp_int)0);
 #line 1044 "spms1_main.rb"
     lv_output_hold_buffers = cst_OUTPUT_HOLD_BUFFERS;
 #line 1044 "spms1_main.rb"
   }
 #line 1047 "spms1_main.rb"
-  if (lv_loading) {
-#line 1048 "spms1_main.rb"
-    (load_program_patch(((uint8_t)(0LL))), (sp_int)0);
-#line 1049 "spms1_main.rb"
-    lv_output_hold_buffers = cst_OUTPUT_HOLD_BUFFERS;
-#line 1049 "spms1_main.rb"
-  }
-#line 1052 "spms1_main.rb"
   (lv_fader_state)->iv_output_fade_position = lv_output_fade_position;
-#line 1053 "spms1_main.rb"
+#line 1048 "spms1_main.rb"
   (lv_fader_state)->iv_output_fade_direction = lv_output_fade_direction;
-#line 1054 "spms1_main.rb"
+#line 1049 "spms1_main.rb"
   (lv_fader_state)->iv_mute_count = lv_mute_count;
-#line 1055 "spms1_main.rb"
+#line 1050 "spms1_main.rb"
   (lv_fader_state)->iv_mute_waiting = lv_mute_waiting;
-#line 1056 "spms1_main.rb"
+#line 1051 "spms1_main.rb"
   (lv_fader_state)->iv_save_count = lv_save_count;
-#line 1057 "spms1_main.rb"
+#line 1052 "spms1_main.rb"
   (lv_fader_state)->iv_save_waiting = lv_save_waiting;
-#line 1058 "spms1_main.rb"
+#line 1053 "spms1_main.rb"
   (lv_fader_state)->iv_program_count = lv_program_count;
-#line 1059 "spms1_main.rb"
+#line 1054 "spms1_main.rb"
   (lv_fader_state)->iv_program_waiting = lv_program_waiting;
-#line 1060 "spms1_main.rb"
+#line 1055 "spms1_main.rb"
   (lv_fader_state)->iv_output_hold_buffers = lv_output_hold_buffers;
-#line 1061 "spms1_main.rb"
+#line 1056 "spms1_main.rb"
   return 0LL;
-#line 1061 "spms1_main.rb"
+#line 1056 "spms1_main.rb"
   return 0;
-#line 1061 "spms1_main.rb"
+#line 1056 "spms1_main.rb"
 }
 #line 1 "<spinel-synthesized>"
 static sp_RbVal sp_class_cmp_user(sp_RbVal a, sp_RbVal b, int *own) {
@@ -12951,53 +12930,53 @@ static void sp_file_1_top(void) {
 #line 35 "spms1_framework.rb"
 
 #line 36 "spms1_framework.rb"
-#line 80 "spms1_framework.rb"
-#line 106 "spms1_framework.rb"
-#line 111 "spms1_framework.rb"
+#line 88 "spms1_framework.rb"
+#line 114 "spms1_framework.rb"
 #line 119 "spms1_framework.rb"
-#line 126 "spms1_framework.rb"
+#line 127 "spms1_framework.rb"
+#line 134 "spms1_framework.rb"
   sp_int _t2 = 122LL;
-#line 126 "spms1_framework.rb"
+#line 134 "spms1_framework.rb"
   sp_float _t3 = SP_FLT(0.0);
-#line 126 "spms1_framework.rb"
+#line 134 "spms1_framework.rb"
   sp_ary_new_size_chk(_t2);
-#line 126 "spms1_framework.rb"
+#line 134 "spms1_framework.rb"
   sp_FloatArray *_t4 = sp_FloatArray_new_fill(_t2, _t3);
-#line 126 "spms1_framework.rb"
+#line 134 "spms1_framework.rb"
   _gcf.p[0] = SP_GC_ENTRY_PTR(_t4);
-#line 126 "spms1_framework.rb"
+#line 134 "spms1_framework.rb"
   cst_QUARTER_SINE_TABLE = _t4;
-#line 127 "spms1_framework.rb"
+#line 135 "spms1_framework.rb"
   { sp_Range _t6 = sp_range_new(0LL, 121LL, 1);
-#line 127 "spms1_framework.rb"
+#line 135 "spms1_framework.rb"
     if (_t6.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
-#line 127 "spms1_framework.rb"
+#line 135 "spms1_framework.rb"
     sp_int _t7 = sp_range_step(_t6); sp_int _t8 = sp_range_walk_lim(_t6, _t7);
-#line 127 "spms1_framework.rb"
+#line 135 "spms1_framework.rb"
     for (sp_int _t9 = _t6.first, _g10 = !sp_range_none(_t6, _t7) && (_t7 > 0 ? _t9 <= _t8 : _t9 >= _t8); _g10; _g10 = (_t7 > 0 ? (uintptr_t)(_t8) - (uintptr_t)(_t9) >= (uintptr_t)(_t7) : (uintptr_t)(_t9) - (uintptr_t)(_t8) >= (uintptr_t)0 - (uintptr_t)(_t7)), _t9 = _g10 ? _t9 + _t7 : _t9) {
-#line 127 "spms1_framework.rb"
+#line 135 "spms1_framework.rb"
       lv_i = _t9;
-#line 128 "spms1_framework.rb"
+#line 136 "spms1_framework.rb"
       { sp_FloatArray *_t12 = cst_QUARTER_SINE_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t12); sp_int _t11 = lv_i; sp_FloatArray_set(_t12, _t11, sin((sp_float)((({ sp_oint _t14 = sp_oint_of(lv_i); _t14.nil ? SP_FLT(0.0) : (sp_float)_t14.v; }) * ((SP_FLT_PI / SP_FLT(240.0))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
-#line 128 "spms1_framework.rb"
+#line 136 "spms1_framework.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 128 "spms1_framework.rb"
+#line 136 "spms1_framework.rb"
     }
-#line 128 "spms1_framework.rb"
+#line 136 "spms1_framework.rb"
   }
-#line 130 "spms1_framework.rb"
+#line 138 "spms1_framework.rb"
   sp_FloatArray_set(cst_QUARTER_SINE_TABLE, 120LL, SP_FLT(1.0));
-#line 132 "spms1_framework.rb"
+#line 140 "spms1_framework.rb"
   sp_FloatArray_set(cst_QUARTER_SINE_TABLE, 121LL, SP_FLT(1.0));
-#line 137 "spms1_framework.rb"
 #line 145 "spms1_framework.rb"
-#line 152 "spms1_framework.rb"
-#line 159 "spms1_framework.rb"
-#line 165 "spms1_framework.rb"
+#line 153 "spms1_framework.rb"
+#line 160 "spms1_framework.rb"
+#line 167 "spms1_framework.rb"
+#line 173 "spms1_framework.rb"
 }
-#line 165 "spms1_framework.rb"
+#line 173 "spms1_framework.rb"
 static void sp_file_2_top(void) {
-#line 165 "spms1_framework.rb"
+#line 173 "spms1_framework.rb"
     SP_GC_SAVE();
 #line 1 "spms1_dsp.rb"
 
@@ -13170,21 +13149,23 @@ static void sp_file_5_top(void) {
   }
 #line 25 "spms1_pitch.rb"
   sp_FloatArray_set_nilable(cst_Spms1__Pitch__EXP_TABLE, 121LL, sp_FloatArray_oget(cst_Spms1__Pitch__EXP_TABLE, 120LL));
-#line 32 "spms1_pitch.rb"
+#line 26 "spms1_pitch.rb"
+  ((void)(sp_Dsp_s_set_table(10LL, cst_Spms1__Pitch__EXP_TABLE)), (const char *)0);
+#line 33 "spms1_pitch.rb"
   cst_TIME_BASE = (SP_FLT(0.01) / ((((SP_FLT(1.0) / SP_FLT(32.0)) * (sp_float)(10LL)) * sp_math_log((sp_float)(2LL)))));
-#line 36 "spms1_pitch.rb"
+#line 37 "spms1_pitch.rb"
   cst_Spms1__Pitch__SMOOTHING_TARGET_BLEND_BASE = SP_FLT(0.015625);
-#line 37 "spms1_pitch.rb"
+#line 38 "spms1_pitch.rb"
   cst_Spms1__Pitch__CONTROL_RATE_DIVISOR = 4LL;
-#line 37 "spms1_pitch.rb"
+#line 38 "spms1_pitch.rb"
 }
-#line 37 "spms1_pitch.rb"
+#line 38 "spms1_pitch.rb"
 static void sp_file_6_top(void) {
-#line 37 "spms1_pitch.rb"
+#line 38 "spms1_pitch.rb"
     SP_GC_SAVE();
-#line 37 "spms1_pitch.rb"
+#line 38 "spms1_pitch.rb"
     struct { sp_gc_frame_hdr h; sp_RbVal v[1]; void **p[1]; } _gcf = {{1, 1}}; SP_GC_ROOT_FRAME(_gcf);
-#line 37 "spms1_pitch.rb"
+#line 38 "spms1_pitch.rb"
     sp_int lv_B20_p5Spms1_d3_6EnvGen_0_i = 0;
 #line 1 "spms1_env_gen.rb"
 
@@ -13232,21 +13213,23 @@ static void sp_file_6_top(void) {
   }
 #line 27 "spms1_env_gen.rb"
   sp_FloatArray_set_nilable(cst_Spms1__EnvGen__EXP_TABLE, 121LL, sp_FloatArray_oget(cst_Spms1__EnvGen__EXP_TABLE, 120LL));
-#line 31 "spms1_env_gen.rb"
+#line 28 "spms1_env_gen.rb"
+  ((void)(sp_Dsp_s_set_table(7LL, cst_Spms1__EnvGen__EXP_TABLE)), (const char *)0);
+#line 32 "spms1_env_gen.rb"
   cst_ATTACK_BASE = (SP_FLT(0.0025000000000000001) / (((SP_FLT(1.0) / SP_FLT(32.0)) * sp_math_log((sp_float)(2LL)))));
-#line 35 "spms1_env_gen.rb"
+#line 36 "spms1_env_gen.rb"
   cst_DECAY_BASE = (SP_FLT(0.01) / ((((SP_FLT(1.0) / SP_FLT(32.0)) * (sp_float)(10LL)) * sp_math_log((sp_float)(2LL)))));
-#line 38 "spms1_env_gen.rb"
+#line 39 "spms1_env_gen.rb"
   cst_ATTACK_TARGET = SP_FLT(2.0);
-#line 38 "spms1_env_gen.rb"
+#line 39 "spms1_env_gen.rb"
 }
-#line 38 "spms1_env_gen.rb"
+#line 39 "spms1_env_gen.rb"
 static void sp_file_7_top(void) {
-#line 38 "spms1_env_gen.rb"
+#line 39 "spms1_env_gen.rb"
     SP_GC_SAVE();
-#line 38 "spms1_env_gen.rb"
+#line 39 "spms1_env_gen.rb"
     struct { sp_gc_frame_hdr h; sp_RbVal v[1]; void **p[1]; } _gcf = {{1, 1}}; SP_GC_ROOT_FRAME(_gcf);
-#line 38 "spms1_env_gen.rb"
+#line 39 "spms1_env_gen.rb"
     sp_int lv_B17_p5Spms1_d4_3LFO_0_i = 0;
 #line 1 "spms1_lfo.rb"
 
@@ -13286,11 +13269,13 @@ static void sp_file_7_top(void) {
     }
 #line 35 "spms1_lfo.rb"
   }
-#line 35 "spms1_lfo.rb"
+#line 37 "spms1_lfo.rb"
+  ((void)(sp_Dsp_s_set_table(8LL, cst_Spms1__LFO__FREQ_TABLE)), (const char *)0);
+#line 37 "spms1_lfo.rb"
 }
-#line 35 "spms1_lfo.rb"
+#line 37 "spms1_lfo.rb"
 static void sp_file_8_top(void) {
-#line 35 "spms1_lfo.rb"
+#line 37 "spms1_lfo.rb"
     SP_GC_SAVE();
 #line 1 "spms1_mixer.rb"
 
@@ -13354,11 +13339,13 @@ static void sp_file_9_top(void) {
     }
 #line 34 "spms1_osc.rb"
   }
-#line 34 "spms1_osc.rb"
+#line 36 "spms1_osc.rb"
+  ((void)(sp_Dsp_s_set_table(0LL, cst_Spms1__Osc__FREQ_TABLE)), (const char *)0);
+#line 36 "spms1_osc.rb"
 }
-#line 34 "spms1_osc.rb"
+#line 36 "spms1_osc.rb"
 static void sp_file_10_top(void) {
-#line 34 "spms1_osc.rb"
+#line 36 "spms1_osc.rb"
     SP_GC_SAVE();
 #line 1 "spms1_noise.rb"
 
@@ -13458,183 +13445,189 @@ static void sp_file_11_top(void) {
   }
 #line 91 "spms1_filter.rb"
   sp_FloatArray_set_nilable(cst_DRIVE_TABLE, 33LL, sp_FloatArray_oget(cst_DRIVE_TABLE, 32LL));
-#line 94 "spms1_filter.rb"
+#line 92 "spms1_filter.rb"
+  ((void)(sp_Dsp_s_set_table(4LL, cst_DRIVE_TABLE)), (const char *)0);
+#line 95 "spms1_filter.rb"
   cst_DC_BLOCKER_COEFFICIENT_BASE = (SP_FLT(1.0) / SP_FLT(1024.0));
-#line 97 "spms1_filter.rb"
-  cst_LOW_PASS_STATE_CEILING = SP_FLT(16.0);
 #line 98 "spms1_filter.rb"
+  cst_LOW_PASS_STATE_CEILING = SP_FLT(16.0);
+#line 99 "spms1_filter.rb"
   cst_LOW_PASS_STATE_FLOOR = (-SP_FLT(16.0));
-#line 105 "spms1_filter.rb"
+#line 106 "spms1_filter.rb"
   cst_Spms1__Filter__SMOOTHING_TARGET_BLEND_BASE = SP_FLT(0.015625);
-#line 110 "spms1_filter.rb"
+#line 111 "spms1_filter.rb"
   cst_Spms1__Filter__CONTROL_RATE_DIVISOR = 4LL;
-#line 120 "spms1_filter.rb"
-  sp_int _t15 = 122LL;
-#line 120 "spms1_filter.rb"
-  sp_float _t16 = SP_FLT(0.0);
-#line 120 "spms1_filter.rb"
-  sp_ary_new_size_chk(_t15);
-#line 120 "spms1_filter.rb"
-  sp_FloatArray *_t17 = sp_FloatArray_new_fill(_t15, _t16);
-#line 120 "spms1_filter.rb"
-  _gcf.p[1] = SP_GC_ENTRY_PTR(_t17);
-#line 120 "spms1_filter.rb"
-  cst_K_TABLE = _t17;
 #line 121 "spms1_filter.rb"
-  cst_BASE_Q = SP_FLT(0.70710678118654757);
+  sp_int _t16 = 122LL;
+#line 121 "spms1_filter.rb"
+  sp_float _t17 = SP_FLT(0.0);
+#line 121 "spms1_filter.rb"
+  sp_ary_new_size_chk(_t16);
+#line 121 "spms1_filter.rb"
+  sp_FloatArray *_t18 = sp_FloatArray_new_fill(_t16, _t17);
+#line 121 "spms1_filter.rb"
+  _gcf.p[1] = SP_GC_ENTRY_PTR(_t18);
+#line 121 "spms1_filter.rb"
+  cst_K_TABLE = _t18;
 #line 122 "spms1_filter.rb"
+  cst_BASE_Q = SP_FLT(0.70710678118654757);
+#line 123 "spms1_filter.rb"
   cst_Q_CURVE_C = ((SP_FLT(8.0) - (((SP_FLT(114.0) / SP_FLT(24.0)) - SP_FLT(0.5)))) / (((SP_FLT(114.0) - SP_FLT(90.0)) * ((SP_FLT(114.0) - SP_FLT(90.0))))));
-#line 123 "spms1_filter.rb"
-  { sp_Range _t19 = sp_range_new(0LL, 121LL, 1);
-#line 123 "spms1_filter.rb"
-    if (_t19.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
-#line 123 "spms1_filter.rb"
-    sp_int _t20 = sp_range_step(_t19); sp_int _t21 = sp_range_walk_lim(_t19, _t20);
-#line 123 "spms1_filter.rb"
-    for (sp_int _t22 = _t19.first, _g23 = !sp_range_none(_t19, _t20) && (_t20 > 0 ? _t22 <= _t21 : _t22 >= _t21); _g23; _g23 = (_t20 > 0 ? (uintptr_t)(_t21) - (uintptr_t)(_t22) >= (uintptr_t)(_t20) : (uintptr_t)(_t22) - (uintptr_t)(_t21) >= (uintptr_t)0 - (uintptr_t)(_t20)), _t22 = _g23 ? _t22 + _t20 : _t22) {
-#line 123 "spms1_filter.rb"
-      lv_B20_p5Spms1_d8_6Filter_0_i = _t22;
 #line 124 "spms1_filter.rb"
+  { sp_Range _t20 = sp_range_new(0LL, 121LL, 1);
+#line 124 "spms1_filter.rb"
+    if (_t20.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
+#line 124 "spms1_filter.rb"
+    sp_int _t21 = sp_range_step(_t20); sp_int _t22 = sp_range_walk_lim(_t20, _t21);
+#line 124 "spms1_filter.rb"
+    for (sp_int _t23 = _t20.first, _g24 = !sp_range_none(_t20, _t21) && (_t21 > 0 ? _t23 <= _t22 : _t23 >= _t22); _g24; _g24 = (_t21 > 0 ? (uintptr_t)(_t22) - (uintptr_t)(_t23) >= (uintptr_t)(_t21) : (uintptr_t)(_t23) - (uintptr_t)(_t22) >= (uintptr_t)0 - (uintptr_t)(_t21)), _t23 = _g24 ? _t23 + _t21 : _t23) {
+#line 124 "spms1_filter.rb"
+      lv_B20_p5Spms1_d8_6Filter_0_i = _t23;
+#line 125 "spms1_filter.rb"
       if ((lv_B20_p5Spms1_d8_6Filter_0_i <= 90LL)) {
-#line 125 "spms1_filter.rb"
-        { sp_FloatArray *_t25 = cst_K_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t25); sp_int _t24 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t25, _t24, (SP_FLT(1.0) / ((SP_FLT(0.70710678118654757) * (sp_float_pow(SP_FLT(2.0), ((({ sp_oint _t26 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t26.nil ? SP_FLT(0.0) : (sp_float)_t26.v; }) * ((SP_FLT(1.0) / SP_FLT(24.0))))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
-#line 125 "spms1_filter.rb"
-      }
 #line 126 "spms1_filter.rb"
-      else if ((lv_B20_p5Spms1_d8_6Filter_0_i <= 114LL)) {
-#line 127 "spms1_filter.rb"
-        lv_B20_p5Spms1_d8_6Filter_0_d = ((sp_float)(sp_int_sub(lv_B20_p5Spms1_d8_6Filter_0_i, 90LL)));
-#line 128 "spms1_filter.rb"
-        { sp_FloatArray *_t28 = cst_K_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t28); sp_int _t27 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t28, _t27, (SP_FLT(1.0) / (sp_float_pow(SP_FLT(2.0), ((((({ sp_oint _t29 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t29.nil ? SP_FLT(0.0) : (sp_float)_t29.v; }) * ((SP_FLT(1.0) / SP_FLT(24.0)))) - SP_FLT(0.5)) + ((cst_Q_CURVE_C * lv_B20_p5Spms1_d8_6Filter_0_d) * lv_B20_p5Spms1_d8_6Filter_0_d))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
-#line 128 "spms1_filter.rb"
+        { sp_FloatArray *_t26 = cst_K_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t26); sp_int _t25 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t26, _t25, (SP_FLT(1.0) / ((SP_FLT(0.70710678118654757) * (sp_float_pow(SP_FLT(2.0), ((({ sp_oint _t27 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t27.nil ? SP_FLT(0.0) : (sp_float)_t27.v; }) * ((SP_FLT(1.0) / SP_FLT(24.0))))))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+#line 126 "spms1_filter.rb"
       }
+#line 127 "spms1_filter.rb"
+      else if ((lv_B20_p5Spms1_d8_6Filter_0_i <= 114LL)) {
 #line 128 "spms1_filter.rb"
+        lv_B20_p5Spms1_d8_6Filter_0_d = ((sp_float)(sp_int_sub(lv_B20_p5Spms1_d8_6Filter_0_i, 90LL)));
+#line 129 "spms1_filter.rb"
+        { sp_FloatArray *_t29 = cst_K_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t29); sp_int _t28 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t29, _t28, (SP_FLT(1.0) / (sp_float_pow(SP_FLT(2.0), ((((({ sp_oint _t30 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t30.nil ? SP_FLT(0.0) : (sp_float)_t30.v; }) * ((SP_FLT(1.0) / SP_FLT(24.0)))) - SP_FLT(0.5)) + ((cst_Q_CURVE_C * lv_B20_p5Spms1_d8_6Filter_0_d) * lv_B20_p5Spms1_d8_6Filter_0_d))))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+#line 129 "spms1_filter.rb"
+      }
+#line 129 "spms1_filter.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 128 "spms1_filter.rb"
+#line 129 "spms1_filter.rb"
     }
-#line 128 "spms1_filter.rb"
+#line 129 "spms1_filter.rb"
   }
-#line 131 "spms1_filter.rb"
+#line 132 "spms1_filter.rb"
   sp_FloatArray_set_nilable(cst_K_TABLE, 121LL, sp_FloatArray_oget(cst_K_TABLE, 120LL));
-#line 144 "spms1_filter.rb"
+#line 133 "spms1_filter.rb"
+  ((void)(sp_Dsp_s_set_table(2LL, cst_K_TABLE)), (const char *)0);
+#line 146 "spms1_filter.rb"
   cst_SELF_OSC_OUTPUT_MAX = SP_FLT(0.29999999999999999);
-#line 145 "spms1_filter.rb"
-  sp_int _t31 = 122LL;
-#line 145 "spms1_filter.rb"
-  sp_float _t32 = SP_FLT(1.0);
-#line 145 "spms1_filter.rb"
-  sp_ary_new_size_chk(_t31);
-#line 145 "spms1_filter.rb"
-  sp_FloatArray *_t33 = sp_FloatArray_new_fill(_t31, _t32);
-#line 145 "spms1_filter.rb"
-  _gcf.p[2] = SP_GC_ENTRY_PTR(_t33);
-#line 145 "spms1_filter.rb"
-  cst_RESONANCE_LEVEL_TABLE = _t33;
-#line 146 "spms1_filter.rb"
-  { sp_Range _t35 = sp_range_new(0LL, 121LL, 1);
-#line 146 "spms1_filter.rb"
-    if (_t35.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
-#line 146 "spms1_filter.rb"
-    sp_int _t36 = sp_range_step(_t35); sp_int _t37 = sp_range_walk_lim(_t35, _t36);
-#line 146 "spms1_filter.rb"
-    for (sp_int _t38 = _t35.first, _g39 = !sp_range_none(_t35, _t36) && (_t36 > 0 ? _t38 <= _t37 : _t38 >= _t37); _g39; _g39 = (_t36 > 0 ? (uintptr_t)(_t37) - (uintptr_t)(_t38) >= (uintptr_t)(_t36) : (uintptr_t)(_t38) - (uintptr_t)(_t37) >= (uintptr_t)0 - (uintptr_t)(_t36)), _t38 = _g39 ? _t38 + _t36 : _t38) {
-#line 146 "spms1_filter.rb"
-      lv_B20_p5Spms1_d8_6Filter_0_i = _t38;
 #line 147 "spms1_filter.rb"
-      lv_B20_p5Spms1_d8_6Filter_0_x = ({ sp_oint _t40 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t40.nil ? SP_FLT(0.0) : (sp_float)_t40.v; });
+  sp_int _t33 = 122LL;
+#line 147 "spms1_filter.rb"
+  sp_float _t34 = SP_FLT(1.0);
+#line 147 "spms1_filter.rb"
+  sp_ary_new_size_chk(_t33);
+#line 147 "spms1_filter.rb"
+  sp_FloatArray *_t35 = sp_FloatArray_new_fill(_t33, _t34);
+#line 147 "spms1_filter.rb"
+  _gcf.p[2] = SP_GC_ENTRY_PTR(_t35);
+#line 147 "spms1_filter.rb"
+  cst_RESONANCE_LEVEL_TABLE = _t35;
 #line 148 "spms1_filter.rb"
-      if ((lv_B20_p5Spms1_d8_6Filter_0_i >= 115LL)) {
+  { sp_Range _t37 = sp_range_new(0LL, 121LL, 1);
+#line 148 "spms1_filter.rb"
+    if (_t37.nobeg) sp_raise_cls("TypeError", "can't iterate from NilClass");
+#line 148 "spms1_filter.rb"
+    sp_int _t38 = sp_range_step(_t37); sp_int _t39 = sp_range_walk_lim(_t37, _t38);
+#line 148 "spms1_filter.rb"
+    for (sp_int _t40 = _t37.first, _g41 = !sp_range_none(_t37, _t38) && (_t38 > 0 ? _t40 <= _t39 : _t40 >= _t39); _g41; _g41 = (_t38 > 0 ? (uintptr_t)(_t39) - (uintptr_t)(_t40) >= (uintptr_t)(_t38) : (uintptr_t)(_t40) - (uintptr_t)(_t39) >= (uintptr_t)0 - (uintptr_t)(_t38)), _t40 = _g41 ? _t40 + _t38 : _t40) {
+#line 148 "spms1_filter.rb"
+      lv_B20_p5Spms1_d8_6Filter_0_i = _t40;
 #line 149 "spms1_filter.rb"
-        lv_B20_p5Spms1_d8_6Filter_0_t = ((lv_B20_p5Spms1_d8_6Filter_0_x - SP_FLT(114.0)) / SP_FLT(5.0));
+      lv_B20_p5Spms1_d8_6Filter_0_x = ({ sp_oint _t42 = sp_oint_of(lv_B20_p5Spms1_d8_6Filter_0_i); _t42.nil ? SP_FLT(0.0) : (sp_float)_t42.v; });
 #line 150 "spms1_filter.rb"
-        if ((lv_B20_p5Spms1_d8_6Filter_0_t > SP_FLT(1.0))) {
-#line 150 "spms1_filter.rb"
-          lv_B20_p5Spms1_d8_6Filter_0_t = SP_FLT(1.0);
-#line 150 "spms1_filter.rb"
-        }
+      if ((lv_B20_p5Spms1_d8_6Filter_0_i >= 115LL)) {
 #line 151 "spms1_filter.rb"
-        lv_B20_p5Spms1_d8_6Filter_0_target = SP_FLT(0.29999999999999999);
+        lv_B20_p5Spms1_d8_6Filter_0_t = ((lv_B20_p5Spms1_d8_6Filter_0_x - SP_FLT(114.0)) / SP_FLT(5.0));
 #line 152 "spms1_filter.rb"
-        if ((lv_B20_p5Spms1_d8_6Filter_0_i == 115LL)) {
-#line 153 "spms1_filter.rb"
-          lv_B20_p5Spms1_d8_6Filter_0_target = SP_FLT(0.14999999999999999);
-#line 153 "spms1_filter.rb"
+        if ((lv_B20_p5Spms1_d8_6Filter_0_t > SP_FLT(1.0))) {
+#line 152 "spms1_filter.rb"
+          lv_B20_p5Spms1_d8_6Filter_0_t = SP_FLT(1.0);
+#line 152 "spms1_filter.rb"
         }
+#line 153 "spms1_filter.rb"
+        lv_B20_p5Spms1_d8_6Filter_0_target = SP_FLT(0.29999999999999999);
 #line 154 "spms1_filter.rb"
-        else if ((lv_B20_p5Spms1_d8_6Filter_0_i == 116LL)) {
+        if ((lv_B20_p5Spms1_d8_6Filter_0_i == 115LL)) {
 #line 155 "spms1_filter.rb"
-          lv_B20_p5Spms1_d8_6Filter_0_target = SP_FLT(0.20999999999999999);
+          lv_B20_p5Spms1_d8_6Filter_0_target = SP_FLT(0.14999999999999999);
 #line 155 "spms1_filter.rb"
         }
 #line 156 "spms1_filter.rb"
-        else if ((lv_B20_p5Spms1_d8_6Filter_0_i == 117LL)) {
+        else if ((lv_B20_p5Spms1_d8_6Filter_0_i == 116LL)) {
 #line 157 "spms1_filter.rb"
-          lv_B20_p5Spms1_d8_6Filter_0_target = SP_FLT(0.25);
+          lv_B20_p5Spms1_d8_6Filter_0_target = SP_FLT(0.20999999999999999);
 #line 157 "spms1_filter.rb"
         }
 #line 158 "spms1_filter.rb"
+        else if ((lv_B20_p5Spms1_d8_6Filter_0_i == 117LL)) {
+#line 159 "spms1_filter.rb"
+          lv_B20_p5Spms1_d8_6Filter_0_target = SP_FLT(0.25);
+#line 159 "spms1_filter.rb"
+        }
+#line 160 "spms1_filter.rb"
         else if ((lv_B20_p5Spms1_d8_6Filter_0_i == 118LL)) {
-#line 159 "spms1_filter.rb"
+#line 161 "spms1_filter.rb"
           lv_B20_p5Spms1_d8_6Filter_0_target = SP_FLT(0.28000000000000003);
-#line 159 "spms1_filter.rb"
+#line 161 "spms1_filter.rb"
         }
-#line 161 "spms1_filter.rb"
-        { sp_FloatArray *_t42 = cst_RESONANCE_LEVEL_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t42); sp_int _t41 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t42, _t41, (lv_B20_p5Spms1_d8_6Filter_0_target / ((SP_FLT(1.0) * sp_math_sqrt((sp_float)(lv_B20_p5Spms1_d8_6Filter_0_t)))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
-#line 161 "spms1_filter.rb"
+#line 163 "spms1_filter.rb"
+        { sp_FloatArray *_t44 = cst_RESONANCE_LEVEL_TABLE; _gcf.v[0] = SP_GC_SLOT_PTR(_t44); sp_int _t43 = lv_B20_p5Spms1_d8_6Filter_0_i; sp_FloatArray_set(_t44, _t43, (lv_B20_p5Spms1_d8_6Filter_0_target / ((SP_FLT(1.0) * sp_math_sqrt((sp_float)(lv_B20_p5Spms1_d8_6Filter_0_t)))))); _gcf.v[0] = SP_GC_SLOT_PTR(NULL); }
+#line 163 "spms1_filter.rb"
       }
-#line 161 "spms1_filter.rb"
+#line 163 "spms1_filter.rb"
       else {
-#line 166 "spms1_filter.rb"
-        lv_B20_p5Spms1_d8_6Filter_0_db = SP_FLT(0.0);
-#line 167 "spms1_filter.rb"
-        if ((lv_B20_p5Spms1_d8_6Filter_0_i > 72LL)) {
 #line 168 "spms1_filter.rb"
-          lv_B20_p5Spms1_d8_6Filter_0_db = ({ sp_float _t46 = (SP_FLT(-0.84999999999999998) * sp_math_log((sp_float)((sp_ofloat_val(sp_FloatArray_oget(cst_K_TABLE, 72LL), "/") / sp_ofloat_opnd(sp_FloatArray_oget(cst_K_TABLE, lv_B20_p5Spms1_d8_6Filter_0_i)))))); sp_float _t47 = sp_math_log((sp_float)(SP_FLT(2.0))); (_t46 / _t47); });
+        lv_B20_p5Spms1_d8_6Filter_0_db = SP_FLT(0.0);
 #line 169 "spms1_filter.rb"
-          if ((lv_B20_p5Spms1_d8_6Filter_0_i > 108LL)) {
+        if ((lv_B20_p5Spms1_d8_6Filter_0_i > 72LL)) {
 #line 170 "spms1_filter.rb"
+          lv_B20_p5Spms1_d8_6Filter_0_db = ({ sp_float _t48 = (SP_FLT(-0.84999999999999998) * sp_math_log((sp_float)((sp_ofloat_val(sp_FloatArray_oget(cst_K_TABLE, 72LL), "/") / sp_ofloat_opnd(sp_FloatArray_oget(cst_K_TABLE, lv_B20_p5Spms1_d8_6Filter_0_i)))))); sp_float _t49 = sp_math_log((sp_float)(SP_FLT(2.0))); (_t48 / _t49); });
+#line 171 "spms1_filter.rb"
+          if ((lv_B20_p5Spms1_d8_6Filter_0_i > 108LL)) {
+#line 172 "spms1_filter.rb"
             lv_B20_p5Spms1_d8_6Filter_0_ease = ((lv_B20_p5Spms1_d8_6Filter_0_x - SP_FLT(108.0)) / SP_FLT(6.0));
-#line 171 "spms1_filter.rb"
+#line 173 "spms1_filter.rb"
             lv_B20_p5Spms1_d8_6Filter_0_db -= ((SP_FLT(2.0) * lv_B20_p5Spms1_d8_6Filter_0_ease) * lv_B20_p5Spms1_d8_6Filter_0_ease);
-#line 171 "spms1_filter.rb"
+#line 173 "spms1_filter.rb"
           }
-#line 171 "spms1_filter.rb"
+#line 173 "spms1_filter.rb"
         }
-#line 174 "spms1_filter.rb"
+#line 176 "spms1_filter.rb"
         sp_FloatArray_set(cst_RESONANCE_LEVEL_TABLE, lv_B20_p5Spms1_d8_6Filter_0_i, sp_float_pow(SP_FLT(10.0), ((lv_B20_p5Spms1_d8_6Filter_0_db / SP_FLT(20.0)))));
-#line 174 "spms1_filter.rb"
+#line 176 "spms1_filter.rb"
       }
-#line 174 "spms1_filter.rb"
+#line 176 "spms1_filter.rb"
       if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 174 "spms1_filter.rb"
+#line 176 "spms1_filter.rb"
     }
-#line 174 "spms1_filter.rb"
+#line 176 "spms1_filter.rb"
   }
-#line 177 "spms1_filter.rb"
+#line 179 "spms1_filter.rb"
   sp_FloatArray_set_nilable(cst_RESONANCE_LEVEL_TABLE, 121LL, sp_FloatArray_oget(cst_RESONANCE_LEVEL_TABLE, 120LL));
-#line 189 "spms1_filter.rb"
+#line 180 "spms1_filter.rb"
+  ((void)(sp_Dsp_s_set_table(3LL, cst_RESONANCE_LEVEL_TABLE)), (const char *)0);
+#line 192 "spms1_filter.rb"
   cst_SELF_OSC_LEVEL = SP_FLT(1.0);
-#line 190 "spms1_filter.rb"
-  cst_SELF_OSC_KAPPA = ((SP_FLT(1.0) / SP_FLT(22.800000000000001)) * ((SP_FLT(1.0) / SP_FLT(22.800000000000001))));
 #line 193 "spms1_filter.rb"
+  cst_SELF_OSC_KAPPA = ((SP_FLT(1.0) / SP_FLT(22.800000000000001)) * ((SP_FLT(1.0) / SP_FLT(22.800000000000001))));
+#line 196 "spms1_filter.rb"
   cst_SELF_OSC_K_FLOOR = SP_FLT(-0.20000000000000001);
-#line 202 "spms1_filter.rb"
-  cst_SELF_OSC_SEED = SP_FLT(9.9999999999999995e-08);
 #line 205 "spms1_filter.rb"
+  cst_SELF_OSC_SEED = SP_FLT(9.9999999999999995e-08);
+#line 208 "spms1_filter.rb"
   cst_SELF_OSC_START = (SP_FLT(114.0) / SP_FLT(120.0));
-#line 213 "spms1_filter.rb"
-  cst_SELF_OSC_FADE_WIDTH = ({ sp_float _t50 = sp_math_log((sp_float)((SP_FLT(6.0) / SP_FLT(4.7999999999999998)))); sp_float _t51 = ((SP_FLT(10.0) * sp_math_log((sp_float)(SP_FLT(2.0))))); (_t50 / _t51); });
-#line 217 "spms1_filter.rb"
+#line 216 "spms1_filter.rb"
+  cst_SELF_OSC_FADE_WIDTH = ({ sp_float _t53 = sp_math_log((sp_float)((SP_FLT(6.0) / SP_FLT(4.7999999999999998)))); sp_float _t54 = ((SP_FLT(10.0) * sp_math_log((sp_float)(SP_FLT(2.0))))); (_t53 / _t54); });
+#line 220 "spms1_filter.rb"
   cst_LP_LEAK_TOP_WEIGHT = SP_FLT(0.25);
-#line 217 "spms1_filter.rb"
+#line 220 "spms1_filter.rb"
 }
-#line 217 "spms1_filter.rb"
+#line 220 "spms1_filter.rb"
 static void sp_file_12_top(void) {
-#line 217 "spms1_filter.rb"
+#line 220 "spms1_filter.rb"
     SP_GC_SAVE();
-#line 217 "spms1_filter.rb"
+#line 220 "spms1_filter.rb"
     struct { sp_gc_frame_hdr h; sp_RbVal v[1]; void **p[2]; } _gcf = {{1, 2}}; SP_GC_ROOT_FRAME(_gcf);
-#line 217 "spms1_filter.rb"
+#line 220 "spms1_filter.rb"
     sp_int lv_B17_p5Spms1_d9_3Amp_0_i = 0;
 #line 1 "spms1_amp.rb"
 
@@ -13725,16 +13718,20 @@ static void sp_file_12_top(void) {
 #line 82 "spms1_amp.rb"
   sp_FloatArray_set_nilable(cst_DISTORTION_GAIN_TABLE, 33LL, sp_FloatArray_oget(cst_DISTORTION_GAIN_TABLE, 32LL));
 #line 83 "spms1_amp.rb"
+  ((void)(sp_Dsp_s_set_table(5LL, cst_DISTORTION_GAIN_TABLE)), (const char *)0);
+#line 84 "spms1_amp.rb"
   sp_FloatArray_set_nilable(cst_DISTORTION_COMP_TABLE, 33LL, sp_FloatArray_oget(cst_DISTORTION_COMP_TABLE, 32LL));
-#line 83 "spms1_amp.rb"
+#line 85 "spms1_amp.rb"
+  ((void)(sp_Dsp_s_set_table(6LL, cst_DISTORTION_COMP_TABLE)), (const char *)0);
+#line 85 "spms1_amp.rb"
 }
-#line 83 "spms1_amp.rb"
+#line 85 "spms1_amp.rb"
 static void sp_file_13_top(void) {
-#line 83 "spms1_amp.rb"
+#line 85 "spms1_amp.rb"
     SP_GC_SAVE();
-#line 83 "spms1_amp.rb"
+#line 85 "spms1_amp.rb"
     struct { sp_gc_frame_hdr h; sp_RbVal v[1]; void **p[1]; } _gcf = {{1, 1}}; SP_GC_ROOT_FRAME(_gcf);
-#line 83 "spms1_amp.rb"
+#line 85 "spms1_amp.rb"
     sp_int lv_B21_p5Spms1_d10_6Chorus_0_i = 0;
 #line 1 "spms1_chorus.rb"
 
@@ -13782,11 +13779,13 @@ static void sp_file_13_top(void) {
     }
 #line 52 "spms1_chorus.rb"
   }
-#line 52 "spms1_chorus.rb"
+#line 54 "spms1_chorus.rb"
+  ((void)(sp_Dsp_s_set_table(9LL, cst_Spms1__Chorus__FREQ_TABLE)), (const char *)0);
+#line 54 "spms1_chorus.rb"
 }
-#line 52 "spms1_chorus.rb"
+#line 54 "spms1_chorus.rb"
 static void sp_file_14_top(void) {
-#line 52 "spms1_chorus.rb"
+#line 54 "spms1_chorus.rb"
     SP_GC_SAVE();
 #line 1 "spms1_delay.rb"
 
@@ -14980,7 +14979,7 @@ static void _sp_ext_body_Spms1_main(void){
 #line 610 "spms1_patch.rb"
     SP_GC_SAVE();
 #line 610 "spms1_patch.rb"
-    struct { sp_gc_frame_hdr h; void **p[4]; } _gcf = {{0, 4}}; SP_GC_ROOT_FRAME(_gcf);
+    struct { sp_gc_frame_hdr h; void **p[2]; } _gcf = {{0, 2}}; SP_GC_ROOT_FRAME(_gcf);
 #line 610 "spms1_patch.rb"
     sp_tu_init();
 #line 610 "spms1_patch.rb"
@@ -15151,52 +15150,28 @@ static void _sp_ext_body_Spms1_main(void){
   cst_FADER_STATE = sp_Spms1FaderState_new();
 #line 161 "spms1_main.rb"
   sp_init_in_progress_FADER_STATE = 0;
-#line 163 "spms1_main.rb"
-  sp_int _t32 = 64LL;
-#line 163 "spms1_main.rb"
-  sp_float _t33 = SP_FLT(0.0);
-#line 163 "spms1_main.rb"
-  sp_ary_new_size_chk(_t32);
-#line 163 "spms1_main.rb"
-  sp_FloatArray *_t34 = sp_FloatArray_new_fill(_t32, _t33);
-#line 163 "spms1_main.rb"
-  _gcf.p[2] = SP_GC_ENTRY_PTR(_t34);
-#line 163 "spms1_main.rb"
-  cst_AUDIO_BUFFER_L = _t34;
-#line 164 "spms1_main.rb"
-  sp_int _t37 = 64LL;
-#line 164 "spms1_main.rb"
-  sp_float _t38 = SP_FLT(0.0);
-#line 164 "spms1_main.rb"
-  sp_ary_new_size_chk(_t37);
-#line 164 "spms1_main.rb"
-  sp_FloatArray *_t39 = sp_FloatArray_new_fill(_t37, _t38);
-#line 164 "spms1_main.rb"
-  _gcf.p[3] = SP_GC_ENTRY_PTR(_t39);
-#line 164 "spms1_main.rb"
-  cst_AUDIO_BUFFER_R = _t39;
-#line 169 "spms1_main.rb"
+#line 166 "spms1_main.rb"
   sp_init_in_progress_SIGNALS = 1;
-#line 169 "spms1_main.rb"
+#line 166 "spms1_main.rb"
   cst_SIGNALS = sp_SignalBus_new();
-#line 169 "spms1_main.rb"
+#line 166 "spms1_main.rb"
   sp_init_in_progress_SIGNALS = 0;
-#line 170 "spms1_main.rb"
+#line 167 "spms1_main.rb"
   sp_spms1_fill_constant_signals((sp_init_in_progress_SIGNALS ? (sp_raise_cls("NameError", "uninitialized constant SIGNALS"), cst_SIGNALS) : cst_SIGNALS));
-#line 174 "spms1_main.rb"
+#line 171 "spms1_main.rb"
   ((void)(sp_spms1_write_default_patch(0LL)), (const char *)0);
-#line 176 "spms1_main.rb"
+#line 173 "spms1_main.rb"
   (load_saved_patch(((uint8_t)(0LL))), (sp_int)0);
-#line 178 "spms1_main.rb"
+#line 175 "spms1_main.rb"
   (set_sample_rate(((int32_t)(48000LL))), (sp_int)0);
-#line 179 "spms1_main.rb"
+#line 176 "spms1_main.rb"
   (set_audio_buffers(((int32_t)(2LL))), (sp_int)0);
-#line 180 "spms1_main.rb"
+#line 177 "spms1_main.rb"
   (set_audio_buffer_words(((int32_t)(64LL))), (sp_int)0);
-#line 181 "spms1_main.rb"
+#line 178 "spms1_main.rb"
   (start_audio(), (sp_int)0);
-#line 202 "spms1_main.rb"
-#line 695 "spms1_main.rb"
+#line 199 "spms1_main.rb"
+#line 692 "spms1_main.rb"
 #line 129 "builtins/comparable.rb"
 #line 87 "builtins/comparable.rb"
 }

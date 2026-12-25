@@ -279,6 +279,10 @@ keeps to that as far as it can:
 - Curves from lookup tables with linear interpolation, worked out once in the class, not library
   calls (`Math.sqrt`, `Math.exp` and the like), whose time depends on the input
 - Nothing allocated while playing: make every array in `initialize`
+- What a sample reads and writes by an index in the host's memory (spms1/spms1_dsp.h), not in an Array, whose every access
+  checks the index and the frozen flag: a table is made in an Array, copied by `Dsp.set_table`, and read by
+  `C.get_table`; a delay line has functions of its own. With all of them in Arrays, a buffer took about 110 us more (estimated).
+  Every index is masked to a size of a power of 2, so one out of range wraps around rather than raises
 - Literals rather than named constants in the per-sample and per-buffer code: Spinel emits a named
   Integer or Float constant as a runtime global, loaded each time it is read, and a check against
   it is not folded away
@@ -302,7 +306,7 @@ the instructions between `start_debug_measure` and `stop_debug_measure` -- the s
 measures on the device -- with the default patch and a note held.
 
 - It prints the instructions per buffer, which are exact for the code as built, and the cycles and
-  the time at 153.6 MHz against the 1333 us a buffer of 64 samples lasts at 48 kHz, which come from a
+  the time at 150 MHz (`--mhz F` for another clock) against the 1333 us a buffer of 64 samples lasts at 48 kHz, which come from a
   first-order cost model and are an estimate (see `cost` in "sim_load/spms1_load_estimate.py")
 - `--program-load` also counts a Program Change's `load_program_patch` (above), once, after the buffers
 - `--profile` lists the functions the cycles go to; `--modules` the load of each module (below), from

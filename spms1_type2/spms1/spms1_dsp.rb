@@ -38,5 +38,17 @@ module Spms1
     def self.smooth(target, value, blend)
       value + (target - value) * blend
     end
+
+    # Copies a lookup table to the host's memory (spms1_dsp.h, which lists the numbers), where the
+    # code of a sample or a control tick reads it by C.get_table(number, index): one load, where an
+    # Array of Spinel's checks the index and its frozen flag at every access. Past 128 entries it is
+    # not reached, as an index is at most 121.
+    def self.set_table(number, table)
+      i = 0
+      while i < table.length && i < 128
+        C.set_table(number, i, table[i])
+        i += 1
+      end
+    end
   end
 end

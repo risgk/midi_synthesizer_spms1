@@ -5,6 +5,12 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - v0.16.1 (2026-??-??):
+    - **The RP2350 is not overclocked any more**: 150 MHz (153.6 MHz before), with I2S and PWM Audio
+        - I2S: `SPMS1_I2S_USE_153_6_MHZ` in "spms1.ino" sets it to 153.6 MHz as before (see README.md)
+        - PWM Audio: 5 PWM periods a sample, a carrier of 240 kHz (4 and 192 kHz before); `SPMS1_PWM_AUDIO_SUBPERIODS` is 1 or 5
+    - Lighter: about 110 us less of a buffer (estimated at the same clock), the sound the same: the lookup tables, the limiter's
+      and the delay's lines and the output buffer are plain memory of the sketch, not Arrays
+    - Core 1 (the synth) goes first where both cores access the same SRAM bank, and its modules are apart from its code
     - Fixes: Dump (NRPN 117/6) asked by UART MIDI was not sent, and no Dump was, by USB MIDI either, until power-up again
 - v0.16.0 (2026-12-25):
     - Not compatible:
