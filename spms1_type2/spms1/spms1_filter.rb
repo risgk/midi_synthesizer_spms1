@@ -89,6 +89,7 @@ module Spms1
       DRIVE_TABLE[i] = 2.0 ** (i.to_f * (5.0 / 32.0))
     end
     DRIVE_TABLE[33] = DRIVE_TABLE[32]
+    Dsp.set_table(4, DRIVE_TABLE)
     # One-pole high pass on the output at f_s * coefficient / (2 * pi), 7.5 Hz at 48 kHz; initialize
     # scales the coefficient with the sample rate to hold that frequency.
     DC_BLOCKER_COEFFICIENT_BASE = 1.0 / 1024.0
@@ -129,6 +130,7 @@ module Spms1
       end
     end
     K_TABLE[121] = K_TABLE[120]
+    Dsp.set_table(2, K_TABLE)
 
     # The output level by the resonance, one entry per step of the dial as K_TABLE, so that a high
     # resonance is about as loud as a moderate one, while the loop, and so how readily the
@@ -175,6 +177,7 @@ module Spms1
       end
     end
     RESONANCE_LEVEL_TABLE[121] = RESONANCE_LEVEL_TABLE[120]
+    Dsp.set_table(3, RESONANCE_LEVEL_TABLE)
 
     # Negative damping at the top of the resonance dial, as k = -t * kappa / g with t the amount
     # dialed in. The leak settles the oscillation where it takes out what the negative damping
@@ -250,6 +253,7 @@ module Spms1
         i += 1
       end
       @g_table[121] = @g_table[120]
+      Dsp.set_table(1, @g_table)
 
       @cutoff = 1.0
       @resonance = 0.0
@@ -465,7 +469,7 @@ module Spms1
       # time, so that the load does not depend on the Drive.
       position = @current_drive * 32.0
       index = position.to_i
-      drive_gain = DRIVE_TABLE[index] + (position - index.to_f) * (DRIVE_TABLE[index + 1] - DRIVE_TABLE[index])
+      drive_gain = C.get_table(4, index) + (position - index.to_f) * (C.get_table(4, index + 1) - C.get_table(4, index))
       one_over_drive = 1.0 / drive_gain
       drive_squared = drive_gain * drive_gain
       # The biases grow with the level that the Drive brings into the loop (since v0.11.0):
@@ -607,8 +611,8 @@ module Spms1
       index = internal_cutoff.to_i
       fraction = internal_cutoff - index.to_f
 
-      g0 = @g_table[index]
-      g1 = @g_table[index + 1]
+      g0 = C.get_table(1, index)
+      g1 = C.get_table(1, index + 1)
 
       g0 + fraction * (g1 - g0)
     end
@@ -618,8 +622,8 @@ module Spms1
       index = internal_resonance.to_i
       fraction = internal_resonance - index.to_f
 
-      k0 = K_TABLE[index]
-      k1 = K_TABLE[index + 1]
+      k0 = C.get_table(2, index)
+      k1 = C.get_table(2, index + 1)
 
       k0 + fraction * (k1 - k0)
     end
@@ -681,7 +685,7 @@ module Spms1
       level_position = resonance * 120.0
       level_index = level_position.to_i
       level_fraction = level_position - level_index.to_f
-      @output_level = RESONANCE_LEVEL_TABLE[level_index] + level_fraction * (RESONANCE_LEVEL_TABLE[level_index + 1] - RESONANCE_LEVEL_TABLE[level_index])
+      @output_level = C.get_table(3, level_index) + level_fraction * (C.get_table(3, level_index + 1) - C.get_table(3, level_index))
       @k = C.float_max(k, SELF_OSC_K_FLOOR)
     end
 

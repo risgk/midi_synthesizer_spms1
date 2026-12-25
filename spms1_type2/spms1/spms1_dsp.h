@@ -33,4 +33,72 @@ static inline void set_chorus_line(int32_t index, float value) {
   spms1_chorus_line[index & (SPMS1_CHORUS_LINE_SIZE - 1)] = value;
 }
 
+/* The memory of the rest of what a sample reads and writes, the host's for the same reason: with these
+   as Arrays, a buffer was about 120 us longer (estimated). Every size is a power of 2, and every index
+   is masked to it, so none reaches outside; the first index is always a literal in the Ruby. */
+
+/* The lookup tables, made in Ruby and copied here by Dsp.set_table:
+    0 OSC_FREQ
+    1 FILTER_G
+    2 FILTER_K
+    3 FILTER_RESONANCE_LEVEL
+    4 FILTER_DRIVE
+    5 AMP_DISTORTION_GAIN
+    6 AMP_DISTORTION_COMP
+    7 ENV_GEN_EXP
+    8 LFO_FREQ
+    9 CHORUS_FREQ
+   10 PITCH_EXP */
+#define SPMS1_TABLES 11
+#define SPMS1_TABLE_SIZE 128
+
+static float spms1_tables[SPMS1_TABLES][SPMS1_TABLE_SIZE];
+
+static inline float get_table(int32_t number, int32_t index) {
+  return spms1_tables[number][index & (SPMS1_TABLE_SIZE - 1)];
+}
+
+static inline void set_table(int32_t number, int32_t index, float value) {
+  spms1_tables[number][index & (SPMS1_TABLE_SIZE - 1)] = value;
+}
+
+/* The limiter's look-ahead (spms1_amp.rb) */
+#define SPMS1_LIMITER_LINE_SIZE 256
+
+static float spms1_limiter_line[SPMS1_LIMITER_LINE_SIZE];
+
+static inline float get_limiter_line(int32_t index) {
+  return spms1_limiter_line[index & (SPMS1_LIMITER_LINE_SIZE - 1)];
+}
+
+static inline void set_limiter_line(int32_t index, float value) {
+  spms1_limiter_line[index & (SPMS1_LIMITER_LINE_SIZE - 1)] = value;
+}
+
+/* The delay's lines, L and R (spms1_delay.rb) */
+#define SPMS1_DELAY_LINE_SIZE 16384
+
+static float spms1_delay_line[2][SPMS1_DELAY_LINE_SIZE];
+
+static inline float get_delay_line(int32_t channel, int32_t index) {
+  return spms1_delay_line[channel][index & (SPMS1_DELAY_LINE_SIZE - 1)];
+}
+
+static inline void set_delay_line(int32_t channel, int32_t index, float value) {
+  spms1_delay_line[channel][index & (SPMS1_DELAY_LINE_SIZE - 1)] = value;
+}
+
+/* The buffer being made, L and R (spms1_main.rb, AUDIO_BUFFER_WORDS the same) */
+#define SPMS1_OUTPUT_SIZE 64
+
+static float spms1_output[2][SPMS1_OUTPUT_SIZE];
+
+static inline float get_output(int32_t channel, int32_t index) {
+  return spms1_output[channel][index & (SPMS1_OUTPUT_SIZE - 1)];
+}
+
+static inline void set_output(int32_t channel, int32_t index, float value) {
+  spms1_output[channel][index & (SPMS1_OUTPUT_SIZE - 1)] = value;
+}
+
 #endif /* SPMS1_DSP_H */

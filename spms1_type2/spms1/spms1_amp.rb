@@ -80,7 +80,9 @@ module Spms1
       DISTORTION_COMP_TABLE[i] = 2.0 ** (((i.to_f < 25.6) ? i.to_f : 25.6) * (-75.0 / 512.0))
     end
     DISTORTION_GAIN_TABLE[33] = DISTORTION_GAIN_TABLE[32]
+    Dsp.set_table(5, DISTORTION_GAIN_TABLE)
     DISTORTION_COMP_TABLE[33] = DISTORTION_COMP_TABLE[32]
+    Dsp.set_table(6, DISTORTION_COMP_TABLE)
 
     def initialize(sample_rate)
       @sample_rate = sample_rate
@@ -103,7 +105,8 @@ module Spms1
       @limiter_release = 1.0 - Math.exp(-1.0 / (LIMITER_RELEASE_TIME * @sample_rate))
       # 1% left of a step after the look-ahead.
       @limiter_attack = 1.0 - (0.01 ** (1.0 / @limiter_lookahead.to_f))
-      @limiter_line = Array.new(LIMITER_LINE_SIZE, 0.0)
+      # The look-ahead's line is the host's (spms1_dsp.h, SPMS1_LIMITER_LINE_SIZE the same)
+      LIMITER_LINE_SIZE.times { |i| C.set_limiter_line(i, 0.0) }
       @limiter_write_index = 0
       @limiter_block_peak = 0.0
       @limiter_last_block_peak = 0.0
@@ -178,8 +181,8 @@ module Spms1
         position = @current_distortion * 32.0
         index = position.to_i
         fraction = position - index.to_f
-        @distortion_gain = DISTORTION_GAIN_TABLE[index] + fraction * (DISTORTION_GAIN_TABLE[index + 1] - DISTORTION_GAIN_TABLE[index])
-        @distortion_comp = DISTORTION_COMP_TABLE[index] + fraction * (DISTORTION_COMP_TABLE[index + 1] - DISTORTION_COMP_TABLE[index])
+        @distortion_gain = C.get_table(5, index) + fraction * (C.get_table(5, index + 1) - C.get_table(5, index))
+        @distortion_comp = C.get_table(6, index) + fraction * (C.get_table(6, index + 1) - C.get_table(6, index))
         @distortion_tone_rest = @distortion_tone_max_rest * @current_distortion
         @distortion_tone = 1.0 - @distortion_tone_rest
       end
@@ -252,8 +255,8 @@ module Spms1
       rate = @limiter_release + (@limiter_attack - @limiter_release) * falling
       @limiter_gain += (wanted - @limiter_gain) * rate
       @limiter_write_index = (@limiter_write_index + 1) & LIMITER_LINE_MASK
-      @limiter_line[@limiter_write_index] = amplified
-      output = @limiter_line[(@limiter_write_index - @limiter_lookahead) & LIMITER_LINE_MASK] * @limiter_gain
+      C.set_limiter_line(@limiter_write_index, amplified)
+      output = C.get_limiter_line(@limiter_write_index - @limiter_lookahead) * @limiter_gain
 
       # A gain reaches 4.0, so the output is held to -1.0 and +1.0, as a mixer's is: the limiter keeps
       # it under that, and it is reached with the limiter off.

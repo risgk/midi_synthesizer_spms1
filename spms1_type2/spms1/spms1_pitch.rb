@@ -23,6 +23,7 @@ module Spms1
       EXP_TABLE[i] = 2.0 ** ((i.to_f - 60.0) * (1.0 / 12.0))
     end
     EXP_TABLE[121] = EXP_TABLE[120]
+    Dsp.set_table(10, EXP_TABLE)
 
     # Time range: 10 ms at 0.0 (next to it, since 0.0 itself is no slew at all), 320 ms at 0.5,
     # 10.24 s at 1.0 -- EG 1 Decay's range. As the decay is, it is measured to 1/1024 of the way
@@ -219,8 +220,8 @@ module Spms1
       index = v_scale.to_i
       fraction = v_scale - index.to_f
 
-      e0 = EXP_TABLE[index]
-      e1 = EXP_TABLE[index + 1]
+      e0 = C.get_table(10, index)
+      e1 = C.get_table(10, index + 1)
 
       e0 + fraction * (e1 - e0)
     end

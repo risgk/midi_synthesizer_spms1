@@ -53,6 +53,10 @@ module Spms1
     @active_modules = Array.new(32, 0)
     # The delay line of the chorus, as spms1_dsp.h has it for the C builds.
     @chorus_line = Array.new(512, 0.0)
+    @tables = Array.new(11) { Array.new(128, 0.0) }
+    @limiter_line = Array.new(256, 0.0)
+    @delay_line = Array.new(2) { Array.new(16384, 0.0) }
+    @output = Array.new(2) { Array.new(64, 0.0) }
 
     @sample_rate = 48000
     @audio_buffers = 2
@@ -171,6 +175,22 @@ module Spms1
       def set_chorus_line(index, v) = (@chorus_line[index & 511] = v)
 
       def get_chorus_line(index) = @chorus_line[index & 511]
+
+      def set_table(number, index, v) = (@tables[number][index & 127] = v)
+
+      def get_table(number, index) = @tables[number][index & 127]
+
+      def set_limiter_line(index, v) = (@limiter_line[index & 255] = v)
+
+      def get_limiter_line(index) = @limiter_line[index & 255]
+
+      def set_delay_line(channel, index, v) = (@delay_line[channel][index & 16383] = v)
+
+      def get_delay_line(channel, index) = @delay_line[channel][index & 16383]
+
+      def set_output(channel, index, v) = (@output[channel][index & 63] = v)
+
+      def get_output(channel, index) = @output[channel][index & 63]
       def set_sample_rate(v) = (@sample_rate = v)
       def get_sample_rate = @sample_rate
       def set_audio_buffers(v) = (@audio_buffers = v)
