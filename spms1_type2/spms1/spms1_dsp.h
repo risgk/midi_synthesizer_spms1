@@ -75,17 +75,21 @@ static inline void set_limiter_line(int32_t index, float value) {
   spms1_limiter_line[index & (SPMS1_LIMITER_LINE_SIZE - 1)] = value;
 }
 
-/* The delay's lines, L and R (spms1_delay.rb) */
+/* The delay's lines, L and R (spms1_delay.rb), in 16 bits, half the RAM of floats: 64 KB for the two.
+   Truncated toward 0, not rounded, so that the repeats die away to silence. On the device each way is an
+   instruction or two (VCVT with 15 fraction bits, SSAT). The dry signal does not go through them. */
 #define SPMS1_DELAY_LINE_SIZE 16384
 
-static float spms1_delay_line[2][SPMS1_DELAY_LINE_SIZE];
+static int16_t spms1_delay_line[2][SPMS1_DELAY_LINE_SIZE];
 
 static inline float get_delay_line(int32_t channel, int32_t index) {
-  return spms1_delay_line[channel][index & (SPMS1_DELAY_LINE_SIZE - 1)];
+  return (float)spms1_delay_line[channel][index & (SPMS1_DELAY_LINE_SIZE - 1)] * (1.0f / 32768.0f);
 }
 
 static inline void set_delay_line(int32_t channel, int32_t index, float value) {
-  spms1_delay_line[channel][index & (SPMS1_DELAY_LINE_SIZE - 1)] = value;
+  int32_t fixed = (int32_t)(value * 32768.0f);
+  fixed = (fixed > 32767) ? 32767 : ((fixed < -32768) ? -32768 : fixed);
+  spms1_delay_line[channel][index & (SPMS1_DELAY_LINE_SIZE - 1)] = (int16_t)fixed;
 }
 
 /* The buffer being made, L and R (spms1_main.rb, AUDIO_BUFFER_WORDS the same) */

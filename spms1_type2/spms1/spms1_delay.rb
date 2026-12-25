@@ -35,9 +35,9 @@ module Spms1
     # the two samples the interpolation reads; a higher sample rate would need it longer.
     # Reading reaches back 16384 samples at most, to the slot about to be written, which still
     # holds its oldest sample; a delay of 16384 or more would read back the newest one.
-    # Array.new(16384, 0.0) grows by pushes to a capacity of 17407, 68 KB of floats, and on the
-    # way there briefly holds the 34 KB it grew from as well. There is one for each side, 136 KB
-    # in all, allocated one after the other, so the 34 KB is held only once at a time.
+    # There is one for each side, in the host's memory rather than an Array, and in 16 bits: 64 KB
+    # in all (spms1_dsp.h). What is written, within one unit as above, is truncated toward 0 there,
+    # so the repeats still die away to silence.
     DELAY_LINE_SIZE = 16384
     DELAY_LINE_MASK = DELAY_LINE_SIZE - 1
 
