@@ -172,14 +172,14 @@ the others. The same phrase in three ways, one of which is built; the output is 
 
 | `SPMS1_SEQUENCER_VM` | `SPMS1_SEQUENCER` | File | Flash | RAM | A note, on or off |
 | :-- | :-- | :-- | --: | --: | --: |
-| `..._NONE` (the default) | `c` | "spms1_sequencer_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
+| `..._NONE` | `c` | "spms1_sequencer_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
 | `..._MRUBYC` | `mrubyc` | "spms1_sequencer.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
-| `..._MRUBY` | `mruby` | "spms1_sequencer.rb" on mruby | 164 KB | 0.5 KB, and 33 KB of the heap | about 10,000 (60,000 with a GC) |
+| `..._MRUBY` (the default) | `mruby` | "spms1_sequencer.rb" on mruby | 164 KB | 0.5 KB, and 33 KB of the heap | about 10,000 (60,000 with a GC) |
 
 (On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
 
-- In the simulators: `SPMS1_SEQUENCER=mruby sh sim_render/build.sh` (or "sim_spinel/build.sh"), then `--sequencer`
-- In SPMS-1 Web: `SPMS1_SEQUENCER=mruby node spms1_web_build.js`, then "Auto Play" of the editor
+- In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_SEQUENCER=c` before it for another), then `--sequencer`
+- In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_SEQUENCER` as well), then "Auto Play" of the editor
 - In the sketch: uncomment `SPMS1_USE_SEQUENCER` in "spms1.ino" (off by default), and choose `SPMS1_SEQUENCER_VM` in
   "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
 - mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` defined for each

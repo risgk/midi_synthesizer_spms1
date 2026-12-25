@@ -165,14 +165,14 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 | `SPMS1_SEQUENCER_VM` | `SPMS1_SEQUENCER` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
 | :-- | :-- | :-- | --: | --: | --: |
-| `..._NONE` (デフォルト) | `c` | "spms1_sequencer_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
+| `..._NONE` | `c` | "spms1_sequencer_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
 | `..._MRUBYC` | `mrubyc` | mruby/c で "spms1_sequencer.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
-| `..._MRUBY` | `mruby` | mruby で "spms1_sequencer.rb" | 164 KB | 0.5 KB と、ヒープの 33 KB | 約 10,000 命令 (GC が入ると 60,000) |
+| `..._MRUBY` (デフォルト) | `mruby` | mruby で "spms1_sequencer.rb" | 164 KB | 0.5 KB と、ヒープの 33 KB | 約 10,000 命令 (GC が入ると 60,000) |
 
 (RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
 
-- シミュレーター: `SPMS1_SEQUENCER=mruby sh sim_render/build.sh` (または "sim_spinel/build.sh") のあと `--sequencer`
-- SPMS-1 Web: `SPMS1_SEQUENCER=mruby node spms1_web_build.js` のあと、エディタの "Auto Play"
+- シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_SEQUENCER=c` など) のあと `--sequencer`
+- SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_SEQUENCER` も同じ) のあと、エディタの "Auto Play"
 - スケッチ: "spms1.ino" の `SPMS1_USE_SEQUENCER` のコメントを外し (デフォルトはオフ)、"spms1_sequencer.h" で
   `SPMS1_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
   時間 (us) が加わります

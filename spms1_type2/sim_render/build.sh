@@ -78,9 +78,9 @@ for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c spms1/unicase.c $win32_s
       -DSP_GC_ROOT_OVERFLOW_CHECK -c "$src" -o "$obj"
   fi
 done
-# The sequencer (spms1/spms1_sequencer.h): in C, or with SPMS1_SEQUENCER=mrubyc or mruby in Ruby on that VM,
+# The sequencer (spms1/spms1_sequencer.h): in Ruby on mruby, or with SPMS1_SEQUENCER=mrubyc on mruby/c, or =c in C,
 # each built in a folder of its own, rebuilt as the runtime is.
-sequencer=${SPMS1_SEQUENCER:-c}
+sequencer=${SPMS1_SEQUENCER:-mruby}
 case $sequencer in
   c)      sequencer_vm=0; sequencer_src= ;;
   mrubyc) sequencer_vm=1; sequencer_src="spms1/spms1_synth_mrubyc.c spms1/spms1_sequencer_bytecode.c $(echo spms1/src/mrubyc/*.c)" ;;

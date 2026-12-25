@@ -105,12 +105,12 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
       にあります
 - mruby/c ("spms1/src/mrubyc" に同梱。インストールは不要です)
     - コミット: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
-    - Ruby のシーケンサー "spms1_sequencer.rb" を動かせる VM の 1 つです。シーケンサーはデフォルトでは C で、スケッチでは
-      オフです。Ruby のものを変更するには、mruby の mrbc も必要です
+    - Ruby のシーケンサー "spms1_sequencer.rb" を動かせる VM の 1 つです。シーケンサーはデフォルトでは mruby で動き、
+      スケッチではオフです。Ruby のものを変更するには、mruby の mrbc も必要です
       ([C か Ruby のシーケンサー](./spms1_development.ja.md#c-か-ruby-のシーケンサー) を参照)
 - mruby ("spms1/src/mruby" に同梱。インストールは不要です)
     - リリース: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
-    - シーケンサーを動かせる、もう 1 つの VM です
+    - シーケンサーをデフォルトで動かす VM です
 - Ruby (CRuby): パッチの番号や初期パッチを変えるとき、モジュールを追加するとき。これらは
   "spms1_patch.yaml" にまとめてあり、`ruby patch_gen/spms1_patch_gen.rb` が "spms1/spms1_patch.rb"
   ("spms1/spms1_main.rb" が読み込みます)、"spms1/spms1_default_patch.h" の初期パッチ (Reset 用に

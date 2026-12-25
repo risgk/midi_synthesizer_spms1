@@ -15,7 +15,7 @@
 #define SPMS1_USE_DEBUG_PRINT
 #define SPMS1_USE_USB_MIDI                  // Select USB Stack: "Adafruit TinyUSB" in the Arduino IDE "Tools" menu
 #define SPMS1_USE_UART_MIDI
-//#define SPMS1_USE_SEQUENCER               // Plays a phrase beside the MIDI: in C, or in Ruby on mruby/c or mruby (spms1_sequencer.h)
+//#define SPMS1_USE_SEQUENCER               // Plays a phrase beside the MIDI: in Ruby on mruby or mruby/c, or in C (spms1_sequencer.h)
 
 #define SPMS1_UART_MIDI_SPEED               (31250)
 

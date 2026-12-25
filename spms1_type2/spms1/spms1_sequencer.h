@@ -3,9 +3,9 @@
  * API (spms1_synth.h) as one more MIDI input (a trial)
  *
  * The same phrase in C and in Ruby, one of which is built:
- *   SPMS1_SEQUENCER_VM_NONE    in C, spms1_sequencer_c.c (the default)
+ *   SPMS1_SEQUENCER_VM_NONE    in C, spms1_sequencer_c.c
  *   SPMS1_SEQUENCER_VM_MRUBYC  in Ruby, spms1_sequencer.rb, on mruby/c (spms1_sequencer_mrubyc.c)
- *   SPMS1_SEQUENCER_VM_MRUBY   the same, from the same bytecode, on mruby (spms1_sequencer_mruby.c)
+ *   SPMS1_SEQUENCER_VM_MRUBY   the same, from the same bytecode, on mruby (spms1_sequencer_mruby.c; the default)
  */
 #ifndef SPMS1_SEQUENCER_H
 #define SPMS1_SEQUENCER_H
@@ -17,7 +17,7 @@
 #define SPMS1_SEQUENCER_VM_MRUBY  (2)
 
 #ifndef SPMS1_SEQUENCER_VM
-#define SPMS1_SEQUENCER_VM SPMS1_SEQUENCER_VM_NONE
+#define SPMS1_SEQUENCER_VM SPMS1_SEQUENCER_VM_MRUBY
 #endif
 
 #ifdef __cplusplus
