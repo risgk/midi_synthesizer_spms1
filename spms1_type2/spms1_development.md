@@ -302,7 +302,7 @@ the instructions between `start_debug_measure` and `stop_debug_measure` -- the s
 measures on the device -- with the default patch and a note held.
 
 - It prints the instructions per buffer, which are exact for the code as built, and the cycles and
-  the time at 153.6 MHz against the 1333 us a buffer of 64 samples lasts at 48 kHz, which come from a
+  the time at 150 MHz (`--mhz F` for another clock) against the 1333 us a buffer of 64 samples lasts at 48 kHz, which come from a
   first-order cost model and are an estimate (see `cost` in "sim_load/spms1_load_estimate.py")
 - `--program-load` also counts a Program Change's `load_program_patch` (above), once, after the buffers
 - `--profile` lists the functions the cycles go to; `--modules` the load of each module (below), from
@@ -341,6 +341,7 @@ The estimate is above Debug Print on the device, by about 10%, so the tables her
 
 | Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
 | :-- | --: | --: | --: | --: |
+| On the way to the next (8a0e0fe), I2S at 150 MHz (153.6 MHz in the rows below) | 1279 us | 1147 / 1152 us | - | 86% |
 | v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |

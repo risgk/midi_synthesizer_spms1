@@ -6,7 +6,7 @@
 //   (the PWM carrier is sampling rate * SPMS1_PWM_AUDIO_SUBPERIODS)
 //   - Each PWM slice paces its DMA by its own wrap DREQ, so exactly one subperiod level is latched at each PWM wrap
 //     (no sample drops or repeats due to clock or phase mismatch)
-// - setSysClk(48000) sets sys_clk to 153.6 MHz (the same as I2S), so the sample period is exactly 3200 cycles
+// - setSysClk(48000) sets sys_clk to 153.6 MHz, so the sample period is exactly 3200 cycles
 //   - With 4 subperiods (default), the PWM period is 800 cycles (carrier: 192 kHz instead of 48 kHz)
 // - The level of a sample (3200 steps) is split into the subperiods (e.g. 801 = 201 + 200 + 200 + 200),
 //   so the sum (the average) is exact, and the resolution is the same as with 1 subperiod
