@@ -3,6 +3,10 @@
  * (spms1_synth.h) to Ruby (a trial). All that is of mruby/c is here, so that another VM (mruby, as in
  * PicoRuby) needs only these methods again.
  */
+#include "spms1_sequencer.h"
+
+#if SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBYC
+
 #include "spms1_synth_mrubyc.h"
 
 #include "spms1_synth.h"
@@ -55,3 +59,5 @@ void spms1_synth_mrubyc_init(void) {
   mrbc_define_method(0, synth, "_midi_write", c_synth_midi_write);
   mrbc_define_method(0, synth, "_midi_writable", c_synth_midi_writable);
 }
+
+#endif  /* SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBYC */

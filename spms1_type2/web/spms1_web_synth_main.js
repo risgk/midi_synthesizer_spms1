@@ -136,7 +136,7 @@
     };
   }
 
-  // Starts or stops the sequencer in Ruby (mruby/c), which plays merged with the MIDI sent
+  // Starts or stops the sequencer, which plays merged with the MIDI sent
   function setSequencer(on) {
     post({ sequencer: on });
     prepare();

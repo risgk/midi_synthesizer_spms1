@@ -158,14 +158,31 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
   picoruby-midibase の出力先になります。どちらも PicoRuby ではまだ試していません
 
 
-## Ruby のシーケンサー
+## C か Ruby のシーケンサー
 
-"spms1/spms1_sequencer.rb" はフレーズを演奏します (試作)。mruby/c で動くスクリプトで、クラス `SPMS1` で MIDI を送り、
-1 つのポートとして他の MIDI とマージされます。シミュレーター (sim_spinel と sim_render の `--sequencer`) と
-SPMS-1 Web (エディタの "Auto Play") で動きます。今のところスケッチでは動かしていません。
+フレーズを演奏するシーケンサーで、API を使うプログラムの試作です。MIDI を 1 つのポートとして送り、他の MIDI と
+マージされます。同じフレーズを 3 通りで用意し、そのうち 1 つをビルドします。出力はビット単位で同じです:
 
-- `sleep_ms` が VM を止め、ホストが繰り返し呼ぶ `spms1_sequencer_run` ("spms1/spms1_sequencer.c") が、時間になると
-  再開します
+| `SPMS1_SEQUENCER_VM` | `SPMS1_SEQUENCER` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
+| :-- | :-- | :-- | --: | --: | --: |
+| `..._NONE` (デフォルト) | `c` | "spms1_sequencer_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
+| `..._MRUBYC` | `mrubyc` | mruby/c で "spms1_sequencer.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
+| `..._MRUBY` | `mruby` | mruby で "spms1_sequencer.rb" | 164 KB | 0.5 KB と、ヒープの 33 KB | 約 10,000 命令 (GC が入ると 60,000) |
+
+(RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
+
+- シミュレーター: `SPMS1_SEQUENCER=mruby sh sim_render/build.sh` (または "sim_spinel/build.sh") のあと `--sequencer`
+- SPMS-1 Web: `SPMS1_SEQUENCER=mruby node spms1_web_build.js` のあと、エディタの "Auto Play"
+- スケッチ: "spms1.ino" の `SPMS1_USE_SEQUENCER` のコメントを外し (デフォルトはオフ)、"spms1_sequencer.h" で
+  `SPMS1_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
+  時間 (us) が加わります
+- mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` はそれぞれに定義します
+  ("spms1_synth_mrubyc.c"、"spms1_synth_mruby.c")
+- `sleep_ms` は、mruby/c では VM を止め、mruby ではスクリプトを動かす Fiber から yield して時間を返します。ホストが
+  繰り返し呼ぶ `spms1_sequencer_run` が、時間になると再開します
+- mruby は "spms1/src/mruby" に、1 つにまとめたもの (amalgamation、2 ファイル) を置いています。mruby 4.1.1 から
+  `sh mruby_mcu/update.sh <mruby のフォルダ>` で作りました。設定は "spms1_mruby_config.h"、gem は
+  "mruby_mcu/build_config.rb" にあります
 - "spms1_sequencer.rb" か "spms1_synth.rb" を変えたら `sh spms1/sequencer_gen.sh` を実行します (mruby 4.x の
   mrbc を PATH に置くか `MRBC=...`。置いてあるものは 4.1.1 で作りました)。バイトコード
   "spms1/spms1_sequencer_bytecode.c" を書き出します。ここに置いておくので、ビルドに mrbc は要りません

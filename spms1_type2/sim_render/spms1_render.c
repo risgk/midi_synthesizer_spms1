@@ -59,7 +59,7 @@ char *crypt(const char *key, const char *salt) {
 /* ---- MIDI state, the sketch's own ---- */
 
 #include "spms1_synth_host.h"
-/* The sequencer in Ruby, run by mruby/c: one more MIDI input, by the clock of the audio written. */
+/* The sequencer, in C or Ruby (spms1_sequencer.h): one more MIDI input, by the clock of the audio written. */
 #include "spms1_sequencer.h"
 static int g_sequencer;
 static void run_sequencer(double frames, double sample_rate) {

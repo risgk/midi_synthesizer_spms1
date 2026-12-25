@@ -165,14 +165,29 @@ for in MIDI. `spms1_midi_read` gives what it sends back (a Dump), and `spms1_get
   picoruby-midibase. Neither has been tried in PicoRuby
 
 
-## Sequencer in Ruby
+## Sequencer in C or Ruby
 
-"spms1/spms1_sequencer.rb" plays a phrase, a trial: a script on mruby/c that sends MIDI with the class `SPMS1`, one more
-port, merged with the others. It runs in the simulators (`--sequencer` of sim_spinel and sim_render) and SPMS-1 Web
-("Auto Play" of the editor), not in the sketch so far.
+A sequencer that plays a phrase, a trial of a program on the API: it sends MIDI as one more port, merged with
+the others. The same phrase in three ways, one of which is built; the output is the same to the bit:
 
-- `sleep_ms` stops the VM, and `spms1_sequencer_run` ("spms1/spms1_sequencer.c"), which the host calls over and
-  over, resumes it once the time has come
+| `SPMS1_SEQUENCER_VM` | `SPMS1_SEQUENCER` | File | Flash | RAM | A note, on or off |
+| :-- | :-- | :-- | --: | --: | --: |
+| `..._NONE` (the default) | `c` | "spms1_sequencer_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
+| `..._MRUBYC` | `mrubyc` | "spms1_sequencer.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
+| `..._MRUBY` | `mruby` | "spms1_sequencer.rb" on mruby | 164 KB | 0.5 KB, and 33 KB of the heap | about 10,000 (60,000 with a GC) |
+
+(On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
+
+- In the simulators: `SPMS1_SEQUENCER=mruby sh sim_render/build.sh` (or "sim_spinel/build.sh"), then `--sequencer`
+- In SPMS-1 Web: `SPMS1_SEQUENCER=mruby node spms1_web_build.js`, then "Auto Play" of the editor
+- In the sketch: uncomment `SPMS1_USE_SEQUENCER` in "spms1.ino" (off by default), and choose `SPMS1_SEQUENCER_VM` in
+  "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
+- mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` defined for each
+  ("spms1_synth_mrubyc.c", "spms1_synth_mruby.c")
+- `sleep_ms` gives the time back, by stopping the VM (mruby/c) or by yielding from the Fiber the script runs in
+  (mruby), and `spms1_sequencer_run`, which the host calls over and over, resumes it once the time has come
+- mruby is in "spms1/src/mruby", as its amalgamation (two files), made by `sh mruby_mcu/update.sh MRUBY_FOLDER` of
+  mruby 4.1.1, with the settings of "spms1_mruby_config.h" and the gems of "mruby_mcu/build_config.rb"
 - After a change to "spms1_sequencer.rb" or "spms1_synth.rb", run `sh spms1/sequencer_gen.sh`
   (mrbc from mruby 4.x on the PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode,
   "spms1/spms1_sequencer_bytecode.c", kept here so that a build needs no mrbc

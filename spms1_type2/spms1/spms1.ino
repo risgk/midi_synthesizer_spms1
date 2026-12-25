@@ -15,6 +15,7 @@
 #define SPMS1_USE_DEBUG_PRINT
 #define SPMS1_USE_USB_MIDI                  // Select USB Stack: "Adafruit TinyUSB" in the Arduino IDE "Tools" menu
 #define SPMS1_USE_UART_MIDI
+//#define SPMS1_USE_SEQUENCER               // Plays a phrase beside the MIDI: in C, or in Ruby on mruby/c or mruby (spms1_sequencer.h)
 
 #define SPMS1_UART_MIDI_SPEED               (31250)
 
@@ -45,6 +46,11 @@
 ////////////////////////////////////////////////////////////////
 
 #include "spms1_synth.h"
+
+#if defined(SPMS1_USE_SEQUENCER)
+#include "spms1_sequencer.h"
+static uint32_t g_sequencer_max_us = 0;  // the longest call since the last report
+#endif  // defined(SPMS1_USE_SEQUENCER)
 
 #if defined(SPMS1_USE_USB_MIDI)
 #include <Adafruit_TinyUSB.h>
@@ -175,6 +181,10 @@ void setup() {
   pinMode(23, OUTPUT);  // RT6150 (PMIC) Power Save Pin
   digitalWrite(23, HIGH);
 #endif  // defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_RASPBERRY_PI_PICO_2)
+
+#if defined(SPMS1_USE_SEQUENCER)
+  spms1_sequencer_init();
+#endif  // defined(SPMS1_USE_SEQUENCER)
 }
 
 void loop() {
@@ -189,6 +199,13 @@ void loop() {
   g_uart_midi_port.transfer_in();
   g_uart_midi_port.transfer_out([] { return SPMS1_UART_MIDI_SERIAL.availableForWrite() > 0; });
 #endif  // defined(SPMS1_USE_UART_MIDI)
+
+#if defined(SPMS1_USE_SEQUENCER)
+  uint32_t sequencer_start_us = micros();
+  spms1_sequencer_run(sequencer_start_us);
+  uint32_t sequencer_us = micros() - sequencer_start_us;
+  if (sequencer_us > g_sequencer_max_us) { g_sequencer_max_us = sequencer_us; }
+#endif  // defined(SPMS1_USE_SEQUENCER)
 
 #if defined(SPMS1_USE_DEBUG_PRINT)
   static uint8_t s_loop_counter = 0;
@@ -224,6 +241,14 @@ void loop() {
     SPMS1_DEBUG_PRINT_SERIAL.print(status.underruns);
     SPMS1_DEBUG_PRINT_SERIAL.print("  clock ");
     SPMS1_DEBUG_PRINT_SERIAL.print(status.system_clock_khz);
+#if defined(SPMS1_USE_SEQUENCER)
+    // 0 while it runs (see g_spms1_sequencer_stopped), and its longest call, in us
+    SPMS1_DEBUG_PRINT_SERIAL.print("  seq ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_sequencer_stopped);
+    SPMS1_DEBUG_PRINT_SERIAL.print(" ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_sequencer_max_us);
+    g_sequencer_max_us = 0;
+#endif  // defined(SPMS1_USE_SEQUENCER)
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
     // The name of the patch the synth has (channel 1, as the synth plays), and that of one of the

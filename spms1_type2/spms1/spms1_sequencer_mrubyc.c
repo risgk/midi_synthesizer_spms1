@@ -1,12 +1,14 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2): the VM of mruby/c that runs the sequencer in Ruby
- * (spms1_sequencer.rb) beside the synth (a trial, on the simulators only so far)
+ * (spms1_sequencer.rb) beside the synth (a trial)
  *
  * One VM. sleep_ms sets the time to wake up at and stops the VM there (flag_preemption);
  * spms1_sequencer_run resumes it once that time has come. The times add up from one sleep_ms to the
  * next, not from when each is called, so that the tempo does not drift however late a call is.
  */
 #include "spms1_sequencer.h"
+
+#if SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBYC
 
 #include "spms1_synth_mrubyc.h"
 #include "src/mrubyc/mrubyc.h"
@@ -79,3 +81,5 @@ void spms1_sequencer_run(uint32_t now_us) {
 void spms1_sequencer_release(void) {
   spms1_synth_mrubyc_release();
 }
+
+#endif  /* SPMS1_SEQUENCER_VM == SPMS1_SEQUENCER_VM_MRUBYC */
