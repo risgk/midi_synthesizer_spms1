@@ -1,0 +1,50 @@
+picoruby-spms1
+==============
+
+[日本語](README.ja.md)
+
+SPMS-1 (type-2) as a gem of [PicoRuby](https://github.com/picoruby/picoruby), a trial: the synth runs on core 1 of
+Raspberry Pi Pico 2, under R2P2 of PicoRuby or FemtoRuby, and a Ruby script on core 0 plays it by MIDI.
+
+    require 'spms1'
+    synth = SPMS1.new
+    synth.note_on(60)
+
+- Not run on the device yet, only in an emulator
+- Not in PicoRuby or its gem lists: it is added to a checkout of PicoRuby 4.1.0, from this folder
+
+
+## Building
+
+What R2P2 itself needs (see its README), with GCC 15 (arm-none-eabi): an older one may make code too slow for the synth.
+In a checkout of PicoRuby 4.1.0:
+
+    ruby .../spms1_type2/picoruby-spms1/install.rb .
+    rake r2p2:femtoruby:pico2:prod
+
+- `r2p2:picoruby:pico2:prod` for PicoRuby, and `pico2_w` for Pico 2 W
+- `SPMS1_PWM_AUDIO=1` before `rake` for PWM audio in place of I2S
+- "install.rb" adds a line to each "build_config/r2p2-*-pico2*.rb", and one to the end of R2P2's "CMakeLists.txt"; `--remove`
+  takes them out. Nothing is copied: keep this folder where it is
+- "example/app.rb", saved as "/home/app.rb" on the R2P2 drive, runs at power-up: it sends the default patch as MIDI and
+  plays a phrase. Change its tables to change the sound
+
+
+## Class SPMS1
+
+- `SPMS1.new(data_pin: 9, bclk_pin: 10, mute_off_pin: 22, pwm_l_pin: 28, pwm_r_pin: 27)` starts the synth. There is one: another
+  `new` gives the same
+- `note_on(note, velocity)`, `note_off(note)`, `control_change(number, value)`, `program_change(program)`, `pitch_bend(value)`,
+  `nrpn(msb, lsb, value)`: on channel 1. They wait while there is no room
+- `write(str)` takes MIDI bytes, and gives how many it took; `putc(ch)`; `writable`
+- `status`: a Hash with `:max_us`, the longest time to make a buffer since the last call, which must stay under `:budget_us`, and
+  `:underruns`
+
+
+## Notes
+
+- Save does nothing, as the end of the flash is R2P2's file system: keep a patch in a script, as the example does
+- While R2P2 writes a file, the synth plays on, and the MIDI waits
+- The synth takes about 120 KB of the RAM and 270 KB of the flash. On PicoRuby, with less RAM left for the script, a
+  large script may not fit; FemtoRuby leaves more
+- picoruby-psg uses core 1 too: not both at a time

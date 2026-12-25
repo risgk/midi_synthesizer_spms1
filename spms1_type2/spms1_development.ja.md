@@ -168,7 +168,10 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
   UART MIDI、デバッグプリント)。シミュレーターと SPMS-1 Web では "spms1/spms1_synth_host.h" が実装します
 - Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` ("spms1/spms1_synth.rb") があります。
   "spms1/spms1_synth_mrubyc.c" は、それが呼ぶ関数の mruby/c 版です。"spms1/spms1_synth_midibase.rb" を足すと
-  picoruby-midibase の出力先になります。どちらも PicoRuby ではまだ試していません
+  picoruby-midibase の出力先になります
+- "picoruby-spms1" は、シンセを PicoRuby と FemtoRuby (R2P2) の gem にしたもの (試作) です ("picoruby-spms1/README.ja.md" を参照)
+- 自分でフラッシュに書き込むプログラムは、`spms1_flash_begin` と `spms1_flash_end` の間で書き込みます。その間、シンセは
+  RAM にあるものだけで動き、MIDI は待ちます
 - Arduino なしで、Pico SDK だけでもビルドできます。"pico_sdk/CMakeLists.txt" が、"spms1_synth.cpp" を "pico_sdk/main.c"
   (スケッチと同じことをするプログラム) と一緒にビルドします (コマンドは README.ja.md の「改造に必要なソフトウェア」を参照)
     - エミュレータでは、音も、音声出力のレジスタに書く値も、スケッチと同じです

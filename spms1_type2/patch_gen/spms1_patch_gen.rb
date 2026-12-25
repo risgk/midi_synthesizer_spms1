@@ -724,6 +724,25 @@ def main_rb(content)
   content
 end
 
+# ---- picoruby-spms1/example/app.rb ----
+
+# The default patch as tables of a Ruby script, which sends it as MIDI
+def picoruby_example_rb(content)
+  s = SPEC
+  row = ->(value, label) { "  #{(value + ',').ljust(10)} # #{label}\n" }
+  out = +"# The modules, in the order they run (NRPN category 0)\nORDER = [\n"
+  s.default_order.each { |k| out << row.(s.module(k)['id'].to_s, s.module(k)['label']) }
+  out << "]\n\n# What each input takes, by Signal ID (category 1)\nINPUTS = [\n"
+  s.inputs.sort_by { |i| i['entry'] }.each { |i| out << row.(s.signal(i['source'])['id'].to_s, "#{s.full_label(i)} <- #{i['source']}") }
+  out << "]\n\n# Each control's CC, 0 for none (category 3), and its value (category 4)\nCONTROLS = [\n"
+  s.controls.sort_by { |c| c['entry'] }.each { |c| out << row.("#{c['cc'].to_i}, #{c['value']}", s.full_label(c)) }
+  out << "]\n"
+  abort 'spms1_patch_gen.rb: a parameter with a source, which example/app.rb does not send' if s.params.any? { |c| c['source'] }
+  out << "PARAMETERS_SIZE = #{s.params.size}  # the controls that are parameters of modules, first in CONTROLS\n"
+  out << "PLAYED = [#{s.controls.select { |c| c['performance'] }.map { |c| c['entry'] }.sort.join(', ')}]  # Mod Wheel and Breath: no value kept\n"
+  replace_block(content, 'picoruby-spms1/example/app.rb', 'patch', out)
+end
+
 # ---- writing -----------------------------------------------------------------------------------
 
 # Puts `text` between the lines "<!-- patch_gen NAME -->" (or "// patch_gen NAME") and the next
@@ -737,6 +756,7 @@ end
 outputs = {}
 outputs['spms1/spms1_patch.rb'] = patch_rb
 outputs['spms1/spms1_default_patch.h'] = default_patch_h
+outputs['picoruby-spms1/example/app.rb'] = picoruby_example_rb(File.read(File.join(DIR, 'picoruby-spms1/example/app.rb')))
 outputs['spms1/spms1_parameters.h'] = parameters_h
 outputs['spms1/spms1_main.rb'] = main_rb(File.read(File.join(DIR, 'spms1/spms1_main.rb')))
 editor = File.read(File.join(DIR, 'spms1_editor.html'))

@@ -130,13 +130,27 @@ static int32_t        s_storage_program = 0;
 static const uint8_t* s_storage_image = NULL;
 static uint32_t       s_storage_waiting = 0;  // set by core 1 last, and cleared by core 0 last
 
+// The same for a write that is the program's own, on core 0 (spms1_flash_begin and spms1_flash_end): from the
+// call that finds s_flash_hold set, core 1 keeps to what is in RAM, and says so with s_flash_held. Each time
+// has its own number, so that a late answer to the one before is not taken for this one's.
+static uint32_t s_flash_hold = 0;
+static uint32_t s_flash_held = 0;
+
 SPMS1_RAM_FUNC void spms1_storage_write(int32_t program, const uint8_t* image) {
+#if defined(SPMS1_NO_SAVE)
+  return;
+#endif  // defined(SPMS1_NO_SAVE)
   s_storage_program = program;
   s_storage_image = image;
   __atomic_store_n(&s_storage_waiting, 1, __ATOMIC_RELEASE);
 }
 
 SPMS1_RAM_FUNC int32_t get_midi_storing(void) {
+  uint32_t flash_hold = __atomic_load_n(&s_flash_hold, __ATOMIC_ACQUIRE);
+  if (flash_hold) {
+    __atomic_store_n(&s_flash_held, flash_hold, __ATOMIC_RELEASE);
+    return 1;
+  }
   return (int32_t)__atomic_load_n(&s_storage_waiting, __ATOMIC_ACQUIRE);
 }
 
@@ -322,6 +336,12 @@ static void core1_setup() {
 static const char* volatile s_raise_class = NULL;
 static const char* volatile s_raise_message = NULL;
 
+SPMS1_RAM_FUNC static void core1_stop() {
+  for (;;) {
+    __asm volatile("nop");
+  }
+}
+
 static void core1_run() {
   // Buffer after buffer, all from RAM: write_to_audio_buffer waits while the output is full. It comes
   // back only when the synth raised.
@@ -330,9 +350,7 @@ static void core1_run() {
   spms1_process_buffers(&cls, &msg);
   s_raise_message = msg;
   s_raise_class = cls;
-  for (;;) {
-    tight_loop_contents();
-  }
+  core1_stop();
 }
 
 #if defined(ARDUINO)
@@ -403,6 +421,25 @@ int spms1_start(const spms1_config_t* config) {
     sleep_ms(1);
   }
   return 1;
+}
+
+#define SPMS1_FLASH_BEGIN_TIMEOUT_US (20000)
+
+void spms1_flash_begin(void) {
+  if (!__atomic_load_n(&s_ready, __ATOMIC_ACQUIRE) || s_raise_class) {
+    return;
+  }
+  static uint32_t s_number = 0;
+  s_number += (s_number == UINT32_MAX) ? 2 : 1;  // never 0
+  __atomic_store_n(&s_flash_hold, s_number, __ATOMIC_SEQ_CST);
+  uint32_t start_us = time_us_32();
+  while (__atomic_load_n(&s_flash_held, __ATOMIC_ACQUIRE) != s_number && time_us_32() - start_us < SPMS1_FLASH_BEGIN_TIMEOUT_US) {
+    tight_loop_contents();
+  }
+}
+
+void spms1_flash_end(void) {
+  __atomic_store_n(&s_flash_hold, 0, __ATOMIC_RELEASE);
 }
 
 void spms1_get_status(spms1_status_t* status) {

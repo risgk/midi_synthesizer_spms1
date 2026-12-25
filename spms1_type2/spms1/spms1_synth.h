@@ -77,9 +77,15 @@ uint32_t spms1_midi_read(uint8_t port, uint8_t *data, uint32_t size);
 /* What the synth needs core 0 for: to write a program to the flash after a Save or a Clear. Gives 0
    at once when there is nothing to do, and 1 after a write, which takes about 50-100 ms, with the
    interrupts of core 0 off. The synth plays on meanwhile, but takes no MIDI from the Save until it is
-   written, so call it often: every ms or so, from core 0 only. Nothing else may write the flash while the
-   synth runs, but with the synth stopped by rp2040.idleOtherCore, as the EEPROM library of Arduino-Pico does. */
+   written, so call it often: every ms or so, from core 0 only. */
 int spms1_task(void);
+
+/* For a program that writes the flash itself (a file system, say), on core 0: before each erase or write, and
+   after it. In between, the synth plays on, and the MIDI waits. The first waits for the synth to be ready for it, a
+   buffer or two (about 3 ms). A write without them is only safe with the synth stopped by rp2040.idleOtherCore, as the
+   EEPROM library of Arduino-Pico does. On the device only. */
+void spms1_flash_begin(void);
+void spms1_flash_end(void);
 
 typedef struct {
   uint32_t min_us;            /* the time to make a buffer, with the MIDI, since the last call: */
