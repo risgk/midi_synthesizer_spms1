@@ -23,11 +23,7 @@
 
 /* The system clock: 1 leaves it as it is, 150 MHz as the RP2350 is rated for, and 0 sets it to 153.6 MHz
    (see spms1_start) */
-#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
-#define SPMS1_KEEP_SYSTEM_CLOCK (0)
-#else
 #define SPMS1_KEEP_SYSTEM_CLOCK (1)
-#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -46,12 +42,12 @@ typedef struct {
 #define SPMS1_CONFIG_DEFAULT {9, 10, 22, 28, 27, SPMS1_KEEP_SYSTEM_CLOCK}
 
 /* Starts the synth on core 1, and waits until it is ready to play: 1, or 0 if it is not in time.
-   Once it runs, a call does nothing and gives 1. With I2S it leaves the system clock as it is, 150 MHz
-   (a slower one is too slow for the synth). A sample is then 3125 cycles, so LRCLK is exact, and BCLK, of
-   48 or 49 cycles, goes through the same pattern each sample: what that adds is at multiples of 48 kHz.
-   With PWM audio, or keep_system_clock 0, it sets the clock to 153.6 MHz, 3200 cycles a sample: start it
-   before what takes its speed from that clock (a UART, I2C). PWM audio at 150 MHz (keep_system_clock 1)
-   is at 48015 Hz (+0.55 cents), and has not been tried on the device. */
+   Once it runs, a call does nothing and gives 1. It leaves the system clock as it is, 150 MHz
+   (a slower one is too slow for the synth). A sample is then 3125 cycles: with PWM audio,
+   5 PWM periods of 625; with I2S, LRCLK is exact, and BCLK, of 48 or 49 cycles, goes through the same
+   pattern each sample, so what that adds is at multiples of 48 kHz. With keep_system_clock 0, it sets the
+   clock to 153.6 MHz, 3200 cycles a sample: start it before what takes its speed from that clock (a UART,
+   I2C). */
 int spms1_start(const spms1_config_t *config);
 
 /* The MIDI inputs, which the synth merges by the message: a message on one may come while another's

@@ -43,7 +43,7 @@ ap.add_argument('--gate', type=int, default=1, help='1 to hold the note, 0 for n
 ap.add_argument('--patch', help='a patch, MIDI bytes in hex (as sim_render --patch), applied before the first buffer')
 ap.add_argument('--score', help='MIDI bytes in hex at times in seconds (as sim_render --score), each before its buffer')
 ap.add_argument('--per-buffer', action='store_true', help='print the instructions and cycles of each measured buffer')
-ap.add_argument('--mhz', type=float, default=150.0, help='system clock, the sketch\'s 150 MHz with I2S by default; 153.6 with PWM Audio')
+ap.add_argument('--mhz', type=float, default=150.0, help='system clock, the sketch\'s 150 MHz by default')
 ap.add_argument('--profile', action='store_true', help='print the functions the measured buffers spend the most cycles in')
 ap.add_argument('--modules', action='store_true', help='print the load of each module, also with its share of the common part (from the debug info)')
 ap.add_argument('--lines', type=int, default=0, help='print the N source lines the measured buffers spend the most cycles in (from the debug info)')

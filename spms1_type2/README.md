@@ -49,17 +49,17 @@ Required Hardware
         - Without the RC filter, reduce the level with resistors or the input gain (volume) of the connected device:
           the PWM ripple (3.3 V square waves) may saturate the input (e.g. of an audio interface) and cause beeps or noises,
           even when its level meter looks fine
-        - The PWM level (3200 steps) is quantized with 3rd-order noise shaping (1st-order before v0.14.0) and TPDF dither
-        - Each sample is split into 4 PWM periods (PWM carrier: 192 kHz instead of 48 kHz), so the carrier is easier to filter out
-          and less likely to cause beeps or whines in active speakers (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1, 2, 4, or 8)
+        - The PWM level (3125 steps) is quantized with 3rd-order noise shaping (1st-order before v0.14.0) and TPDF dither
+        - Each sample is split into 5 PWM periods (PWM carrier: 240 kHz instead of 48 kHz), so the carrier is easier to filter out
+          and less likely to cause beeps or whines in active speakers (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1, 2, 4, 5, or 8)
     - System clock (sysclk) of the RP2350
-        - I2S: the standard 150 MHz, not overclocked. Leave "CPU Speed" in the "Tools" menu of the Arduino IDE at 150 MHz
-            - One sample takes exactly 3125 clock cycles, so the sampling rate is exactly 48 kHz of the Pico's clock
+        - The standard 150 MHz, not overclocked. Leave "CPU Speed" in the "Tools" menu of the Arduino IDE at 150 MHz
+        - One sample takes exactly 3125 clock cycles, so the sampling rate is exactly 48 kHz of the Pico's clock
+        - I2S
             - Only the bit clock (BCLK) is slightly uneven, by up to 7 ns, but in the same pattern every sample. What this could
               add to the sound is around multiples of 48 kHz, too high to hear
             - The DACs above make their own internal clock from BCLK, which should even it out further
-            - For an even BCLK, set `SPMS1_KEEP_SYSTEM_CLOCK` to 0 for I2S in "spms1_synth.h": overclocked 153.6 MHz
-        - PWM Audio: overclocked 153.6 MHz, set by the sketch
+            - For an even BCLK, set `SPMS1_KEEP_SYSTEM_CLOCK` to 0 in "spms1_synth.h": overclocked 153.6 MHz
 
 
 Required Software for Modification

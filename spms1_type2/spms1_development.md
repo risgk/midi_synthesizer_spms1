@@ -341,7 +341,7 @@ The estimate is above Debug Print on the device, by about 10%, so the tables her
 
 | Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
 | :-- | --: | --: | --: | --: |
-| On the way to the next (8a0e0fe), I2S at 150 MHz (153.6 MHz in the rows below) | 1279 us | 1147 / 1152 us | - | 86% |
+| On the way to the next (8a0e0fe), at 150 MHz (153.6 MHz in the rows below) | 1279 us | 1147 / 1152 us | - | 86% |
 | v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
