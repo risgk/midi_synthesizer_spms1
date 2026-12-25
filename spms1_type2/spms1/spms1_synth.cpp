@@ -235,6 +235,25 @@ SPMS1_RAM_FUNC void stop_debug_measure(void) {
 
 // ---- Core 1 ----
 
+// memset for the synth core, in RAM (spinel_rt_mcu_head.h). Not to be made a call of memset itself.
+extern "C" __attribute__((section(".time_critical.spms1"), optimize("no-tree-loop-distribute-patterns")))
+void* spms1_ram_memset(void* to, int value, size_t size) {
+  uint8_t* p = static_cast<uint8_t*>(to);
+  uint8_t* const end = p + size;
+  const uint32_t word = static_cast<uint8_t>(value) * 0x01010101u;
+  while (p != end && (reinterpret_cast<uintptr_t>(p) & 3)) {
+    *p++ = static_cast<uint8_t>(value);
+  }
+  while (end - p >= 4) {
+    *reinterpret_cast<uint32_t __attribute__((may_alias))*>(p) = word;
+    p += 4;
+  }
+  while (p != end) {
+    *p++ = static_cast<uint8_t>(value);
+  }
+  return to;
+}
+
 static uint8_t s_start = 0;  // 1 once spms1_start is called, which then waits for s_ready
 static uint8_t s_ready = 0;
 
@@ -274,15 +293,15 @@ static const char* volatile s_raise_class = NULL;
 static const char* volatile s_raise_message = NULL;
 
 void loop1() {
-  // A buffer, and back: write_to_audio_buffer waits while the output is full.
+  // Buffer after buffer, all from RAM: write_to_audio_buffer waits while the output is full. It comes
+  // back only when the synth raised.
   const char* cls;
   const char* msg;
-  if (spms1_process_buffer(&cls, &msg)) {
-    s_raise_message = msg;
-    s_raise_class = cls;
-    for (;;) {
-      tight_loop_contents();
-    }
+  spms1_process_buffers(&cls, &msg);
+  s_raise_message = msg;
+  s_raise_class = cls;
+  for (;;) {
+    tight_loop_contents();
   }
 }
 

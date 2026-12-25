@@ -18,6 +18,19 @@ static const int sp_sig_pending_flag_mcu = 0;
 #undef SP_ATOMIC_LOAD
 #define SP_ATOMIC_LOAD(p, mo) (*(p))
 
+/* The slot of a GC root frame that holds a copy of a temporary: as sp_gc.h defines it, but set a member
+   at a time. A compound literal makes GCC keep a template of it in the constants, which are in flash,
+   and the synth core is to read nothing from there (see spms1_ram_memset in spinel_rt_mcu_head.h). */
+static inline __attribute__((always_inline)) sp_RbVal sp_gc_slot_ptr_mcu(void *p) {
+  sp_RbVal r;
+  r.tag = SP_TAG_OBJ;
+  r.cls_id = SP_BUILTIN_OBJECT;
+  r.v.p = p;
+  return r;
+}
+#undef SP_GC_SLOT_PTR
+#define SP_GC_SLOT_PTR(ptr) sp_gc_slot_ptr_mcu((void *)(ptr))
+
 /* The sketch's own functions that are to inline into the generated code, ahead of its extern
    declarations of them. */
 #include "spms1_bus.h"
@@ -33,8 +46,8 @@ static const int sp_sig_pending_flag_mcu = 0;
    not inlined into it runs from XIP flash, it being the only function that carries .time_critical.
    Spms1_main, the top level that sets the synth up (--ext-init), runs once and stays in flash. */
 sp_int sp_Spms1_s_process_buffer(void) __attribute__((section(".time_critical"), flatten));
-/* The wrapper the host makes each buffer's call through (spms1_run.h), in RAM as well: its setjmp
-   (in the C library, from flash) is the one thing a buffer costs more for it. */
+/* The wrapper the host makes the calls through (spms1_run.h), in RAM as well, but for its setjmp, which is
+   the C library's, in flash: the sketch enters it once, for all of its buffers. */
 int Spms1_main_try(void (*fn)(void *), void *ctx, const char **cls, const char **msg)
   __attribute__((section(".time_critical")));
 
