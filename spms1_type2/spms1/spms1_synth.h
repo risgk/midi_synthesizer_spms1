@@ -21,8 +21,8 @@
 /* The audio output, chosen when the synth is built (the device) */
 //#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S
 
-/* The system clock: 1 leaves it as it is, 150 MHz as the RP2350 is rated for, and 0 sets it to 153.6 MHz
-   (see spms1_start) */
+/* The system clock with I2S: 1 leaves it as it is, 150 MHz as the RP2350 is rated for, and 0 sets it to
+   153.6 MHz (see spms1_start); PWM audio always leaves it */
 #define SPMS1_KEEP_SYSTEM_CLOCK (1)
 
 #ifdef __cplusplus
@@ -35,7 +35,7 @@ typedef struct {
   int8_t  i2s_mute_off_pin;  /* set high once the output has started; -1 for none */
   uint8_t pwm_l_pin;         /* for SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S */
   uint8_t pwm_r_pin;
-  uint8_t keep_system_clock; /* 1 to leave the system clock as it is (see spms1_start) */
+  uint8_t keep_system_clock; /* with I2S, 1 to leave the system clock as it is (see spms1_start) */
 } spms1_config_t;
 
 /* Pimoroni Pico Audio Pack (PIM544), and Pico VGA Demo Base (PIM553) for PWM */
@@ -45,7 +45,7 @@ typedef struct {
    Once it runs, a call does nothing and gives 1. It leaves the system clock as it is, 150 MHz
    (a slower one is too slow for the synth). A sample is then 3125 cycles: with PWM audio,
    5 PWM periods of 625; with I2S, LRCLK is exact, and BCLK, of 48 or 49 cycles, goes through the same
-   pattern each sample, so what that adds is at multiples of 48 kHz. With keep_system_clock 0, it sets the
+   pattern each sample, so what that adds is at multiples of 48 kHz. With I2S and keep_system_clock 0, it sets the
    clock to 153.6 MHz, 3200 cycles a sample: start it before what takes its speed from that clock (a UART,
    I2C). */
 int spms1_start(const spms1_config_t *config);

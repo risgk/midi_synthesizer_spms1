@@ -51,7 +51,7 @@ Required Hardware
           even when its level meter looks fine
         - The PWM level (3125 steps) is quantized with 3rd-order noise shaping (1st-order before v0.14.0) and TPDF dither
         - Each sample is split into 5 PWM periods (PWM carrier: 240 kHz instead of 48 kHz), so the carrier is easier to filter out
-          and less likely to cause beeps or whines in active speakers (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1, 2, 4, 5, or 8)
+          and less likely to cause beeps or whines in active speakers (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1 or 5)
     - System clock (sysclk) of the RP2350
         - The standard 150 MHz, not overclocked. Leave "CPU Speed" in the "Tools" menu of the Arduino IDE at 150 MHz
         - One sample takes exactly 3125 clock cycles, so the sampling rate is exactly 48 kHz of the Pico's clock

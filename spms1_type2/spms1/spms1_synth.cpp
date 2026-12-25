@@ -162,9 +162,6 @@ uint32_t get_audio_buffer_words() {
 
 void start_audio() {
   g_pwm_output.setPins(s_config.pwm_l_pin, s_config.pwm_r_pin);
-  if (!s_config.keep_system_clock) {
-    g_pwm_output.setSysClk(g_sample_rate);
-  }
   pinMode(s_config.pwm_l_pin, OUTPUT_12MA);
   pinMode(s_config.pwm_r_pin, OUTPUT_12MA);
   g_pwm_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);

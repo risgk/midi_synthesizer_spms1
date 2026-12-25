@@ -7,8 +7,8 @@
 //   - Each PWM slice paces its DMA by its own wrap DREQ, so exactly one subperiod level is latched at each PWM wrap
 //     (no sample drops or repeats due to clock or phase mismatch)
 // - At sys_clk 150 MHz, the sample period is exactly 3125 cycles
-//   - With 5 subperiods (default), the PWM period is 625 cycles (carrier: 240 kHz instead of 48 kHz). With 1, 2, 4,
-//     or 8, it is exactly 48 kHz at 153.6 MHz only, 3200 cycles a sample: setSysClk(48000) sets it
+//   - With 5 subperiods (default), the PWM period is 625 cycles (carrier: 240 kHz instead of 48 kHz)
+//   - The system clock is not set here: at another one, the sampling rate is the nearest it divides to
 // - The level of a sample (3125 steps) is split into the subperiods (e.g. 1001 = 201 + 200 + 200 + 200 + 200),
 //   so the sum (the average) is exact, and the resolution is the same as with 1 subperiod
 //   - Each subperiod gets the level's quotient by the subperiods, and the remainder is spread as one
@@ -36,7 +36,7 @@
 // - What a sample costs, the conversion from float in spms1.ino included: about 95 instructions in a
 //   row, no calls, from about 130 and two calls to lroundf with the subperiods each worked out from
 //   the level, 2 xorshift steps for 16-bit dither, and the level clamped; a buffer of 64 is about
-//   40 us at 153.6 MHz, outside the span Debug Print measures
+//   40 us, outside the span Debug Print measures
 
 #include "spms1_pico2_audio_ring_buffer.h"
 #include <hardware/pwm.h>
@@ -44,7 +44,7 @@
 #include <hardware/gpio.h>
 
 #if !defined(SPMS1_PWM_AUDIO_SUBPERIODS)
-#define SPMS1_PWM_AUDIO_SUBPERIODS (5)  // 1, 2, 4, 5, or 8 (PWM carrier: 48, 96, 192, 240, or 384 kHz)
+#define SPMS1_PWM_AUDIO_SUBPERIODS (5)  // 1 or 5 (PWM carrier: 48 or 240 kHz)
 #endif
 
 class SPMS1_PWMAudioOutput : public SPMS1_AudioRingBuffer {
@@ -64,17 +64,9 @@ class SPMS1_PWMAudioOutput : public SPMS1_AudioRingBuffer {
   int32_t   m_error[3][2];  // Q16 errors of the PWM level of the last 3 samples (the last first), L and R
   uint32_t  m_dither_seed;
 
-  // Subperiod i's place in the order the one mores are given out: 0, 2, 4, 1, 3 for 5, and bit-reversed for a power of 2
+  // Subperiod i's place in the order the one mores are given out: 0, 2, 4, 1, 3
   static uint32_t place_of(uint32_t i) {
-    const uint32_t subperiods = SPMS1_PWM_AUDIO_SUBPERIODS;
-    if (subperiods == 5) {
-      return (i * 3) % 5;
-    }
-    uint32_t reversed = 0;
-    for (uint32_t b = 1; b < subperiods; b <<= 1) {
-      reversed = (reversed << 1) | ((i & b) ? 1 : 0);
-    }
-    return reversed;
+    return (i * 3) % 5;
   }
 
 public:
@@ -99,18 +91,10 @@ public:
     m_pin[1] = pin_r;
   }
 
-  bool setSysClk(int sampling_rate) {
-    // 153.6 MHz = 48 kHz * 3200 (PWM period)
-    if ((sampling_rate <= 0) || ((153600000 % sampling_rate) != 0)) {
-      return false;
-    }
-    return set_sys_clock_khz(153600, false);
-  }
-
   bool begin(uint32_t sampling_rate) {
     const uint32_t subperiods = SPMS1_PWM_AUDIO_SUBPERIODS;
-    static_assert((subperiods == 1) || (subperiods == 2) || (subperiods == 4) || (subperiods == 5) || (subperiods == 8),
-                  "SPMS1_PWM_AUDIO_SUBPERIODS must be 1, 2, 4, 5, or 8");
+    static_assert((subperiods == 1) || (subperiods == 5),
+                  "SPMS1_PWM_AUDIO_SUBPERIODS must be 1 or 5, which 3125 cycles divide by");
 
     m_subperiod = (clock_get_hz(clk_sys) + (sampling_rate * subperiods / 2)) / (sampling_rate * subperiods);
     if (m_subperiod * subperiods > 16384) {
