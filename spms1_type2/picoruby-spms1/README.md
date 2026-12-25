@@ -36,7 +36,7 @@ In a checkout of PicoRuby 4.1.0:
   `new` gives the same
 - `note_on(note, velocity)`, `note_off(note)`, `control_change(number, value)`, `program_change(program)`, `pitch_bend(value)`,
   `nrpn(msb, lsb, value)`: on channel 1. They wait while there is no room
-- `write(str)` takes MIDI bytes, and gives how many it took; `putc(ch)`; `writable`
+- `write(str)` takes MIDI bytes, and gives how many it took; `putc(ch)`; `writable`; `flush`, which does nothing, as for a UART
 - `status`: a Hash with `:max_us`, the longest time to make a buffer since the last call, which must stay under `:budget_us`, and
   `:underruns`
 
@@ -46,5 +46,6 @@ In a checkout of PicoRuby 4.1.0:
 - Save does nothing, as the end of the flash is R2P2's file system: keep a patch in a script, as the example does
 - While R2P2 writes a file, the synth plays on, and the MIDI waits
 - The synth takes about 120 KB of the RAM and 270 KB of the flash. On PicoRuby, with less RAM left for the script, a
-  large script may not fit; FemtoRuby leaves more
+  large script may not fit; FemtoRuby leaves more. A script compiled on the PC takes less: for the example,
+  `build/r2p2-picoruby-pico2/bin/mrbc -o app.mrb app.rb` in the checkout, and "/home/app.mrb" in place of "/home/app.rb"
 - picoruby-psg uses core 1 too: not both at a time

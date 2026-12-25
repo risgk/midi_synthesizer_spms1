@@ -36,7 +36,7 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
   もう一度 `new` しても同じものです
 - `note_on(note, velocity)`、`note_off(note)`、`control_change(number, value)`、`program_change(program)`、`pitch_bend(value)`、
   `nrpn(msb, lsb, value)`: チャンネル 1 に送ります。空きがない間は待ちます
-- `write(str)` は MIDI のバイト列を受け取り、受け取った数を返します。ほかに `putc(ch)`、`writable`
+- `write(str)` は MIDI のバイト列を受け取り、受け取った数を返します。ほかに `putc(ch)`、`writable`、`flush` (UART に合わせたもので、何もしません)
 - `status` は Hash で、`:max_us` は前回の呼び出しからの、バッファ 1 つを作る最長の時間(`:budget_us` 未満であること)、
   `:underruns` は音切れの回数です
 
@@ -46,5 +46,7 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
 - フラッシュの終わりは R2P2 のファイルシステムなので、Save は何もしません。パッチは、サンプルのようにスクリプトに書いておきます
 - R2P2 がファイルを書いている間も音は続き、MIDI は待ちます
 - シンセは RAM を約 120 KB、フラッシュを約 270 KB 使います。PicoRuby ではスクリプト用の RAM が少なくなり、大きなスクリプトは
-  入らないことがあります。FemtoRuby のほうが余裕があります
+  入らないことがあります。FemtoRuby のほうが余裕があります。PC でコンパイルしたスクリプトなら少なく済みます。サンプルなら、
+  PicoRuby のソースのフォルダで `build/r2p2-picoruby-pico2/bin/mrbc -o app.mrb app.rb` とし、"/home/app.rb" の代わりに
+  "/home/app.mrb" として置きます
 - picoruby-psg も core 1 を使うため、同時には使えません

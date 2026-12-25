@@ -17,6 +17,11 @@ class SPMS1
     ch
   end
 
+  # As that of UART: nothing to do, as the synth takes the bytes by itself
+  def flush
+    self
+  end
+
   # A MIDI message, whole: waits while there is no room for it
   def message(status, data_1 = -1, data_2 = -1)
     sleep_ms 1 until _send(status, data_1, data_2)
