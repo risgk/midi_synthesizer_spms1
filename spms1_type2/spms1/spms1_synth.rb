@@ -1,9 +1,9 @@
-# MIDI Synthesizer SPMS-1 (type-2): the synth for a Ruby program (a trial, on mruby/c so far)
+# MIDI Synthesizer SPMS-1 (type-2): the synth for a Ruby program (a trial, on mruby/c and mruby)
 #
 # SPMS1.new starts the synth on core 1, with the pins of the I2S DAC (LRCLK is the one after bclk_pin;
 # mute_off_pin: -1 for none). write and putc send it MIDI bytes, as those of UART in PicoRuby do, so
 # that a program that writes MIDI to a UART can be given an SPMS1 instead. The methods with a _ before
-# their names are those of spms1_synth.h, defined for each VM (spms1_synth_mrubyc.c).
+# their names are those of spms1_synth.h, defined for each VM (spms1_synth_mrubyc.c, spms1_synth_mruby.c).
 
 class SPMS1
   PORT = 2  # SPMS1_MIDI_PORT_SEQUENCER

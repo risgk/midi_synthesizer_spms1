@@ -15,6 +15,13 @@
 #if defined(__arm__)
 #pragma GCC target ("thumb")
 #endif
+#if defined(ARDUINO_ARCH_RP2040)
+/* memset in RAM (spms1_synth.cpp), for the calls GCC writes by itself as well, which clear the GC root
+   frames of the synth core every buffer: the C library's is in flash. The core is to run from RAM alone,
+   so that it does not wait for the flash. Declared ahead of string.h, which the name then holds for. */
+#include <stddef.h>
+extern void *memset(void *, int, size_t) __asm__("spms1_ram_memset");
+#endif
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #pragma GCC diagnostic ignored "-Wunused-function"
 

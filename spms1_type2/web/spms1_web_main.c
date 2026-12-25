@@ -35,7 +35,7 @@ EMSCRIPTEN_KEEPALIVE void spms1_web_midi_byte(int byte) {
   spms1_midi_write(SPMS1_MIDI_PORT_USB, &b, 1);
 }
 
-/* ---- The sequencer in Ruby (spms1_sequencer.rb), which mruby/c runs: one more MIDI input ---- */
+/* ---- The sequencer, in C or Ruby (spms1_sequencer.h): one more MIDI input ---- */
 
 #include "spms1_sequencer.h"
 

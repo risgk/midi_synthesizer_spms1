@@ -202,7 +202,7 @@ module Spms1
 
       def get_limiter_line(index) = @limiter_line[index & 255]
 
-      def set_delay_line(channel, index, v) = (@delay_line[channel][index & 16383] = v)
+      def set_delay_line(channel, index, v) = (@delay_line[channel][index & 16383] = (v * 32768.0).to_i.clamp(-32768, 32767) / 32768.0)
 
       def get_delay_line(channel, index) = @delay_line[channel][index & 16383]
 

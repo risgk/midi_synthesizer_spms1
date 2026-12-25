@@ -59,7 +59,7 @@ char *crypt(const char *key, const char *salt) {
 /* ---- MIDI state, the sketch's own ---- */
 
 #include "spms1_synth_host.h"
-/* The sequencer in Ruby, run by mruby/c: one more MIDI input, by the clock of the audio written. */
+/* The sequencer, in C or Ruby (spms1_sequencer.h): one more MIDI input, by the clock of the audio written. */
 #include "spms1_sequencer.h"
 static int g_sequencer;
 static void run_sequencer(double frames, double sample_rate) {
@@ -325,7 +325,7 @@ void write_to_audio_buffer(float l, float r) {
 /* ---- Entry ---- */
 
 static void usage(const char *name) {
-  fprintf(stderr, "usage: %s [--patch FILE] [--score FILE] [--sequencer] [--seconds N] [--out FILE]\n", name);
+  fprintf(stderr, "usage: %s [--patch FILE] [--score FILE] [--test-sequencer] [--seconds N] [--out FILE]\n", name);
   exit(1);
 }
 
@@ -336,7 +336,7 @@ int main(int argc, char **argv) {
       load_patch(argv[++i]);
     } else if (!strcmp(argv[i], "--score") && i + 1 < argc) {
       score = argv[++i];
-    } else if (!strcmp(argv[i], "--sequencer")) {
+    } else if (!strcmp(argv[i], "--test-sequencer")) {
       g_sequencer = 1;
     } else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) {
       double seconds = strtod(argv[++i], NULL);

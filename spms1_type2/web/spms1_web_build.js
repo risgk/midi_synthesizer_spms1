@@ -36,19 +36,23 @@ const runtimeSources = fs.readdirSync(SKETCH)
   .filter((f) => /^((sp|re)_.*|unicase)\.c$/.test(f))
   .sort()
   .map((f) => path.join(SKETCH, f));
+const sequencer = process.env.SPMS1_TEST_SEQUENCER || "mrubyc";
+const sequencerVm = ["c", "mrubyc", "mruby"].indexOf(sequencer);
+if (sequencerVm < 0) {
+  throw new Error("SPMS1_TEST_SEQUENCER is c, mrubyc or mruby");
+}
 const sources = [
   path.join(HERE, "spms1_web_main.c"),
   path.join(SKETCH, "spms1_main.c"),
   ...runtimeSources,
-  // The sequencer in Ruby: mruby/c, the VM and the bytecode
-  path.join(SKETCH, "spms1_synth_mrubyc.c"),
-  path.join(SKETCH, "spms1_sequencer.c"),
-  path.join(SKETCH, "spms1_sequencer_bytecode.c"),
-  ...fs.readdirSync(path.join(SKETCH, "src", "mrubyc")).filter((f) => f.endsWith(".c")).sort()
-    .map((f) => path.join(SKETCH, "src", "mrubyc", f)),
+  // The sequencer (spms1_sequencer.h), in Ruby on mruby/c or, with SPMS1_TEST_SEQUENCER=mruby, on mruby, or =c, in C
+  path.join(SKETCH, `spms1_sequencer_${sequencer}.c`),
+  ...(sequencer === "c" ? [] : [`spms1_synth_${sequencer}.c`, "spms1_sequencer_bytecode.c"].map((f) => path.join(SKETCH, f))),
+  ...(sequencer === "c" ? [] : fs.readdirSync(path.join(SKETCH, "src", sequencer)).filter((f) => f.endsWith(".c")).sort()
+    .map((f) => path.join(SKETCH, "src", sequencer, f))),
 ];
 run([
-  "emcc", "-O3", "-w",
+  "emcc", "-O3", "-w", `-DSPMS1_TEST_SEQUENCER_VM=${sequencerVm}`,
   "-include", q(path.join(HERE, "spms1_web_compat.h")), "-I" + q(SKETCH),
   "-sSTANDALONE_WASM", "--no-entry", "-sFILESYSTEM=0",
   "-sINITIAL_MEMORY=4MB", "-sSTACK_SIZE=256KB", "-sALLOW_MEMORY_GROWTH=1",
@@ -89,7 +93,7 @@ output = replace(output, "WASM_BASE64", wasm.toString("base64"));
 output = replace(output, "PROCESSOR_SOURCE", processor);
 
 // The licenses of the software in the WebAssembly binary, for the copies of this file alone (e.g. on a Web server)
-const LICENSES = ["Spinel", "mruby", "mruby-c", "Emscripten", "musl"];
+const LICENSES = ["Spinel", "mruby", ...(sequencer === "mrubyc" ? ["mruby-c"] : []), "Emscripten", "musl"];
 const licenses = LICENSES.map((name) =>
   name + "\n\n" + fs.readFileSync(path.join(HERE, "licenses", name + ".txt"), "utf8").replace(/\r\n/g, "\n").trim());
 const header = [

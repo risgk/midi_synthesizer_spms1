@@ -35,6 +35,17 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
   この呼び出しが待たされていたためです。1 命令の切り捨てに替えて `underruns` は 0 になりました。どんな入力でも処理時間が
   ほぼ同じになるよう作っているので (「モジュールの書き方」を参照)、見るべきは最大値で、超えたことがあるかは
   `underruns` で分かります
+- バッファの処理は、フラッシュのコードもデータも使いません。core 0 がフラッシュを使っても、シンセが待たされないようにするためです。
+  `Spms1.process_buffer` とそこから呼ぶものは `.time_critical` (RAM) にあり、さらに次のようにしています
+    - `memset` (GC ルートのフレームを消すために GCC が自動で呼びます) は、"spinel_rt_mcu_head.h" で名前を差し替え、RAM の
+      `spms1_ram_memset` ("spms1_synth.cpp") にしています
+    - ランタイムの `SP_GC_SLOT_PTR` は、"spinel_rt_mcu_cold.h" でメンバを 1 つずつ代入する形に定義し直しています。元の複合リテラルでは、
+      GCC がひな型をフラッシュに置くためです
+    - `loop1` は、フラッシュの `setjmp` を呼ぶ `Spms1_main_try` に 1 回だけ入り、その中で全部のバッファを処理します
+      ("spms1_run.h" の `spms1_process_buffers`)
+
+  `sh sim_load/estimate.sh` が、フラッシュから使ったものを表示します。なければ `from the flash: nothing` です (出力に書き込むコードは
+  動かしません)。例外は、Load、Save、Reset などのメッセージで行う処理です
 - core 0 は USB MIDI と UART MIDI のバイトを、届いていて入るだけそれぞれのキューに渡し、1 ms 休みます (`delay(1)`)。
   core 1 が次のバッファの最初に、Ruby でパースして処理します (「Ruby の MIDI 処理」を参照)
 - Mute (NRPN 117/0) は出力を 4 ms でフェードアウト・インし、少なくとも 9 バッファ無音を保ちます。コーラスと
@@ -158,14 +169,31 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
   picoruby-midibase の出力先になります。どちらも PicoRuby ではまだ試していません
 
 
-## Ruby のシーケンサー
+## C か Ruby のシーケンサー
 
-"spms1/spms1_sequencer.rb" はフレーズを演奏します (試作)。mruby/c で動くスクリプトで、クラス `SPMS1` で MIDI を送り、
-1 つのポートとして他の MIDI とマージされます。シミュレーター (sim_spinel と sim_render の `--sequencer`) と
-SPMS-1 Web (エディタの "Auto Play") で動きます。今のところスケッチでは動かしていません。
+フレーズを演奏するシーケンサーで、API を使うプログラムの試作です。MIDI を 1 つのポートとして送り、他の MIDI と
+マージされます。同じフレーズを 3 通りで用意し、そのうち 1 つをビルドします。出力はビット単位で同じです:
 
-- `sleep_ms` が VM を止め、ホストが繰り返し呼ぶ `spms1_sequencer_run` ("spms1/spms1_sequencer.c") が、時間になると
-  再開します
+| `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
+| :-- | :-- | :-- | --: | --: | --: |
+| `..._NONE` | `c` | "spms1_sequencer_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
+| `..._MRUBYC` (デフォルト) | `mrubyc` | mruby/c で "spms1_sequencer.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
+| `..._MRUBY` | `mruby` | mruby で "spms1_sequencer.rb" | 164 KB | 0.5 KB と、ヒープの 33 KB | 約 10,000 命令 (GC が入ると 60,000) |
+
+(RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
+
+- シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_TEST_SEQUENCER=c` など) のあと `--test-sequencer`
+- SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_TEST_SEQUENCER` も同じ) のあと、エディタの "Auto Play"
+- スケッチ: "spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` のコメントを外し (デフォルトはオフ)、"spms1_sequencer.h" で
+  `SPMS1_TEST_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
+  時間 (us) が加わります
+- mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` はそれぞれに定義します
+  ("spms1_synth_mrubyc.c"、"spms1_synth_mruby.c")
+- `sleep_ms` は、mruby/c では VM を止め、mruby ではスクリプトを動かす Fiber から yield して時間を返します。ホストが
+  繰り返し呼ぶ `spms1_sequencer_run` が、時間になると再開します
+- mruby は "spms1/src/mruby" に、1 つにまとめたもの (amalgamation、2 ファイル) を置いています。mruby 4.1.1 から
+  `sh mruby_mcu/update.sh <mruby のフォルダ>` で作りました。設定は "spms1_mruby_config.h"、gem は
+  "mruby_mcu/build_config.rb" にあります
 - "spms1_sequencer.rb" か "spms1_synth.rb" を変えたら `sh spms1/sequencer_gen.sh` を実行します (mruby 4.x の
   mrbc を PATH に置くか `MRBC=...`。置いてあるものは 4.1.1 で作りました)。バイトコード
   "spms1/spms1_sequencer_bytecode.c" を書き出します。ここに置いておくので、ビルドに mrbc は要りません
@@ -524,6 +552,7 @@ Spinel の Windows ポート (`lib/win32`。Spinel の "docs/windows.md" 参照)
    UF2 のビルドで失敗します
 3. 成果物の "spinel-TAG.diff" をリポジトリの最上位で当て (`git apply spinel-TAG.diff`)、
    コミットして、ビルド用のワークフローを実行します。その Spinel ジョブが結果を確認します
+   (`sh sim_load/estimate.sh` が `from the flash: nothing` と表示することも確かめます。「実行時の構成」参照)
    (`sh spinel_mcu/update.sh check`)
 4. 当たらなかった hunk は成果物の "NAME.rej" に入り、実行は失敗します。それ以外はすべて diff に
    入っています。diff を当てた後で手で変更し、`sh spinel_mcu/update.sh save` でパッチを書き直します

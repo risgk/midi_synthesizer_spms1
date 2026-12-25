@@ -350,11 +350,21 @@ for name, a in syms.items():
     if 'mutex' in name:
         stubs.setdefault(a, stub_void)
 
+# What the synth takes from the flash, code and data, from its first buffer on: to be nothing (see
+# Runtime in spms1_development.md).
+flash = {'code': {}, 'data': {}}
+state['playing'] = False
+def hook_flash_read(uc, access, addr, size, value, _):
+    s = sym_of(uc.reg_read(UC_ARM_REG_PC))
+    flash['data'][s] = flash['data'].get(s, 0) + 1
+
 def hook_code(uc, addr, size, _):
     fn = stubs.get(addr)
     if fn:
         fn(uc)
         return
+    if state['playing'] and 0x10000000 <= addr < 0x14000000:
+        flash['code'][sym_of(addr)] = flash['code'].get(sym_of(addr), 0) + 1
     if state['measuring']:
         c, m = decode(addr, size)
         last = state['last_end']
@@ -499,6 +509,9 @@ mu.hook_add(UC_HOOK_CODE, hook_code)
 try:
     mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
     mu.emu_start(syms['Spms1_main'] | 1, RET_MAGIC, count=2_000_000_000)
+    state['playing'] = True
+    # Hooked from here on only: with it from the start, Unicorn went astray in Spms1_main of some builds.
+    mu.hook_add(UC_HOOK_MEM_READ, hook_flash_read, begin=0x10000000, end=0x13ffffff)
     while len(state['buffers']) < args.buffers:
         mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
         mu.emu_start(syms[PROCESS_BUFFER] | 1, RET_MAGIC, count=2_000_000_000)
@@ -521,6 +534,13 @@ print('estimated cycles per buffer: min %d, avg %.0f, max %d' % (min(cs), avg_c,
 print('estimated time per buffer at %.1f MHz: avg %.0f us, max %.0f us, of %.0f us (%.0f%% / %.0f%%)' % (
     args.mhz, avg_c / args.mhz, max(cs) / args.mhz, budget_us, 100 * avg_c / args.mhz / budget_us, 100 * max(cs) / args.mhz / budget_us))
 print('per sample: %.0f instructions, %.0f cycles' % (sum(ns) / len(ns) / 64, avg_c / 64))
+if flash['code'] or flash['data']:
+    print('FROM THE FLASH, over all the buffers:')
+    for kind, name in (('code', 'instructions'), ('data', 'reads')):
+        for s, n in sorted(flash[kind].items()):
+            print('  %s: %d %s' % (s, n, name))
+else:
+    print('from the flash: nothing')
 if args.per_buffer:
     for i, (n, c, _) in enumerate(bufs):
         print('  buffer %d: %d instructions, %d cycles, %.0f us' % (args.skip + i, n, c, c / args.mhz))

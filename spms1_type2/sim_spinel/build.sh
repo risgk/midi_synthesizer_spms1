@@ -81,17 +81,24 @@ for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c spms1/unicase.c $win32_s
       -c "$src" -o "$obj"
   fi
 done
-# The sequencer in Ruby (spms1_sequencer.c): mruby/c, the VM and the bytecode, rebuilt as the runtime is.
-mkdir -p build/sim_spinel/mrubyc
-# (objects of files that are gone, from a build of an older version, are not to be linked)
-rm -f build/sim_spinel/mrubyc/spms1_control*.o
-for src in spms1/src/mrubyc/*.c spms1/spms1_synth_mrubyc.c spms1/spms1_sequencer.c spms1/spms1_sequencer_bytecode.c; do
-  obj="build/sim_spinel/mrubyc/$(basename "$src" .c).o"
+# The sequencer (spms1/spms1_sequencer.h): in Ruby on mruby/c, or with SPMS1_TEST_SEQUENCER=mruby on mruby, or =c in C,
+# each built in a folder of its own, rebuilt as the runtime is.
+sequencer=${SPMS1_TEST_SEQUENCER:-mrubyc}
+case $sequencer in
+  c)      sequencer_vm=0; sequencer_src= ;;
+  mrubyc) sequencer_vm=1; sequencer_src="spms1/spms1_synth_mrubyc.c spms1/spms1_sequencer_bytecode.c $(echo spms1/src/mrubyc/*.c)" ;;
+  mruby)  sequencer_vm=2; sequencer_src="spms1/spms1_synth_mruby.c spms1/spms1_sequencer_bytecode.c spms1/src/mruby/mruby.c" ;;
+  *)      echo "SPMS1_TEST_SEQUENCER is c, mrubyc or mruby" >&2; exit 1 ;;
+esac
+sequencer_dir=build/sim_spinel/sequencer_$sequencer
+mkdir -p "$sequencer_dir"
+for src in spms1/spms1_sequencer_$sequencer.c $sequencer_src; do
+  obj="$sequencer_dir/$(basename "$src" .c).o"
   if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ "$newest_header" -nt "$obj" ]; then
-    "$cc" -O2 -w -ffunction-sections -fdata-sections -c "$src" -o "$obj"
+    "$cc" -O2 -w -ffunction-sections -fdata-sections -DSPMS1_TEST_SEQUENCER_VM=$sequencer_vm -c "$src" -o "$obj"
   fi
 done
 "$cc" -O2 -Wall -Wno-deprecated-declarations -Ispms1 -c sim_spinel/spms1_sim.c -o build/sim_spinel/spms1_sim_host.o
-"$cc" -o "$exe" build/sim_spinel/*.o build/sim_spinel/mrubyc/*.o $libs -lm $strip_unused
+"$cc" -o "$exe" build/sim_spinel/*.o "$sequencer_dir"/*.o $libs -lm $strip_unused
 
-echo "Built $exe"
+echo "Built $exe (the sequencer: $sequencer)"
