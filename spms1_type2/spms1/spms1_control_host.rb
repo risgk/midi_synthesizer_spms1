@@ -5,8 +5,7 @@
 # handlers elsewhere, does not read this file: spms1_control.c defines Host there, the same names
 # calling the same functions.
 module Host
-  ffi_func :receive_midi_message,     [],                       :int32
-  ffi_func :get_sysex_byte,           [:int32],                 :int32
+  ffi_func :receive_midi_byte,        [],                       :int32
   ffi_func :get_patch_spec_hash_byte, [:int32],                 :int32
   ffi_func :get_nrpn_size,            [],                       :int32
   ffi_func :get_midi_note_on_pitch,   [:uint8],                 :uint8

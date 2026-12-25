@@ -6,17 +6,10 @@
 # name. The tables, and the work on whole patches (Reset, Save, Load, the flash), stay in C, which
 # Host calls: its methods are C functions of the same names.
 #
-# One file, run two ways. On the device, and in sim_spinel and sim_render, mruby/c runs it on core
-# 0 (the MIDI thread), with spms1_control_loop.rb, compiled by mrbc into spms1_control_bytecode.c
-# (see control_gen.sh), and Host is defined in C (spms1_control.c). In SPMS-1 Web, Spinel compiles it
-# with the synth (spms1_main.rb requires it, and Host is declared by spms1_control_host.rb), and the
-# synth calls midi_receive at the start of each buffer. midi_receive takes the messages the host has
-# until it has none: mruby/c's host hands one over at a time and stops the VM in Host.receive_midi_message
-# when it is taken, and SPMS-1 Web's has a queue; on the device the synth's call finds none.
-#
-# The constants and the handlers are at the top level, not in a module: mruby/c looks a constant
-# up from a module's method by its nested name, made and searched as a string each time, and from a
-# method of the top level straight in the table, which takes each message about 30% less.
+# Spinel compiles them with the synth (spms1_main.rb requires them), on the device and in the
+# simulators and SPMS-1 Web alike, and they run in the synth's own time: midi_receive
+# (spms1_midi_parser.rb) takes the bytes the host has queued, at the start of each buffer. Host is
+# declared by spms1_control_host.rb.
 
 NO_NOTE = 255
 
@@ -48,10 +41,7 @@ NRPN_LSB       = Array.new(16, 0)
 NRPN_SELECTED  = Array.new(16, false)
 PROGRAM_TARGET = Array.new(16, 0)
 
-def midi_handle(message)
-  status = message & 0xFF
-  data_1 = (message >> 8) & 0x7F
-  data_2 = (message >> 16) & 0x7F
+def midi_handle(status, data_1, data_2)
   ch = status & 0x0F
   kind = status & 0xF0
   if kind == 0x80
@@ -68,8 +58,6 @@ def midi_handle(message)
     Host.request_midi_program(ch, data_1) if data_1 < PROGRAMS_ALL
   elsif kind == 0xE0
     Host.set_midi_pitch_bend(ch, ((data_2 << 7) | data_1) - 8192)
-  elsif status == 0xF0
-    midi_sysex(message >> 8)
   end
 end
 
@@ -147,84 +135,71 @@ def midi_system_entry(ch, lsb, value)
     Host.set_midi_mute(ch, on ? 1 : 0)
   elsif lsb == SYSTEM_RESET && on
     Host.reset_midi_patch(ch)
+    MIDI_RX.hold = HOLD_BUFFERS
   elsif lsb == SYSTEM_SAVE && on && muted
     Host.save_midi_patch(ch, PROGRAM_TARGET[ch])
+    MIDI_RX.hold = HOLD_BUFFERS
     PROGRAM_TARGET[ch] = 0
   elsif lsb == SYSTEM_LOAD && on && muted
     Host.load_midi_patch(ch, PROGRAM_TARGET[ch])
+    MIDI_RX.hold = HOLD_BUFFERS
     PROGRAM_TARGET[ch] = 0
   elsif lsb == SYSTEM_PROGRAM && value < PROGRAMS
     PROGRAM_TARGET[ch] = value
   elsif lsb == SYSTEM_CLEAR && on && muted
     Host.clear_midi_program(ch, PROGRAM_TARGET[ch])
+    MIDI_RX.hold = HOLD_BUFFERS
     PROGRAM_TARGET[ch] = 0
   elsif lsb == SYSTEM_DUMP && on
     Host.request_midi_dump(ch)
   end
 end
 
-# The SysEx, F0 and F7 included, read a byte at a time (Host.get_sysex_byte): F0 7D 53 31, the channel,
-# the command, the spec hash in 5 bytes, and then for NRPN values (01) the category, the first
-# entry and the values, or for the name (02) its bytes. A message is taken whole or not at all.
-def midi_sysex(size)
+# The SysEx, F0 and F7 included, in MIDI_RX_SYSEX from base: F0 7D 53 31, the channel, the command,
+# the spec hash in 5 bytes, and then for NRPN values (01) the category, the first entry and the
+# values, or for the name (02) its bytes. A message is taken whole or not at all; its bytes but F0
+# and F7 are below 0x80, as the parser ends it at any other.
+def midi_sysex(base, size)
+  bytes = MIDI_RX_SYSEX
   return if size < SYSEX_NAME_HEADER + 1
-  return if Host.get_sysex_byte(0) != 0xF0 || Host.get_sysex_byte(size - 1) != 0xF7
-  return if Host.get_sysex_byte(1) != 0x7D || Host.get_sysex_byte(2) != 0x53 || Host.get_sysex_byte(3) != 0x31
-  ch = Host.get_sysex_byte(4)
+  return if bytes[base + 1] != 0x7D || bytes[base + 2] != 0x53 || bytes[base + 3] != 0x31
+  ch = bytes[base + 4]
   return if ch >= 16
   i = 0
   while i < 5
-    return if Host.get_sysex_byte(6 + i) != Host.get_patch_spec_hash_byte(i)
+    return if bytes[base + 6 + i] != Host.get_patch_spec_hash_byte(i)
     i += 1
   end
-  command = Host.get_sysex_byte(5)
+  command = bytes[base + 5]
   if command == SYSEX_CMD_NAME
-    midi_sysex_name(ch, size)
-  elsif command == SYSEX_CMD_NRPN
-    midi_sysex_nrpn(ch, size)
+    midi_sysex_name(ch, base + SYSEX_NAME_HEADER, size - 1 - SYSEX_NAME_HEADER)
+  elsif command == SYSEX_CMD_NRPN && size >= SYSEX_HEADER + 1
+    midi_sysex_nrpn(ch, bytes[base + 11], bytes[base + 12], base + SYSEX_HEADER, size - 1 - SYSEX_HEADER)
   end
 end
 
-def midi_sysex_name(ch, size)
-  count = size - 1 - SYSEX_NAME_HEADER
+def midi_sysex_name(ch, from, count)
+  bytes = MIDI_RX_SYSEX
   return if count > NAME_SIZE
   i = 0
   while i < count
-    c = Host.get_sysex_byte(SYSEX_NAME_HEADER + i)
+    c = bytes[from + i]
     return if c < 0x20 || c > 0x7E
     i += 1
   end
   i = 0
   while i < NAME_SIZE
-    Host.set_midi_patch_name(ch, i, i < count ? Host.get_sysex_byte(SYSEX_NAME_HEADER + i) : 0)
+    Host.set_midi_patch_name(ch, i, i < count ? bytes[from + i] : 0)
     i += 1
   end
 end
 
-def midi_sysex_nrpn(ch, size)
-  return if size < SYSEX_HEADER + 1
-  category = Host.get_sysex_byte(11)
-  entry = Host.get_sysex_byte(12)
-  count = size - 1 - SYSEX_HEADER
+# The values are written by midi_receive, some a buffer, before it takes any more bytes.
+def midi_sysex_nrpn(ch, category, entry, from, count)
   return if category >= NRPN_SIZE / 128 || entry + count > 128
-  i = 0
-  while i < count
-    return if Host.get_sysex_byte(SYSEX_HEADER + i) >= 0x80
-    i += 1
-  end
-  i = 0
-  while i < count
-    Host.set_midi_nrpn_value(ch, (category << 7) + entry + i, Host.get_sysex_byte(SYSEX_HEADER + i))
-    i += 1
-  end
-end
-
-# Every message the host has, until it has none (-1).
-def midi_receive
-  message = Host.receive_midi_message
-  while message >= 0
-    midi_handle(message)
-    message = Host.receive_midi_message
-  end
-  nil
+  rx = MIDI_RX
+  rx.values_ch = ch
+  rx.values_nrpn = (category << 7) + entry
+  rx.values_from = from
+  rx.values_left = count
 end

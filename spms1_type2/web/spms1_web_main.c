@@ -25,8 +25,9 @@
 
 /* The MIDI comes while Spms1_main is unwound (see spms1_web_yield), in the middle of a call to
    Spinel's code, which cannot take another: the bytes are kept, for the handlers in Ruby to take
-   at the start of the next buffer (Host.receive_midi_message, spms1_midi_state.h). */
-#define SPMS1_CONTROL_QUEUE
+   at the start of the next buffer (Host.receive_midi_byte, spms1_midi_state.h). */
+#define SPMS1_MIDI_QUEUE
+#define SPMS1_MIDI_QUEUE_SIZE (65536)
 #include "spms1_midi_state.h"
 /* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
 #include "spms1_run.h"
@@ -34,7 +35,7 @@
 /* The editor sends several messages in one send() (an NRPN is three CCs), so the bytes are parsed
    as a stream, when the handlers take them. */
 EMSCRIPTEN_KEEPALIVE void spms1_web_midi_byte(int byte) {
-  spms1_control_queue_byte((uint8_t)byte);
+  spms1_midi_write(0, (uint8_t)byte);
 }
 
 /* ---- Audio, the sketch's side of the ffi_func interface ---- */

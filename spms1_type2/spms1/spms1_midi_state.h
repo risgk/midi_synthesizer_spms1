@@ -520,7 +520,7 @@ void spms1_request_dump(uint8_t midi_ch) {
 
 // The system entries' actions, by the program they act on, for the handlers below and for those
 // in Ruby (spms1_control.rb), which keep the program given by entry 4 themselves.
-void set_midi_mute(uint8_t midi_ch, uint8_t on) {
+SPMS1_RAM_FUNC void set_midi_mute(uint8_t midi_ch, uint8_t on) {
   if (midi_ch >= 16) {
     return;
   }
@@ -651,12 +651,12 @@ static void spms1_handle_sysex_name(const uint8_t* data, uint32_t size) {
 }
 
 // The spec hash a SysEx carries, 7 bits a byte, the lowest first, for the handlers in Ruby.
-int32_t get_patch_spec_hash_byte(int32_t i) {
+SPMS1_RAM_FUNC int32_t get_patch_spec_hash_byte(int32_t i) {
   return (i < 0 || i >= 5) ? -1 : (int32_t)((SPMS1_PATCH_SPEC_HASH >> (7 * i)) & 0x7F);
 }
 
 // A byte of the name, for the handlers in Ruby (spms1_control.rb).
-void set_midi_patch_name(uint8_t midi_ch, int32_t i, uint8_t c) {
+SPMS1_RAM_FUNC void set_midi_patch_name(uint8_t midi_ch, int32_t i, uint8_t c) {
   if (midi_ch >= 16 || i < 0 || i >= SPMS1_PATCH_NAME_SIZE) {
     return;
   }
@@ -685,7 +685,7 @@ void request_midi_dump(uint8_t midi_ch) {
 // Spinel; see the end of this file): each message is handed over whole, a channel message as its
 // status and data bytes (Pitch Bend's two as they come, 14-bit), a SysEx as itself. mruby/c handles
 // it before the call returns, as the C does; the synth, at the start of its next buffer.
-#if defined(SPMS1_CONTROL_MRUBYC) || defined(SPMS1_CONTROL_QUEUE)
+#if defined(SPMS1_CONTROL_MRUBYC)
 void spms1_control_message(uint8_t status, uint8_t data_1, uint8_t data_2);
 void spms1_control_sysex(const uint8_t* data, uint32_t size);
 #define SPMS1_CONTROL_TAKES(call) do { call; return; } while (0)
@@ -876,49 +876,55 @@ static inline void spms1_midi_parse_byte(uint8_t b) {
   }
 }
 
-// Host.receive_midi_message, as Spinel's Host calls it (mruby/c's is its own): the synth calls the
-// handlers in Ruby at the start of each buffer, and they take the messages until this gives -1.
-// With SPMS1_CONTROL_QUEUE (SPMS-1 Web, whose MIDI comes while the synth waits for its next buffer,
-// in the middle of a call to Spinel's code, which cannot be called again then), the bytes are kept
-// (spms1_control_queue_byte) and parsed here, one message at a time, the SysEx left where the
-// parser keeps it until the next. Without, the handlers are not in the synth's way: it gets none.
-#if defined(SPMS1_CONTROL_QUEUE)
-#define SPMS1_CONTROL_QUEUE_SIZE (65536)  // bytes; those that come while it is full are dropped
-static uint8_t  s_spms1_control_queue[SPMS1_CONTROL_QUEUE_SIZE];
-static uint32_t s_spms1_control_queue_head = 0;
-static uint32_t s_spms1_control_queue_tail = 0;
-static int32_t  s_spms1_control_message = -1;
+// The MIDI on its way to the synth, for the hosts that define SPMS1_MIDI_QUEUE: raw bytes, as they come
+// in, each with the port it came from (0 .. SPMS1_MIDI_PORTS - 1; the bytes of the ports may be
+// mixed, as each port has a parser of its own). The host needs to know nothing else of MIDI:
+//   spms1_midi_writable()        how many bytes fit now
+//   spms1_midi_write(port, byte) 1, or 0 if the queue is full and the byte is not taken
+// The synth takes them at the start of each buffer (Host.receive_midi_byte), and parses and handles them
+// in Ruby (spms1_midi_parser.rb, spms1_control.rb), compiled by Spinel. One thread or core writes, and another reads:
+// each index is written by one side only, after the bytes it covers.
+#if defined(SPMS1_MIDI_QUEUE)
+#define SPMS1_MIDI_PORTS (2)
+#if !defined(SPMS1_MIDI_QUEUE_SIZE)
+#define SPMS1_MIDI_QUEUE_SIZE (1024)  // a power of 2
+#endif
+static uint16_t s_spms1_midi_queue[SPMS1_MIDI_QUEUE_SIZE];
+static uint32_t s_spms1_midi_queue_written = 0;  // both run on, and wrap at 2^32
+static uint32_t s_spms1_midi_queue_read = 0;
+uint32_t g_spms1_midi_queue_max = 0;  // the most bytes waiting, for Debug Print, which clears it
+uint8_t  g_spms1_midi_rx_port = 0;    // of the byte being handled, for Dump: 1 << port
 
-void spms1_control_message(uint8_t status, uint8_t data_1, uint8_t data_2) {
-  s_spms1_control_message = (int32_t)status | ((int32_t)data_1 << 8) | ((int32_t)data_2 << 16);
+static inline uint32_t spms1_midi_writable(void) {
+  return SPMS1_MIDI_QUEUE_SIZE - (s_spms1_midi_queue_written - __atomic_load_n(&s_spms1_midi_queue_read, __ATOMIC_ACQUIRE));
 }
 
-void spms1_control_sysex(const uint8_t* data, uint32_t size) {
-  g_spms1_control_sysex = data;
-  g_spms1_control_sysex_size = size;
-  s_spms1_control_message = 0xF0 | (int32_t)(size << 8);
-}
-
-static inline void spms1_control_queue_byte(uint8_t b) {
-  uint32_t next = (s_spms1_control_queue_tail + 1) % SPMS1_CONTROL_QUEUE_SIZE;
-  if (next != s_spms1_control_queue_head) {
-    s_spms1_control_queue[s_spms1_control_queue_tail] = b;
-    s_spms1_control_queue_tail = next;
+static inline int spms1_midi_write(uint8_t port, uint8_t b) {
+  uint32_t writable = spms1_midi_writable();
+  if (writable == 0 || port >= SPMS1_MIDI_PORTS) {
+    return 0;
   }
+  s_spms1_midi_queue[s_spms1_midi_queue_written % SPMS1_MIDI_QUEUE_SIZE] = (uint16_t)((port << 8) | b);
+  __atomic_store_n(&s_spms1_midi_queue_written, s_spms1_midi_queue_written + 1, __ATOMIC_RELEASE);
+  if (SPMS1_MIDI_QUEUE_SIZE - writable + 1 > g_spms1_midi_queue_max) {
+    g_spms1_midi_queue_max = SPMS1_MIDI_QUEUE_SIZE - writable + 1;
+  }
+  return 1;
 }
 
-int32_t receive_midi_message(void) {
-  while (s_spms1_control_message < 0 && s_spms1_control_queue_head != s_spms1_control_queue_tail) {
-    uint8_t b = s_spms1_control_queue[s_spms1_control_queue_head];
-    s_spms1_control_queue_head = (s_spms1_control_queue_head + 1) % SPMS1_CONTROL_QUEUE_SIZE;
-    spms1_midi_parse_byte(b);
+// The next byte, with its port above it, or -1.
+SPMS1_RAM_FUNC int32_t receive_midi_byte(void) {
+  uint32_t read = s_spms1_midi_queue_read;
+  if (read == __atomic_load_n(&s_spms1_midi_queue_written, __ATOMIC_ACQUIRE)) {
+    return -1;
   }
-  int32_t message = s_spms1_control_message;
-  s_spms1_control_message = -1;
-  return message;
+  int32_t b = s_spms1_midi_queue[read % SPMS1_MIDI_QUEUE_SIZE];
+  __atomic_store_n(&s_spms1_midi_queue_read, read + 1, __ATOMIC_RELEASE);
+  g_spms1_midi_rx_port = (uint8_t)(1 << (b >> 8));
+  return b;
 }
 #else
-SPMS1_RAM_FUNC int32_t receive_midi_message(void) {
+SPMS1_RAM_FUNC int32_t receive_midi_byte(void) {
   return -1;
 }
 #endif

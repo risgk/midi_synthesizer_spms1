@@ -58,6 +58,8 @@ char *crypt(const char *key, const char *salt) {
 
 /* ---- MIDI state, the sketch's own ---- */
 
+#define SPMS1_MIDI_QUEUE
+#define SPMS1_MIDI_QUEUE_SIZE (65536)  /* a patch is written at once */
 #include "spms1_midi_state.h"
 /* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
 #include "spms1_run.h"
@@ -222,7 +224,7 @@ static void write_wav_header(uint32_t data_size) {
 /* Called once the synth has written its default patch and its default CC values, so the patch
    given here replaces them, as one sent from the editor after power-up does. */
 void start_audio(void) {
-  for (size_t i = 0; i < g_patch_size; i++) spms1_midi_parse_byte(g_patch[i]);
+  for (size_t i = 0; i < g_patch_size; i++) spms1_midi_write(0, g_patch[i]);
   g_wav = fopen(g_out_path, "wb");
   if (!g_wav) die("Could not open ", g_out_path);
   write_wav_header(0);
@@ -297,7 +299,7 @@ void write_to_audio_buffer(float l, float r) {
   watch_gc(g_frames);
   while (g_next_event < g_num_events && g_events[g_next_event].frame <= g_frames) {
     const Event *e = &g_events[g_next_event++];
-    for (int i = 0; i < e->size; i++) spms1_midi_parse_byte(e->bytes[i]);
+    for (int i = 0; i < e->size; i++) spms1_midi_write(0, e->bytes[i]);
   }
 
   write_sample(l, 0);

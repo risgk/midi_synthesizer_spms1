@@ -52,6 +52,8 @@ static void spms1_flush_to_zero(void) {
 
 /* ---- MIDI state, the sketch's own ---- */
 
+#define SPMS1_MIDI_QUEUE
+#define SPMS1_MIDI_QUEUE_SIZE (65536)
 #include "spms1_midi_state.h"
 /* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
 #include "spms1_run.h"
@@ -77,7 +79,12 @@ static void midi_in_name(int i, char *buf, size_t size) {
 static void CALLBACK midi_in_proc(HMIDIIN h, UINT msg, DWORD_PTR inst, DWORD_PTR p1, DWORD_PTR p2) {
   (void)h; (void)inst; (void)p2;
   if (msg == MIM_DATA) {
-    spms1_handle_midi_message((uint8_t)(p1 & 0xFF), (uint8_t)((p1 >> 8) & 0x7F), (uint8_t)((p1 >> 16) & 0x7F));
+    uint8_t status = (uint8_t)(p1 & 0xFF);
+    if (status < 0xF0) {
+      spms1_midi_write(0, status);
+      spms1_midi_write(0, (uint8_t)((p1 >> 8) & 0x7F));
+      if ((status & 0xE0) != 0xC0) spms1_midi_write(0, (uint8_t)((p1 >> 16) & 0x7F));
+    }
   }
 }
 
@@ -105,12 +112,12 @@ static void midi_in_name(int i, char *buf, size_t size) {
   }
 }
 
-/* CoreMIDI hands over a byte stream, which spms1_midi_parse_byte takes as it comes. */
+/* CoreMIDI hands over a byte stream, which goes to the synth as it comes. */
 static void midi_read_proc(const MIDIPacketList *list, void *ref, void *src) {
   (void)ref; (void)src;
   const MIDIPacket *p = &list->packet[0];
   for (UInt32 i = 0; i < list->numPackets; i++) {
-    for (UInt16 j = 0; j < p->length; j++) spms1_midi_parse_byte(p->data[j]);
+    for (UInt16 j = 0; j < p->length; j++) spms1_midi_write(0, p->data[j]);
     p = MIDIPacketNext(p);
   }
 }
@@ -160,14 +167,14 @@ static void midi_in_name(int i, char *buf, size_t size) {
 
 static int g_midi_fd = -1;
 
-/* A blocking read on a thread of its own, handing the byte stream to spms1_midi_parse_byte. */
+/* A blocking read on a thread of its own, handing the byte stream to the synth. */
 static void *midi_read_thread(void *arg) {
   (void)arg;
   uint8_t buf[256];
   for (;;) {
     ssize_t n = read(g_midi_fd, buf, sizeof(buf));
     if (n <= 0) break;
-    for (ssize_t j = 0; j < n; j++) spms1_midi_parse_byte(buf[j]);
+    for (ssize_t j = 0; j < n; j++) spms1_midi_write(0, buf[j]);
   }
   fprintf(stderr, "\nMIDI input closed\n");
   return NULL;

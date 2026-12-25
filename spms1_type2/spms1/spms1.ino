@@ -122,13 +122,6 @@ uint32_t g_debug_measurement_min_us   = UINT32_MAX;
 uint32_t g_debug_measurement_max_us   = 0;
 uint32_t g_debug_measurement_counted  = 0;  // 0 until the first buffer has been measured
 
-void handleNoteOn(byte channel, byte pitch, byte velocity);
-void handleNoteOff(byte channel, byte pitch, byte velocity);
-void handleControlChange(byte channel, byte number, byte value);
-void handleProgramChange(byte channel, byte number);
-void handlePitchBend(byte channel, int bend);
-void handleSystemExclusive(byte* array, unsigned size);
-
 // Arduino's prototype generator puts its prototypes before the first function defined, so one must
 // come before extern "C", or setup() and loop() get C linkage and Arduino.h rejects them.
 [[maybe_unused]] static void keep_prototypes_out_of_extern_c() {}
@@ -155,25 +148,18 @@ extern int sp_gc_nroots;
 // The patch images are kept in the flash here, below, not in RAM.
 #define SPMS1_STORAGE_PROVIDED
 #define SPMS1_DUMP_PROVIDED
-// The handlers in Ruby, run by mruby/c on this core (spms1_control.c), in place of the C ones.
-#define SPMS1_CONTROL_MRUBYC
+// The MIDI goes to the synth as raw bytes, by a queue: core 1 parses and handles it, in Ruby.
+#define SPMS1_MIDI_QUEUE
 #include "spms1_midi_state.h"
-void spms1_control_init(void);
-extern volatile int32_t g_spms1_control_failed;
-extern uint32_t g_spms1_control_max_us;
-
-// The clock the time of a message in the handlers is measured by, for Debug Print.
-uint32_t spms1_control_clock_us(void) {
-  return time_us_32();
-}
+#define SPMS1_MIDI_PORT_USB  (0)
+#define SPMS1_MIDI_PORT_UART (1)
 // Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them.
 #include "spms1_run.h"
 
-// Dump (NRPN 117/6, see spms1_midi_state.h): asked here, by the port that it came from (1: USB MIDI,
-// 2: UART MIDI, as the handlers of each set g_spms1_midi_rx_port before they pass a message on), and
-// sent by loop(), a part a loop (spms1ProcessDump). One asked while one is being sent is ignored.
-uint8_t g_spms1_midi_rx_port = 0;
-uint8_t g_spms1_dump_ports   = 0;  // 0 while none is being sent
+// Dump (NRPN 117/6, see spms1_midi_state.h): asked here, by core 1, by the port that it came from
+// (g_spms1_midi_rx_port, 1: USB MIDI, 2: UART MIDI), and sent by loop(), on core 0, a part a loop
+// (spms1ProcessDump). One asked while one is being sent is ignored.
+volatile uint8_t g_spms1_dump_ports = 0;  // 0 while none is being sent
 uint8_t g_spms1_dump_ch      = 0;
 
 void spms1_request_dump(uint8_t midi_ch) {
@@ -181,6 +167,7 @@ void spms1_request_dump(uint8_t midi_ch) {
     return;
   }
   g_spms1_dump_ch    = midi_ch;
+  __dmb();
   g_spms1_dump_ports = g_spms1_midi_rx_port ? g_spms1_midi_rx_port : 3;
 }
 
@@ -524,30 +511,16 @@ void setup() {
 #endif  // defined(SPMS1_USE_DEBUG_PRINT) && defined(SPMS1_DEBUG_PRINT_USE_USB_SERIAL)
   USBDevice.setManufacturerDescriptor("ISGK Instruments");
   USBDevice.setProductDescriptor("SPMS-1 (type-2)");
-  USB_MIDI.setHandleNoteOn(handleNoteOn);
-  USB_MIDI.setHandleNoteOff(handleNoteOff);
-  USB_MIDI.setHandleControlChange(handleControlChange);
-  USB_MIDI.setHandleProgramChange(handleProgramChange);
-  USB_MIDI.setHandlePitchBend(handlePitchBend);
-  USB_MIDI.setHandleSystemExclusive(handleSystemExclusive);
+  // The MIDI Library only sends here (Dump); loop() reads the bytes itself
   USB_MIDI.begin(MIDI_CHANNEL_OMNI);
   USB_MIDI.turnThruOff();
 #endif  // defined(SPMS1_USE_USB_MIDI)
 
 #if defined(SPMS1_USE_UART_MIDI)
-  UART_MIDI.setHandleNoteOn(handleNoteOn);
-  UART_MIDI.setHandleNoteOff(handleNoteOff);
-  UART_MIDI.setHandleControlChange(handleControlChange);
-  UART_MIDI.setHandleProgramChange(handleProgramChange);
-  UART_MIDI.setHandlePitchBend(handlePitchBend);
-  UART_MIDI.setHandleSystemExclusive(handleSystemExclusive);
   UART_MIDI.begin(MIDI_CHANNEL_OMNI);  // Begins the serial too, and only once: SerialPIO cannot take a second begin
   UART_MIDI.turnThruOff();
   gpio_pull_up(SPMS1_UART_MIDI_RX_PIN);  // After the begin, which leaves the RX pin without pulls
 #endif  // defined(SPMS1_USE_UART_MIDI)
-
-  // The handlers' VM, before the first message.
-  spms1_control_init();
 
 #if defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_RASPBERRY_PI_PICO_2)
   pinMode(LED_BUILTIN, OUTPUT);
@@ -559,26 +532,21 @@ void setup() {
 }
 
 void loop() {
+  // The bytes that came, passed on to core 1; those it has no room for yet wait where they are, in
+  // TinyUSB (so that the USB host waits too) or in the UART's FIFO
 #if defined(SPMS1_USE_USB_MIDI)
-  // 1 byte per read(), as UART_MIDI below: 4 bytes per loop (1 ms or a little more) keep up with
-  // what 31250 bps brings, about 3.2 bytes, so USB MIDI is at least as fast as the UART
   mutex_enter_blocking(&__usb_mutex);
-  g_spms1_midi_rx_port = 1;
-  for (uint32_t i = 0; i < 4; i++) {
-    USB_MIDI.read();
+  while (spms1_midi_writable() > 0 && usbd_midi.available() > 0) {
+    spms1_midi_write(SPMS1_MIDI_PORT_USB, (uint8_t)usbd_midi.read());
   }
   mutex_exit(&__usb_mutex);
 #endif  // defined(SPMS1_USE_USB_MIDI)
 
 #if defined(SPMS1_USE_UART_MIDI)
-  // The MIDI Library parses 1 byte per read(), and up to about 3.2 bytes arrive per loop (1 ms or
-  // a little more) at 31250 bps, so read 8 bytes per loop not to overflow the receive FIFO
-  g_spms1_midi_rx_port = 2;
-  for (uint32_t i = 0; i < 8; i++) {
-    UART_MIDI.read();
+  while (spms1_midi_writable() > 0 && SPMS1_UART_MIDI_SERIAL.available() > 0) {
+    spms1_midi_write(SPMS1_MIDI_PORT_UART, (uint8_t)SPMS1_UART_MIDI_SERIAL.read());
   }
 #endif  // defined(SPMS1_USE_UART_MIDI)
-  g_spms1_midi_rx_port = 0;
 
   // A Dump asked (see spms1ProcessDump), a part a loop
 #if defined(SPMS1_USE_USB_MIDI)
@@ -609,13 +577,10 @@ void loop() {
     SPMS1_DEBUG_PRINT_SERIAL.print(sp_gc_nroots);
     SPMS1_DEBUG_PRINT_SERIAL.print(" peak ");
     SPMS1_DEBUG_PRINT_SERIAL.print(s_gc_nroots_max);
-    // The longest a message took the handlers in Ruby (core 0) since the last report, and 1-3
-    // if their VM stopped (see spms1_control.c).
-    SPMS1_DEBUG_PRINT_SERIAL.print("  midi max ");
-    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_control_max_us);
-    SPMS1_DEBUG_PRINT_SERIAL.print(" failed ");
-    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_control_failed);
-    g_spms1_control_max_us = 0;
+    // The most bytes of MIDI waiting for core 1 since the last report, of SPMS1_MIDI_QUEUE_SIZE.
+    SPMS1_DEBUG_PRINT_SERIAL.print("  midi queue ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_midi_queue_max);
+    g_spms1_midi_queue_max = 0;
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
     // The output's DMA passing the writer, since the start: a click each, while anything sounds.
@@ -678,36 +643,4 @@ void loop() {
 #endif  // defined(SPMS1_USE_DEBUG_PRINT)
 
   delay(1);
-}
-
-void handleNoteOn(byte channel, byte pitch, byte velocity)
-{
-  spms1_handle_note_on(channel - 1, pitch, velocity);
-}
-
-void handleNoteOff(byte channel, byte pitch, byte velocity)
-{
-  spms1_handle_note_off(channel - 1, pitch);
-}
-
-void handleControlChange(byte channel, byte number, byte value)
-{
-  spms1_handle_control_change(channel - 1, number, value);
-}
-
-void handleProgramChange(byte channel, byte number)
-{
-  spms1_handle_program_change(channel - 1, number);
-}
-
-void handlePitchBend(byte channel, int bend)
-{
-  spms1_handle_pitch_bend(channel - 1, bend);
-}
-
-// The whole message, F0 and F7 included. One longer than the library takes comes in parts, which
-// spms1_handle_sysex ignores, as none ends in F7 with the header before it.
-void handleSystemExclusive(byte* array, unsigned size)
-{
-  spms1_handle_sysex(array, size);
 }

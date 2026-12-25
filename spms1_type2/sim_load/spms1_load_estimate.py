@@ -219,10 +219,27 @@ def midi_byte(b):
             message(midi['status'], midi['data'][0], midi['data'][1] if length == 2 else 0)
             midi['data'] = []
 
+# A sketch whose synth takes the MIDI itself, from the queue core 0 writes (SPMS1_MIDI_QUEUE): the
+# bytes go there, as many as fit, and the time the synth spends on them is counted.
+queue = 's_spms1_midi_queue' in objs
+waiting = []
+def queue_bytes():
+    size = 1024
+    written, read = mem_read_u32('s_spms1_midi_queue_written', 0), mem_read_u32('s_spms1_midi_queue_read', 0)
+    while waiting and written - read < size:
+        mu.mem_write(objs['s_spms1_midi_queue'] + 2 * (written % size), struct.pack('<H', waiting.pop(0)))
+        written += 1
+    mem_u32('s_spms1_midi_queue_written', 0, written)
+
 def stub_start_debug(uc):
+    if queue and not state['buffers']:
+        mem_u8('g_midi_note_on_pitch', 0, args.note)
+        mem_u8('g_midi_note_on_state', 0, args.gate)
     while events and events[0][0] <= len(state['buffers']):
         for b in events.pop(0)[2]:
-            midi_byte(b)
+            waiting.append(b) if queue else midi_byte(b)
+    if queue:
+        queue_bytes()
     state['measuring'] = True
     state['n'] = 0
     state['cyc'] = 0
@@ -245,7 +262,7 @@ def stub_note_state(uc): ret(uc, midi['on'][regs(uc, 1)[0] & 15])
 for name, fn in [('start_debug_measure', stub_start_debug), ('stop_debug_measure', stub_stop_debug),
                  ('write_to_audio_buffer', stub_void), ('start_audio', stub_void), ('stop_audio', stub_void),
                  ('get_midi_note_on_pitch', stub_note_pitch), ('get_midi_note_on_state', stub_note_state)]:
-    if name in syms:
+    if name in syms and not (queue and name.startswith('get_midi')):
         stubs[syms[name]] = fn
 
 # Library helpers that run on the RP2350's coprocessors, which Unicorn lacks, are computed here

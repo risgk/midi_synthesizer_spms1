@@ -45,8 +45,7 @@ extern float float_max(float, float);
 extern float float_min(float, float);
 extern void set_chorus_line(int32_t, float);
 extern float get_chorus_line(int32_t);
-extern int32_t receive_midi_message(void);
-extern int32_t get_sysex_byte(int32_t);
+extern int32_t receive_midi_byte(void);
 extern int32_t get_patch_spec_hash_byte(int32_t);
 extern int32_t get_nrpn_size(void);
 extern uint8_t get_midi_note_on_pitch(uint8_t);
@@ -65,56 +64,56 @@ extern void clear_midi_program(uint8_t, uint8_t);
 extern void request_midi_program(uint8_t, uint8_t);
 extern void request_midi_dump(uint8_t);
 extern void set_midi_patch_name(uint8_t, int32_t, uint8_t);
-static const char *const sp_sym_names[66] = {(&("\xff" "output_fade_position")[1]), (&("\xff" "output_fade_direction")[1]), (&("\xff" "mute_count")[1]), (&("\xff" "mute_waiting")[1]), (&("\xff" "save_count")[1]), (&("\xff" "save_waiting")[1]), (&("\xff" "program_count")[1]), (&("\xff" "program_waiting")[1]), (&("\xff" "output_hold_buffers")[1]), (&("\xff" "set_midi_note_on_pitch")[1]), (&("\xff" "uint8")[1]), (&("\xff" "void")[1]), (&("\xff" "get_midi_note_on_pitch")[1]), (&("\xff" "set_midi_note_on_state")[1]), (&("\xff" "get_midi_note_on_state")[1]), (&("\xff" "set_midi_pitch_bend")[1]), (&("\xff" "int32")[1]), (&("\xff" "get_midi_pitch_bend")[1]), (&("\xff" "set_midi_cc_value")[1]), (&("\xff" "get_midi_cc_value")[1]), (&("\xff" "set_midi_nrpn_value")[1]), (&("\xff" "get_midi_nrpn_value")[1]), (&("\xff" "get_midi_run_order_written")[1]), (&("\xff" "get_midi_mute")[1]), (&("\xff" "get_midi_mute_count")[1]), (&("\xff" "get_midi_save_count")[1]), (&("\xff" "store_patch_image")[1]), (&("\xff" "load_saved_patch")[1]), (&("\xff" "get_midi_program_count")[1]), (&("\xff" "load_program_patch")[1]), (&("\xff" "set_sample_rate")[1]), (&("\xff" "get_sample_rate")[1]), (&("\xff" "set_audio_buffers")[1]), (&("\xff" "get_audio_buffers")[1]), (&("\xff" "set_audio_buffer_words")[1]), (&("\xff" "get_audio_buffer_words")[1]), (&("\xff" "start_audio")[1]), (&("\xff" "stop_audio")[1]), (&("\xff" "write_to_audio_buffer")[1]), (&("\xff" "float")[1]), (&("\xff" "start_debug_measure")[1]), (&("\xff" "stop_debug_measure")[1]), (&("\xff" "get_bus_signal")[1]), (&("\xff" "set_bus_signal")[1]), (&("\xff" "get_active_module")[1]), (&("\xff" "set_active_module")[1]), (&("\xff" "float_max")[1]), (&("\xff" "float_min")[1]), (&("\xff" "set_chorus_line")[1]), (&("\xff" "get_chorus_line")[1]), (&("\xff" "receive_midi_message")[1]), (&("\xff" "get_sysex_byte")[1]), (&("\xff" "get_patch_spec_hash_byte")[1]), (&("\xff" "get_nrpn_size")[1]), (&("\xff" "set_midi_mute")[1]), (&("\xff" "reset_midi_patch")[1]), (&("\xff" "save_midi_patch")[1]), (&("\xff" "load_midi_patch")[1]), (&("\xff" "clear_midi_program")[1]), (&("\xff" "request_midi_program")[1]), (&("\xff" "request_midi_dump")[1]), (&("\xff" "set_midi_patch_name")[1]), (&("\xff" "output_l")[1]), (&("\xff" "output_r")[1]), (&("\xff" "output_wet_l")[1]), (&("\xff" "output_wet_r")[1])};
+static const char *const sp_sym_names[70] = {(&("\xff" "output_fade_position")[1]), (&("\xff" "output_fade_direction")[1]), (&("\xff" "mute_count")[1]), (&("\xff" "mute_waiting")[1]), (&("\xff" "save_count")[1]), (&("\xff" "save_waiting")[1]), (&("\xff" "program_count")[1]), (&("\xff" "program_waiting")[1]), (&("\xff" "output_hold_buffers")[1]), (&("\xff" "set_midi_note_on_pitch")[1]), (&("\xff" "uint8")[1]), (&("\xff" "void")[1]), (&("\xff" "get_midi_note_on_pitch")[1]), (&("\xff" "set_midi_note_on_state")[1]), (&("\xff" "get_midi_note_on_state")[1]), (&("\xff" "set_midi_pitch_bend")[1]), (&("\xff" "int32")[1]), (&("\xff" "get_midi_pitch_bend")[1]), (&("\xff" "set_midi_cc_value")[1]), (&("\xff" "get_midi_cc_value")[1]), (&("\xff" "set_midi_nrpn_value")[1]), (&("\xff" "get_midi_nrpn_value")[1]), (&("\xff" "get_midi_run_order_written")[1]), (&("\xff" "get_midi_mute")[1]), (&("\xff" "get_midi_mute_count")[1]), (&("\xff" "get_midi_save_count")[1]), (&("\xff" "store_patch_image")[1]), (&("\xff" "load_saved_patch")[1]), (&("\xff" "get_midi_program_count")[1]), (&("\xff" "load_program_patch")[1]), (&("\xff" "set_sample_rate")[1]), (&("\xff" "get_sample_rate")[1]), (&("\xff" "set_audio_buffers")[1]), (&("\xff" "get_audio_buffers")[1]), (&("\xff" "set_audio_buffer_words")[1]), (&("\xff" "get_audio_buffer_words")[1]), (&("\xff" "start_audio")[1]), (&("\xff" "stop_audio")[1]), (&("\xff" "write_to_audio_buffer")[1]), (&("\xff" "float")[1]), (&("\xff" "start_debug_measure")[1]), (&("\xff" "stop_debug_measure")[1]), (&("\xff" "get_bus_signal")[1]), (&("\xff" "set_bus_signal")[1]), (&("\xff" "get_active_module")[1]), (&("\xff" "set_active_module")[1]), (&("\xff" "float_max")[1]), (&("\xff" "float_min")[1]), (&("\xff" "set_chorus_line")[1]), (&("\xff" "get_chorus_line")[1]), (&("\xff" "receive_midi_byte")[1]), (&("\xff" "get_patch_spec_hash_byte")[1]), (&("\xff" "get_nrpn_size")[1]), (&("\xff" "set_midi_mute")[1]), (&("\xff" "reset_midi_patch")[1]), (&("\xff" "save_midi_patch")[1]), (&("\xff" "load_midi_patch")[1]), (&("\xff" "clear_midi_program")[1]), (&("\xff" "request_midi_program")[1]), (&("\xff" "request_midi_dump")[1]), (&("\xff" "set_midi_patch_name")[1]), (&("\xff" "hold")[1]), (&("\xff" "values_left")[1]), (&("\xff" "values_ch")[1]), (&("\xff" "values_nrpn")[1]), (&("\xff" "values_from")[1]), (&("\xff" "output_l")[1]), (&("\xff" "output_r")[1]), (&("\xff" "output_wet_l")[1]), (&("\xff" "output_wet_r")[1])};
 #define SP_SYM_HMASK 255u
-static const uint64_t sp_sym_htab[256] = {0,0,0,0,0x1b72910400000036ull,0x5b86f80500000022ull,0,0x526dfd0700000009ull,
-0,0,0,0xd685980b00000042ull,0,0xce0ae10d00000018ull,0,0,
-0,0,0,0,0,0x7ae6dd150000003dull,0,0,
-0x24ed231800000038ull,0x470c641800000039ull,0xa47bf01a00000003ull,0,0,0,0,0,
+static const uint64_t sp_sym_htab[256] = {0,0,0,0,0x1b72910400000035ull,0x5b86f80500000022ull,0,0x526dfd0700000009ull,
+0,0,0,0xd685980b00000046ull,0,0xce0ae10d00000018ull,0,0,
+0,0,0,0,0,0x7ae6dd150000003cull,0,0,
+0x24ed231800000037ull,0x470c641800000038ull,0xa47bf01a00000003ull,0,0,0,0,0,
 0,0,0,0,0,0,0,0,
-0x2f718f2800000007ull,0,0,0,0,0,0,0xbd4dee2f00000035ull,
+0x2f718f2800000007ull,0,0,0,0,0,0,0xbd4dee2f00000034ull,
 0xd167e23000000013ull,0,0,0,0,0,0,0,
-0,0x977fce3900000019ull,0,0,0,0xe5b8123d0000000bull,0,0,
+0x7d7c2d380000003full,0x977fce3900000019ull,0,0,0,0xe5b8123d0000000bull,0,0,
 0,0,0,0,0x3de8d94400000017ull,0,0x1f6cb84600000002ull,0,
 0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0x5b7c465700000006ull,
-0,0,0,0,0xa3a99c5c00000014ull,0xca61885d0000001eull,0x0bd8dc5d00000031ull,0xce8e055e00000033ull,
+0,0,0,0,0xa3a99c5c00000014ull,0xca61885d0000001eull,0x0bd8dc5d00000031ull,0,
 0,0,0,0,0,0,0,0,
-0,0xe71b076900000023ull,0x03ec326900000041ull,0,0xa8897f6c00000037ull,0,0x73e49e6e00000016ull,0xf9bd3c6f00000015ull,
-0xa181457000000034ull,0,0,0,0,0,0x48b8967600000001ull,0,
+0,0xe71b076900000023ull,0x03ec326900000045ull,0,0xa8897f6c00000036ull,0,0x73e49e6e00000016ull,0xf9bd3c6f00000015ull,
+0,0,0,0,0,0,0x48b8967600000001ull,0,
 0xad9ac0780000001dull,0x7f24f47800000026ull,0,0,0,0,0x8c84d37e00000025ull,0,
-0,0x076105810000003full,0,0,0xbe4f8d840000002eull,0,0,0x81ebdb8700000032ull,
+0,0x0761058100000043ull,0,0,0xbe4f8d840000002eull,0,0,0x81ebdb8700000032ull,
 0,0,0,0,0,0,0x6d1a4a8e0000002full,0,
 0,0,0,0,0x562d129400000021ull,0x77db22950000000cull,0xdd5d3d9400000027ull,0,
 0,0x36edfe9900000029ull,0,0,0,0,0xcd7d669e00000008ull,0x9f48399e00000012ull,
-0xac57d3a000000011ull,0,0x969c82a20000003cull,0x252922a30000002bull,0,0,0,0,
+0xac57d3a000000011ull,0,0x969c82a20000003bull,0x252922a30000002bull,0,0,0,0,
 0,0,0,0x6bc51aab00000024ull,0,0,0x1e0605ae00000004ull,0,
 0,0x6500c1b10000000dull,0xcb1572b100000020ull,0,0,0,0,0,
-0,0,0,0,0,0xcf84cebd0000000aull,0xb44525bd0000003aull,0x0bfd4fbf00000030ull,
-0,0,0,0,0,0,0xf36761c60000000eull,0,
+0,0,0,0,0,0xcf84cebd0000000aull,0xb44525bd00000039ull,0x0bfd4fbf00000030ull,
+0,0,0,0,0,0x06caabc500000040ull,0xf36761c60000000eull,0x3e1a6cc600000041ull,
 0x517952c80000001full,0x016786c90000001bull,0,0,0x973449cc0000000full,0,0,0,
 0,0,0,0,0x9eacaad400000010ull,0,0,0,
 0,0,0,0x834e81db00000005ull,0xbc911ddc0000002cull,0,0,0,
-0,0,0,0,0,0,0x919eb3e60000003bull,0,
-0xa6c2bfe80000002dull,0,0xccd85bea0000001cull,0,0,0,0x6af945ee00000040ull,0x4f4308ef0000001aull,
-0,0,0xfc4e67f200000028ull,0,0x382253f40000003eull,0,0,0,
-0,0,0,0,0,0,0xd19ae8fe0000002aull,0};
+0,0,0x7fa47de200000033ull,0,0,0,0x919eb3e60000003aull,0x3b4f65e700000042ull,
+0xa6c2bfe80000002dull,0,0xccd85bea0000001cull,0,0,0,0x6af945ee00000044ull,0x4f4308ef0000001aull,
+0,0,0xfc4e67f200000028ull,0,0x382253f40000003dull,0,0,0,
+0,0,0xfaefb5fa0000003eull,0,0,0,0xd19ae8fe0000002aull,0};
 static const char *sp_dyn_syms0[SP_DYN_SYMS_MAX]; static uint32_t sp_dsym_ix0[1+2*64]={63};
-static sp_DsymTab sp_dsym_tab = SP_DSYM_TAB_INIT(sp_sym_names, sp_sym_htab, SP_SYM_HMASK, 66, sp_dyn_syms0, sp_dsym_ix0);
-const char *sp_sym_to_s(sp_sym id){if(id>=0&&id<66)return sp_sym_names[id];if(id>=66&&id<66+sp_dsym_tab.n)return sp_dsym_tab.syms[id-66];return sp_str_empty;}
-static sp_RbVal sp_sym_missing_name(sp_int id){return id < 66 ? sp_box_sym(id) : sp_box_nullable_obj(sp_sym_name_handle((sp_sym)id), SP_BUILTIN_STRBUF); }
+static sp_DsymTab sp_dsym_tab = SP_DSYM_TAB_INIT(sp_sym_names, sp_sym_htab, SP_SYM_HMASK, 70, sp_dyn_syms0, sp_dsym_ix0);
+const char *sp_sym_to_s(sp_sym id){if(id>=0&&id<70)return sp_sym_names[id];if(id>=70&&id<70+sp_dsym_tab.n)return sp_dsym_tab.syms[id-70];return sp_str_empty;}
+static sp_RbVal sp_sym_missing_name(sp_int id){return id < 70 ? sp_box_sym(id) : sp_box_nullable_obj(sp_sym_name_handle((sp_sym)id), SP_BUILTIN_STRBUF); }
 sp_sym sp_sym_intern_n(const char *s, size_t n){return sp_dsym_intern(&sp_dsym_tab,s,n);}
 sp_sym sp_sym_intern(const char *s){return sp_sym_intern_n(s,s?strlen(s):0);}
 
-const char *sp_class_to_s(sp_Class c){if(sp_class_nil_p(c))return SPL("nil");if(c.name)return c.name;if(sp_class_sclass_p(c)){sp_Class _b={sp_sclass_base_id(c.cls_id),NULL};return sp_sprintf(SPL("#<Class:%s>"),sp_class_display_fn?sp_class_display_fn(_b):sp_class_to_s(_b));}switch(c.cls_id){case 0:return SPL("Spms1");case 1:return SPL("Spms1::C");case 2:return SPL("Spms1::SignalBus");case 3:return SPL("Spms1::Dsp");case 4:return SPL("Host");case 5:return SPL("Spms1::Pitch");case 6:return SPL("Spms1::EnvGen");case 7:return SPL("Spms1::LFO");case 8:return SPL("Spms1::Mixer");case 9:return SPL("Spms1::Osc");case 10:return SPL("Spms1::Noise");case 11:return SPL("Spms1::Filter");case 12:return SPL("Spms1::Amp");case 13:return SPL("Spms1::Chorus");case 14:return SPL("Spms1::Delay");case 15:return SPL("Spms1FaderState");default:return sp_builtin_class_to_s(c.cls_id);} }
+const char *sp_class_to_s(sp_Class c){if(sp_class_nil_p(c))return SPL("nil");if(c.name)return c.name;if(sp_class_sclass_p(c)){sp_Class _b={sp_sclass_base_id(c.cls_id),NULL};return sp_sprintf(SPL("#<Class:%s>"),sp_class_display_fn?sp_class_display_fn(_b):sp_class_to_s(_b));}switch(c.cls_id){case 0:return SPL("Spms1");case 1:return SPL("Spms1::C");case 2:return SPL("Spms1::SignalBus");case 3:return SPL("Spms1::Dsp");case 4:return SPL("Host");case 5:return SPL("MidiRxState");case 6:return SPL("Spms1::Pitch");case 7:return SPL("Spms1::EnvGen");case 8:return SPL("Spms1::LFO");case 9:return SPL("Spms1::Mixer");case 10:return SPL("Spms1::Osc");case 11:return SPL("Spms1::Noise");case 12:return SPL("Spms1::Filter");case 13:return SPL("Spms1::Amp");case 14:return SPL("Spms1::Chorus");case 15:return SPL("Spms1::Delay");case 16:return SPL("Spms1FaderState");default:return sp_builtin_class_to_s(c.cls_id);} }
 
 static const char *sp_class_inspect_name(sp_Class c){switch(c.cls_id){default:break;} return sp_class_to_s(c); }
 
 static const char *sp_class_name_or_nil(sp_Class c){if(sp_class_sclass_p(c))return NULL;switch(c.cls_id){default:break;} return sp_class_to_s(c); }
 
-static const int sp_cls_is_module[16] = {1,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0};
+static const int sp_cls_is_module[17] = {1,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0};
 static int sp_class_is_module_val(sp_Class c){
-  if(c.cls_id>=0&&c.cls_id<16)return sp_cls_is_module[c.cls_id];
+  if(c.cls_id>=0&&c.cls_id<17)return sp_cls_is_module[c.cls_id];
   return sp_builtin_class_is_module(c);
 }
 static sp_Class sp_class_superclass(sp_Class c){
@@ -137,6 +136,7 @@ static sp_Class sp_class_superclass(sp_Class c){
   case 13: return ((sp_Class){-116});
   case 14: return ((sp_Class){-116});
   case 15: return ((sp_Class){-116});
+  case 16: return ((sp_Class){-116});
   default: return ((sp_Class){-116});
   }
 }
@@ -144,7 +144,7 @@ static int sp_class_is_ancestor(sp_Class anc, sp_Class desc);
 static int sp_class_is_ancestor(sp_Class anc, sp_Class desc){
   sp_sclass_unmodeled(anc); sp_sclass_unmodeled(desc);
   sp_Class cur = desc;
-  for(int _i=0;_i<56;_i++){
+  for(int _i=0;_i<57;_i++){
     if(sp_class_eq(cur,anc))return 1;
     if(cur.cls_id==-117)break;
     sp_Class next=cur.cls_id>=0?sp_class_superclass(cur):sp_builtin_superclass(cur);
@@ -155,7 +155,7 @@ static int sp_class_is_ancestor(sp_Class anc, sp_Class desc){
 }
 static int sp_class_kind_of_name(int cls, const char *cn){
   sp_Class cur = {cls, NULL};
-  for(int _i=0;_i<56;_i++){
+  for(int _i=0;_i<57;_i++){
     sp_Class next=cur.cls_id>=0?sp_class_superclass(cur):sp_builtin_superclass(cur);
     if(sp_class_eq(next,cur)||next.cls_id==-116||next.cls_id==-117)return 0;
     const char *s=sp_class_to_s(next);
@@ -195,7 +195,7 @@ static int sp_class_anc_step(sp_PolyArray *a,sp_Class want,sp_RbVal v){
 }
 static int sp_class_anc_walk(sp_Class c,sp_Class want,sp_PolyArray *a){
   sp_Class cur=c;
-  for(int _i=0;_i<36;_i++){
+  for(int _i=0;_i<37;_i++){
     if(cur.cls_id<0)return sp_builtin_anc_walk(cur,want,want.name?SP_CLASS_NIL_ID:sp_class_eq_id(want.cls_id),a,sp_class_anc_step);
     if(sp_class_anc_step(a,want,sp_box_class(cur)))return 1;
     switch(cur.cls_id){
@@ -314,6 +314,7 @@ typedef struct sp_C_s sp_C;
 typedef struct sp_SignalBus_s sp_SignalBus;
 typedef struct sp_Dsp_s sp_Dsp;
 typedef struct sp_Host_s sp_Host;
+typedef struct sp_MidiRxState_s sp_MidiRxState;
 typedef struct sp_Pitch_s sp_Pitch;
 typedef struct sp_EnvGen_s sp_EnvGen;
 typedef struct sp_LFO_s sp_LFO;
@@ -339,6 +340,14 @@ struct sp_Dsp_s {
 } SP_MAY_ALIAS;
 struct sp_Host_s {
   sp_int cls_id;
+} SP_MAY_ALIAS;
+struct sp_MidiRxState_s {
+  sp_int cls_id;
+  sp_int iv_hold;
+  sp_int iv_values_left;
+  sp_int iv_values_ch;
+  sp_int iv_values_nrpn;
+  sp_int iv_values_from;
 } SP_MAY_ALIAS;
 struct sp_Pitch_s {
   sp_int cls_id;
@@ -743,16 +752,20 @@ static sp_int sp_source_or_own(sp_int lv_source, sp_int lv_own_slot);
 static inline SP_ALWAYS_INLINE sp_float sp_Dsp_s_flush_tiny(sp_float lv_state);
 static sp_float sp_Dsp_s_clamp(sp_ofloat lv_value, sp_float lv_low, sp_float lv_high);
 static sp_float sp_Dsp_s_smooth(sp_ofloat lv_target, sp_ofloat lv_value, sp_float lv_blend);
-static inline SP_ALWAYS_INLINE void sp_midi_handle(sp_int lv_message);
-static inline SP_ALWAYS_INLINE void sp_midi_note_on(sp_int lv_ch, sp_int lv_pitch);
-static inline SP_ALWAYS_INLINE void sp_midi_note_off(sp_int lv_ch, sp_int lv_pitch);
-static inline SP_ALWAYS_INLINE void sp_midi_control_change(sp_int lv_ch, sp_int lv_number, sp_int lv_value);
+static void sp_MidiRxState_initialize(sp_MidiRxState *self);
+static inline void sp_midi_receive(void);
+static inline void sp_midi_write_sysex_values(void);
+static inline SP_ALWAYS_INLINE void sp_midi_parse_byte(sp_int lv_port, sp_int lv_byte);
+static inline SP_ALWAYS_INLINE void sp_midi_parse_data(sp_int lv_port, sp_int lv_byte);
+static inline SP_ALWAYS_INLINE void sp_midi_handle(sp_oint lv_status, sp_oint lv_data_1, sp_int lv_data_2);
+static inline SP_ALWAYS_INLINE void sp_midi_note_on(sp_int lv_ch, sp_oint lv_pitch);
+static inline SP_ALWAYS_INLINE void sp_midi_note_off(sp_int lv_ch, sp_oint lv_pitch);
+static inline SP_ALWAYS_INLINE void sp_midi_control_change(sp_int lv_ch, sp_oint lv_number, sp_int lv_value);
 static inline SP_ALWAYS_INLINE void sp_midi_channel_mode(sp_int lv_ch, sp_int lv_number);
 static inline SP_ALWAYS_INLINE void sp_midi_system_entry(sp_int lv_ch, sp_oint lv_lsb, sp_int lv_value);
-static void sp_midi_sysex(sp_int lv_size);
-static inline void sp_midi_sysex_name(sp_int lv_ch, sp_int lv_size);
-static void sp_midi_sysex_nrpn(sp_int lv_ch, sp_int lv_size);
-static inline void sp_midi_receive(void);
+static void sp_midi_sysex(sp_int lv_base, sp_int lv_size);
+static inline void sp_midi_sysex_name(sp_int lv_ch, sp_int lv_from, sp_int lv_count);
+static inline SP_ALWAYS_INLINE void sp_midi_sysex_nrpn(sp_int lv_ch, sp_oint lv_category, sp_oint lv_entry, sp_int lv_from, sp_int lv_count);
 static void sp_Pitch_initialize(sp_Pitch *self, sp_int lv_sample_rate);
 static inline SP_ALWAYS_INLINE void sp_Pitch_set_glide(sp_Pitch *self, sp_ofloat lv_time);
 static inline SP_ALWAYS_INLINE void sp_Pitch_set_glide_1_switch(sp_Pitch *self, sp_ofloat lv_switch);
@@ -888,6 +901,7 @@ static void sp_Spms1FaderState_initialize(sp_Spms1FaderState *self);
 static void sp_spms1_apply_parameters(sp_SignalBus * lv_signals, sp_Pitch * lv_pitch_1, sp_EnvGen * lv_eg_1, sp_EnvGen * lv_eg_2, sp_LFO * lv_lfo_1, sp_Mixer * lv_mixer_1, sp_Osc * lv_osc_1, sp_Osc * lv_osc_2, sp_Noise * lv_noise_1, sp_Mixer * lv_mixer_2, sp_Filter * lv_filter_1, sp_Filter * lv_filter_2, sp_Amp * lv_amp_1, sp_Chorus * lv_chorus_1, sp_Delay * lv_delay_1);
 sp_int sp_Spms1_s_process_buffer(void);
 static sp_SignalBus *sp_SignalBus_new(void);
+static sp_MidiRxState *sp_MidiRxState_new(void);
 static sp_Pitch *sp_Pitch_new(sp_int);
 static sp_EnvGen *sp_EnvGen_new(sp_int);
 static sp_LFO *sp_LFO_new(sp_int);
@@ -947,6 +961,17 @@ static sp_FloatArray * cst_AUDIO_BUFFER_R = NULL;
 static sp_SignalBus * cst_SIGNALS = NULL;
 static int sp_init_in_progress_SIGNALS;
 static sp_FloatArray * cst_QUARTER_SINE_TABLE = NULL;
+static sp_int cst_MIDI_PORTS = 0;
+static sp_int cst_MIDI_BYTES_PER_BUFFER = 0;
+static sp_int cst_SYSEX_VALUES_PER_BUFFER = 0;
+static sp_int cst_SYSEX_SIZE_MAX = 0;
+static sp_int cst_HOLD_BUFFERS = 0;
+static sp_IntArray * cst_MIDI_RX_STATUS = NULL;
+static sp_IntArray * cst_MIDI_RX_DATA_1 = NULL;
+static sp_IntArray * cst_MIDI_RX_SYSEX_SIZE = NULL;
+static sp_IntArray * cst_MIDI_RX_SYSEX = NULL;
+static sp_MidiRxState * cst_MIDI_RX = NULL;
+static int sp_init_in_progress_MIDI_RX;
 static sp_int cst_NO_NOTE = 0;
 static sp_int cst_NRPN_MSB_BASE = 0;
 static sp_int cst_NRPN_SYSTEM_MSB = 0;
@@ -1660,6 +1685,11 @@ static void sp_mark_user_globals(void) {
   if (cst_AUDIO_BUFFER_R) sp_gc_mark((void *)cst_AUDIO_BUFFER_R);
   if (cst_SIGNALS) sp_gc_mark((void *)cst_SIGNALS);
   if (cst_QUARTER_SINE_TABLE) sp_gc_mark((void *)cst_QUARTER_SINE_TABLE);
+  if (cst_MIDI_RX_STATUS) sp_gc_mark((void *)cst_MIDI_RX_STATUS);
+  if (cst_MIDI_RX_DATA_1) sp_gc_mark((void *)cst_MIDI_RX_DATA_1);
+  if (cst_MIDI_RX_SYSEX_SIZE) sp_gc_mark((void *)cst_MIDI_RX_SYSEX_SIZE);
+  if (cst_MIDI_RX_SYSEX) sp_gc_mark((void *)cst_MIDI_RX_SYSEX);
+  if (cst_MIDI_RX) sp_gc_mark((void *)cst_MIDI_RX);
   if (cst_PREV_PITCH) sp_gc_mark((void *)cst_PREV_PITCH);
   if (cst_NRPN_MSB) sp_gc_mark((void *)cst_NRPN_MSB);
   if (cst_NRPN_LSB) sp_gc_mark((void *)cst_NRPN_LSB);
@@ -1708,6 +1738,8 @@ static int sp_loaded_14;
 static void sp_file_14_top(void);
 static int sp_loaded_15;
 static void sp_file_15_top(void);
+static int sp_loaded_16;
+static void sp_file_16_top(void);
 static int sp_class_present_3;
 static sp_RbVal sp_user_binop_dispatch(const char *op, sp_RbVal a, sp_RbVal b, sp_bool *handled);
 static void sp_user_aset_dispatch(sp_RbVal a, sp_RbVal k, sp_RbVal v, sp_bool *handled);
@@ -1793,6 +1825,22 @@ static sp_SignalBus *sp_SignalBus_new(void) {
 #line 1 "<spinel-synthesized>"
 }
 #line 1 "<spinel-synthesized>"
+SP_POOL_DEFINE(MidiRxState)
+#line 1 "<spinel-synthesized>"
+static sp_MidiRxState *sp_MidiRxState_new(void) {
+#line 1 "<spinel-synthesized>"
+  sp_MidiRxState *self = SP_POOL_NEW(MidiRxState, NULL);
+#line 1 "<spinel-synthesized>"
+  SP_GC_ROOT(self);
+#line 1 "<spinel-synthesized>"
+  self->cls_id = 5;
+#line 1 "<spinel-synthesized>"
+  sp_MidiRxState_initialize(self);
+#line 1 "<spinel-synthesized>"
+  return self;
+#line 1 "<spinel-synthesized>"
+}
+#line 1 "<spinel-synthesized>"
 SP_POOL_DEFINE(Pitch)
 #line 1 "<spinel-synthesized>"
 static sp_Pitch *sp_Pitch_new(sp_int lv_sample_rate) {
@@ -1801,7 +1849,7 @@ static sp_Pitch *sp_Pitch_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 5;
+  self->cls_id = 6;
 #line 1 "<spinel-synthesized>"
   sp_Pitch_initialize(self, lv_sample_rate);
 #line 1 "<spinel-synthesized>"
@@ -1817,7 +1865,7 @@ static sp_EnvGen *sp_EnvGen_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 6;
+  self->cls_id = 7;
 #line 1 "<spinel-synthesized>"
   sp_EnvGen_initialize(self, lv_sample_rate);
 #line 1 "<spinel-synthesized>"
@@ -1833,7 +1881,7 @@ static sp_LFO *sp_LFO_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 7;
+  self->cls_id = 8;
 #line 1 "<spinel-synthesized>"
   sp_LFO_initialize(self, lv_sample_rate);
 #line 1 "<spinel-synthesized>"
@@ -1849,7 +1897,7 @@ static sp_Mixer *sp_Mixer_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 8;
+  self->cls_id = 9;
 #line 1 "<spinel-synthesized>"
   sp_Mixer_initialize(self, lv_sample_rate);
 #line 1 "<spinel-synthesized>"
@@ -1865,7 +1913,7 @@ static sp_Osc *sp_Osc_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 9;
+  self->cls_id = 10;
 #line 1 "<spinel-synthesized>"
   sp_Osc_initialize(self, lv_sample_rate);
 #line 1 "<spinel-synthesized>"
@@ -1881,7 +1929,7 @@ static sp_Noise *sp_Noise_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 10;
+  self->cls_id = 11;
 #line 1 "<spinel-synthesized>"
   sp_Noise_initialize(self, lv_sample_rate);
 #line 1 "<spinel-synthesized>"
@@ -1897,7 +1945,7 @@ static sp_Filter *sp_Filter_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 11;
+  self->cls_id = 12;
 #line 1 "<spinel-synthesized>"
   memset(self->iv__nilb, 0, sizeof(self->iv__nilb));
 #line 1 "<spinel-synthesized>"
@@ -1921,7 +1969,7 @@ static sp_Amp *sp_Amp_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 12;
+  self->cls_id = 13;
 #line 1 "<spinel-synthesized>"
   sp_Amp_initialize(self, lv_sample_rate);
 #line 1 "<spinel-synthesized>"
@@ -1937,7 +1985,7 @@ static sp_Chorus *sp_Chorus_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 13;
+  self->cls_id = 14;
 #line 1 "<spinel-synthesized>"
   sp_Chorus_initialize(self, lv_sample_rate);
 #line 1 "<spinel-synthesized>"
@@ -1953,7 +2001,7 @@ static sp_Delay *sp_Delay_new(sp_int lv_sample_rate) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 14;
+  self->cls_id = 15;
 #line 1 "<spinel-synthesized>"
   sp_Delay_initialize(self, lv_sample_rate);
 #line 1 "<spinel-synthesized>"
@@ -1969,7 +2017,7 @@ static sp_Spms1FaderState *sp_Spms1FaderState_new(void) {
 #line 1 "<spinel-synthesized>"
   SP_GC_ROOT(self);
 #line 1 "<spinel-synthesized>"
-  self->cls_id = 15;
+  self->cls_id = 16;
 #line 1 "<spinel-synthesized>"
   sp_Spms1FaderState_initialize(self);
 #line 1 "<spinel-synthesized>"
@@ -2036,6 +2084,16 @@ static const char *sp_insp_fn_3(void *s, const uint8_t *nb) { (void)s; (void)nb;
 static const char *(*const sp_insp_fn[])(void *, const uint8_t *) = { sp_insp_fn_0, sp_insp_fn_1, sp_insp_fn_2, sp_insp_fn_3 };
 #line 1 "<spinel-synthesized>"
 static const char sp_insp_pool[] =
+#line 1 "<spinel-synthesized>"
+"@hold\0"
+#line 1 "<spinel-synthesized>"
+"@values_left\0"
+#line 1 "<spinel-synthesized>"
+"@values_ch\0"
+#line 1 "<spinel-synthesized>"
+"@values_nrpn\0"
+#line 1 "<spinel-synthesized>"
+"@values_from\0"
 #line 1 "<spinel-synthesized>"
 "@sample_rate\0"
 #line 1 "<spinel-synthesized>"
@@ -2617,769 +2675,787 @@ static const char sp_insp_pool[] =
 #line 1 "<spinel-synthesized>"
 static const sp_insp_cls sp_insp_c_2 = { "Spms1::SignalBus", 0, 0, 0, 0, NULL, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_Pitch) <= 32767, "sp_Pitch: too large for the inspect table");
+_Static_assert(sizeof(sp_MidiRxState) <= 32767, "sp_MidiRxState: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_5[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_Pitch, iv_sample_rate), -1, -1, 0, 0 },
+  { 0, 0, __builtin_offsetof(sp_MidiRxState, iv_hold), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 13, 1, __builtin_offsetof(sp_Pitch, iv_time), -1, -1, 0, 0 },
+  { 6, 0, __builtin_offsetof(sp_MidiRxState, iv_values_left), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 19, 1, __builtin_offsetof(sp_Pitch, iv_blend), -1, -1, 0, 0 },
+  { 19, 0, __builtin_offsetof(sp_MidiRxState, iv_values_ch), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 26, 1, __builtin_offsetof(sp_Pitch, iv_gate_off_blend), -1, -1, 0, 0 },
+  { 30, 0, __builtin_offsetof(sp_MidiRxState, iv_values_nrpn), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 42, 1, __builtin_offsetof(sp_Pitch, iv_blend_1), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 51, 1, __builtin_offsetof(sp_Pitch, iv_gate_off_blend_1), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 69, 1, __builtin_offsetof(sp_Pitch, iv_blend_2), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 78, 1, __builtin_offsetof(sp_Pitch, iv_gate_off_blend_2), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 96, 1, __builtin_offsetof(sp_Pitch, iv_glide_1_on), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 108, 1, __builtin_offsetof(sp_Pitch, iv_glide_2_on), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 120, 1, __builtin_offsetof(sp_Pitch, iv_bend_1_on), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 131, 1, __builtin_offsetof(sp_Pitch, iv_bend_2_on), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 142, 1, __builtin_offsetof(sp_Pitch, iv_output_2), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 152, 1, __builtin_offsetof(sp_Pitch, iv_distance_1), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 164, 1, __builtin_offsetof(sp_Pitch, iv_distance_2), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 176, 1, __builtin_offsetof(sp_Pitch, iv_last_input), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_Pitch, iv_smoothing_target_blend), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 212, 1, __builtin_offsetof(sp_Pitch, iv_smoothing_16_blend), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 232, 1, __builtin_offsetof(sp_Pitch, iv_bend_amount), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 245, 1, __builtin_offsetof(sp_Pitch, iv_bend_polarity), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 260, 1, __builtin_offsetof(sp_Pitch, iv_bend_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 272, 1, __builtin_offsetof(sp_Pitch, iv_stage_1_bend_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 292, 1, __builtin_offsetof(sp_Pitch, iv_current_bend_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 312, 1, __builtin_offsetof(sp_Pitch, iv_stretch), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 321, 1, __builtin_offsetof(sp_Pitch, iv_stretch_factor), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 337, 1, __builtin_offsetof(sp_Pitch, iv_stage_1_stretch_factor), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 361, 1, __builtin_offsetof(sp_Pitch, iv_current_stretch_factor), -1, -1, 0, 0 },
+  { 43, 0, __builtin_offsetof(sp_MidiRxState, iv_values_from), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_5 = { "Spms1::Pitch", 27, 0, 0, 0, sp_insp_iv_5, NULL };
+static const sp_insp_cls sp_insp_c_5 = { "MidiRxState", 5, 0, 0, 0, sp_insp_iv_5, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_EnvGen) <= 32767, "sp_EnvGen: too large for the inspect table");
+_Static_assert(sizeof(sp_Pitch) <= 32767, "sp_Pitch: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_6[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_EnvGen, iv_sample_rate), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_Pitch, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 385, 1, __builtin_offsetof(sp_EnvGen, iv_effective_rate), -1, -1, 0, 0 },
+  { 69, 1, __builtin_offsetof(sp_Pitch, iv_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_EnvGen, iv_smoothing_target_blend), -1, -1, 0, 0 },
+  { 75, 1, __builtin_offsetof(sp_Pitch, iv_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 401, 0, __builtin_offsetof(sp_EnvGen, iv_state), -1, -1, 0, 0 },
+  { 82, 1, __builtin_offsetof(sp_Pitch, iv_gate_off_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 408, 1, __builtin_offsetof(sp_EnvGen, iv_current_level), -1, -1, 0, 0 },
+  { 98, 1, __builtin_offsetof(sp_Pitch, iv_blend_1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 423, 1, __builtin_offsetof(sp_EnvGen, iv_last_output_level), -1, -1, 0, 0 },
+  { 107, 1, __builtin_offsetof(sp_Pitch, iv_gate_off_blend_1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 442, 1, __builtin_offsetof(sp_EnvGen, iv_output), -1, -1, 0, 0 },
+  { 125, 1, __builtin_offsetof(sp_Pitch, iv_blend_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 450, 1, __builtin_offsetof(sp_EnvGen, iv_slope), -1, -1, 0, 0 },
+  { 134, 1, __builtin_offsetof(sp_Pitch, iv_gate_off_blend_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 457, 1, __builtin_offsetof(sp_EnvGen, iv_attack), -1, -1, 0, 0 },
+  { 152, 1, __builtin_offsetof(sp_Pitch, iv_glide_1_on), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 465, 1, __builtin_offsetof(sp_EnvGen, iv_decay), -1, -1, 0, 0 },
+  { 164, 1, __builtin_offsetof(sp_Pitch, iv_glide_2_on), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 472, 1, __builtin_offsetof(sp_EnvGen, iv_release_follows_decay), -1, -1, 0, 0 },
+  { 176, 1, __builtin_offsetof(sp_Pitch, iv_bend_1_on), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 495, 1, __builtin_offsetof(sp_EnvGen, iv_sustain), -1, -1, 0, 0 },
+  { 187, 1, __builtin_offsetof(sp_Pitch, iv_bend_2_on), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 504, 1, __builtin_offsetof(sp_EnvGen, iv_level), -1, -1, 0, 0 },
+  { 198, 1, __builtin_offsetof(sp_Pitch, iv_output_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 511, 1, __builtin_offsetof(sp_EnvGen, iv_amount), -1, -1, 0, 0 },
+  { 208, 1, __builtin_offsetof(sp_Pitch, iv_distance_1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 519, 1, __builtin_offsetof(sp_EnvGen, iv_stage_1_amount), -1, -1, 0, 0 },
+  { 220, 1, __builtin_offsetof(sp_Pitch, iv_distance_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 535, 1, __builtin_offsetof(sp_EnvGen, iv_current_amount), -1, -1, 0, 0 },
+  { 232, 1, __builtin_offsetof(sp_Pitch, iv_last_input), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 551, 2, __builtin_offsetof(sp_EnvGen, iv_was_gate_on), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_Pitch, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 564, 1, __builtin_offsetof(sp_EnvGen, iv_attack_coef), -1, -1, 0, 0 },
+  { 268, 1, __builtin_offsetof(sp_Pitch, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 577, 1, __builtin_offsetof(sp_EnvGen, iv_decay_coef), -1, -1, 0, 0 },
+  { 288, 1, __builtin_offsetof(sp_Pitch, iv_bend_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 589, 1, __builtin_offsetof(sp_EnvGen, iv_release_coef), -1, -1, 0, 0 },
+  { 301, 1, __builtin_offsetof(sp_Pitch, iv_bend_polarity), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 603, 1, __builtin_offsetof(sp_EnvGen, iv_shortest_decay_coef), -1, -1, 0, 0 },
+  { 316, 1, __builtin_offsetof(sp_Pitch, iv_bend_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 328, 1, __builtin_offsetof(sp_Pitch, iv_stage_1_bend_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 348, 1, __builtin_offsetof(sp_Pitch, iv_current_bend_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 368, 1, __builtin_offsetof(sp_Pitch, iv_stretch), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 377, 1, __builtin_offsetof(sp_Pitch, iv_stretch_factor), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 393, 1, __builtin_offsetof(sp_Pitch, iv_stage_1_stretch_factor), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 417, 1, __builtin_offsetof(sp_Pitch, iv_current_stretch_factor), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_6 = { "Spms1::EnvGen", 21, 0, 0, 0, sp_insp_iv_6, NULL };
+static const sp_insp_cls sp_insp_c_6 = { "Spms1::Pitch", 27, 0, 0, 0, sp_insp_iv_6, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_LFO) <= 32767, "sp_LFO: too large for the inspect table");
+_Static_assert(sizeof(sp_EnvGen) <= 32767, "sp_EnvGen: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_7[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_LFO, iv_sample_rate), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_EnvGen, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 624, 1, __builtin_offsetof(sp_LFO, iv_inv_sample_rate), -1, -1, 0, 0 },
+  { 441, 1, __builtin_offsetof(sp_EnvGen, iv_effective_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_LFO, iv_smoothing_target_blend), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_EnvGen, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 212, 1, __builtin_offsetof(sp_LFO, iv_smoothing_16_blend), -1, -1, 0, 0 },
+  { 457, 0, __builtin_offsetof(sp_EnvGen, iv_state), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 641, 1, __builtin_offsetof(sp_LFO, iv_phase), -1, -1, 0, 0 },
+  { 464, 1, __builtin_offsetof(sp_EnvGen, iv_current_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 648, 1, __builtin_offsetof(sp_LFO, iv_reset_high), -1, -1, 0, 0 },
+  { 479, 1, __builtin_offsetof(sp_EnvGen, iv_last_output_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 660, 1, __builtin_offsetof(sp_LFO, iv_reset_switch), -1, -1, 0, 0 },
+  { 498, 1, __builtin_offsetof(sp_EnvGen, iv_output), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 674, 1, __builtin_offsetof(sp_LFO, iv_rate), -1, -1, 0, 0 },
+  { 506, 1, __builtin_offsetof(sp_EnvGen, iv_slope), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 680, 1, __builtin_offsetof(sp_LFO, iv_stage_1_rate), -1, -1, 0, 0 },
+  { 513, 1, __builtin_offsetof(sp_EnvGen, iv_attack), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 694, 1, __builtin_offsetof(sp_LFO, iv_current_rate), -1, -1, 0, 0 },
+  { 521, 1, __builtin_offsetof(sp_EnvGen, iv_decay), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 504, 1, __builtin_offsetof(sp_LFO, iv_level), -1, -1, 0, 0 },
+  { 528, 1, __builtin_offsetof(sp_EnvGen, iv_release_follows_decay), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 511, 1, __builtin_offsetof(sp_LFO, iv_amount), -1, -1, 0, 0 },
+  { 551, 1, __builtin_offsetof(sp_EnvGen, iv_sustain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 519, 1, __builtin_offsetof(sp_LFO, iv_stage_1_amount), -1, -1, 0, 0 },
+  { 560, 1, __builtin_offsetof(sp_EnvGen, iv_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 535, 1, __builtin_offsetof(sp_LFO, iv_current_amount), -1, -1, 0, 0 },
+  { 567, 1, __builtin_offsetof(sp_EnvGen, iv_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 708, 1, __builtin_offsetof(sp_LFO, iv_rate_modulation_depth), -1, -1, 0, 0 },
+  { 575, 1, __builtin_offsetof(sp_EnvGen, iv_stage_1_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 731, 1, __builtin_offsetof(sp_LFO, iv_stage_1_rate_modulation_depth), -1, -1, 0, 0 },
+  { 591, 1, __builtin_offsetof(sp_EnvGen, iv_current_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 762, 1, __builtin_offsetof(sp_LFO, iv_current_rate_modulation_depth), -1, -1, 0, 0 },
+  { 607, 2, __builtin_offsetof(sp_EnvGen, iv_was_gate_on), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 793, 1, __builtin_offsetof(sp_LFO, iv_level_modulation_depth), -1, -1, 0, 0 },
+  { 620, 1, __builtin_offsetof(sp_EnvGen, iv_attack_coef), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 817, 1, __builtin_offsetof(sp_LFO, iv_stage_1_level_modulation_depth), -1, -1, 0, 0 },
+  { 633, 1, __builtin_offsetof(sp_EnvGen, iv_decay_coef), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 849, 1, __builtin_offsetof(sp_LFO, iv_current_level_modulation_depth), -1, -1, 0, 0 },
+  { 645, 1, __builtin_offsetof(sp_EnvGen, iv_release_coef), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 881, 1, __builtin_offsetof(sp_LFO, iv_total_amount), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 895, 1, __builtin_offsetof(sp_LFO, iv_wave), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 901, 1, __builtin_offsetof(sp_LFO, iv_stage_1_wave), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 915, 1, __builtin_offsetof(sp_LFO, iv_current_wave), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 929, 1, __builtin_offsetof(sp_LFO, iv_output_triangle), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 946, 1, __builtin_offsetof(sp_LFO, iv_output_square), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 442, 1, __builtin_offsetof(sp_LFO, iv_output), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 961, 1, __builtin_offsetof(sp_LFO, iv_sample_hold), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 974, 1, __builtin_offsetof(sp_LFO, iv_dt), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 978, 1, __builtin_offsetof(sp_LFO, iv_blamp_scale), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 991, 1, __builtin_offsetof(sp_LFO, iv_blep_scale), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1003, 1, __builtin_offsetof(sp_LFO, iv_blamp_side), -1, -1, 0, 0 },
+  { 659, 1, __builtin_offsetof(sp_EnvGen, iv_shortest_decay_coef), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_7 = { "Spms1::LFO", 32, 0, 0, 0, sp_insp_iv_7, NULL };
+static const sp_insp_cls sp_insp_c_7 = { "Spms1::EnvGen", 21, 0, 0, 0, sp_insp_iv_7, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_Mixer) <= 32767, "sp_Mixer: too large for the inspect table");
+_Static_assert(sizeof(sp_LFO) <= 32767, "sp_LFO: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_8[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_Mixer, iv_sample_rate), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_LFO, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_Mixer, iv_smoothing_target_blend), -1, -1, 0, 0 },
+  { 680, 1, __builtin_offsetof(sp_LFO, iv_inv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1015, 1, __builtin_offsetof(sp_Mixer, iv_level_1), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_LFO, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1024, 1, __builtin_offsetof(sp_Mixer, iv_level_2), -1, -1, 0, 0 },
+  { 268, 1, __builtin_offsetof(sp_LFO, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1033, 1, __builtin_offsetof(sp_Mixer, iv_level_3), -1, -1, 0, 0 },
+  { 697, 1, __builtin_offsetof(sp_LFO, iv_phase), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1042, 1, __builtin_offsetof(sp_Mixer, iv_level_4), -1, -1, 0, 0 },
+  { 704, 1, __builtin_offsetof(sp_LFO, iv_reset_high), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1051, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_1), -1, -1, 0, 0 },
+  { 716, 1, __builtin_offsetof(sp_LFO, iv_reset_switch), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1062, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_2), -1, -1, 0, 0 },
+  { 730, 1, __builtin_offsetof(sp_LFO, iv_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1073, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_3), -1, -1, 0, 0 },
+  { 736, 1, __builtin_offsetof(sp_LFO, iv_stage_1_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1084, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_4), -1, -1, 0, 0 },
+  { 750, 1, __builtin_offsetof(sp_LFO, iv_current_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1095, 1, __builtin_offsetof(sp_Mixer, iv_current_1), -1, -1, 0, 0 },
+  { 560, 1, __builtin_offsetof(sp_LFO, iv_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1106, 1, __builtin_offsetof(sp_Mixer, iv_current_2), -1, -1, 0, 0 },
+  { 567, 1, __builtin_offsetof(sp_LFO, iv_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1117, 1, __builtin_offsetof(sp_Mixer, iv_current_3), -1, -1, 0, 0 },
+  { 575, 1, __builtin_offsetof(sp_LFO, iv_stage_1_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1128, 1, __builtin_offsetof(sp_Mixer, iv_current_4), -1, -1, 0, 0 },
+  { 591, 1, __builtin_offsetof(sp_LFO, iv_current_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1139, 1, __builtin_offsetof(sp_Mixer, iv_out_level), -1, -1, 0, 0 },
+  { 764, 1, __builtin_offsetof(sp_LFO, iv_rate_modulation_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1150, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_out_level), -1, -1, 0, 0 },
+  { 787, 1, __builtin_offsetof(sp_LFO, iv_stage_1_rate_modulation_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1169, 1, __builtin_offsetof(sp_Mixer, iv_current_out_level), -1, -1, 0, 0 },
+  { 818, 1, __builtin_offsetof(sp_LFO, iv_current_rate_modulation_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 442, 1, __builtin_offsetof(sp_Mixer, iv_output), -1, -1, 0, 0 },
+  { 849, 1, __builtin_offsetof(sp_LFO, iv_level_modulation_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 873, 1, __builtin_offsetof(sp_LFO, iv_stage_1_level_modulation_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 905, 1, __builtin_offsetof(sp_LFO, iv_current_level_modulation_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 937, 1, __builtin_offsetof(sp_LFO, iv_total_amount), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 951, 1, __builtin_offsetof(sp_LFO, iv_wave), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 957, 1, __builtin_offsetof(sp_LFO, iv_stage_1_wave), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 971, 1, __builtin_offsetof(sp_LFO, iv_current_wave), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 985, 1, __builtin_offsetof(sp_LFO, iv_output_triangle), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1002, 1, __builtin_offsetof(sp_LFO, iv_output_square), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 498, 1, __builtin_offsetof(sp_LFO, iv_output), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1017, 1, __builtin_offsetof(sp_LFO, iv_sample_hold), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1030, 1, __builtin_offsetof(sp_LFO, iv_dt), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1034, 1, __builtin_offsetof(sp_LFO, iv_blamp_scale), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1047, 1, __builtin_offsetof(sp_LFO, iv_blep_scale), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1059, 1, __builtin_offsetof(sp_LFO, iv_blamp_side), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_8 = { "Spms1::Mixer", 18, 0, 0, 0, sp_insp_iv_8, NULL };
+static const sp_insp_cls sp_insp_c_8 = { "Spms1::LFO", 32, 0, 0, 0, sp_insp_iv_8, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_Osc) <= 32767, "sp_Osc: too large for the inspect table");
+_Static_assert(sizeof(sp_Mixer) <= 32767, "sp_Mixer: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_9[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_Osc, iv_sample_rate), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_Mixer, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 624, 1, __builtin_offsetof(sp_Osc, iv_inv_sample_rate), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_Mixer, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_Osc, iv_smoothing_target_blend), -1, -1, 0, 0 },
+  { 1071, 1, __builtin_offsetof(sp_Mixer, iv_level_1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 212, 1, __builtin_offsetof(sp_Osc, iv_smoothing_16_blend), -1, -1, 0, 0 },
+  { 1080, 1, __builtin_offsetof(sp_Mixer, iv_level_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 641, 1, __builtin_offsetof(sp_Osc, iv_phase), -1, -1, 0, 0 },
+  { 1089, 1, __builtin_offsetof(sp_Mixer, iv_level_3), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1188, 1, __builtin_offsetof(sp_Osc, iv_sub_toggle), -1, -1, 0, 0 },
+  { 1098, 1, __builtin_offsetof(sp_Mixer, iv_level_4), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1200, 1, __builtin_offsetof(sp_Osc, iv_output_sub), -1, -1, 0, 0 },
+  { 1107, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1212, 1, __builtin_offsetof(sp_Osc, iv_waveform), -1, -1, 0, 0 },
+  { 1118, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1222, 1, __builtin_offsetof(sp_Osc, iv_stage_1_waveform), -1, -1, 0, 0 },
+  { 1129, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_3), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1240, 1, __builtin_offsetof(sp_Osc, iv_current_waveform), -1, -1, 0, 0 },
+  { 1140, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_4), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1258, 1, __builtin_offsetof(sp_Osc, iv_pulse_width), -1, -1, 0, 0 },
+  { 1151, 1, __builtin_offsetof(sp_Mixer, iv_current_1), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1271, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pulse_width), -1, -1, 0, 0 },
+  { 1162, 1, __builtin_offsetof(sp_Mixer, iv_current_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1292, 1, __builtin_offsetof(sp_Osc, iv_current_pulse_width), -1, -1, 0, 0 },
+  { 1173, 1, __builtin_offsetof(sp_Mixer, iv_current_3), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1313, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_1_polarity), -1, -1, 0, 0 },
+  { 1184, 1, __builtin_offsetof(sp_Mixer, iv_current_4), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1342, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_2_polarity), -1, -1, 0, 0 },
+  { 1195, 1, __builtin_offsetof(sp_Mixer, iv_out_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1371, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_1_polarity), -1, -1, 0, 0 },
+  { 1206, 1, __builtin_offsetof(sp_Mixer, iv_stage_1_out_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1397, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_2_polarity), -1, -1, 0, 0 },
+  { 1225, 1, __builtin_offsetof(sp_Mixer, iv_current_out_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 1423, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_1_on), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1446, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_2_on), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1469, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_1_amount), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1496, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_1_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1522, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pitch_modulation_1_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1556, 1, __builtin_offsetof(sp_Osc, iv_current_pitch_modulation_1_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1590, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_2_amount), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1617, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_2_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1643, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pitch_modulation_2_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1677, 1, __builtin_offsetof(sp_Osc, iv_current_pitch_modulation_2_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1711, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_1_amount), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1735, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_1_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1758, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pw_modulation_1_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1789, 1, __builtin_offsetof(sp_Osc, iv_current_pw_modulation_1_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1820, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_2_amount), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1844, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_2_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1867, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pw_modulation_2_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1898, 1, __builtin_offsetof(sp_Osc, iv_current_pw_modulation_2_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1929, 1, __builtin_offsetof(sp_Osc, iv_pitch_coarse), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1943, 1, __builtin_offsetof(sp_Osc, iv_pitch_fine), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1955, 1, __builtin_offsetof(sp_Osc, iv_tune), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1961, 1, __builtin_offsetof(sp_Osc, iv_output_saw), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1973, 1, __builtin_offsetof(sp_Osc, iv_output_pulse), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1987, 1, __builtin_offsetof(sp_Osc, iv_sync_last), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 1998, 1, __builtin_offsetof(sp_Osc, iv_sync_switch), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2011, 1, __builtin_offsetof(sp_Osc, iv_held_saw1), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2022, 1, __builtin_offsetof(sp_Osc, iv_held_saw2), -1, -1, 0, 0 },
+  { 498, 1, __builtin_offsetof(sp_Mixer, iv_output), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_9 = { "Spms1::Osc", 44, 0, 0, 0, sp_insp_iv_9, NULL };
+static const sp_insp_cls sp_insp_c_9 = { "Spms1::Mixer", 18, 0, 0, 0, sp_insp_iv_9, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_Noise) <= 32767, "sp_Noise: too large for the inspect table");
+_Static_assert(sizeof(sp_Osc) <= 32767, "sp_Osc: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_10[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_Noise, iv_sample_rate), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_Osc, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_Noise, iv_smoothing_target_blend), -1, -1, 0, 0 },
+  { 680, 1, __builtin_offsetof(sp_Osc, iv_inv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 504, 1, __builtin_offsetof(sp_Noise, iv_level), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_Osc, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2033, 1, __builtin_offsetof(sp_Noise, iv_stage_1_level), -1, -1, 0, 0 },
+  { 268, 1, __builtin_offsetof(sp_Osc, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 408, 1, __builtin_offsetof(sp_Noise, iv_current_level), -1, -1, 0, 0 },
+  { 697, 1, __builtin_offsetof(sp_Osc, iv_phase), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2048, 1, __builtin_offsetof(sp_Noise, iv_color), -1, -1, 0, 0 },
+  { 1244, 1, __builtin_offsetof(sp_Osc, iv_sub_toggle), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2055, 1, __builtin_offsetof(sp_Noise, iv_stage_1_color), -1, -1, 0, 0 },
+  { 1256, 1, __builtin_offsetof(sp_Osc, iv_output_sub), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2070, 1, __builtin_offsetof(sp_Noise, iv_current_color), -1, -1, 0, 0 },
+  { 1268, 1, __builtin_offsetof(sp_Osc, iv_waveform), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2085, 1, __builtin_offsetof(sp_Noise, iv_output_white), -1, -1, 0, 0 },
+  { 1278, 1, __builtin_offsetof(sp_Osc, iv_stage_1_waveform), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2099, 1, __builtin_offsetof(sp_Noise, iv_red_coef), -1, -1, 0, 0 },
+  { 1296, 1, __builtin_offsetof(sp_Osc, iv_current_waveform), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2109, 1, __builtin_offsetof(sp_Noise, iv_red_gain), -1, -1, 0, 0 },
+  { 1314, 1, __builtin_offsetof(sp_Osc, iv_pulse_width), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2119, 1, __builtin_offsetof(sp_Noise, iv_red), -1, -1, 0, 0 },
+  { 1327, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pulse_width), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2124, 1, __builtin_offsetof(sp_Noise, iv_output_red), -1, -1, 0, 0 },
+  { 1348, 1, __builtin_offsetof(sp_Osc, iv_current_pulse_width), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2136, 0, __builtin_offsetof(sp_Noise, iv_state_high), -1, -1, 0, 0 },
+  { 1369, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_1_polarity), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2148, 0, __builtin_offsetof(sp_Noise, iv_state_low), -1, -1, 0, 0 },
+  { 1398, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_2_polarity), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1427, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_1_polarity), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1453, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_2_polarity), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1479, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_1_on), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1502, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_2_on), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1525, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_1_amount), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1552, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_1_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1578, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pitch_modulation_1_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1612, 1, __builtin_offsetof(sp_Osc, iv_current_pitch_modulation_1_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1646, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_2_amount), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1673, 1, __builtin_offsetof(sp_Osc, iv_pitch_modulation_2_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1699, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pitch_modulation_2_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1733, 1, __builtin_offsetof(sp_Osc, iv_current_pitch_modulation_2_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1767, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_1_amount), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1791, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_1_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1814, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pw_modulation_1_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1845, 1, __builtin_offsetof(sp_Osc, iv_current_pw_modulation_1_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1876, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_2_amount), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1900, 1, __builtin_offsetof(sp_Osc, iv_pw_modulation_2_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1923, 1, __builtin_offsetof(sp_Osc, iv_stage_1_pw_modulation_2_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1954, 1, __builtin_offsetof(sp_Osc, iv_current_pw_modulation_2_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1985, 1, __builtin_offsetof(sp_Osc, iv_pitch_coarse), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 1999, 1, __builtin_offsetof(sp_Osc, iv_pitch_fine), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2011, 1, __builtin_offsetof(sp_Osc, iv_tune), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2017, 1, __builtin_offsetof(sp_Osc, iv_output_saw), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2029, 1, __builtin_offsetof(sp_Osc, iv_output_pulse), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2043, 1, __builtin_offsetof(sp_Osc, iv_sync_last), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2054, 1, __builtin_offsetof(sp_Osc, iv_sync_switch), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2067, 1, __builtin_offsetof(sp_Osc, iv_held_saw1), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2078, 1, __builtin_offsetof(sp_Osc, iv_held_saw2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_10 = { "Spms1::Noise", 15, 0, 0, 0, sp_insp_iv_10, NULL };
+static const sp_insp_cls sp_insp_c_10 = { "Spms1::Osc", 44, 0, 0, 0, sp_insp_iv_10, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_Filter) <= 32767, "sp_Filter: too large for the inspect table");
+_Static_assert(sizeof(sp_Noise) <= 32767, "sp_Noise: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_11[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_Filter, iv_sample_rate), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_Noise, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_Filter, iv_smoothing_target_blend), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_Noise, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 212, 1, __builtin_offsetof(sp_Filter, iv_smoothing_16_blend), -1, -1, 0, 0 },
+  { 560, 1, __builtin_offsetof(sp_Noise, iv_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2159, 1, __builtin_offsetof(sp_Filter, iv_leak_step), -1, -1, 0, 0 },
+  { 2089, 1, __builtin_offsetof(sp_Noise, iv_stage_1_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2170, 1, __builtin_offsetof(sp_Filter, iv_one_over_leak_step), -1, -1, 0, 0 },
+  { 464, 1, __builtin_offsetof(sp_Noise, iv_current_level), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2190, 1, __builtin_offsetof(sp_Filter, iv_self_osc_kappa), -1, -1, 0, 0 },
+  { 2104, 1, __builtin_offsetof(sp_Noise, iv_color), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2206, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_coefficient), -1, -1, 0, 0 },
+  { 2111, 1, __builtin_offsetof(sp_Noise, iv_stage_1_color), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2230, 0, __builtin_offsetof(sp_Filter, iv_self_osc_seed_lfsr), -1, -1, 0, 0 },
+  { 2126, 1, __builtin_offsetof(sp_Noise, iv_current_color), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2250, 1, __builtin_offsetof(sp_Filter, iv_self_osc_fade_scale), -1, -1, 0, 0 },
+  { 2141, 1, __builtin_offsetof(sp_Noise, iv_output_white), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2271, 1, __builtin_offsetof(sp_Filter, iv_self_osc_fade_offset), -1, -1, 0, 0 },
+  { 2155, 1, __builtin_offsetof(sp_Noise, iv_red_coef), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2293, 3, __builtin_offsetof(sp_Filter, iv_g_table), -1, -1, 0, 0 },
+  { 2165, 1, __builtin_offsetof(sp_Noise, iv_red_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2302, 1, __builtin_offsetof(sp_Filter, iv_cutoff), -1, -1, 0, 0 },
+  { 2175, 1, __builtin_offsetof(sp_Noise, iv_red), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2310, 1, __builtin_offsetof(sp_Filter, iv_resonance), -1, -1, 0, 0 },
+  { 2180, 1, __builtin_offsetof(sp_Noise, iv_output_red), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2321, 1, __builtin_offsetof(sp_Filter, iv_modulation_1_amount), -1, -1, 0, 0 },
+  { 2192, 0, __builtin_offsetof(sp_Noise, iv_state_high), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 2342, 1, __builtin_offsetof(sp_Filter, iv_modulation_2_amount), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2363, 1, __builtin_offsetof(sp_Filter, iv_modulation_1_polarity), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2386, 1, __builtin_offsetof(sp_Filter, iv_modulation_2_polarity), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2409, 1, __builtin_offsetof(sp_Filter, iv_modulation_1_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2429, 1, __builtin_offsetof(sp_Filter, iv_modulation_2_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2449, 1, __builtin_offsetof(sp_Filter, iv_pitch_amount), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2463, 1, __builtin_offsetof(sp_Filter, iv_pitch_polarity), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2479, 1, __builtin_offsetof(sp_Filter, iv_pitch_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2492, 1, __builtin_offsetof(sp_Filter, iv_mode_lp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2501, 1, __builtin_offsetof(sp_Filter, iv_mode_hp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2510, 1, __builtin_offsetof(sp_Filter, iv_mode_bp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2519, 1, __builtin_offsetof(sp_Filter, iv_stage_1_cutoff), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2535, 1, __builtin_offsetof(sp_Filter, iv_stage_1_resonance), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2554, 1, __builtin_offsetof(sp_Filter, iv_stage_1_modulation_1_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2582, 1, __builtin_offsetof(sp_Filter, iv_stage_1_modulation_2_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2610, 1, __builtin_offsetof(sp_Filter, iv_stage_1_pitch_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2631, 1, __builtin_offsetof(sp_Filter, iv_stage_1_mode_lp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2648, 1, __builtin_offsetof(sp_Filter, iv_stage_1_mode_hp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2665, 1, __builtin_offsetof(sp_Filter, iv_stage_1_mode_bp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2682, 1, __builtin_offsetof(sp_Filter, iv_current_cutoff), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2698, 1, __builtin_offsetof(sp_Filter, iv_current_resonance), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2717, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_1_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2745, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_2_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2773, 1, __builtin_offsetof(sp_Filter, iv_current_pitch_depth), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2794, 1, __builtin_offsetof(sp_Filter, iv_current_mode_lp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2811, 1, __builtin_offsetof(sp_Filter, iv_current_mode_hp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2828, 1, __builtin_offsetof(sp_Filter, iv_current_mode_bp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2845, 1, __builtin_offsetof(sp_Filter, iv_g), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2848, 1, __builtin_offsetof(sp_Filter, iv_g_plus_k), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2858, 1, __builtin_offsetof(sp_Filter, iv_one_over_a0), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2871, 1, __builtin_offsetof(sp_Filter, iv_output_level), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2885, 1, __builtin_offsetof(sp_Filter, iv_k), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2888, 1, __builtin_offsetof(sp_Filter, iv_s1), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2892, 1, __builtin_offsetof(sp_Filter, iv_s2), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2896, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2908, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_hp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2923, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_bp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2938, 1, __builtin_offsetof(sp_Filter, iv_output_lp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2949, 1, __builtin_offsetof(sp_Filter, iv_output_hp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2960, 1, __builtin_offsetof(sp_Filter, iv_output_bp), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2971, 1, __builtin_offsetof(sp_Filter, iv_current_pitch_input), __builtin_offsetof(sp_Filter, iv__nilb) + 0, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 2992, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_1_input), __builtin_offsetof(sp_Filter, iv__nilb) + 1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3020, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_2_input), __builtin_offsetof(sp_Filter, iv__nilb) + 2, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3048, 1, __builtin_offsetof(sp_Filter, iv_gain_1), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3056, 1, __builtin_offsetof(sp_Filter, iv_stage_1_gain_1), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3072, 1, __builtin_offsetof(sp_Filter, iv_current_gain_1), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3088, 1, __builtin_offsetof(sp_Filter, iv_gain_2), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3096, 1, __builtin_offsetof(sp_Filter, iv_stage_1_gain_2), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3112, 1, __builtin_offsetof(sp_Filter, iv_current_gain_2), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3128, 1, __builtin_offsetof(sp_Filter, iv_drive), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3135, 1, __builtin_offsetof(sp_Filter, iv_stage_1_drive), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3150, 1, __builtin_offsetof(sp_Filter, iv_current_drive), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3165, 1, __builtin_offsetof(sp_Filter, iv_leak_bias), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3176, 1, __builtin_offsetof(sp_Filter, iv_leak_ceiling), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3190, 1, __builtin_offsetof(sp_Filter, iv_leak_floor), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3202, 1, __builtin_offsetof(sp_Filter, iv_leak_gain_scale), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3219, 1, __builtin_offsetof(sp_Filter, iv_leak_offset), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3232, 1, __builtin_offsetof(sp_Filter, iv_leak_slope_scale), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3250, 1, __builtin_offsetof(sp_Filter, iv_leak_bias_gain), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3266, 1, __builtin_offsetof(sp_Filter, iv_leak_slope_offset), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3285, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_bias), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3299, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_bias_gain), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3318, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_offset), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3334, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_gain_scale), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 3354, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_step), -1, -1, 0, 0 },
+  { 2204, 0, __builtin_offsetof(sp_Noise, iv_state_low), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_11 = { "Spms1::Filter", 79, 0, 0, 0, sp_insp_iv_11, NULL };
+static const sp_insp_cls sp_insp_c_11 = { "Spms1::Noise", 15, 0, 0, 0, sp_insp_iv_11, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_Amp) <= 32767, "sp_Amp: too large for the inspect table");
+_Static_assert(sizeof(sp_Filter) <= 32767, "sp_Filter: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_12[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_Amp, iv_sample_rate), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_Filter, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_Amp, iv_smoothing_target_blend), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_Filter, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3368, 1, __builtin_offsetof(sp_Amp, iv_gain), -1, -1, 0, 0 },
+  { 268, 1, __builtin_offsetof(sp_Filter, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3374, 1, __builtin_offsetof(sp_Amp, iv_stage_1_gain), -1, -1, 0, 0 },
+  { 2215, 1, __builtin_offsetof(sp_Filter, iv_leak_step), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3388, 1, __builtin_offsetof(sp_Amp, iv_current_gain), -1, -1, 0, 0 },
+  { 2226, 1, __builtin_offsetof(sp_Filter, iv_one_over_leak_step), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3088, 1, __builtin_offsetof(sp_Amp, iv_gain_2), -1, -1, 0, 0 },
+  { 2246, 1, __builtin_offsetof(sp_Filter, iv_self_osc_kappa), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3096, 1, __builtin_offsetof(sp_Amp, iv_stage_1_gain_2), -1, -1, 0, 0 },
+  { 2262, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_coefficient), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3112, 1, __builtin_offsetof(sp_Amp, iv_current_gain_2), -1, -1, 0, 0 },
+  { 2286, 0, __builtin_offsetof(sp_Filter, iv_self_osc_seed_lfsr), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3402, 1, __builtin_offsetof(sp_Amp, iv_modulation_mix), -1, -1, 0, 0 },
+  { 2306, 1, __builtin_offsetof(sp_Filter, iv_self_osc_fade_scale), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3418, 1, __builtin_offsetof(sp_Amp, iv_stage_1_modulation_mix), -1, -1, 0, 0 },
+  { 2327, 1, __builtin_offsetof(sp_Filter, iv_self_osc_fade_offset), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3442, 1, __builtin_offsetof(sp_Amp, iv_current_modulation_mix), -1, -1, 0, 0 },
+  { 2349, 3, __builtin_offsetof(sp_Filter, iv_g_table), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3466, 0, __builtin_offsetof(sp_Amp, iv_limiter_lookahead), -1, -1, 0, 0 },
+  { 2358, 1, __builtin_offsetof(sp_Filter, iv_cutoff), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3485, 1, __builtin_offsetof(sp_Amp, iv_limiter_threshold), -1, -1, 0, 0 },
+  { 2366, 1, __builtin_offsetof(sp_Filter, iv_resonance), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3504, 0, __builtin_offsetof(sp_Amp, iv_limiter_hold), -1, -1, 0, 0 },
+  { 2377, 1, __builtin_offsetof(sp_Filter, iv_modulation_1_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3518, 0, __builtin_offsetof(sp_Amp, iv_limiter_hold_left), -1, -1, 0, 0 },
+  { 2398, 1, __builtin_offsetof(sp_Filter, iv_modulation_2_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3537, 1, __builtin_offsetof(sp_Amp, iv_limiter_release), -1, -1, 0, 0 },
+  { 2419, 1, __builtin_offsetof(sp_Filter, iv_modulation_1_polarity), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3554, 1, __builtin_offsetof(sp_Amp, iv_limiter_attack), -1, -1, 0, 0 },
+  { 2442, 1, __builtin_offsetof(sp_Filter, iv_modulation_2_polarity), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3570, 3, __builtin_offsetof(sp_Amp, iv_limiter_line), -1, -1, 0, 0 },
+  { 2465, 1, __builtin_offsetof(sp_Filter, iv_modulation_1_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3584, 0, __builtin_offsetof(sp_Amp, iv_limiter_write_index), -1, -1, 0, 0 },
+  { 2485, 1, __builtin_offsetof(sp_Filter, iv_modulation_2_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3605, 1, __builtin_offsetof(sp_Amp, iv_limiter_block_peak), -1, -1, 0, 0 },
+  { 2505, 1, __builtin_offsetof(sp_Filter, iv_pitch_amount), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3625, 1, __builtin_offsetof(sp_Amp, iv_limiter_last_block_peak), -1, -1, 0, 0 },
+  { 2519, 1, __builtin_offsetof(sp_Filter, iv_pitch_polarity), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3650, 1, __builtin_offsetof(sp_Amp, iv_limiter_gain), -1, -1, 0, 0 },
+  { 2535, 1, __builtin_offsetof(sp_Filter, iv_pitch_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3664, 1, __builtin_offsetof(sp_Amp, iv_limiter_switch), -1, -1, 0, 0 },
+  { 2548, 1, __builtin_offsetof(sp_Filter, iv_mode_lp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3680, 1, __builtin_offsetof(sp_Amp, iv_distortion), -1, -1, 0, 0 },
+  { 2557, 1, __builtin_offsetof(sp_Filter, iv_mode_hp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3692, 1, __builtin_offsetof(sp_Amp, iv_stage_1_distortion), -1, -1, 0, 0 },
+  { 2566, 1, __builtin_offsetof(sp_Filter, iv_mode_bp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3712, 1, __builtin_offsetof(sp_Amp, iv_current_distortion), -1, -1, 0, 0 },
+  { 2575, 1, __builtin_offsetof(sp_Filter, iv_stage_1_cutoff), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3732, 1, __builtin_offsetof(sp_Amp, iv_distortion_gain), -1, -1, 0, 0 },
+  { 2591, 1, __builtin_offsetof(sp_Filter, iv_stage_1_resonance), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3749, 1, __builtin_offsetof(sp_Amp, iv_distortion_comp), -1, -1, 0, 0 },
+  { 2610, 1, __builtin_offsetof(sp_Filter, iv_stage_1_modulation_1_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3766, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_input), -1, -1, 0, 0 },
+  { 2638, 1, __builtin_offsetof(sp_Filter, iv_stage_1_modulation_2_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3789, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_antiderivative), -1, -1, 0, 0 },
+  { 2666, 1, __builtin_offsetof(sp_Filter, iv_stage_1_pitch_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3821, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_max_rest), -1, -1, 0, 0 },
+  { 2687, 1, __builtin_offsetof(sp_Filter, iv_stage_1_mode_lp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3847, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone), -1, -1, 0, 0 },
+  { 2704, 1, __builtin_offsetof(sp_Filter, iv_stage_1_mode_hp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3864, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_rest), -1, -1, 0, 0 },
+  { 2721, 1, __builtin_offsetof(sp_Filter, iv_stage_1_mode_bp), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3886, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_out), -1, -1, 0, 0 },
+  { 2738, 1, __builtin_offsetof(sp_Filter, iv_current_cutoff), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3907, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc_rate), -1, -1, 0, 0 },
+  { 2754, 1, __builtin_offsetof(sp_Filter, iv_current_resonance), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3927, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc), -1, -1, 0, 0 },
+  { 2773, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_1_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2801, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_2_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2829, 1, __builtin_offsetof(sp_Filter, iv_current_pitch_depth), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2850, 1, __builtin_offsetof(sp_Filter, iv_current_mode_lp), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2867, 1, __builtin_offsetof(sp_Filter, iv_current_mode_hp), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2884, 1, __builtin_offsetof(sp_Filter, iv_current_mode_bp), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2901, 1, __builtin_offsetof(sp_Filter, iv_g), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2904, 1, __builtin_offsetof(sp_Filter, iv_g_plus_k), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2914, 1, __builtin_offsetof(sp_Filter, iv_one_over_a0), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2927, 1, __builtin_offsetof(sp_Filter, iv_output_level), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2941, 1, __builtin_offsetof(sp_Filter, iv_k), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2944, 1, __builtin_offsetof(sp_Filter, iv_s1), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2948, 1, __builtin_offsetof(sp_Filter, iv_s2), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2952, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2964, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_hp), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2979, 1, __builtin_offsetof(sp_Filter, iv_dc_blocker_bp), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 2994, 1, __builtin_offsetof(sp_Filter, iv_output_lp), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3005, 1, __builtin_offsetof(sp_Filter, iv_output_hp), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3016, 1, __builtin_offsetof(sp_Filter, iv_output_bp), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3027, 1, __builtin_offsetof(sp_Filter, iv_current_pitch_input), __builtin_offsetof(sp_Filter, iv__nilb) + 0, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3048, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_1_input), __builtin_offsetof(sp_Filter, iv__nilb) + 1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3076, 1, __builtin_offsetof(sp_Filter, iv_current_modulation_2_input), __builtin_offsetof(sp_Filter, iv__nilb) + 2, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3104, 1, __builtin_offsetof(sp_Filter, iv_gain_1), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3112, 1, __builtin_offsetof(sp_Filter, iv_stage_1_gain_1), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3128, 1, __builtin_offsetof(sp_Filter, iv_current_gain_1), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3144, 1, __builtin_offsetof(sp_Filter, iv_gain_2), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3152, 1, __builtin_offsetof(sp_Filter, iv_stage_1_gain_2), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3168, 1, __builtin_offsetof(sp_Filter, iv_current_gain_2), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3184, 1, __builtin_offsetof(sp_Filter, iv_drive), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3191, 1, __builtin_offsetof(sp_Filter, iv_stage_1_drive), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3206, 1, __builtin_offsetof(sp_Filter, iv_current_drive), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3221, 1, __builtin_offsetof(sp_Filter, iv_leak_bias), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3232, 1, __builtin_offsetof(sp_Filter, iv_leak_ceiling), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3246, 1, __builtin_offsetof(sp_Filter, iv_leak_floor), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3258, 1, __builtin_offsetof(sp_Filter, iv_leak_gain_scale), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3275, 1, __builtin_offsetof(sp_Filter, iv_leak_offset), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3288, 1, __builtin_offsetof(sp_Filter, iv_leak_slope_scale), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3306, 1, __builtin_offsetof(sp_Filter, iv_leak_bias_gain), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3322, 1, __builtin_offsetof(sp_Filter, iv_leak_slope_offset), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3341, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_bias), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3355, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_bias_gain), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3374, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_offset), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3390, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_gain_scale), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3410, 1, __builtin_offsetof(sp_Filter, iv_lp_leak_step), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_12 = { "Spms1::Amp", 36, 0, 0, 0, sp_insp_iv_12, NULL };
+static const sp_insp_cls sp_insp_c_12 = { "Spms1::Filter", 79, 0, 0, 0, sp_insp_iv_12, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_Chorus) <= 32767, "sp_Chorus: too large for the inspect table");
+_Static_assert(sizeof(sp_Amp) <= 32767, "sp_Amp: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_13[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_Chorus, iv_sample_rate), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_Amp, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_Chorus, iv_smoothing_target_blend), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_Amp, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 212, 1, __builtin_offsetof(sp_Chorus, iv_smoothing_16_blend), -1, -1, 0, 0 },
+  { 3424, 1, __builtin_offsetof(sp_Amp, iv_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3942, 1, __builtin_offsetof(sp_Chorus, iv_inv_control_rate), -1, -1, 0, 0 },
+  { 3430, 1, __builtin_offsetof(sp_Amp, iv_stage_1_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3960, 1, __builtin_offsetof(sp_Chorus, iv_base_time), -1, -1, 0, 0 },
+  { 3444, 1, __builtin_offsetof(sp_Amp, iv_current_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3971, 1, __builtin_offsetof(sp_Chorus, iv_full_scale_depth), -1, -1, 0, 0 },
+  { 3144, 1, __builtin_offsetof(sp_Amp, iv_gain_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3989, 0, __builtin_offsetof(sp_Chorus, iv_write_index), -1, -1, 0, 0 },
+  { 3152, 1, __builtin_offsetof(sp_Amp, iv_stage_1_gain_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4002, 1, __builtin_offsetof(sp_Chorus, iv_filtered), -1, -1, 0, 0 },
+  { 3168, 1, __builtin_offsetof(sp_Amp, iv_current_gain_2), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 674, 1, __builtin_offsetof(sp_Chorus, iv_rate), -1, -1, 0, 0 },
+  { 3458, 1, __builtin_offsetof(sp_Amp, iv_modulation_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 680, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_rate), -1, -1, 0, 0 },
+  { 3474, 1, __builtin_offsetof(sp_Amp, iv_stage_1_modulation_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 694, 1, __builtin_offsetof(sp_Chorus, iv_current_rate), -1, -1, 0, 0 },
+  { 3498, 1, __builtin_offsetof(sp_Amp, iv_current_modulation_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4012, 1, __builtin_offsetof(sp_Chorus, iv_depth), -1, -1, 0, 0 },
+  { 3522, 0, __builtin_offsetof(sp_Amp, iv_limiter_lookahead), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4019, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_depth), -1, -1, 0, 0 },
+  { 3541, 1, __builtin_offsetof(sp_Amp, iv_limiter_threshold), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4034, 1, __builtin_offsetof(sp_Chorus, iv_current_depth), -1, -1, 0, 0 },
+  { 3560, 0, __builtin_offsetof(sp_Amp, iv_limiter_hold), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4049, 1, __builtin_offsetof(sp_Chorus, iv_mix), -1, -1, 0, 0 },
+  { 3574, 0, __builtin_offsetof(sp_Amp, iv_limiter_hold_left), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4054, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_mix), -1, -1, 0, 0 },
+  { 3593, 1, __builtin_offsetof(sp_Amp, iv_limiter_release), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4067, 1, __builtin_offsetof(sp_Chorus, iv_current_mix), -1, -1, 0, 0 },
+  { 3610, 1, __builtin_offsetof(sp_Amp, iv_limiter_attack), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 641, 1, __builtin_offsetof(sp_Chorus, iv_phase), -1, -1, 0, 0 },
+  { 3626, 3, __builtin_offsetof(sp_Amp, iv_limiter_line), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4080, 1, __builtin_offsetof(sp_Chorus, iv_delay_l), -1, -1, 0, 0 },
+  { 3640, 0, __builtin_offsetof(sp_Amp, iv_limiter_write_index), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4089, 1, __builtin_offsetof(sp_Chorus, iv_delay_r), -1, -1, 0, 0 },
+  { 3661, 1, __builtin_offsetof(sp_Amp, iv_limiter_block_peak), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4098, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_l), -1, -1, 0, 0 },
+  { 3681, 1, __builtin_offsetof(sp_Amp, iv_limiter_last_block_peak), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4112, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_r), -1, -1, 0, 0 },
+  { 3706, 1, __builtin_offsetof(sp_Amp, iv_limiter_gain), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4126, 1, __builtin_offsetof(sp_Chorus, iv_output_l), -1, -1, 0, 0 },
+  { 3720, 1, __builtin_offsetof(sp_Amp, iv_limiter_switch), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4136, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_l), -1, -1, 0, 0 },
+  { 3736, 1, __builtin_offsetof(sp_Amp, iv_distortion), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4150, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_r), -1, -1, 0, 0 },
+  { 3748, 1, __builtin_offsetof(sp_Amp, iv_stage_1_distortion), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4164, 1, __builtin_offsetof(sp_Chorus, iv_output_r), -1, -1, 0, 0 },
+  { 3768, 1, __builtin_offsetof(sp_Amp, iv_current_distortion), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3788, 1, __builtin_offsetof(sp_Amp, iv_distortion_gain), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3805, 1, __builtin_offsetof(sp_Amp, iv_distortion_comp), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3822, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_input), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3845, 1, __builtin_offsetof(sp_Amp, iv_distortion_last_antiderivative), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3877, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_max_rest), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3903, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3920, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_rest), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3942, 1, __builtin_offsetof(sp_Amp, iv_distortion_tone_out), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3963, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc_rate), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 3983, 1, __builtin_offsetof(sp_Amp, iv_distortion_dc), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_13 = { "Spms1::Chorus", 26, 0, 0, 0, sp_insp_iv_13, NULL };
+static const sp_insp_cls sp_insp_c_13 = { "Spms1::Amp", 36, 0, 0, 0, sp_insp_iv_13, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_Delay) <= 32767, "sp_Delay: too large for the inspect table");
+_Static_assert(sizeof(sp_Chorus) <= 32767, "sp_Chorus: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_14[] = {
 #line 1 "<spinel-synthesized>"
-  { 0, 0, __builtin_offsetof(sp_Delay, iv_sample_rate), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_Chorus, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 188, 1, __builtin_offsetof(sp_Delay, iv_smoothing_target_blend), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_Chorus, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 212, 1, __builtin_offsetof(sp_Delay, iv_smoothing_16_blend), -1, -1, 0, 0 },
+  { 268, 1, __builtin_offsetof(sp_Chorus, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4174, 1, __builtin_offsetof(sp_Delay, iv_full_scale_time), -1, -1, 0, 0 },
+  { 3998, 1, __builtin_offsetof(sp_Chorus, iv_inv_control_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4191, 1, __builtin_offsetof(sp_Delay, iv_min_time), -1, -1, 0, 0 },
+  { 4016, 1, __builtin_offsetof(sp_Chorus, iv_base_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4201, 1, __builtin_offsetof(sp_Delay, iv_max_time), -1, -1, 0, 0 },
+  { 4027, 1, __builtin_offsetof(sp_Chorus, iv_full_scale_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4211, 1, __builtin_offsetof(sp_Delay, iv_time_slew_up), -1, -1, 0, 0 },
+  { 4045, 0, __builtin_offsetof(sp_Chorus, iv_write_index), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4225, 1, __builtin_offsetof(sp_Delay, iv_time_slew_down), -1, -1, 0, 0 },
+  { 4058, 1, __builtin_offsetof(sp_Chorus, iv_filtered), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4241, 3, __builtin_offsetof(sp_Delay, iv_delay_line_l), -1, -1, 0, 0 },
+  { 730, 1, __builtin_offsetof(sp_Chorus, iv_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4255, 3, __builtin_offsetof(sp_Delay, iv_delay_line_r), -1, -1, 0, 0 },
+  { 736, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 3989, 0, __builtin_offsetof(sp_Delay, iv_write_index), -1, -1, 0, 0 },
+  { 750, 1, __builtin_offsetof(sp_Chorus, iv_current_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4269, 1, __builtin_offsetof(sp_Delay, iv_filtered_l), -1, -1, 0, 0 },
+  { 4068, 1, __builtin_offsetof(sp_Chorus, iv_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4281, 1, __builtin_offsetof(sp_Delay, iv_filtered_r), -1, -1, 0, 0 },
+  { 4075, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 13, 1, __builtin_offsetof(sp_Delay, iv_time), -1, -1, 0, 0 },
+  { 4090, 1, __builtin_offsetof(sp_Chorus, iv_current_depth), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4293, 1, __builtin_offsetof(sp_Delay, iv_stage_1_time), -1, -1, 0, 0 },
+  { 4105, 1, __builtin_offsetof(sp_Chorus, iv_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4307, 1, __builtin_offsetof(sp_Delay, iv_current_time), -1, -1, 0, 0 },
+  { 4110, 1, __builtin_offsetof(sp_Chorus, iv_stage_1_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4321, 1, __builtin_offsetof(sp_Delay, iv_feedback), -1, -1, 0, 0 },
+  { 4123, 1, __builtin_offsetof(sp_Chorus, iv_current_mix), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4331, 1, __builtin_offsetof(sp_Delay, iv_stage_1_feedback), -1, -1, 0, 0 },
+  { 697, 1, __builtin_offsetof(sp_Chorus, iv_phase), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4349, 1, __builtin_offsetof(sp_Delay, iv_current_feedback), -1, -1, 0, 0 },
+  { 4136, 1, __builtin_offsetof(sp_Chorus, iv_delay_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4049, 1, __builtin_offsetof(sp_Delay, iv_mix), -1, -1, 0, 0 },
+  { 4145, 1, __builtin_offsetof(sp_Chorus, iv_delay_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4054, 1, __builtin_offsetof(sp_Delay, iv_stage_1_mix), -1, -1, 0, 0 },
+  { 4154, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4067, 1, __builtin_offsetof(sp_Delay, iv_current_mix), -1, -1, 0, 0 },
+  { 4168, 1, __builtin_offsetof(sp_Chorus, iv_delay_step_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4367, 1, __builtin_offsetof(sp_Delay, iv_dry_gain), -1, -1, 0, 0 },
+  { 4182, 1, __builtin_offsetof(sp_Chorus, iv_output_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4377, 1, __builtin_offsetof(sp_Delay, iv_wet_gain), -1, -1, 0, 0 },
+  { 4192, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_l), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4387, 1, __builtin_offsetof(sp_Delay, iv_delay), -1, -1, 0, 0 },
+  { 4206, 1, __builtin_offsetof(sp_Chorus, iv_output_wet_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4394, 1, __builtin_offsetof(sp_Delay, iv_delay_step), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 4126, 1, __builtin_offsetof(sp_Delay, iv_output_l), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 4136, 1, __builtin_offsetof(sp_Delay, iv_output_wet_l), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 4150, 1, __builtin_offsetof(sp_Delay, iv_output_wet_r), -1, -1, 0, 0 },
-#line 1 "<spinel-synthesized>"
-  { 4164, 1, __builtin_offsetof(sp_Delay, iv_output_r), -1, -1, 0, 0 },
+  { 4220, 1, __builtin_offsetof(sp_Chorus, iv_output_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_14 = { "Spms1::Delay", 30, 0, 0, 0, sp_insp_iv_14, NULL };
+static const sp_insp_cls sp_insp_c_14 = { "Spms1::Chorus", 26, 0, 0, 0, sp_insp_iv_14, NULL };
 #line 1 "<spinel-synthesized>"
-_Static_assert(sizeof(sp_Spms1FaderState) <= 32767, "sp_Spms1FaderState: too large for the inspect table");
+_Static_assert(sizeof(sp_Delay) <= 32767, "sp_Delay: too large for the inspect table");
 #line 1 "<spinel-synthesized>"
 static const sp_insp_iv sp_insp_iv_15[] = {
 #line 1 "<spinel-synthesized>"
-  { 4406, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_fade_position), -1, -1, 0, 0 },
+  { 56, 0, __builtin_offsetof(sp_Delay, iv_sample_rate), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4428, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_fade_direction), -1, -1, 0, 0 },
+  { 244, 1, __builtin_offsetof(sp_Delay, iv_smoothing_target_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4451, 0, __builtin_offsetof(sp_Spms1FaderState, iv_mute_count), -1, -1, 0, 0 },
+  { 268, 1, __builtin_offsetof(sp_Delay, iv_smoothing_16_blend), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4463, 2, __builtin_offsetof(sp_Spms1FaderState, iv_mute_waiting), -1, -1, 0, 0 },
+  { 4230, 1, __builtin_offsetof(sp_Delay, iv_full_scale_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4477, 0, __builtin_offsetof(sp_Spms1FaderState, iv_save_count), -1, -1, 0, 0 },
+  { 4247, 1, __builtin_offsetof(sp_Delay, iv_min_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4489, 2, __builtin_offsetof(sp_Spms1FaderState, iv_save_waiting), -1, -1, 0, 0 },
+  { 4257, 1, __builtin_offsetof(sp_Delay, iv_max_time), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4503, 0, __builtin_offsetof(sp_Spms1FaderState, iv_program_count), -1, -1, 0, 0 },
+  { 4267, 1, __builtin_offsetof(sp_Delay, iv_time_slew_up), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4518, 2, __builtin_offsetof(sp_Spms1FaderState, iv_program_waiting), -1, -1, 0, 0 },
+  { 4281, 1, __builtin_offsetof(sp_Delay, iv_time_slew_down), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
-  { 4535, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_hold_buffers), -1, -1, 0, 0 },
+  { 4297, 3, __builtin_offsetof(sp_Delay, iv_delay_line_l), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4311, 3, __builtin_offsetof(sp_Delay, iv_delay_line_r), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4045, 0, __builtin_offsetof(sp_Delay, iv_write_index), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4325, 1, __builtin_offsetof(sp_Delay, iv_filtered_l), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4337, 1, __builtin_offsetof(sp_Delay, iv_filtered_r), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 69, 1, __builtin_offsetof(sp_Delay, iv_time), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4349, 1, __builtin_offsetof(sp_Delay, iv_stage_1_time), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4363, 1, __builtin_offsetof(sp_Delay, iv_current_time), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4377, 1, __builtin_offsetof(sp_Delay, iv_feedback), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4387, 1, __builtin_offsetof(sp_Delay, iv_stage_1_feedback), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4405, 1, __builtin_offsetof(sp_Delay, iv_current_feedback), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4105, 1, __builtin_offsetof(sp_Delay, iv_mix), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4110, 1, __builtin_offsetof(sp_Delay, iv_stage_1_mix), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4123, 1, __builtin_offsetof(sp_Delay, iv_current_mix), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4423, 1, __builtin_offsetof(sp_Delay, iv_dry_gain), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4433, 1, __builtin_offsetof(sp_Delay, iv_wet_gain), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4443, 1, __builtin_offsetof(sp_Delay, iv_delay), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4450, 1, __builtin_offsetof(sp_Delay, iv_delay_step), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4182, 1, __builtin_offsetof(sp_Delay, iv_output_l), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4192, 1, __builtin_offsetof(sp_Delay, iv_output_wet_l), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4206, 1, __builtin_offsetof(sp_Delay, iv_output_wet_r), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4220, 1, __builtin_offsetof(sp_Delay, iv_output_r), -1, -1, 0, 0 },
 #line 1 "<spinel-synthesized>"
 };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls sp_insp_c_15 = { "Spms1FaderState", 9, 0, 0, 0, sp_insp_iv_15, NULL };
+static const sp_insp_cls sp_insp_c_15 = { "Spms1::Delay", 30, 0, 0, 0, sp_insp_iv_15, NULL };
 #line 1 "<spinel-synthesized>"
-static const sp_insp_cls *const sp_insp_tab[16] = { [2] = &sp_insp_c_2, [5] = &sp_insp_c_5, [6] = &sp_insp_c_6, [7] = &sp_insp_c_7, [8] = &sp_insp_c_8, [9] = &sp_insp_c_9, [10] = &sp_insp_c_10, [11] = &sp_insp_c_11, [12] = &sp_insp_c_12, [13] = &sp_insp_c_13, [14] = &sp_insp_c_14, [15] = &sp_insp_c_15 };
+_Static_assert(sizeof(sp_Spms1FaderState) <= 32767, "sp_Spms1FaderState: too large for the inspect table");
+#line 1 "<spinel-synthesized>"
+static const sp_insp_iv sp_insp_iv_16[] = {
+#line 1 "<spinel-synthesized>"
+  { 4462, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_fade_position), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4484, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_fade_direction), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4507, 0, __builtin_offsetof(sp_Spms1FaderState, iv_mute_count), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4519, 2, __builtin_offsetof(sp_Spms1FaderState, iv_mute_waiting), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4533, 0, __builtin_offsetof(sp_Spms1FaderState, iv_save_count), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4545, 2, __builtin_offsetof(sp_Spms1FaderState, iv_save_waiting), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4559, 0, __builtin_offsetof(sp_Spms1FaderState, iv_program_count), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4574, 2, __builtin_offsetof(sp_Spms1FaderState, iv_program_waiting), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+  { 4591, 0, __builtin_offsetof(sp_Spms1FaderState, iv_output_hold_buffers), -1, -1, 0, 0 },
+#line 1 "<spinel-synthesized>"
+};
+#line 1 "<spinel-synthesized>"
+static const sp_insp_cls sp_insp_c_16 = { "Spms1FaderState", 9, 0, 0, 0, sp_insp_iv_16, NULL };
+#line 1 "<spinel-synthesized>"
+static const sp_insp_cls *const sp_insp_tab[17] = { [2] = &sp_insp_c_2, [5] = &sp_insp_c_5, [6] = &sp_insp_c_6, [7] = &sp_insp_c_7, [8] = &sp_insp_c_8, [9] = &sp_insp_c_9, [10] = &sp_insp_c_10, [11] = &sp_insp_c_11, [12] = &sp_insp_c_12, [13] = &sp_insp_c_13, [14] = &sp_insp_c_14, [15] = &sp_insp_c_15, [16] = &sp_insp_c_16 };
 #line 1 "<spinel-synthesized>"
 static int sp_insp_set(const sp_insp_iv *v, const char *o) {
 #line 1 "<spinel-synthesized>"
@@ -3479,7 +3555,7 @@ static const char *sp_insp_walk_row(const sp_insp_cls *d, int cls_id, void *p) {
 #line 1 "<spinel-synthesized>"
 static const char *sp_insp_walk(int cls_id, void *p) {
 #line 1 "<spinel-synthesized>"
-  const sp_insp_cls *d = cls_id >= 0 && cls_id < 16 ? sp_insp_tab[cls_id] : NULL;
+  const sp_insp_cls *d = cls_id >= 0 && cls_id < 17 ? sp_insp_tab[cls_id] : NULL;
 #line 1 "<spinel-synthesized>"
   return d ? sp_insp_walk_row(d, cls_id, p) : "#<Object>";
 #line 1 "<spinel-synthesized>"
@@ -3672,461 +3748,667 @@ static sp_float sp_Dsp_s_smooth(sp_ofloat lv_target, sp_ofloat lv_value, sp_floa
   return SP_FLT(0.0);
 #line 39 "spms1_dsp.rb"
 }
-#line 51 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_handle(sp_int lv_message) {
-#line 51 "spms1_control.rb"
-    sp_int lv_status = 0;
-#line 51 "spms1_control.rb"
-    sp_int lv_data_1 = 0;
-#line 51 "spms1_control.rb"
-    sp_int lv_data_2 = 0;
-#line 51 "spms1_control.rb"
+#line 31 "spms1_midi_parser.rb"
+static void sp_MidiRxState_initialize(sp_MidiRxState *self) {
+#line 32 "spms1_midi_parser.rb"
+  self->iv_hold = 0LL;
+#line 33 "spms1_midi_parser.rb"
+  self->iv_values_left = 0LL;
+#line 34 "spms1_midi_parser.rb"
+  self->iv_values_ch = 0LL;
+#line 35 "spms1_midi_parser.rb"
+  self->iv_values_nrpn = 0LL;
+#line 36 "spms1_midi_parser.rb"
+  self->iv_values_from = 0LL;
+#line 36 "spms1_midi_parser.rb"
+}
+#line 41 "spms1_midi_parser.rb"
+static inline void sp_midi_receive(void) {
+#line 41 "spms1_midi_parser.rb"
+    SP_GC_SAVE();
+#line 41 "spms1_midi_parser.rb"
+    struct { sp_gc_frame_hdr h; void **p[1]; } _gcf = {{0, 1}}; SP_GC_ROOT_FRAME(_gcf);
+#line 41 "spms1_midi_parser.rb"
+    sp_MidiRxState * lv_rx = NULL;
+#line 41 "spms1_midi_parser.rb"
+    _gcf.p[0] = SP_GC_ENTRY_PTR(lv_rx);
+#line 41 "spms1_midi_parser.rb"
+    sp_int lv_count = 0;
+#line 41 "spms1_midi_parser.rb"
+    sp_int lv_byte = 0;
+#line 42 "spms1_midi_parser.rb"
+  lv_rx = (sp_init_in_progress_MIDI_RX ? (sp_raise_cls("NameError", "uninitialized constant MIDI_RX"), cst_MIDI_RX) : cst_MIDI_RX);
+#line 43 "spms1_midi_parser.rb"
+  if (((lv_rx)->iv_hold > 0LL)) {
+#line 44 "spms1_midi_parser.rb"
+    sp_MidiRxState * _t1 = lv_rx;
+#line 44 "spms1_midi_parser.rb"
+    _t1->iv_hold = (sp_int_sub(_t1->iv_hold, 1LL));
+#line 45 "spms1_midi_parser.rb"
+    return;
+#line 45 "spms1_midi_parser.rb"
+  }
+#line 47 "spms1_midi_parser.rb"
+  if (((lv_rx)->iv_values_left > 0LL)) {
+#line 48 "spms1_midi_parser.rb"
+    sp_midi_write_sysex_values();
+#line 49 "spms1_midi_parser.rb"
+    return;
+#line 49 "spms1_midi_parser.rb"
+  }
+#line 51 "spms1_midi_parser.rb"
+  lv_count = 0LL;
+#line 52 "spms1_midi_parser.rb"
+  while ((((lv_count < 16LL) && ((lv_rx)->iv_hold == 0LL)) && ((lv_rx)->iv_values_left == 0LL))) {
+#line 53 "spms1_midi_parser.rb"
+    lv_byte = ((sp_int)(receive_midi_byte()));
+#line 54 "spms1_midi_parser.rb"
+    if ((lv_byte < 0LL)) {
+#line 54 "spms1_midi_parser.rb"
+      return;
+#line 54 "spms1_midi_parser.rb"
+    }
+#line 55 "spms1_midi_parser.rb"
+    sp_midi_parse_byte((lv_byte >> 8LL), (lv_byte & 255LL));
+#line 56 "spms1_midi_parser.rb"
+    lv_count = (sp_int_add(lv_count, 1LL));
+#line 56 "spms1_midi_parser.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 56 "spms1_midi_parser.rb"
+  }
+#line 58 "spms1_midi_parser.rb"
+  0;
+#line 58 "spms1_midi_parser.rb"
+}
+#line 61 "spms1_midi_parser.rb"
+static inline void sp_midi_write_sysex_values(void) {
+#line 61 "spms1_midi_parser.rb"
+    SP_GC_SAVE();
+#line 61 "spms1_midi_parser.rb"
+    struct { sp_gc_frame_hdr h; void **p[1]; } _gcf = {{0, 1}}; SP_GC_ROOT_FRAME(_gcf);
+#line 61 "spms1_midi_parser.rb"
+    sp_MidiRxState * lv_rx = NULL;
+#line 61 "spms1_midi_parser.rb"
+    _gcf.p[0] = SP_GC_ENTRY_PTR(lv_rx);
+#line 61 "spms1_midi_parser.rb"
+    sp_int lv_count = 0;
+#line 61 "spms1_midi_parser.rb"
+    sp_int lv_i = 0;
+#line 62 "spms1_midi_parser.rb"
+  lv_rx = (sp_init_in_progress_MIDI_RX ? (sp_raise_cls("NameError", "uninitialized constant MIDI_RX"), cst_MIDI_RX) : cst_MIDI_RX);
+#line 63 "spms1_midi_parser.rb"
+  lv_count = (((lv_rx)->iv_values_left < 16LL) ? (lv_rx)->iv_values_left : 16LL);
+#line 64 "spms1_midi_parser.rb"
+  lv_i = 0LL;
+#line 65 "spms1_midi_parser.rb"
+  while ((lv_i < lv_count)) {
+#line 66 "spms1_midi_parser.rb"
+    ({ sp_int _t1 = (lv_rx)->iv_values_ch; sp_int _t2 = sp_int_add((lv_rx)->iv_values_nrpn, lv_i); sp_oint _t3 = sp_IntArray_oget(cst_MIDI_RX_SYSEX, sp_int_add((lv_rx)->iv_values_from, lv_i)); (set_midi_nrpn_value(((uint8_t)(_t1)), ((int32_t)(_t2)), ((uint8_t)sp_ffi_int_of_i(_t3))), (sp_int)0); });
+#line 67 "spms1_midi_parser.rb"
+    lv_i = (sp_int_add(lv_i, 1LL));
+#line 67 "spms1_midi_parser.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 67 "spms1_midi_parser.rb"
+  }
+#line 69 "spms1_midi_parser.rb"
+  sp_MidiRxState * _t5 = lv_rx;
+#line 69 "spms1_midi_parser.rb"
+  _t5->iv_values_nrpn = (sp_int_add(_t5->iv_values_nrpn, lv_count));
+#line 70 "spms1_midi_parser.rb"
+  sp_MidiRxState * _t6 = lv_rx;
+#line 70 "spms1_midi_parser.rb"
+  _t6->iv_values_from = (sp_int_add(_t6->iv_values_from, lv_count));
+#line 71 "spms1_midi_parser.rb"
+  (lv_rx)->iv_values_left = sp_int_sub((lv_rx)->iv_values_left, lv_count);
+#line 71 "spms1_midi_parser.rb"
+}
+#line 76 "spms1_midi_parser.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_parse_byte(sp_int lv_port, sp_int lv_byte) {
+#line 76 "spms1_midi_parser.rb"
+    SP_GC_SAVE();
+#line 76 "spms1_midi_parser.rb"
+    sp_oint lv_size = sp_oint_of(0);
+#line 77 "spms1_midi_parser.rb"
+  if ((lv_byte >= 248LL)) {
+#line 77 "spms1_midi_parser.rb"
+    return;
+#line 77 "spms1_midi_parser.rb"
+  }
+#line 78 "spms1_midi_parser.rb"
+  lv_size = sp_IntArray_oget(cst_MIDI_RX_SYSEX_SIZE, lv_port);
+#line 79 "spms1_midi_parser.rb"
+  if ((lv_byte < 128LL)) {
+#line 80 "spms1_midi_parser.rb"
+    if (({ sp_int _t1 = sp_oint_val(lv_size, ">"), _t1_r = 0LL; _t1 > _t1_r; })) {
+#line 81 "spms1_midi_parser.rb"
+      if (({ sp_int _t2 = lv_size.v, _t2_r = 128LL; _t2 < _t2_r; })) {
+#line 81 "spms1_midi_parser.rb"
+        sp_IntArray_set(cst_MIDI_RX_SYSEX, sp_int_add(sp_int_mul(lv_port, 128LL), lv_size.v), lv_byte);
+#line 81 "spms1_midi_parser.rb"
+      }
+#line 82 "spms1_midi_parser.rb"
+      if (({ sp_int _t3 = lv_size.v, _t3_r = 128LL; _t3 <= _t3_r; })) {
+#line 82 "spms1_midi_parser.rb"
+        sp_IntArray_set(cst_MIDI_RX_SYSEX_SIZE, lv_port, sp_int_add(lv_size.v, 1LL));
+#line 82 "spms1_midi_parser.rb"
+      }
+#line 82 "spms1_midi_parser.rb"
+    }
+#line 82 "spms1_midi_parser.rb"
+    else {
+#line 84 "spms1_midi_parser.rb"
+      sp_midi_parse_data(lv_port, lv_byte);
+#line 84 "spms1_midi_parser.rb"
+    }
+#line 86 "spms1_midi_parser.rb"
+    return;
+#line 86 "spms1_midi_parser.rb"
+  }
+#line 88 "spms1_midi_parser.rb"
+  sp_IntArray_set(cst_MIDI_RX_SYSEX_SIZE, lv_port, 0LL);
+#line 89 "spms1_midi_parser.rb"
+  sp_IntArray_set(cst_MIDI_RX_DATA_1, lv_port, -1LL);
+#line 90 "spms1_midi_parser.rb"
+  { sp_IntArray *_t5 = cst_MIDI_RX_STATUS; SP_GC_ROOT(_t5); sp_int _t4 = lv_port; sp_IntArray_set(_t5, _t4, ((lv_byte < 240LL) ? lv_byte : 0LL)); }
+#line 91 "spms1_midi_parser.rb"
+  if ((lv_byte == 240LL)) {
+#line 92 "spms1_midi_parser.rb"
+    sp_IntArray_set(cst_MIDI_RX_SYSEX, sp_int_mul(lv_port, 128LL), lv_byte);
+#line 93 "spms1_midi_parser.rb"
+    sp_IntArray_set(cst_MIDI_RX_SYSEX_SIZE, lv_port, 1LL);
+#line 93 "spms1_midi_parser.rb"
+  }
+#line 94 "spms1_midi_parser.rb"
+  else if ((((lv_byte == 247LL) && ({ sp_int _t7 = sp_oint_val(lv_size, ">"), _t7_r = 0LL; _t7 > _t7_r; })) && ({ sp_int _t6 = lv_size.v, _t6_r = 128LL; _t6 < _t6_r; }))) {
+#line 95 "spms1_midi_parser.rb"
+    sp_IntArray_set(cst_MIDI_RX_SYSEX, sp_int_add(sp_int_mul(lv_port, 128LL), lv_size.v), lv_byte);
+#line 96 "spms1_midi_parser.rb"
+    sp_midi_sysex(sp_int_mul(lv_port, 128LL), sp_int_add(lv_size.v, 1LL));
+#line 96 "spms1_midi_parser.rb"
+  }
+#line 96 "spms1_midi_parser.rb"
+}
+#line 100 "spms1_midi_parser.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_parse_data(sp_int lv_port, sp_int lv_byte) {
+#line 100 "spms1_midi_parser.rb"
+    sp_oint lv_status = sp_oint_of(0);
+#line 100 "spms1_midi_parser.rb"
+    sp_oint lv_data_1 = sp_oint_of(0);
+#line 101 "spms1_midi_parser.rb"
+  lv_status = sp_IntArray_oget(cst_MIDI_RX_STATUS, lv_port);
+#line 102 "spms1_midi_parser.rb"
+  if (({ sp_oint _t1 = lv_status; !_t1.nil && _t1.v == 0LL; })) {
+#line 102 "spms1_midi_parser.rb"
+    return;
+#line 102 "spms1_midi_parser.rb"
+  }
+#line 103 "spms1_midi_parser.rb"
+  if (((sp_oint_bitrecv(lv_status, "&") & 224LL) == 192LL)) {
+#line 104 "spms1_midi_parser.rb"
+    sp_midi_handle(lv_status, sp_oint_of(lv_byte), 0LL);
+#line 104 "spms1_midi_parser.rb"
+  }
+#line 105 "spms1_midi_parser.rb"
+  else if (({ sp_int _t3 = sp_IntArray_get_ck(cst_MIDI_RX_DATA_1, lv_port, "<"), _t3_r = 0LL; _t3 < _t3_r; })) {
+#line 106 "spms1_midi_parser.rb"
+    sp_IntArray_set(cst_MIDI_RX_DATA_1, lv_port, lv_byte);
+#line 106 "spms1_midi_parser.rb"
+  }
+#line 106 "spms1_midi_parser.rb"
+  else {
+#line 108 "spms1_midi_parser.rb"
+    lv_data_1 = sp_IntArray_oget(cst_MIDI_RX_DATA_1, lv_port);
+#line 109 "spms1_midi_parser.rb"
+    sp_IntArray_set(cst_MIDI_RX_DATA_1, lv_port, -1LL);
+#line 110 "spms1_midi_parser.rb"
+    sp_midi_handle(lv_status, lv_data_1, lv_byte);
+#line 110 "spms1_midi_parser.rb"
+  }
+#line 110 "spms1_midi_parser.rb"
+}
+#line 44 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_handle(sp_oint lv_status, sp_oint lv_data_1, sp_int lv_data_2) {
+#line 44 "spms1_control.rb"
     sp_int lv_ch = 0;
-#line 51 "spms1_control.rb"
+#line 44 "spms1_control.rb"
     sp_int lv_kind = 0;
-#line 52 "spms1_control.rb"
-  lv_status = (lv_message & 255LL);
-#line 53 "spms1_control.rb"
-  lv_data_1 = ((lv_message >> 8LL) & 127LL);
-#line 54 "spms1_control.rb"
-  lv_data_2 = ((lv_message >> 16LL) & 127LL);
-#line 55 "spms1_control.rb"
-  lv_ch = (lv_status & 15LL);
-#line 56 "spms1_control.rb"
-  lv_kind = (lv_status & 240LL);
-#line 57 "spms1_control.rb"
+#line 45 "spms1_control.rb"
+  lv_ch = (sp_oint_bitrecv(lv_status, "&") & 15LL);
+#line 46 "spms1_control.rb"
+  lv_kind = (sp_oint_bitrecv(lv_status, "&") & 240LL);
+#line 47 "spms1_control.rb"
   if ((lv_kind == 128LL)) {
-#line 58 "spms1_control.rb"
+#line 48 "spms1_control.rb"
     sp_midi_note_off(lv_ch, lv_data_1);
+#line 48 "spms1_control.rb"
+  }
+#line 49 "spms1_control.rb"
+  else if ((lv_kind == 144LL)) {
+#line 50 "spms1_control.rb"
+    if ((lv_data_2 == 0LL)) {
+#line 51 "spms1_control.rb"
+      sp_midi_note_off(lv_ch, lv_data_1);
+#line 51 "spms1_control.rb"
+    }
+#line 51 "spms1_control.rb"
+    else {
+#line 53 "spms1_control.rb"
+      ((void)(sp_midi_note_on(lv_ch, lv_data_1)), (const char *)0);
+#line 53 "spms1_control.rb"
+    }
+#line 53 "spms1_control.rb"
+  }
+#line 55 "spms1_control.rb"
+  else if ((lv_kind == 176LL)) {
+#line 56 "spms1_control.rb"
+    sp_midi_control_change(lv_ch, lv_data_1, lv_data_2);
+#line 56 "spms1_control.rb"
+  }
+#line 57 "spms1_control.rb"
+  else if ((lv_kind == 192LL)) {
+#line 58 "spms1_control.rb"
+    if (({ sp_int _t1 = sp_oint_val(lv_data_1, "<"), _t1_r = 16LL; _t1 < _t1_r; })) {
+#line 58 "spms1_control.rb"
+      (request_midi_program(((uint8_t)(lv_ch)), ((uint8_t)(lv_data_1.v))), (sp_int)0);
+#line 58 "spms1_control.rb"
+    }
 #line 58 "spms1_control.rb"
   }
 #line 59 "spms1_control.rb"
-  else if ((lv_kind == 144LL)) {
-#line 60 "spms1_control.rb"
-    if ((lv_data_2 == 0LL)) {
-#line 61 "spms1_control.rb"
-      sp_midi_note_off(lv_ch, lv_data_1);
-#line 61 "spms1_control.rb"
-    }
-#line 61 "spms1_control.rb"
-    else {
-#line 63 "spms1_control.rb"
-      ((void)(sp_midi_note_on(lv_ch, lv_data_1)), (const char *)0);
-#line 63 "spms1_control.rb"
-    }
-#line 63 "spms1_control.rb"
-  }
-#line 65 "spms1_control.rb"
-  else if ((lv_kind == 176LL)) {
-#line 66 "spms1_control.rb"
-    sp_midi_control_change(lv_ch, lv_data_1, lv_data_2);
-#line 66 "spms1_control.rb"
-  }
-#line 67 "spms1_control.rb"
-  else if ((lv_kind == 192LL)) {
-#line 68 "spms1_control.rb"
-    if ((lv_data_1 < 16LL)) {
-#line 68 "spms1_control.rb"
-      (request_midi_program(((uint8_t)(lv_ch)), ((uint8_t)(lv_data_1))), (sp_int)0);
-#line 68 "spms1_control.rb"
-    }
-#line 68 "spms1_control.rb"
-  }
-#line 69 "spms1_control.rb"
   else if ((lv_kind == 224LL)) {
-#line 70 "spms1_control.rb"
-    (set_midi_pitch_bend(((uint8_t)(lv_ch)), ((int32_t)(sp_int_sub((sp_int_shl(lv_data_2, 7LL) | lv_data_1), 8192LL)))), (sp_int)0);
-#line 70 "spms1_control.rb"
+#line 60 "spms1_control.rb"
+    (set_midi_pitch_bend(((uint8_t)(lv_ch)), ((int32_t)(sp_int_sub((sp_int_shl(lv_data_2, 7LL) | sp_oint_opnd(lv_data_1)), 8192LL)))), (sp_int)0);
+#line 60 "spms1_control.rb"
   }
-#line 71 "spms1_control.rb"
-  else if ((lv_status == 240LL)) {
-#line 72 "spms1_control.rb"
-    ((void)(sp_midi_sysex((lv_message >> 8LL))), (const char *)0);
-#line 72 "spms1_control.rb"
-  }
-#line 72 "spms1_control.rb"
+#line 60 "spms1_control.rb"
 }
-#line 79 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_note_on(sp_int lv_ch, sp_int lv_pitch) {
-#line 79 "spms1_control.rb"
+#line 67 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_note_on(sp_int lv_ch, sp_oint lv_pitch) {
+#line 67 "spms1_control.rb"
     SP_GC_SAVE();
-#line 80 "spms1_control.rb"
+#line 68 "spms1_control.rb"
   if ((((sp_int)(get_midi_note_on_state(((uint8_t)(lv_ch))))) == 0LL)) {
-#line 81 "spms1_control.rb"
+#line 69 "spms1_control.rb"
     sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
-#line 81 "spms1_control.rb"
+#line 69 "spms1_control.rb"
   }
-#line 82 "spms1_control.rb"
-  else if ((lv_pitch != ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch))))))) {
+#line 70 "spms1_control.rb"
+  else if (({ sp_oint _t2 = lv_pitch; sp_oint _t3 = sp_oint_of(((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch)))))); !sp_oint_eq(_t2, _t3); })) {
+#line 71 "spms1_control.rb"
+    { sp_IntArray *_t6 = cst_PREV_PITCH; SP_GC_ROOT(_t6); sp_int _t5 = lv_ch; sp_IntArray_set(_t6, _t5, ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch)))))); }
+#line 71 "spms1_control.rb"
+  }
+#line 73 "spms1_control.rb"
+  (set_midi_note_on_pitch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(lv_pitch))), (sp_int)0);
+#line 74 "spms1_control.rb"
+  (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(1LL))), (sp_int)0);
+#line 74 "spms1_control.rb"
+}
+#line 77 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_note_off(sp_int lv_ch, sp_oint lv_pitch) {
+#line 78 "spms1_control.rb"
+  if (({ sp_oint _t1 = lv_pitch; sp_oint _t2 = sp_oint_of(((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch)))))); sp_oint_eq(_t1, _t2); })) {
+#line 79 "spms1_control.rb"
+    if (({ sp_oint _t4 = sp_IntArray_oget(cst_PREV_PITCH, lv_ch); sp_oint _t5 = sp_oint_of(255LL); !sp_oint_eq(_t4, _t5); })) {
+#line 80 "spms1_control.rb"
+      (set_midi_note_on_pitch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PREV_PITCH, lv_ch)))), (sp_int)0);
+#line 81 "spms1_control.rb"
+      sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
+#line 81 "spms1_control.rb"
+    }
+#line 81 "spms1_control.rb"
+    else {
 #line 83 "spms1_control.rb"
-    { sp_IntArray *_t4 = cst_PREV_PITCH; SP_GC_ROOT(_t4); sp_int _t3 = lv_ch; sp_IntArray_set(_t4, _t3, ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch)))))); }
+      (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(0LL))), (sp_int)0);
+#line 83 "spms1_control.rb"
+    }
 #line 83 "spms1_control.rb"
   }
 #line 85 "spms1_control.rb"
-  (set_midi_note_on_pitch(((uint8_t)(lv_ch)), ((uint8_t)(lv_pitch))), (sp_int)0);
+  else if (({ sp_oint _t8 = lv_pitch; sp_oint _t9 = sp_IntArray_oget(cst_PREV_PITCH, lv_ch); sp_oint_eq(_t8, _t9); })) {
 #line 86 "spms1_control.rb"
-  (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(1LL))), (sp_int)0);
+    sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
+#line 86 "spms1_control.rb"
+  }
 #line 86 "spms1_control.rb"
 }
-#line 89 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_note_off(sp_int lv_ch, sp_int lv_pitch) {
-#line 90 "spms1_control.rb"
-  if ((lv_pitch == ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch))))))) {
-#line 91 "spms1_control.rb"
-    if (({ sp_oint _t2 = sp_IntArray_oget(cst_PREV_PITCH, lv_ch); sp_oint _t3 = sp_oint_of(255LL); !sp_oint_eq(_t2, _t3); })) {
 #line 92 "spms1_control.rb"
-      (set_midi_note_on_pitch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PREV_PITCH, lv_ch)))), (sp_int)0);
+static inline SP_ALWAYS_INLINE void sp_midi_control_change(sp_int lv_ch, sp_oint lv_number, sp_int lv_value) {
+#line 92 "spms1_control.rb"
+    sp_oint lv_msb = sp_oint_of(0);
 #line 93 "spms1_control.rb"
-      sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
-#line 93 "spms1_control.rb"
-    }
-#line 93 "spms1_control.rb"
-    else {
+  if (({ sp_int _t1 = sp_oint_val(lv_number, ">="), _t1_r = 120LL; _t1 >= _t1_r; })) {
+#line 94 "spms1_control.rb"
+    sp_midi_channel_mode(lv_ch, lv_number.v);
 #line 95 "spms1_control.rb"
-      (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(0LL))), (sp_int)0);
-#line 95 "spms1_control.rb"
-    }
+    return;
 #line 95 "spms1_control.rb"
   }
 #line 97 "spms1_control.rb"
-  else if (({ sp_oint _t6 = sp_oint_of(lv_pitch); sp_oint _t7 = sp_IntArray_oget(cst_PREV_PITCH, lv_ch); sp_oint_eq(_t6, _t7); })) {
+  (set_midi_cc_value(((uint8_t)(lv_ch)), ((uint8_t)(lv_number.v)), ((uint8_t)(lv_value))), (sp_int)0);
 #line 98 "spms1_control.rb"
-    sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
-#line 98 "spms1_control.rb"
-  }
-#line 98 "spms1_control.rb"
-}
-#line 104 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_control_change(sp_int lv_ch, sp_int lv_number, sp_int lv_value) {
-#line 104 "spms1_control.rb"
-    sp_oint lv_msb = sp_oint_of(0);
-#line 105 "spms1_control.rb"
-  if ((lv_number >= 120LL)) {
-#line 106 "spms1_control.rb"
-    sp_midi_channel_mode(lv_ch, lv_number);
-#line 107 "spms1_control.rb"
-    return;
-#line 107 "spms1_control.rb"
-  }
-#line 109 "spms1_control.rb"
-  (set_midi_cc_value(((uint8_t)(lv_ch)), ((uint8_t)(lv_number)), ((uint8_t)(lv_value))), (sp_int)0);
-#line 110 "spms1_control.rb"
-  if ((lv_number == 99LL)) {
-#line 111 "spms1_control.rb"
+  if (({ sp_oint _t3 = lv_number; !_t3.nil && _t3.v == 99LL; })) {
+#line 99 "spms1_control.rb"
     sp_IntArray_set(cst_NRPN_MSB, lv_ch, lv_value);
-#line 112 "spms1_control.rb"
+#line 100 "spms1_control.rb"
     sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(1));
-#line 112 "spms1_control.rb"
+#line 100 "spms1_control.rb"
   }
-#line 113 "spms1_control.rb"
-  else if ((lv_number == 98LL)) {
-#line 114 "spms1_control.rb"
+#line 101 "spms1_control.rb"
+  else if (({ sp_oint _t5 = lv_number; !_t5.nil && _t5.v == 98LL; })) {
+#line 102 "spms1_control.rb"
     sp_IntArray_set(cst_NRPN_LSB, lv_ch, lv_value);
-#line 115 "spms1_control.rb"
+#line 103 "spms1_control.rb"
     sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(1));
-#line 115 "spms1_control.rb"
+#line 103 "spms1_control.rb"
   }
-#line 116 "spms1_control.rb"
-  else if (((lv_number == 101LL) || (lv_number == 100LL))) {
-#line 117 "spms1_control.rb"
+#line 104 "spms1_control.rb"
+  else if ((({ sp_oint _t9 = lv_number; !_t9.nil && _t9.v == 101LL; }) || ({ sp_oint _t7 = lv_number; !_t7.nil && _t7.v == 100LL; }))) {
+#line 105 "spms1_control.rb"
     sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(0));
-#line 117 "spms1_control.rb"
+#line 105 "spms1_control.rb"
   }
-#line 118 "spms1_control.rb"
-  else if (((lv_number == 6LL) && sp_poly_truthy(sp_PolyArray_get(cst_NRPN_SELECTED, lv_ch)))) {
-#line 119 "spms1_control.rb"
+#line 106 "spms1_control.rb"
+  else if ((({ sp_oint _t11 = lv_number; !_t11.nil && _t11.v == 6LL; }) && sp_poly_truthy(sp_PolyArray_get(cst_NRPN_SELECTED, lv_ch)))) {
+#line 107 "spms1_control.rb"
     lv_msb = sp_IntArray_oget(cst_NRPN_MSB, lv_ch);
-#line 120 "spms1_control.rb"
-    if (({ sp_oint _t2 = lv_msb; sp_oint _t3 = sp_oint_of(117LL); sp_oint_eq(_t2, _t3); })) {
-#line 121 "spms1_control.rb"
-      sp_int _t4 = lv_ch;
-#line 121 "spms1_control.rb"
-      sp_midi_system_entry(_t4, sp_IntArray_oget(cst_NRPN_LSB, lv_ch), lv_value);
-#line 121 "spms1_control.rb"
+#line 108 "spms1_control.rb"
+    if (({ sp_oint _t13 = lv_msb; sp_oint _t14 = sp_oint_of(117LL); sp_oint_eq(_t13, _t14); })) {
+#line 109 "spms1_control.rb"
+      sp_int _t15 = lv_ch;
+#line 109 "spms1_control.rb"
+      sp_midi_system_entry(_t15, sp_IntArray_oget(cst_NRPN_LSB, lv_ch), lv_value);
+#line 109 "spms1_control.rb"
     }
-#line 122 "spms1_control.rb"
-    else if (({ sp_int _t5 = sp_oint_val(lv_msb, ">="), _t5_r = 112LL; _t5 >= _t5_r; })) {
-#line 123 "spms1_control.rb"
+#line 110 "spms1_control.rb"
+    else if (({ sp_int _t16 = sp_oint_val(lv_msb, ">="), _t16_r = 112LL; _t16 >= _t16_r; })) {
+#line 111 "spms1_control.rb"
       (set_midi_nrpn_value(((uint8_t)(lv_ch)), ((int32_t)((sp_int_shl(sp_int_sub(lv_msb.v, 112LL), 7LL) | sp_IntArray_get_opnd(cst_NRPN_LSB, lv_ch)))), ((uint8_t)(lv_value))), (sp_int)0);
-#line 123 "spms1_control.rb"
+#line 111 "spms1_control.rb"
     }
-#line 123 "spms1_control.rb"
+#line 111 "spms1_control.rb"
   }
-#line 123 "spms1_control.rb"
+#line 111 "spms1_control.rb"
 }
-#line 130 "spms1_control.rb"
+#line 118 "spms1_control.rb"
 static inline SP_ALWAYS_INLINE void sp_midi_channel_mode(sp_int lv_ch, sp_int lv_number) {
-#line 131 "spms1_control.rb"
+#line 119 "spms1_control.rb"
   if ((lv_number == 121LL)) {
-#line 132 "spms1_control.rb"
+#line 120 "spms1_control.rb"
     (set_midi_pitch_bend(((uint8_t)(lv_ch)), ((int32_t)(0LL))), (sp_int)0);
-#line 133 "spms1_control.rb"
+#line 121 "spms1_control.rb"
     (set_midi_cc_value(((uint8_t)(lv_ch)), ((uint8_t)(1LL)), ((uint8_t)(0LL))), (sp_int)0);
-#line 134 "spms1_control.rb"
+#line 122 "spms1_control.rb"
     sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(0));
-#line 134 "spms1_control.rb"
+#line 122 "spms1_control.rb"
   }
-#line 135 "spms1_control.rb"
+#line 123 "spms1_control.rb"
   else if ((lv_number != 122LL)) {
-#line 136 "spms1_control.rb"
+#line 124 "spms1_control.rb"
     sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
-#line 137 "spms1_control.rb"
+#line 125 "spms1_control.rb"
     (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(0LL))), (sp_int)0);
-#line 137 "spms1_control.rb"
+#line 125 "spms1_control.rb"
   }
-#line 137 "spms1_control.rb"
+#line 125 "spms1_control.rb"
 }
-#line 143 "spms1_control.rb"
+#line 131 "spms1_control.rb"
 static inline SP_ALWAYS_INLINE void sp_midi_system_entry(sp_int lv_ch, sp_oint lv_lsb, sp_int lv_value) {
-#line 143 "spms1_control.rb"
+#line 131 "spms1_control.rb"
     sp_bool lv_on = 0;
-#line 143 "spms1_control.rb"
+#line 131 "spms1_control.rb"
     sp_bool lv_muted = 0;
-#line 144 "spms1_control.rb"
+#line 132 "spms1_control.rb"
   lv_on = (lv_value >= 64LL);
-#line 145 "spms1_control.rb"
+#line 133 "spms1_control.rb"
   lv_muted = (((sp_int)(get_midi_mute(((uint8_t)(lv_ch))))) != 0LL);
-#line 146 "spms1_control.rb"
+#line 134 "spms1_control.rb"
   if (({ sp_oint _t2 = lv_lsb; sp_oint _t3 = sp_oint_of(0LL); sp_oint_eq(_t2, _t3); })) {
-#line 147 "spms1_control.rb"
+#line 135 "spms1_control.rb"
     (set_midi_mute(((uint8_t)(lv_ch)), ((uint8_t)((lv_on ? 1LL : 0LL)))), (sp_int)0);
-#line 147 "spms1_control.rb"
+#line 135 "spms1_control.rb"
   }
-#line 148 "spms1_control.rb"
+#line 136 "spms1_control.rb"
   else if ((({ sp_oint _t5 = lv_lsb; sp_oint _t6 = sp_oint_of(1LL); sp_oint_eq(_t5, _t6); }) && lv_on)) {
-#line 149 "spms1_control.rb"
+#line 137 "spms1_control.rb"
     (reset_midi_patch(((uint8_t)(lv_ch))), (sp_int)0);
-#line 149 "spms1_control.rb"
+#line 138 "spms1_control.rb"
+    ((sp_init_in_progress_MIDI_RX ? (sp_raise_cls("NameError", "uninitialized constant MIDI_RX"), cst_MIDI_RX) : cst_MIDI_RX))->iv_hold = 8LL;
+#line 138 "spms1_control.rb"
   }
-#line 150 "spms1_control.rb"
+#line 139 "spms1_control.rb"
   else if (((({ sp_oint _t8 = lv_lsb; sp_oint _t9 = sp_oint_of(2LL); sp_oint_eq(_t8, _t9); }) && lv_on) && lv_muted)) {
-#line 151 "spms1_control.rb"
+#line 140 "spms1_control.rb"
     (save_midi_patch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
+#line 141 "spms1_control.rb"
+    ((sp_init_in_progress_MIDI_RX ? (sp_raise_cls("NameError", "uninitialized constant MIDI_RX"), cst_MIDI_RX) : cst_MIDI_RX))->iv_hold = 8LL;
+#line 142 "spms1_control.rb"
+    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
+#line 142 "spms1_control.rb"
+  }
+#line 143 "spms1_control.rb"
+  else if (((({ sp_oint _t11 = lv_lsb; sp_oint _t12 = sp_oint_of(3LL); sp_oint_eq(_t11, _t12); }) && lv_on) && lv_muted)) {
+#line 144 "spms1_control.rb"
+    (load_midi_patch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
+#line 145 "spms1_control.rb"
+    ((sp_init_in_progress_MIDI_RX ? (sp_raise_cls("NameError", "uninitialized constant MIDI_RX"), cst_MIDI_RX) : cst_MIDI_RX))->iv_hold = 8LL;
+#line 146 "spms1_control.rb"
+    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
+#line 146 "spms1_control.rb"
+  }
+#line 147 "spms1_control.rb"
+  else if ((({ sp_oint _t14 = lv_lsb; sp_oint _t15 = sp_oint_of(4LL); sp_oint_eq(_t14, _t15); }) && (lv_value < 8LL))) {
+#line 148 "spms1_control.rb"
+    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, lv_value);
+#line 148 "spms1_control.rb"
+  }
+#line 149 "spms1_control.rb"
+  else if (((({ sp_oint _t16 = lv_lsb; sp_oint _t17 = sp_oint_of(5LL); sp_oint_eq(_t16, _t17); }) && lv_on) && lv_muted)) {
+#line 150 "spms1_control.rb"
+    (clear_midi_program(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
+#line 151 "spms1_control.rb"
+    ((sp_init_in_progress_MIDI_RX ? (sp_raise_cls("NameError", "uninitialized constant MIDI_RX"), cst_MIDI_RX) : cst_MIDI_RX))->iv_hold = 8LL;
 #line 152 "spms1_control.rb"
     sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
 #line 152 "spms1_control.rb"
   }
 #line 153 "spms1_control.rb"
-  else if (((({ sp_oint _t11 = lv_lsb; sp_oint _t12 = sp_oint_of(3LL); sp_oint_eq(_t11, _t12); }) && lv_on) && lv_muted)) {
-#line 154 "spms1_control.rb"
-    (load_midi_patch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
-#line 155 "spms1_control.rb"
-    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
-#line 155 "spms1_control.rb"
-  }
-#line 156 "spms1_control.rb"
-  else if ((({ sp_oint _t14 = lv_lsb; sp_oint _t15 = sp_oint_of(4LL); sp_oint_eq(_t14, _t15); }) && (lv_value < 8LL))) {
-#line 157 "spms1_control.rb"
-    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, lv_value);
-#line 157 "spms1_control.rb"
-  }
-#line 158 "spms1_control.rb"
-  else if (((({ sp_oint _t16 = lv_lsb; sp_oint _t17 = sp_oint_of(5LL); sp_oint_eq(_t16, _t17); }) && lv_on) && lv_muted)) {
-#line 159 "spms1_control.rb"
-    (clear_midi_program(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
-#line 160 "spms1_control.rb"
-    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
-#line 160 "spms1_control.rb"
-  }
-#line 161 "spms1_control.rb"
   else if ((({ sp_oint _t19 = lv_lsb; sp_oint _t20 = sp_oint_of(6LL); sp_oint_eq(_t19, _t20); }) && lv_on)) {
-#line 162 "spms1_control.rb"
+#line 154 "spms1_control.rb"
     (request_midi_dump(((uint8_t)(lv_ch))), (sp_int)0);
-#line 162 "spms1_control.rb"
+#line 154 "spms1_control.rb"
   }
-#line 162 "spms1_control.rb"
+#line 154 "spms1_control.rb"
 }
-#line 169 "spms1_control.rb"
-static void sp_midi_sysex(sp_int lv_size) {
-#line 169 "spms1_control.rb"
-    sp_int lv_ch = 0;
-#line 169 "spms1_control.rb"
+#line 162 "spms1_control.rb"
+static void sp_midi_sysex(sp_int lv_base, sp_int lv_size) {
+#line 162 "spms1_control.rb"
+    SP_GC_SAVE();
+#line 162 "spms1_control.rb"
+    struct { sp_gc_frame_hdr h; void **p[1]; } _gcf = {{0, 1}}; SP_GC_ROOT_FRAME(_gcf);
+#line 162 "spms1_control.rb"
+    sp_IntArray * lv_bytes = NULL;
+#line 162 "spms1_control.rb"
+    _gcf.p[0] = SP_GC_ENTRY_PTR(lv_bytes);
+#line 162 "spms1_control.rb"
+    sp_oint lv_ch = sp_oint_of(0);
+#line 162 "spms1_control.rb"
     sp_int lv_i = 0;
-#line 169 "spms1_control.rb"
-    sp_int lv_command = 0;
-#line 170 "spms1_control.rb"
+#line 162 "spms1_control.rb"
+    sp_oint lv_command = sp_oint_of(0);
+#line 163 "spms1_control.rb"
+  lv_bytes = cst_MIDI_RX_SYSEX;
+#line 164 "spms1_control.rb"
   if ((lv_size < sp_int_add(11LL, 1LL))) {
-#line 170 "spms1_control.rb"
+#line 164 "spms1_control.rb"
     return;
-#line 170 "spms1_control.rb"
+#line 164 "spms1_control.rb"
   }
-#line 171 "spms1_control.rb"
-  if (((((sp_int)(get_sysex_byte(((int32_t)(0LL))))) != 240LL) || (((sp_int)(get_sysex_byte(((int32_t)(sp_int_sub(lv_size, 1LL)))))) != 247LL))) {
-#line 171 "spms1_control.rb"
+#line 165 "spms1_control.rb"
+  if (((({ sp_oint _t5 = sp_IntArray_oget(lv_bytes, sp_int_add(lv_base, 1LL)); _t5.nil || _t5.v != 125LL; }) || ({ sp_oint _t3 = sp_IntArray_oget(lv_bytes, sp_int_add(lv_base, 2LL)); _t3.nil || _t3.v != 83LL; })) || ({ sp_oint _t1 = sp_IntArray_oget(lv_bytes, sp_int_add(lv_base, 3LL)); _t1.nil || _t1.v != 49LL; }))) {
+#line 165 "spms1_control.rb"
     return;
-#line 171 "spms1_control.rb"
+#line 165 "spms1_control.rb"
   }
-#line 172 "spms1_control.rb"
-  if ((((((sp_int)(get_sysex_byte(((int32_t)(1LL))))) != 125LL) || (((sp_int)(get_sysex_byte(((int32_t)(2LL))))) != 83LL)) || (((sp_int)(get_sysex_byte(((int32_t)(3LL))))) != 49LL))) {
-#line 172 "spms1_control.rb"
+#line 166 "spms1_control.rb"
+  lv_ch = sp_IntArray_oget(lv_bytes, sp_int_add(lv_base, 4LL));
+#line 167 "spms1_control.rb"
+  if (({ sp_int _t7 = sp_oint_val(lv_ch, ">="), _t7_r = 16LL; _t7 >= _t7_r; })) {
+#line 167 "spms1_control.rb"
     return;
-#line 172 "spms1_control.rb"
+#line 167 "spms1_control.rb"
+  }
+#line 168 "spms1_control.rb"
+  lv_i = 0LL;
+#line 169 "spms1_control.rb"
+  while ((lv_i < 5LL)) {
+#line 170 "spms1_control.rb"
+    if (({ sp_oint _t9 = sp_IntArray_oget(lv_bytes, sp_int_add(sp_int_add(lv_base, 6LL), lv_i)); sp_int _t10 = ((sp_int)(get_patch_spec_hash_byte(((int32_t)(lv_i))))); ({ sp_oint _t11 = _t9; sp_oint _t12 = sp_oint_of(_t10); !sp_oint_eq(_t11, _t12); }); })) {
+#line 170 "spms1_control.rb"
+      return;
+#line 170 "spms1_control.rb"
+    }
+#line 171 "spms1_control.rb"
+    lv_i = (sp_int_add(lv_i, 1LL));
+#line 171 "spms1_control.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 171 "spms1_control.rb"
   }
 #line 173 "spms1_control.rb"
-  lv_ch = ((sp_int)(get_sysex_byte(((int32_t)(4LL)))));
+  lv_command = sp_IntArray_oget(lv_bytes, sp_int_add(lv_base, 5LL));
 #line 174 "spms1_control.rb"
-  if ((lv_ch >= 16LL)) {
-#line 174 "spms1_control.rb"
-    return;
-#line 174 "spms1_control.rb"
-  }
+  if (({ sp_oint _t13 = lv_command; sp_oint _t14 = sp_oint_of(2LL); sp_oint_eq(_t13, _t14); })) {
 #line 175 "spms1_control.rb"
-  lv_i = 0LL;
+    ((void)(sp_midi_sysex_name(lv_ch.v, sp_int_add(lv_base, 11LL), sp_int_sub(sp_int_sub(lv_size, 1LL), 11LL))), (const char *)0);
+#line 175 "spms1_control.rb"
+  }
 #line 176 "spms1_control.rb"
-  while ((lv_i < 5LL)) {
+  else if ((({ sp_oint _t15 = lv_command; sp_oint _t16 = sp_oint_of(1LL); sp_oint_eq(_t15, _t16); }) && (lv_size >= sp_int_add(13LL, 1LL)))) {
 #line 177 "spms1_control.rb"
-    if (({ sp_int _t9 = ((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(6LL, lv_i)))))); sp_int _t10 = ((sp_int)(get_patch_spec_hash_byte(((int32_t)(lv_i))))); (_t9 != _t10); })) {
+    sp_oint _t17 = lv_ch;
 #line 177 "spms1_control.rb"
-      return;
+    sp_oint _t18 = sp_IntArray_oget(lv_bytes, sp_int_add(lv_base, 11LL));
 #line 177 "spms1_control.rb"
-    }
-#line 178 "spms1_control.rb"
-    lv_i = (sp_int_add(lv_i, 1LL));
-#line 178 "spms1_control.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 178 "spms1_control.rb"
+    sp_midi_sysex_nrpn(sp_oint_arg(_t17), _t18, sp_IntArray_oget(lv_bytes, sp_int_add(lv_base, 12LL)), sp_int_add(lv_base, 13LL), sp_int_sub(sp_int_sub(lv_size, 1LL), 13LL));
+#line 177 "spms1_control.rb"
   }
-#line 180 "spms1_control.rb"
-  lv_command = ((sp_int)(get_sysex_byte(((int32_t)(5LL)))));
+#line 177 "spms1_control.rb"
+}
 #line 181 "spms1_control.rb"
-  if ((lv_command == 2LL)) {
+static inline void sp_midi_sysex_name(sp_int lv_ch, sp_int lv_from, sp_int lv_count) {
+#line 181 "spms1_control.rb"
+    SP_GC_SAVE();
+#line 181 "spms1_control.rb"
+    struct { sp_gc_frame_hdr h; void **p[1]; } _gcf = {{0, 1}}; SP_GC_ROOT_FRAME(_gcf);
+#line 181 "spms1_control.rb"
+    sp_IntArray * lv_bytes = NULL;
+#line 181 "spms1_control.rb"
+    _gcf.p[0] = SP_GC_ENTRY_PTR(lv_bytes);
+#line 181 "spms1_control.rb"
+    sp_int lv_i = 0;
+#line 181 "spms1_control.rb"
+    sp_oint lv_c = sp_oint_of(0);
 #line 182 "spms1_control.rb"
-    ((void)(sp_midi_sysex_name(lv_ch, lv_size)), (const char *)0);
-#line 182 "spms1_control.rb"
-  }
+  lv_bytes = cst_MIDI_RX_SYSEX;
 #line 183 "spms1_control.rb"
-  else if ((lv_command == 1LL)) {
-#line 184 "spms1_control.rb"
-    ((void)(sp_midi_sysex_nrpn(lv_ch, lv_size)), (const char *)0);
-#line 184 "spms1_control.rb"
-  }
-#line 184 "spms1_control.rb"
-}
-#line 188 "spms1_control.rb"
-static inline void sp_midi_sysex_name(sp_int lv_ch, sp_int lv_size) {
-#line 188 "spms1_control.rb"
-    sp_int lv_count = 0;
-#line 188 "spms1_control.rb"
-    sp_int lv_i = 0;
-#line 188 "spms1_control.rb"
-    sp_int lv_c = 0;
-#line 189 "spms1_control.rb"
-  lv_count = sp_int_sub(sp_int_sub(lv_size, 1LL), 11LL);
-#line 190 "spms1_control.rb"
   if ((lv_count > 32LL)) {
-#line 190 "spms1_control.rb"
+#line 183 "spms1_control.rb"
     return;
-#line 190 "spms1_control.rb"
+#line 183 "spms1_control.rb"
   }
+#line 184 "spms1_control.rb"
+  lv_i = 0LL;
+#line 185 "spms1_control.rb"
+  {
+#line 185 "spms1_control.rb"
+    sp_int *_hcd1_0; sp_int _hcl1_0; sp_int _hcw1_0; sp_int _hcr1_0;
+#define _SP_HCR1() ({ { sp_IntArray *_a = lv_bytes; _hcd1_0 = _a ? _a->data + _a->start : NULL; _hcl1_0 = _a ? _a->len : 0; _hcr1_0 = _a ? SP_INT_NILFREE_LEN(_a) : 0; _hcw1_0 = _a && !_a->frozen ? _hcr1_0 : 0; } (void)0; })
+#line 185 "spms1_control.rb"
+    _SP_HCR1();
+#line 185 "spms1_control.rb"
+  if (SP_LIKELY(((lv_i < lv_count)) && SP_CHUNK_FITS(lv_i, lv_count, 1024, 1LL, 1, 0))) {
+#line 185 "spms1_control.rb"
+    do {
+#line 186 "spms1_control.rb"
+      lv_c = ({ sp_int _t2 = sp_int_add(lv_from, lv_i); SP_LIKELY((unsigned long long)_t2 < (unsigned long long)_hcr1_0) ? sp_oint_of(_hcd1_0[_t2]) : sp_IntArray_oget(lv_bytes, _t2); });
+#line 187 "spms1_control.rb"
+      if ((({ sp_int _t3 = sp_oint_val(lv_c, "<"), _t3_r = 32LL; _t3 < _t3_r; }) || (lv_c.v > 126LL))) {
+#line 187 "spms1_control.rb"
+        return;
+#line 187 "spms1_control.rb"
+      }
+#line 188 "spms1_control.rb"
+      lv_i = (sp_int_add(lv_i, 1LL));
+#line 188 "spms1_control.rb"
+    } while ((lv_i < lv_count));
+#line 188 "spms1_control.rb"
+  } else
+#line 188 "spms1_control.rb"
+  while (({ if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise(), _SP_HCR1(); (lv_i < lv_count); })) {
+#line 188 "spms1_control.rb"
+    sp_int _pr1 = SP_CHUNK_RUN(lv_i, lv_count, 1024, 1LL, 1, 0);
+#line 188 "spms1_control.rb"
+    do {
+#line 186 "spms1_control.rb"
+      lv_c = ({ sp_int _t4 = sp_int_add(lv_from, lv_i); SP_LIKELY((unsigned long long)_t4 < (unsigned long long)_hcr1_0) ? sp_oint_of(_hcd1_0[_t4]) : sp_IntArray_oget(lv_bytes, _t4); });
+#line 187 "spms1_control.rb"
+      if ((({ sp_int _t5 = sp_oint_val(lv_c, "<"), _t5_r = 32LL; _t5 < _t5_r; }) || (lv_c.v > 126LL))) {
+#line 187 "spms1_control.rb"
+        return;
+#line 187 "spms1_control.rb"
+      }
+#line 188 "spms1_control.rb"
+      lv_i = (sp_int_add(lv_i, 1LL));
+#line 188 "spms1_control.rb"
+    } while (SP_CHUNK_MORE(lv_i, <, _pr1));
+#line 188 "spms1_control.rb"
+    if (!((lv_i < lv_count))) break;
+#line 188 "spms1_control.rb"
+  }
+#undef _SP_HCR1
+#line 188 "spms1_control.rb"
+  }
+#line 190 "spms1_control.rb"
+  lv_i = 0LL;
 #line 191 "spms1_control.rb"
-  lv_i = 0LL;
-#line 192 "spms1_control.rb"
-  while ((lv_i < lv_count)) {
-#line 193 "spms1_control.rb"
-    lv_c = ((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(11LL, lv_i))))));
-#line 194 "spms1_control.rb"
-    if (((lv_c < 32LL) || (lv_c > 126LL))) {
-#line 194 "spms1_control.rb"
-      return;
-#line 194 "spms1_control.rb"
-    }
-#line 195 "spms1_control.rb"
-    lv_i = (sp_int_add(lv_i, 1LL));
-#line 195 "spms1_control.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 195 "spms1_control.rb"
-  }
-#line 197 "spms1_control.rb"
-  lv_i = 0LL;
-#line 198 "spms1_control.rb"
   while ((lv_i < 32LL)) {
+#line 192 "spms1_control.rb"
+    (set_midi_patch_name(((uint8_t)(lv_ch)), ((int32_t)(lv_i)), ((uint8_t)sp_ffi_int_of_i(((lv_i < lv_count) ? sp_IntArray_oget(lv_bytes, sp_int_add(lv_from, lv_i)) : sp_oint_of(0LL))))), (sp_int)0);
+#line 193 "spms1_control.rb"
+    lv_i = (sp_int_add(lv_i, 1LL));
+#line 193 "spms1_control.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 193 "spms1_control.rb"
+  }
+#line 193 "spms1_control.rb"
+}
+#line 198 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_sysex_nrpn(sp_int lv_ch, sp_oint lv_category, sp_oint lv_entry, sp_int lv_from, sp_int lv_count) {
+#line 198 "spms1_control.rb"
+    SP_GC_SAVE();
+#line 198 "spms1_control.rb"
+    struct { sp_gc_frame_hdr h; void **p[1]; } _gcf = {{0, 1}}; SP_GC_ROOT_FRAME(_gcf);
+#line 198 "spms1_control.rb"
+    sp_MidiRxState * lv_rx = NULL;
+#line 198 "spms1_control.rb"
+    _gcf.p[0] = SP_GC_ENTRY_PTR(lv_rx);
 #line 199 "spms1_control.rb"
-    (set_midi_patch_name(((uint8_t)(lv_ch)), ((int32_t)(lv_i)), ((uint8_t)(((lv_i < lv_count) ? ((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(11LL, lv_i)))))) : 0LL)))), (sp_int)0);
-#line 200 "spms1_control.rb"
-    lv_i = (sp_int_add(lv_i, 1LL));
-#line 200 "spms1_control.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 200 "spms1_control.rb"
-  }
-#line 200 "spms1_control.rb"
-}
-#line 204 "spms1_control.rb"
-static void sp_midi_sysex_nrpn(sp_int lv_ch, sp_int lv_size) {
-#line 204 "spms1_control.rb"
-    sp_int lv_category = 0;
-#line 204 "spms1_control.rb"
-    sp_int lv_entry = 0;
-#line 204 "spms1_control.rb"
-    sp_int lv_count = 0;
-#line 204 "spms1_control.rb"
-    sp_int lv_i = 0;
-#line 205 "spms1_control.rb"
-  if ((lv_size < sp_int_add(13LL, 1LL))) {
-#line 205 "spms1_control.rb"
+  if ((({ sp_oint _t1o = lv_category; sp_int _t1_r = sp_idiv(cst_NRPN_SIZE, 128LL); sp_int _t1 = sp_oint_val(_t1o, ">="); _t1 >= _t1_r; }) || (sp_int_add(sp_oint_val(lv_entry, "+"), lv_count) > 128LL))) {
+#line 199 "spms1_control.rb"
     return;
-#line 205 "spms1_control.rb"
+#line 199 "spms1_control.rb"
   }
-#line 206 "spms1_control.rb"
-  lv_category = ((sp_int)(get_sysex_byte(((int32_t)(11LL)))));
-#line 207 "spms1_control.rb"
-  lv_entry = ((sp_int)(get_sysex_byte(((int32_t)(12LL)))));
-#line 208 "spms1_control.rb"
-  lv_count = sp_int_sub(sp_int_sub(lv_size, 1LL), 13LL);
-#line 209 "spms1_control.rb"
-  if (((lv_category >= sp_idiv(cst_NRPN_SIZE, 128LL)) || (sp_int_add(lv_entry, lv_count) > 128LL))) {
-#line 209 "spms1_control.rb"
-    return;
-#line 209 "spms1_control.rb"
-  }
-#line 210 "spms1_control.rb"
-  lv_i = 0LL;
-#line 211 "spms1_control.rb"
-  while ((lv_i < lv_count)) {
-#line 212 "spms1_control.rb"
-    if ((((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(13LL, lv_i)))))) >= 128LL)) {
-#line 212 "spms1_control.rb"
-      return;
-#line 212 "spms1_control.rb"
-    }
-#line 213 "spms1_control.rb"
-    lv_i = (sp_int_add(lv_i, 1LL));
-#line 213 "spms1_control.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 213 "spms1_control.rb"
-  }
-#line 215 "spms1_control.rb"
-  lv_i = 0LL;
-#line 216 "spms1_control.rb"
-  while ((lv_i < lv_count)) {
-#line 217 "spms1_control.rb"
-    (set_midi_nrpn_value(((uint8_t)(lv_ch)), ((int32_t)(sp_int_add(sp_int_add(sp_int_shl(lv_category, 7LL), lv_entry), lv_i))), ((uint8_t)(((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(13LL, lv_i))))))))), (sp_int)0);
-#line 218 "spms1_control.rb"
-    lv_i = (sp_int_add(lv_i, 1LL));
-#line 218 "spms1_control.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 218 "spms1_control.rb"
-  }
-#line 218 "spms1_control.rb"
-}
-#line 223 "spms1_control.rb"
-static inline void sp_midi_receive(void) {
-#line 223 "spms1_control.rb"
-    sp_int lv_message = 0;
-#line 224 "spms1_control.rb"
-  lv_message = ((sp_int)(receive_midi_message()));
-#line 225 "spms1_control.rb"
-  while ((lv_message >= 0LL)) {
-#line 226 "spms1_control.rb"
-    sp_midi_handle(lv_message);
-#line 227 "spms1_control.rb"
-    lv_message = ((sp_int)(receive_midi_message()));
-#line 227 "spms1_control.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 227 "spms1_control.rb"
-  }
-#line 229 "spms1_control.rb"
-  0;
-#line 229 "spms1_control.rb"
+#line 200 "spms1_control.rb"
+  lv_rx = (sp_init_in_progress_MIDI_RX ? (sp_raise_cls("NameError", "uninitialized constant MIDI_RX"), cst_MIDI_RX) : cst_MIDI_RX);
+#line 201 "spms1_control.rb"
+  (lv_rx)->iv_values_ch = lv_ch;
+#line 202 "spms1_control.rb"
+  (lv_rx)->iv_values_nrpn = sp_int_add(sp_int_shl(lv_category.v, 7LL), lv_entry.v);
+#line 203 "spms1_control.rb"
+  (lv_rx)->iv_values_from = lv_from;
+#line 204 "spms1_control.rb"
+  (lv_rx)->iv_values_left = lv_count;
+#line 204 "spms1_control.rb"
 }
 #line 39 "spms1_pitch.rb"
 static void sp_Pitch_initialize(sp_Pitch *self, sp_int lv_sample_rate) {
@@ -11799,9 +12081,9 @@ sp_int sp_Spms1_s_process_buffer(void) {
 #line 727 "spms1_main.rb"
   lv_output_hold_buffers = (lv_fader_state)->iv_output_hold_buffers;
 #line 729 "spms1_main.rb"
-  ((void)(sp_midi_receive()), (const char *)0);
-#line 731 "spms1_main.rb"
   (start_debug_measure(), (sp_int)0);
+#line 731 "spms1_main.rb"
+  ((void)(sp_midi_receive()), (const char *)0);
 #line 733 "spms1_main.rb"
   sp_int _t2 = 5LL;
 #line 733 "spms1_main.rb"
@@ -12935,6 +13217,8 @@ static void sp_user_aset_dispatch(sp_RbVal a, sp_RbVal k, sp_RbVal v, sp_bool *h
 #line 1 "<spinel-synthesized>"
     case 15: sp_raise_poly_nomethod("[]=", a);
 #line 1 "<spinel-synthesized>"
+    case 16: sp_raise_poly_nomethod("[]=", a);
+#line 1 "<spinel-synthesized>"
     default: break;
 #line 1 "<spinel-synthesized>"
   }
@@ -13016,123 +13300,198 @@ static void sp_file_4_top(void) {
 #line 7 "spms1_control_host.rb"
     SP_GC_SAVE();
 #line 7 "spms1_control_host.rb"
-    struct { sp_gc_frame_hdr h; void **p[5]; } _gcf = {{0, 5}}; SP_GC_ROOT_FRAME(_gcf);
-#line 21 "spms1_control.rb"
-  cst_NO_NOTE = 255LL;
-#line 23 "spms1_control.rb"
-  cst_NRPN_MSB_BASE = 112LL;
-#line 24 "spms1_control.rb"
-  cst_NRPN_SYSTEM_MSB = 117LL;
-#line 25 "spms1_control.rb"
-  cst_NRPN_SIZE = ((sp_int)(get_nrpn_size()));
-#line 27 "spms1_control.rb"
-  cst_SYSTEM_MUTE = 0LL;
-#line 28 "spms1_control.rb"
-  cst_SYSTEM_RESET = 1LL;
-#line 29 "spms1_control.rb"
-  cst_SYSTEM_SAVE = 2LL;
-#line 30 "spms1_control.rb"
-  cst_SYSTEM_LOAD = 3LL;
-#line 31 "spms1_control.rb"
-  cst_SYSTEM_PROGRAM = 4LL;
-#line 32 "spms1_control.rb"
-  cst_SYSTEM_CLEAR = 5LL;
-#line 33 "spms1_control.rb"
-  cst_SYSTEM_DUMP = 6LL;
-#line 34 "spms1_control.rb"
-  cst_PROGRAMS = 8LL;
-#line 35 "spms1_control.rb"
-  cst_PROGRAMS_ALL = 16LL;
-#line 37 "spms1_control.rb"
-  cst_SYSEX_HEADER = 13LL;
-#line 38 "spms1_control.rb"
-  cst_SYSEX_NAME_HEADER = 11LL;
-#line 39 "spms1_control.rb"
-  cst_SYSEX_CMD_NRPN = 1LL;
-#line 40 "spms1_control.rb"
-  cst_SYSEX_CMD_NAME = 2LL;
-#line 41 "spms1_control.rb"
-  cst_NAME_SIZE = 32LL;
-#line 45 "spms1_control.rb"
-  sp_int _t3 = 16LL;
-#line 45 "spms1_control.rb"
-  sp_int _t4 = 255LL;
-#line 45 "spms1_control.rb"
-  sp_ary_new_size_chk(_t3);
-#line 45 "spms1_control.rb"
-  sp_IntArray *_t5 = sp_IntArray_new_fill(_t3, _t4);
-#line 45 "spms1_control.rb"
-  _gcf.p[0] = SP_GC_ENTRY_PTR(_t5);
-#line 45 "spms1_control.rb"
-  cst_PREV_PITCH = _t5;
-#line 46 "spms1_control.rb"
-  sp_int _t8 = 16LL;
-#line 46 "spms1_control.rb"
-  sp_int _t9 = 0LL;
-#line 46 "spms1_control.rb"
-  sp_ary_new_size_chk(_t8);
-#line 46 "spms1_control.rb"
-  sp_IntArray *_t10 = sp_IntArray_new_fill(_t8, _t9);
-#line 46 "spms1_control.rb"
-  _gcf.p[1] = SP_GC_ENTRY_PTR(_t10);
-#line 46 "spms1_control.rb"
-  cst_NRPN_MSB = _t10;
-#line 47 "spms1_control.rb"
-  sp_int _t13 = 16LL;
-#line 47 "spms1_control.rb"
-  sp_int _t14 = 0LL;
-#line 47 "spms1_control.rb"
-  sp_ary_new_size_chk(_t13);
-#line 47 "spms1_control.rb"
-  sp_IntArray *_t15 = sp_IntArray_new_fill(_t13, _t14);
-#line 47 "spms1_control.rb"
-  _gcf.p[2] = SP_GC_ENTRY_PTR(_t15);
-#line 47 "spms1_control.rb"
-  cst_NRPN_LSB = _t15;
-#line 48 "spms1_control.rb"
-  sp_int _t18 = 16LL;
-#line 48 "spms1_control.rb"
-  sp_RbVal _t19 = sp_box_bool(0);
-#line 48 "spms1_control.rb"
-  sp_ary_new_size_chk(_t18);
-#line 48 "spms1_control.rb"
-  sp_PolyArray *_t20 = sp_PolyArray_new();
-#line 48 "spms1_control.rb"
-  _gcf.p[3] = SP_GC_ENTRY_PTR(_t20);
-#line 48 "spms1_control.rb"
-  for (sp_int _t21 = 0; _t21 < _t18; _t21++) sp_PolyArray_push(_t20, _t19);
-#line 48 "spms1_control.rb"
-  cst_NRPN_SELECTED = _t20;
-#line 49 "spms1_control.rb"
-  sp_int _t23 = 16LL;
-#line 49 "spms1_control.rb"
-  sp_int _t24 = 0LL;
-#line 49 "spms1_control.rb"
-  sp_ary_new_size_chk(_t23);
-#line 49 "spms1_control.rb"
-  sp_IntArray *_t25 = sp_IntArray_new_fill(_t23, _t24);
-#line 49 "spms1_control.rb"
-  _gcf.p[4] = SP_GC_ENTRY_PTR(_t25);
-#line 49 "spms1_control.rb"
-  cst_PROGRAM_TARGET = _t25;
-#line 51 "spms1_control.rb"
-#line 79 "spms1_control.rb"
-#line 89 "spms1_control.rb"
-#line 104 "spms1_control.rb"
-#line 130 "spms1_control.rb"
-#line 143 "spms1_control.rb"
-#line 169 "spms1_control.rb"
-#line 188 "spms1_control.rb"
-#line 204 "spms1_control.rb"
-#line 223 "spms1_control.rb"
+    struct { sp_gc_frame_hdr h; void **p[4]; } _gcf = {{0, 4}}; SP_GC_ROOT_FRAME(_gcf);
+#line 14 "spms1_midi_parser.rb"
+  cst_MIDI_PORTS = 2LL;
+#line 15 "spms1_midi_parser.rb"
+  cst_MIDI_BYTES_PER_BUFFER = 16LL;
+#line 16 "spms1_midi_parser.rb"
+  cst_SYSEX_VALUES_PER_BUFFER = 16LL;
+#line 17 "spms1_midi_parser.rb"
+  cst_SYSEX_SIZE_MAX = 128LL;
+#line 18 "spms1_midi_parser.rb"
+  cst_HOLD_BUFFERS = 8LL;
+#line 22 "spms1_midi_parser.rb"
+  sp_int _t2 = 2LL;
+#line 22 "spms1_midi_parser.rb"
+  sp_int _t3 = 0LL;
+#line 22 "spms1_midi_parser.rb"
+  sp_ary_new_size_chk(_t2);
+#line 22 "spms1_midi_parser.rb"
+  sp_IntArray *_t4 = sp_IntArray_new_fill(_t2, _t3);
+#line 22 "spms1_midi_parser.rb"
+  _gcf.p[0] = SP_GC_ENTRY_PTR(_t4);
+#line 22 "spms1_midi_parser.rb"
+  cst_MIDI_RX_STATUS = _t4;
+#line 23 "spms1_midi_parser.rb"
+  sp_int _t7 = 2LL;
+#line 23 "spms1_midi_parser.rb"
+  sp_int _t8 = -1LL;
+#line 23 "spms1_midi_parser.rb"
+  sp_ary_new_size_chk(_t7);
+#line 23 "spms1_midi_parser.rb"
+  sp_IntArray *_t9 = sp_IntArray_new_fill(_t7, _t8);
+#line 23 "spms1_midi_parser.rb"
+  _gcf.p[1] = SP_GC_ENTRY_PTR(_t9);
+#line 23 "spms1_midi_parser.rb"
+  cst_MIDI_RX_DATA_1 = _t9;
+#line 24 "spms1_midi_parser.rb"
+  sp_int _t12 = 2LL;
+#line 24 "spms1_midi_parser.rb"
+  sp_int _t13 = 0LL;
+#line 24 "spms1_midi_parser.rb"
+  sp_ary_new_size_chk(_t12);
+#line 24 "spms1_midi_parser.rb"
+  sp_IntArray *_t14 = sp_IntArray_new_fill(_t12, _t13);
+#line 24 "spms1_midi_parser.rb"
+  _gcf.p[2] = SP_GC_ENTRY_PTR(_t14);
+#line 24 "spms1_midi_parser.rb"
+  cst_MIDI_RX_SYSEX_SIZE = _t14;
+#line 25 "spms1_midi_parser.rb"
+  sp_int _t17 = sp_int_mul(2LL, 128LL);
+#line 25 "spms1_midi_parser.rb"
+  sp_int _t18 = 0LL;
+#line 25 "spms1_midi_parser.rb"
+  sp_ary_new_size_chk(_t17);
+#line 25 "spms1_midi_parser.rb"
+  sp_IntArray *_t19 = sp_IntArray_new_fill(_t17, _t18);
+#line 25 "spms1_midi_parser.rb"
+  _gcf.p[3] = SP_GC_ENTRY_PTR(_t19);
+#line 25 "spms1_midi_parser.rb"
+  cst_MIDI_RX_SYSEX = _t19;
+#line 28 "spms1_midi_parser.rb"
+#line 39 "spms1_midi_parser.rb"
+  sp_init_in_progress_MIDI_RX = 1;
+#line 39 "spms1_midi_parser.rb"
+  cst_MIDI_RX = sp_MidiRxState_new();
+#line 39 "spms1_midi_parser.rb"
+  sp_init_in_progress_MIDI_RX = 0;
+#line 41 "spms1_midi_parser.rb"
+#line 61 "spms1_midi_parser.rb"
+#line 76 "spms1_midi_parser.rb"
+#line 100 "spms1_midi_parser.rb"
 }
-#line 223 "spms1_control.rb"
+#line 100 "spms1_midi_parser.rb"
 static void sp_file_5_top(void) {
-#line 223 "spms1_control.rb"
+#line 100 "spms1_midi_parser.rb"
     SP_GC_SAVE();
-#line 223 "spms1_control.rb"
+#line 100 "spms1_midi_parser.rb"
+    struct { sp_gc_frame_hdr h; void **p[5]; } _gcf = {{0, 5}}; SP_GC_ROOT_FRAME(_gcf);
+#line 14 "spms1_control.rb"
+  cst_NO_NOTE = 255LL;
+#line 16 "spms1_control.rb"
+  cst_NRPN_MSB_BASE = 112LL;
+#line 17 "spms1_control.rb"
+  cst_NRPN_SYSTEM_MSB = 117LL;
+#line 18 "spms1_control.rb"
+  cst_NRPN_SIZE = ((sp_int)(get_nrpn_size()));
+#line 20 "spms1_control.rb"
+  cst_SYSTEM_MUTE = 0LL;
+#line 21 "spms1_control.rb"
+  cst_SYSTEM_RESET = 1LL;
+#line 22 "spms1_control.rb"
+  cst_SYSTEM_SAVE = 2LL;
+#line 23 "spms1_control.rb"
+  cst_SYSTEM_LOAD = 3LL;
+#line 24 "spms1_control.rb"
+  cst_SYSTEM_PROGRAM = 4LL;
+#line 25 "spms1_control.rb"
+  cst_SYSTEM_CLEAR = 5LL;
+#line 26 "spms1_control.rb"
+  cst_SYSTEM_DUMP = 6LL;
+#line 27 "spms1_control.rb"
+  cst_PROGRAMS = 8LL;
+#line 28 "spms1_control.rb"
+  cst_PROGRAMS_ALL = 16LL;
+#line 30 "spms1_control.rb"
+  cst_SYSEX_HEADER = 13LL;
+#line 31 "spms1_control.rb"
+  cst_SYSEX_NAME_HEADER = 11LL;
+#line 32 "spms1_control.rb"
+  cst_SYSEX_CMD_NRPN = 1LL;
+#line 33 "spms1_control.rb"
+  cst_SYSEX_CMD_NAME = 2LL;
+#line 34 "spms1_control.rb"
+  cst_NAME_SIZE = 32LL;
+#line 38 "spms1_control.rb"
+  sp_int _t3 = 16LL;
+#line 38 "spms1_control.rb"
+  sp_int _t4 = 255LL;
+#line 38 "spms1_control.rb"
+  sp_ary_new_size_chk(_t3);
+#line 38 "spms1_control.rb"
+  sp_IntArray *_t5 = sp_IntArray_new_fill(_t3, _t4);
+#line 38 "spms1_control.rb"
+  _gcf.p[0] = SP_GC_ENTRY_PTR(_t5);
+#line 38 "spms1_control.rb"
+  cst_PREV_PITCH = _t5;
+#line 39 "spms1_control.rb"
+  sp_int _t8 = 16LL;
+#line 39 "spms1_control.rb"
+  sp_int _t9 = 0LL;
+#line 39 "spms1_control.rb"
+  sp_ary_new_size_chk(_t8);
+#line 39 "spms1_control.rb"
+  sp_IntArray *_t10 = sp_IntArray_new_fill(_t8, _t9);
+#line 39 "spms1_control.rb"
+  _gcf.p[1] = SP_GC_ENTRY_PTR(_t10);
+#line 39 "spms1_control.rb"
+  cst_NRPN_MSB = _t10;
+#line 40 "spms1_control.rb"
+  sp_int _t13 = 16LL;
+#line 40 "spms1_control.rb"
+  sp_int _t14 = 0LL;
+#line 40 "spms1_control.rb"
+  sp_ary_new_size_chk(_t13);
+#line 40 "spms1_control.rb"
+  sp_IntArray *_t15 = sp_IntArray_new_fill(_t13, _t14);
+#line 40 "spms1_control.rb"
+  _gcf.p[2] = SP_GC_ENTRY_PTR(_t15);
+#line 40 "spms1_control.rb"
+  cst_NRPN_LSB = _t15;
+#line 41 "spms1_control.rb"
+  sp_int _t18 = 16LL;
+#line 41 "spms1_control.rb"
+  sp_RbVal _t19 = sp_box_bool(0);
+#line 41 "spms1_control.rb"
+  sp_ary_new_size_chk(_t18);
+#line 41 "spms1_control.rb"
+  sp_PolyArray *_t20 = sp_PolyArray_new();
+#line 41 "spms1_control.rb"
+  _gcf.p[3] = SP_GC_ENTRY_PTR(_t20);
+#line 41 "spms1_control.rb"
+  for (sp_int _t21 = 0; _t21 < _t18; _t21++) sp_PolyArray_push(_t20, _t19);
+#line 41 "spms1_control.rb"
+  cst_NRPN_SELECTED = _t20;
+#line 42 "spms1_control.rb"
+  sp_int _t23 = 16LL;
+#line 42 "spms1_control.rb"
+  sp_int _t24 = 0LL;
+#line 42 "spms1_control.rb"
+  sp_ary_new_size_chk(_t23);
+#line 42 "spms1_control.rb"
+  sp_IntArray *_t25 = sp_IntArray_new_fill(_t23, _t24);
+#line 42 "spms1_control.rb"
+  _gcf.p[4] = SP_GC_ENTRY_PTR(_t25);
+#line 42 "spms1_control.rb"
+  cst_PROGRAM_TARGET = _t25;
+#line 44 "spms1_control.rb"
+#line 67 "spms1_control.rb"
+#line 77 "spms1_control.rb"
+#line 92 "spms1_control.rb"
+#line 118 "spms1_control.rb"
+#line 131 "spms1_control.rb"
+#line 162 "spms1_control.rb"
+#line 181 "spms1_control.rb"
+#line 198 "spms1_control.rb"
+}
+#line 198 "spms1_control.rb"
+static void sp_file_6_top(void) {
+#line 198 "spms1_control.rb"
+    SP_GC_SAVE();
+#line 198 "spms1_control.rb"
     struct { sp_gc_frame_hdr h; sp_RbVal v[1]; void **p[1]; } _gcf = {{1, 1}}; SP_GC_ROOT_FRAME(_gcf);
-#line 223 "spms1_control.rb"
+#line 198 "spms1_control.rb"
     sp_int lv_B19_p5Spms1_d2_5Pitch_0_i = 0;
 #line 1 "spms1_pitch.rb"
 
@@ -13179,7 +13538,7 @@ static void sp_file_5_top(void) {
 #line 37 "spms1_pitch.rb"
 }
 #line 37 "spms1_pitch.rb"
-static void sp_file_6_top(void) {
+static void sp_file_7_top(void) {
 #line 37 "spms1_pitch.rb"
     SP_GC_SAVE();
 #line 37 "spms1_pitch.rb"
@@ -13241,7 +13600,7 @@ static void sp_file_6_top(void) {
 #line 38 "spms1_env_gen.rb"
 }
 #line 38 "spms1_env_gen.rb"
-static void sp_file_7_top(void) {
+static void sp_file_8_top(void) {
 #line 38 "spms1_env_gen.rb"
     SP_GC_SAVE();
 #line 38 "spms1_env_gen.rb"
@@ -13289,7 +13648,7 @@ static void sp_file_7_top(void) {
 #line 35 "spms1_lfo.rb"
 }
 #line 35 "spms1_lfo.rb"
-static void sp_file_8_top(void) {
+static void sp_file_9_top(void) {
 #line 35 "spms1_lfo.rb"
     SP_GC_SAVE();
 #line 1 "spms1_mixer.rb"
@@ -13303,7 +13662,7 @@ static void sp_file_8_top(void) {
 #line 19 "spms1_mixer.rb"
 }
 #line 19 "spms1_mixer.rb"
-static void sp_file_9_top(void) {
+static void sp_file_10_top(void) {
 #line 19 "spms1_mixer.rb"
     SP_GC_SAVE();
 #line 19 "spms1_mixer.rb"
@@ -13357,7 +13716,7 @@ static void sp_file_9_top(void) {
 #line 34 "spms1_osc.rb"
 }
 #line 34 "spms1_osc.rb"
-static void sp_file_10_top(void) {
+static void sp_file_11_top(void) {
 #line 34 "spms1_osc.rb"
     SP_GC_SAVE();
 #line 1 "spms1_noise.rb"
@@ -13371,7 +13730,7 @@ static void sp_file_10_top(void) {
 #line 19 "spms1_noise.rb"
 }
 #line 19 "spms1_noise.rb"
-static void sp_file_11_top(void) {
+static void sp_file_12_top(void) {
 #line 19 "spms1_noise.rb"
     SP_GC_SAVE();
 #line 19 "spms1_noise.rb"
@@ -13629,7 +13988,7 @@ static void sp_file_11_top(void) {
 #line 217 "spms1_filter.rb"
 }
 #line 217 "spms1_filter.rb"
-static void sp_file_12_top(void) {
+static void sp_file_13_top(void) {
 #line 217 "spms1_filter.rb"
     SP_GC_SAVE();
 #line 217 "spms1_filter.rb"
@@ -13729,7 +14088,7 @@ static void sp_file_12_top(void) {
 #line 83 "spms1_amp.rb"
 }
 #line 83 "spms1_amp.rb"
-static void sp_file_13_top(void) {
+static void sp_file_14_top(void) {
 #line 83 "spms1_amp.rb"
     SP_GC_SAVE();
 #line 83 "spms1_amp.rb"
@@ -13785,7 +14144,7 @@ static void sp_file_13_top(void) {
 #line 52 "spms1_chorus.rb"
 }
 #line 52 "spms1_chorus.rb"
-static void sp_file_14_top(void) {
+static void sp_file_15_top(void) {
 #line 52 "spms1_chorus.rb"
     SP_GC_SAVE();
 #line 1 "spms1_delay.rb"
@@ -13811,7 +14170,7 @@ static void sp_file_14_top(void) {
 #line 55 "spms1_delay.rb"
 }
 #line 55 "spms1_delay.rb"
-static void sp_file_15_top(void) {
+static void sp_file_16_top(void) {
 #line 55 "spms1_delay.rb"
     SP_GC_SAVE();
 #line 5 "spms1_patch.rb"
@@ -14989,33 +15348,35 @@ static void _sp_ext_body_Spms1_main(void){
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_1, sp_file_1_top);
 #line 2 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_2, sp_file_2_top);
-#line 6 "spms1_main.rb"
+#line 5 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_3, sp_file_3_top);
-#line 7 "spms1_main.rb"
+#line 6 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_4, sp_file_4_top);
-#line 11 "spms1_main.rb"
+#line 7 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_5, sp_file_5_top);
-#line 12 "spms1_main.rb"
+#line 11 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_6, sp_file_6_top);
-#line 13 "spms1_main.rb"
+#line 12 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_7, sp_file_7_top);
-#line 14 "spms1_main.rb"
+#line 13 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_8, sp_file_8_top);
-#line 15 "spms1_main.rb"
+#line 14 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_9, sp_file_9_top);
-#line 16 "spms1_main.rb"
+#line 15 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_10, sp_file_10_top);
-#line 17 "spms1_main.rb"
+#line 16 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_11, sp_file_11_top);
-#line 18 "spms1_main.rb"
+#line 17 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_12, sp_file_12_top);
-#line 19 "spms1_main.rb"
+#line 18 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_13, sp_file_13_top);
-#line 20 "spms1_main.rb"
+#line 19 "spms1_main.rb"
   (void)sp_Kernel_require_relative(NULL, &sp_loaded_14, sp_file_14_top);
+#line 20 "spms1_main.rb"
+  (void)sp_Kernel_require_relative(NULL, &sp_loaded_15, sp_file_15_top);
 #line 26 "spms1_main.rb"
 #line 30 "spms1_main.rb"
-  (void)sp_Kernel_require_relative(NULL, &sp_loaded_15, sp_file_15_top);
+  (void)sp_Kernel_require_relative(NULL, &sp_loaded_16, sp_file_16_top);
 #line 32 "spms1_main.rb"
   cst_MIDI_CH = 0LL;
 #line 33 "spms1_main.rb"

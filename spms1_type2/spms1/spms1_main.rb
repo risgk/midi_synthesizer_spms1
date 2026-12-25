@@ -1,9 +1,9 @@
 require_relative 'spms1_framework'
 require_relative 'spms1_dsp'
-# The MIDI handlers in Ruby, with Host, the C functions they call: SPMS-1 Web runs them here, at
-# the start of each buffer (see midi_receive in spms1_control.rb); elsewhere they find nothing to
-# take, mruby/c running them on core 0.
+# The MIDI in Ruby, the parser and the handlers, with Host, the C functions they call: they run here,
+# at the start of each buffer (see midi_receive in spms1_midi_parser.rb).
 require_relative 'spms1_control_host'
+require_relative 'spms1_midi_parser'
 require_relative 'spms1_control'
 # The file of each module class in spms1_patch.yaml, spms1_ and the class in snake case. Written by
 # patch_gen.
@@ -726,9 +726,9 @@ def Spms1.process_buffer
   program_waiting = fader_state.program_waiting
   output_hold_buffers = fader_state.output_hold_buffers
 
-  midi_receive
-
   C.start_debug_measure
+
+  midi_receive
 
   signals[SIGNAL_NOTE_PITCH] = C.get_midi_note_on_pitch(MIDI_CH).to_f * (1.0 / 120.0) - 0.5
   signals[SIGNAL_NOTE_GATE]  = C.get_midi_note_on_state(MIDI_CH).to_f

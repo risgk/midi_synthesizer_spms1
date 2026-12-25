@@ -338,6 +338,6 @@ module Host
     define_singleton_method(name) { |*| raise NotImplementedError, "Host.#{name} is not simulated" }
   end
 
-  def self.receive_midi_message = -1
+  def self.receive_midi_byte = -1
   def self.get_nrpn_size = 640
 end
