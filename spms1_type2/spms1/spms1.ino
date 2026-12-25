@@ -352,10 +352,17 @@ SPMS1_RAM_FUNC void stop_debug_measure(void) {
 // The parts of a Dump, a part a loop (about 1 ms): the run order (32 slots), the other entries of
 // the patch (g_spms1_patch_entries), each as NRPN (CC 99 only when the category changes, CC 98 and
 // CC 6), then the values of the CCs that the controls have, a CC each, then the name, a SysEx.
-// Each part waits while UART MIDI has no room for it (9 bytes), so that loop() never waits for it.
+// For UART MIDI, a part (the name's is the longest) is kept in a buffer, and goes to the FIFO of
+// SerialPIO, of 8 bytes, as there is room, so that loop() never waits for it.
 #define SPMS1_DUMP_RUN_ORDER (SPMS1_RUN_ORDER_SIZE)
 #define SPMS1_DUMP_ENTRIES   (SPMS1_DUMP_RUN_ORDER + (int32_t)(sizeof(g_spms1_patch_entries) / sizeof(g_spms1_patch_entries[0])))
 #define SPMS1_DUMP_CCS       (SPMS1_DUMP_ENTRIES + 128)
+
+#if defined(SPMS1_USE_UART_MIDI)
+uint8_t g_spms1_uart_dump[SPMS1_SYSEX_NAME_HEADER + SPMS1_PATCH_NAME_SIZE + 1];
+uint8_t g_spms1_uart_dump_size = 0;
+uint8_t g_spms1_uart_dump_sent = 0;
+#endif  // defined(SPMS1_USE_UART_MIDI)
 
 void spms1SendControlChange(uint8_t number, uint8_t value) {
 #if defined(SPMS1_USE_USB_MIDI)
@@ -365,7 +372,9 @@ void spms1SendControlChange(uint8_t number, uint8_t value) {
 #endif  // defined(SPMS1_USE_USB_MIDI)
 #if defined(SPMS1_USE_UART_MIDI)
   if (g_spms1_dump_ports & 2) {
-    UART_MIDI.sendControlChange(number, value, g_spms1_dump_ch + 1);
+    g_spms1_uart_dump[g_spms1_uart_dump_size++] = (uint8_t)(0xB0 | g_spms1_dump_ch);
+    g_spms1_uart_dump[g_spms1_uart_dump_size++] = number;
+    g_spms1_uart_dump[g_spms1_uart_dump_size++] = value;
   }
 #endif  // defined(SPMS1_USE_UART_MIDI)
 }
@@ -375,14 +384,19 @@ void spms1ProcessDump() {
   static uint8_t s_msb = 0xFF;
   static uint8_t s_order[SPMS1_RUN_ORDER_SIZE];
   static uint8_t s_ccs_sent[128 / 8];
+#if defined(SPMS1_USE_UART_MIDI)
+  while (g_spms1_uart_dump_sent < g_spms1_uart_dump_size && SPMS1_UART_MIDI_SERIAL.availableForWrite() > 0) {
+    SPMS1_UART_MIDI_SERIAL.write(g_spms1_uart_dump[g_spms1_uart_dump_sent++]);
+  }
+  if (g_spms1_uart_dump_sent < g_spms1_uart_dump_size) {
+    return;
+  }
+  g_spms1_uart_dump_size = 0;
+  g_spms1_uart_dump_sent = 0;
+#endif  // defined(SPMS1_USE_UART_MIDI)
   if (g_spms1_dump_ports == 0) {
     return;
   }
-#if defined(SPMS1_USE_UART_MIDI)
-  if ((g_spms1_dump_ports & 2) && (SPMS1_UART_MIDI_SERIAL.availableForWrite() < 9)) {
-    return;
-  }
-#endif  // defined(SPMS1_USE_UART_MIDI)
   const uint8_t ch = g_spms1_dump_ch;
 
   if (s_part == 0) {
@@ -469,7 +483,8 @@ void spms1ProcessDump() {
 #endif  // defined(SPMS1_USE_USB_MIDI)
 #if defined(SPMS1_USE_UART_MIDI)
   if (g_spms1_dump_ports & 2) {
-    UART_MIDI.sendSysEx(size, sysex, true);
+    memcpy(g_spms1_uart_dump, sysex, size);
+    g_spms1_uart_dump_size = (uint8_t)size;
   }
 #endif  // defined(SPMS1_USE_UART_MIDI)
 

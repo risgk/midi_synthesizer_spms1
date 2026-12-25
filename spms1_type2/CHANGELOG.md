@@ -4,6 +4,8 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.16.1 (2026-??-??):
+    - Fixes: Dump (NRPN 117/6) asked by UART MIDI was not sent, and no Dump was, by USB MIDI either, until power-up again
 - v0.16.0 (2026-12-25):
     - Not compatible:
         - Reset (NRPN 117/1) and the editor's Init put Initial on (the default patch before)
