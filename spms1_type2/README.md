@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.15.1
+MIDI Synthesizer SPMS-1 (type-2) v0.16.0
 ========================================
 
 - MIDI Synthesizer made with Spinel (Ruby AOT Compiler)

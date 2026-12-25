@@ -4,7 +4,7 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
-- v0.16.0 (2026-??-??):
+- v0.16.0 (2026-12-25):
     - Not compatible:
         - Reset (NRPN 117/1) and the editor's Init put Initial on (the default patch before)
         - A Program Change or Load (NRPN 117/3) to a program not saved puts Bass Lead on for #0, and Initial for #1-7 (nothing
