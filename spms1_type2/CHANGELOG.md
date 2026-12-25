@@ -6,11 +6,19 @@ revised.
 
 - v0.16.1 (2026-??-??):
     - **The RP2350 is not overclocked any more**: 150 MHz (153.6 MHz before), with I2S and PWM Audio
-        - I2S: `SPMS1_I2S_USE_153_6_MHZ` in "spms1.ino" sets it to 153.6 MHz as before (see README.md)
+        - I2S: `SPMS1_KEEP_SYSTEM_CLOCK` 0 in "spms1_synth.h" sets it to 153.6 MHz as before (see README.md)
         - PWM Audio: 5 PWM periods a sample, a carrier of 240 kHz (4 and 192 kHz before); `SPMS1_PWM_AUDIO_SUBPERIODS` is 1 or 5
     - Lighter: about 110 us less of a buffer (estimated at the same clock), the sound the same: the lookup tables, the limiter's
       and the delay's lines and the output buffer are plain memory of the sketch, not Arrays
     - Core 1 (the synth) goes first where both cores access the same SRAM bank, and its modules are apart from its code
+    - **The MIDI parsed and handled on core 1**, in Ruby compiled by Spinel with the synth ("spms1_midi_parser.rb" is new); core 0
+      only passes the bytes on. mruby/c on core 0 and Arduino MIDI Library are not used by the sketch any more
+        - USB MIDI and UART MIDI are merged by the message, and what a buffer does for MIDI is limited, so that a burst cannot
+          take it over its time
+        - Debug Print: `midi queue` and `clock` in place of `midi max` and `failed`
+    - **An API (trial)**: "spms1_synth.h", to use the synth from another program, in C or Ruby, by MIDI bytes; the sketch,
+      "spms1.ino", uses it. `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h"
+    - **Auto Play (trial)**: a sequencer in Ruby on mruby/c, in the simulators (`--sequencer`) and SPMS-1 Web
     - Fixes: Dump (NRPN 117/6) asked by UART MIDI was not sent, and no Dump was, by USB MIDI either, until power-up again
 - v0.16.0 (2026-12-25):
     - Not compatible:

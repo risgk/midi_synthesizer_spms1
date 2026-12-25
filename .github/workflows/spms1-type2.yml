@@ -22,7 +22,6 @@ permissions:
 env:
   ARDUINO_CLI_VERSION: '1.5.1'
   ARDUINO_PICO_VERSION: '6.5.0'  # The same as "This sketch is tested with version ..." in spms1_type2/README.md
-  MIDI_LIBRARY_VERSION: '5.0.2'
   ARDUINO_PICO_INDEX_URL: 'https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json'
   EMSDK_VERSION: '6.0.12'  # Emscripten, for SPMS-1 Web (the version spms1_type2/web/README.md names)
   EMSDK_QUIET: '1'
@@ -46,11 +45,10 @@ jobs:
           curl -fsSL "https://downloads.arduino.cc/arduino-cli/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz" | tar -xz -C "$RUNNER_TEMP" arduino-cli
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
-      - name: Install the core and the library
+      - name: Install the core
         run: |
           arduino-cli core update-index --additional-urls "$ARDUINO_PICO_INDEX_URL"
           arduino-cli core install "rp2040:rp2040@$ARDUINO_PICO_VERSION" --additional-urls "$ARDUINO_PICO_INDEX_URL"
-          arduino-cli lib install "MIDI Library@$MIDI_LIBRARY_VERSION"
 
       - name: Build (I2S and PWM Audio)
         id: build
@@ -63,9 +61,9 @@ jobs:
           arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/i2s" spms1
           cp "$RUNNER_TEMP/out/i2s/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_i2s.ino.uf2"
 
-          # PWM Audio: "spms1/spms1.ino" with SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S uncommented
-          sed -i 's|^//#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|' spms1/spms1.ino
-          grep -q '^#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S' spms1/spms1.ino
+          # PWM Audio: "spms1/spms1_synth.h" with SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S uncommented
+          sed -i 's|^//#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|' spms1/spms1_synth.h
+          grep -q '^#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S' spms1/spms1_synth.h
           arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/pwm_audio" spms1
           cp "$RUNNER_TEMP/out/pwm_audio/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_pwm_audio.ino.uf2"
 
@@ -117,7 +115,7 @@ jobs:
       - name: Check that the files generated from spms1_patch.yaml are up to date
         run: ruby patch_gen/spms1_patch_gen.rb --check
 
-      # mrbc, for the bytecode of the MIDI handlers in Ruby (spms1/control_gen.sh): mruby 4.1.1, the
+      # mrbc, for the bytecode of the sequencer in Ruby (spms1/sequencer_gen.sh): mruby 4.1.1, the
       # version the one committed was made with
       - uses: actions/cache@v6
         id: mruby-cache
@@ -132,15 +130,15 @@ jobs:
           cd ~/mruby
           rake -j"$(nproc)"
 
-      - name: Check that the bytecode of the MIDI handlers is up to date
+      - name: Check that the bytecode of the sequencer is up to date
         run: |
-          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/control_gen.sh
-          if ! git diff --exit-code --stat -- spms1/spms1_control_bytecode.c; then
-            echo "::error file=spms1_type2/spms1/spms1_control_bytecode.c::spms1_control_bytecode.c is not what mrbc makes of spms1_control.rb: run spms1/control_gen.sh and commit it"
+          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/sequencer_gen.sh
+          if ! git diff --exit-code --stat -- spms1/spms1_sequencer_bytecode.c; then
+            echo "::error file=spms1_type2/spms1/spms1_sequencer_bytecode.c::spms1_sequencer_bytecode.c is not what mrbc makes of spms1_synth.rb and spms1_sequencer.rb: run spms1/sequencer_gen.sh and commit it"
             exit 1
           fi
 
-      - name: Check that the functions of mruby/c the handlers run are marked for RAM
+      - name: Check that the functions of mruby/c are marked for RAM
         run: |
           ruby mrubyc_mcu/mark_ram.rb
           if ! git diff --exit-code --stat -- spms1/src/mrubyc; then

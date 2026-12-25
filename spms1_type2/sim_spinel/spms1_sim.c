@@ -6,7 +6,7 @@
  * through PortAudio, loaded at run time, and MIDI comes in through WinMM, CoreMIDI, or the ALSA raw
  * MIDI devices (/dev/snd/midiC*D*).
  *
- *   spms1_sim [--list] [--midi-in N|NAME] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]
+ *   spms1_sim [--list] [--midi-in N|NAME] [--sequencer] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -52,9 +52,19 @@ static void spms1_flush_to_zero(void) {
 
 /* ---- MIDI state, the sketch's own ---- */
 
-#include "spms1_midi_state.h"
-/* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
-#include "spms1_run.h"
+#include "spms1_synth_host.h"
+/* The sequencer in Ruby, run by mruby/c: one more MIDI input, by the clock of the audio written. */
+#include "spms1_sequencer.h"
+static int g_sequencer;
+static void run_sequencer(double frames, double sample_rate) {
+  static int reported;
+  if (!g_sequencer) return;
+  spms1_sequencer_run((uint32_t)(uint64_t)(frames * 1e6 / sample_rate));
+  if (g_spms1_sequencer_stopped > 1 && !reported) {
+    reported = 1;
+    fprintf(stderr, "The sequencer stopped (%d)\n", (int)g_spms1_sequencer_stopped);
+  }
+}
 
 /* ---- MIDI input ---- */
 
@@ -77,7 +87,11 @@ static void midi_in_name(int i, char *buf, size_t size) {
 static void CALLBACK midi_in_proc(HMIDIIN h, UINT msg, DWORD_PTR inst, DWORD_PTR p1, DWORD_PTR p2) {
   (void)h; (void)inst; (void)p2;
   if (msg == MIM_DATA) {
-    spms1_handle_midi_message((uint8_t)(p1 & 0xFF), (uint8_t)((p1 >> 8) & 0x7F), (uint8_t)((p1 >> 16) & 0x7F));
+    uint8_t status = (uint8_t)(p1 & 0xFF);
+    if (status < 0xF0) {
+      const uint8_t message[3] = {status, (uint8_t)((p1 >> 8) & 0x7F), (uint8_t)((p1 >> 16) & 0x7F)};
+      spms1_midi_write(SPMS1_MIDI_PORT_USB, message, ((status & 0xE0) != 0xC0) ? 3 : 2);
+    }
   }
 }
 
@@ -105,12 +119,12 @@ static void midi_in_name(int i, char *buf, size_t size) {
   }
 }
 
-/* CoreMIDI hands over a byte stream, which spms1_midi_parse_byte takes as it comes. */
+/* CoreMIDI hands over a byte stream, which goes to the synth as it comes. */
 static void midi_read_proc(const MIDIPacketList *list, void *ref, void *src) {
   (void)ref; (void)src;
   const MIDIPacket *p = &list->packet[0];
   for (UInt32 i = 0; i < list->numPackets; i++) {
-    for (UInt16 j = 0; j < p->length; j++) spms1_midi_parse_byte(p->data[j]);
+    spms1_midi_write(SPMS1_MIDI_PORT_USB, p->data, p->length);
     p = MIDIPacketNext(p);
   }
 }
@@ -160,14 +174,14 @@ static void midi_in_name(int i, char *buf, size_t size) {
 
 static int g_midi_fd = -1;
 
-/* A blocking read on a thread of its own, handing the byte stream to spms1_midi_parse_byte. */
+/* A blocking read on a thread of its own, handing the byte stream to the synth. */
 static void *midi_read_thread(void *arg) {
   (void)arg;
   uint8_t buf[256];
   for (;;) {
     ssize_t n = read(g_midi_fd, buf, sizeof(buf));
     if (n <= 0) break;
-    for (ssize_t j = 0; j < n; j++) spms1_midi_parse_byte(buf[j]);
+    if (n > 0) spms1_midi_write(SPMS1_MIDI_PORT_USB, buf, (uint32_t)n);
   }
   fprintf(stderr, "\nMIDI input closed\n");
   return NULL;
@@ -499,6 +513,8 @@ int main(int argc, char **argv) {
       return 0;
     } else if (!strcmp(argv[i], "--midi-in") && i + 1 < argc) {
       midi_spec = argv[++i];
+    } else if (!strcmp(argv[i], "--sequencer")) {
+      g_sequencer = 1;
     } else if (!strcmp(argv[i], "--frames") && i + 1 < argc) {
       g_frames = strtoul(argv[++i], NULL, 10);
     } else if (!strcmp(argv[i], "--host") && i + 1 < argc) {
@@ -507,7 +523,7 @@ int main(int argc, char **argv) {
                         !strcmp(h, "ds") ? PA_DIRECTSOUND : !strcmp(h, "alsa") ? PA_ALSA :
                         !strcmp(h, "jack") ? PA_JACK : -1;
     } else {
-      fprintf(stderr, "usage: %s [--list] [--midi-in N|NAME] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]\n", argv[0]);
+      fprintf(stderr, "usage: %s [--list] [--midi-in N|NAME] [--sequencer] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]\n", argv[0]);
       return 1;
     }
   }
@@ -534,9 +550,11 @@ int main(int argc, char **argv) {
   }
 
   spms1_flush_to_zero();
+  if (g_sequencer) spms1_sequencer_init();
   Spms1_main();
-  for (;;) {
+  for (double frames = 0.0;; frames += (double)g_audio_buffer_words) {
     const char *cls, *msg;
+    run_sequencer(frames, (double)g_sample_rate);
     if (spms1_process_buffer(&cls, &msg)) {
       fprintf(stderr, "%s (%s)\n", msg, cls);
       return 1;

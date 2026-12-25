@@ -15,11 +15,10 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
     - `min` と `max`: 64 サンプルのバッファ 1 つの処理時間 (us)。前回の表示からの値で、持ち時間は 1333 us です。
       `min` はシンセだけの時間で、`max` との差は core 0 や割り込みからの干渉です
     - `gc roots` と `peak`: 使っている GC ルートの数 (サンプリング)。`sp_gc_roots` の大きさを決める目安です。続く
-      `midi max` は、前回の表示から core 0 の Ruby のハンドラ (「Ruby の MIDI ハンドラ」を参照) が MIDI メッセージ 1 つに
-      かけた最長の時間 (us)、`failed` はその VM が動いていれば 0 です (止まると 1-4 になり、MIDI は処理されません)
+      `midi queue` は、前回の表示から、1 つのポートで core 1 を待っていた MIDI の最大のバイト数です
     - `underruns`: 起動から出力の DMA がシンセを追い越した回数。音が鳴っていればそのたびにクリックが
       聞こえます。0 のままであるべきです。出力への書き込みは `min` と `max` が測る範囲の後にあり (PWM Audio で
-      1 バッファ約 40 us、I2S ではそれより少ない)、バッファが持ち時間を超えたことはまずここに現れます
+      1 バッファ約 40 us、I2S ではそれより少ない)、バッファが持ち時間を超えたことはまずここに現れます。続く `clock` はシステムクロック (kHz)
     - `patch` (1 行空けて): シンセのパッチ (チャンネル 1) の名前。その下の行の `#0`-`#7` は保存したプログラムの名前 (なければ "---") で、
       1 回の表示で 1 つずつ書き換え、約 2 秒で一巡します。表示は毎回同じバイト数で、何が変わっても core 0 の負荷は同じです
 
@@ -36,9 +35,8 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
   この呼び出しが待たされていたためです。1 命令の切り捨てに替えて `underruns` は 0 になりました。どんな入力でも処理時間が
   ほぼ同じになるよう作っているので (「モジュールの書き方」を参照)、見るべきは最大値で、超えたことがあるかは
   `underruns` で分かります
-- core 0 は MIDI を読み、1 ms 休みます (`delay(1)`)。1 回に USB MIDI を 4 バイト、UART MIDI を 8 バイト読み、
-  31250 bps で届く約 3.2 バイトを上回ります。メッセージは次のバッファで反映されます。各メッセージは mruby/c 上の
-  Ruby で処理し (「Ruby の MIDI ハンドラ」を参照)、終わってから次を読みます
+- core 0 は USB MIDI と UART MIDI のバイトを、届いていて入るだけそれぞれのキューに渡し、1 ms 休みます (`delay(1)`)。
+  core 1 が次のバッファの最初に、Ruby でパースして処理します (「Ruby の MIDI 処理」を参照)
 - Mute (NRPN 117/0) は出力を 4 ms でフェードアウト・インし、少なくとも 9 バッファ無音を保ちます。コーラスと
   リミッターの先読みはこの間に流れ切ります。モジュールは動き続けます
 - Save (NRPN 117/2) は出力が無音になってから core 1 が書き込みます。リングバッファ全体を無音で埋め、フラッシュの
@@ -59,9 +57,9 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
 ## PC シミュレーター
 
 C のホスト ("sim_spinel"、"sim_render"、"web" の SPMS-1 Web) は、スケッチ自身の "spms1_midi_state.h"
-("spms1_main.rb" が読むテーブルと、それを埋めるハンドラ) で MIDI を扱うので、そこを変えれば実機とすべての
-ホストに一度に反映されます。sim_spinel と sim_render はスケッチと同じく Ruby のハンドラを mruby/c で動かし、
-SPMS-1 Web は同じハンドラをシンセと一緒に Spinel でコンパイルして動かします (「Ruby の MIDI ハンドラ」を参照)。シグナルバスと実行順もスケッチの "spms1_bus.h" のものを、CC の値と NRPN のテーブルの読み出しも
+("spms1_main.rb" が読むテーブル) で MIDI を扱うので、そこを変えれば実機とすべてのホストに一度に反映されます。
+Ruby のパーサーとハンドラも同じものを、シンセと一緒に Spinel でコンパイルして動かします (「Ruby の MIDI 処理」を参照)。
+シグナルバスと実行順もスケッチの "spms1_bus.h" のものを、CC の値と NRPN のテーブルの読み出しも
 "spms1_midi_state.h" が読み込む "spms1_midi_read.h" のものを使います。"sim_cruby" は
 両方を Ruby で書いた写しを "sim_cruby/spms1_c_midi.rb" に持っています。
 
@@ -126,36 +124,51 @@ SPMS-1 Web は同じハンドラをシンセと一緒に Spinel でコンパイ�
       レンダリングは 4 秒程度にするか、コーラスの Mix か Depth を 0 にして外してください
 
 
-## Ruby の MIDI ハンドラ
+## Ruby の MIDI 処理
 
-MIDI は Ruby で処理します。"spms1/spms1_control.rb" を、実機では core 0 の mruby/c で動かし (core 1 は他の .rb
-ファイルから Spinel が作ったシンセを動かします)、SPMS-1 Web ではシンセと一緒に Spinel でコンパイルします。ハンドラは、
-シンセが読む "spms1_midi_state.h" のテーブルを、そこにある C のハンドラと同じように埋めます。対象は、ノート (1 音の
-レガートを含む)、CC (NRPN と Channel Mode を含む)、システムのエントリ、プログラム・チェンジ、ピッチベンド、NRPN の値と
-名前の SysEx です。テーブルと、パッチ全体の処理 (Reset、Save、Load、フラッシュ) は C に残し、ハンドラはモジュール
-`Host` から呼びます。そのメソッドは "spms1_midi_state.h" にある同じ名前の C の関数です。
+MIDI のパースと処理は Ruby で書かれ、シンセと一緒に Spinel でコンパイルします。実機では core 1 で動き、sim_spinel、
+sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイトを渡すだけです。
 
-- ファイルと、それを動かすもの:
+- "spms1/spms1_midi_parser.rb": バイトからメッセージへ。シンセが各バッファの最初に呼ぶ `midi_receive` は、全ポートから
+  順に、合わせて 16 バイトまで受け取ります (毎秒 12,000 バイトで、MIDI ケーブルの約 4 倍)。SysEx の値は 1 バッファに
+  16 個ずつ書き、パッチ全体の処理 (Reset、Save、Load、Clear) の後は 8 バッファの間、次のバイトを受け取りません。
+  残りはキューで順番を待つので、MIDI が続いてもバッファの持ち時間を超えません
+- "spms1/spms1_control.rb": ハンドラ。シンセが読む "spms1_midi_state.h" のテーブルを埋めます。対象は、ノート (1 音の
+  レガートを含む)、CC (NRPN と Channel Mode を含む)、システムのエントリ、プログラム・チェンジ、ピッチベンド、NRPN の値と
+  名前の SysEx です
+- テーブルと、パッチ全体の処理 (Reset、Save、Load、フラッシュ) は C に残し、ハンドラはモジュール `Host`
+  ("spms1/spms1_control_host.rb" で `ffi_func` で宣言) から呼びます。そのメソッドは "spms1_midi_state.h" にある
+  同じ名前の C の関数です
+- ポート (USB、UART、シーケンサー) はメッセージ単位でマージします。キューとパーサーはポートごとにあり、あるポートの
+  メッセージの途中に別のポートのメッセージが来てもかまいません
+- "sim_cruby" も同じ .rb ファイルを CRuby で動かします。テーブルと `Host` は Ruby で書いたもの
+  ("sim_cruby/spms1_c_midi.rb") です。.rb ファイルを変えたら、シンセのものと同じく "spms1/spms1_main.c" を作り直します
 
-  | ファイル | mruby/c (core 0。sim_spinel、sim_render) | Spinel (シンセ。SPMS-1 Web) |
-  |---|---|---|
-  | "spms1_control.rb": ハンドラと、`Host.receive_midi_message` が -1 を返すまでメッセージを受け取る `midi_receive` | 使う | 使う ("spms1_main.rb" が require) |
-  | "spms1_control_loop.rb": `while true; midi_receive; end` | 使う | 使わない |
-  | `Host` | C で定義 ("spms1_control.c") | "spms1_control_host.rb" で宣言 (`ffi_func`) |
-  | メッセージの来かた | 1 つごとに VM を再開し、なくなると `Host.receive_midi_message` で VM が止まる。呼び出しが戻る前に、呼んだコアで処理 | シンセが各バッファの最初に `midi_receive` を呼ぶ。キュー (`SPMS1_CONTROL_QUEUE`) に溜めたバイトを、そこで 1 メッセージずつパース |
 
-- 実機と sim_spinel、sim_render では、シンセからの呼び出しはメッセージを受け取りません (`receive_midi_message` が
-  -1 を返す)。メッセージは従来どおり次のバッファで反映され、core 1 も変わりません (見積もりはどちらも 1358 / 1360 us)。
-  SPMS-1 Web は `SPMS1_CONTROL_QUEUE` を定義します。MIDI は、シンセが次のブロックを待っている間、つまり Spinel の
-  コードの呼び出しの途中に届き、そこで別の呼び出しはできないので、ハンドラはシンセ自身の呼び出しの中で動かします。
-  どちらも定義しないホストは "spms1_midi_state.h" の C のハンドラを動かします。"sim_cruby/spms1_c_midi.rb" はその
-  CRuby 向けの写しです。ハンドラを変えるときは "spms1_control.rb" と "spms1_midi_state.h" の両方を変えます
-- ハンドラはトップレベルのメソッド (`midi_*`) で、定数もトップレベルです。mruby/c はモジュールのメソッドからの定数を、
-  入れ子の名前を毎回文字列で作って探すので、メッセージごとに約 30% 多くかかっていました
-- "spms1_control.rb" か "spms1_control_loop.rb" を変えたら `sh spms1/control_gen.sh` を実行します (mruby 4.x の
-  mrbc を PATH に置くか `MRBC=...`。置いてあるものは 4.1.1 で作りました)。スケッチが読み込むバイトコード
-  "spms1/spms1_control_bytecode.c" を書き出します。ここに置いておくので、スケッチのビルドに mrbc は要りません。
-  そのあと、シンセの .rb ファイルを変えたときと同じく "spms1/spms1_main.c" を作り直します
+## API
+
+"spms1/spms1_synth.h" は、このシンセを別のプログラムの部品として使うためのものです (試作)。`spms1_start` が core 1 で
+シンセを始め、`spms1_midi_write` が MIDI のバイトを送ります。シンセへの指示はすべて MIDI なので、必要なのはこの 2 つ
+だけです。`spms1_midi_read` はシンセが送り返すもの (Dump)、`spms1_get_status` はデバッグプリントに出る値を返します。
+
+- 実機 (Arduino-Pico) では "spms1/spms1_synth.cpp" が実装し、"spms1/spms1.ino" はその上のプログラムです (USB MIDI、
+  UART MIDI、デバッグプリント)。シミュレーターと SPMS-1 Web では "spms1/spms1_synth_host.h" が実装します
+- Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` ("spms1/spms1_synth.rb") があります。
+  "spms1/spms1_synth_mrubyc.c" は、それが呼ぶ関数の mruby/c 版です。"spms1/spms1_synth_midibase.rb" を足すと
+  picoruby-midibase の出力先になります。どちらも PicoRuby ではまだ試していません
+
+
+## Ruby のシーケンサー
+
+"spms1/spms1_sequencer.rb" はフレーズを演奏します (試作)。mruby/c で動くスクリプトで、クラス `SPMS1` で MIDI を送り、
+1 つのポートとして他の MIDI とマージされます。シミュレーター (sim_spinel と sim_render の `--sequencer`) と
+SPMS-1 Web (エディタの "Auto Play") で動きます。今のところスケッチでは動かしていません。
+
+- `sleep_ms` が VM を止め、ホストが繰り返し呼ぶ `spms1_sequencer_run` ("spms1/spms1_sequencer.c") が、時間になると
+  再開します
+- "spms1_sequencer.rb" か "spms1_synth.rb" を変えたら `sh spms1/sequencer_gen.sh` を実行します (mruby 4.x の
+  mrbc を PATH に置くか `MRBC=...`。置いてあるものは 4.1.1 で作りました)。バイトコード
+  "spms1/spms1_sequencer_bytecode.c" を書き出します。ここに置いておくので、ビルドに mrbc は要りません
     - mrbc は、Ruby をバイトコードに変換する [mruby](https://github.com/mruby/mruby) のコンパイラです。GitHub Actions の
       ワークフロー (Linux) と同じく、Git、Ruby (rake を含む)、C コンパイラでソースからビルドします:
 
@@ -165,25 +178,18 @@ MIDI は Ruby で処理します。"spms1/spms1_control.rb" を、実機では c
       rake
       ```
 
-      そのあと "spms1_type2" で `MRBC=<mruby のフォルダ>/build/host/bin/mrbc sh spms1/control_gen.sh` を実行します
+      そのあと "spms1_type2" で `MRBC=<mruby のフォルダ>/build/host/bin/mrbc sh spms1/sequencer_gen.sh` を実行します
     - macOS では `brew install mruby` に mrbc が入っています (2026 年 12 月時点で 4.1.1)。Windows 向けは、mruby のリリースは
       ソースで、MSYS2 のパッケージは 3.4.0 (2026 年 12 月時点) です。3.4.0 のバイトコードは、ここの mruby/c が読む形式
       (mruby 4.x の RITE0400) より古いものです。ビルドを試したのは Linux だけです
     - Windows では、WSL の中で Linux と同じく mrbc をビルドし (Ubuntu なら先に `sudo apt install git ruby rake build-essential`)、
-      `control_gen.sh` も WSL の中で、同じチェックアウトの "spms1_type2" (例: "/mnt/c/" の下) から実行します。Windows 用の mrbc は
+      `sequencer_gen.sh` も WSL の中で、同じチェックアウトの "spms1_type2" (例: "/mnt/c/" の下) から実行します。Windows 用の mrbc は
       要りません。Spinel も WSL の中のものを使えます (上の "sim_spinel" を参照)
 - mruby/c は "spms1/src/mrubyc" に取り込んでいます。どのコミットか、何を変えたか ("vm_config.h" の先頭の設定と
-  "hal.h") は、その README にあります。更新したら `ruby mrubyc_mcu/mark_ram.rb` を実行します。ハンドラが通る
-  mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。シンセと同じ理由です。フラッシュ上では
-  core 1 と共有する XIP キャッシュを通るため core 1 の `max` が約 17 us 増え、RAM に置くと約 6 us でした。
-  バイトコードも RAM にコピーします
-- コスト: RAM が約 40 KB 増えます (VM の 16 KB (使うのは約 9 KB)、バイトコード、RAM に置くコード)。core 0 では
-  ノートや CC が約 8,000 命令 (数十 us)、114 個の NRPN の値の SysEx が実機で約 0.75 ms かかります (C では数十 us)。
-  core 1 は変わりません (見積もり 1358 / 1360 us。実機で min 1230 us、max 1240 us、C では 1228 / 1234 us)。
-  シンセ側のハンドラの写しは実機では動きませんが、フラッシュを約 2 KB 使います
-- sim_render の出力と、ランダムなメッセージ 5 万個 (SysEx、Save、Load、名前、プログラム・チェンジを含む) のそれぞれの
-  後のテーブルは、C のハンドラ、mruby/c、Spinel のどれでも同じになります。SPMS-1 Web の出力も、ノート、ピッチベンド、
-  CC、NRPN、SysEx をランダムに 400 回送って、サンプル単位で同じです
+  "hal.h") は、その README にあります。更新したら `ruby mrubyc_mcu/mark_ram.rb` を実行します。スクリプトが core 0 で通る
+  mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。実機で使うときのためです。フラッシュ上では
+  core 1 と共有する XIP キャッシュを通るため、v0.16.0 の MIDI ハンドラでは core 1 の `max` が約 17 us 増え、RAM に置くと
+  約 6 us でした
 
 
 ## モジュールの追加
@@ -191,7 +197,7 @@ MIDI は Ruby で処理します。"spms1/spms1_control.rb" を、実機では c
 このシンセはフレームワークとして作られていて、音はその上に載るモジュールが作ります。
 
 - "spms1/spms1_framework.rb": どのシンセでも共通の部分。ホストが提供する関数 (`Spms1::C`。
-  "spms1.ino" と各シミュレーターが実装します)、MIDI からモジュールが受け取る値への変換、下の決まり事
+  "spms1_synth.cpp" と各シミュレーターが実装します)、MIDI からモジュールが受け取る値への変換、下の決まり事
 - "spms1/spms1_main.rb": パッチを動かすループ。実行順、ルーティング、CC、ディスパッチ。
   大部分は patch_gen が書きます
 - "spms1_patch.yaml" と "patch_gen": パッチのすべての番号と、各モジュールの配線
@@ -319,6 +325,7 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 
 | 版 | 見積もり (平均) | 実機、I2S (min / max) | 実機、PWM Audio (min / max) | I2S の max / 1333 us |
 | :-- | --: | --: | --: | --: |
+| 次の版に向けた途中の版、150 MHz (下の行は 153.6 MHz) | 1279 us | 1147 / 1152 us | - | 86% |
 | v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
@@ -394,8 +401,8 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
   Linux では CRuby とのレンダリングの比較もします (デフォルトのパッチ、例のスコア (例のパッチあり・なし)、プログラムの
   スコア "sim_render/examples/score_programs_example.txt": Save と、それを呼び出すプログラム・チェンジ、保存のない
   プログラムへのもの、連続したもの、クリアしたプログラムへのもの、ファクトリー・プログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
-  ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、MIDI ハンドラのバイトコードが "spms1_control.rb" を
-  mrbc (mruby 4.1.1、ビルドしてキャッシュ) で変換したものと同じか ("spms1/control_gen.sh")、"mrubyc_mcu/mark_ram.rb" で
+  ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、シーケンサーのバイトコードが "spms1_sequencer.rb" と "spms1_synth.rb" を
+  mrbc (mruby 4.1.1、ビルドしてキャッシュ) で変換したものと同じか ("spms1/sequencer_gen.sh")、"mrubyc_mcu/mark_ram.rb" で
   付け足す印がないかを確認します。また、ランタイムの関数と変数がどこで宣言されても
   同じ型かも確認します ("spinel_mcu/lto_type_check.sh")。片側で float、もう片側で double と宣言された関数は、
   ほかでは気づけません (MCU 向けに `sp_float` でランタイムを float にしているため、起こりやすい誤りです)

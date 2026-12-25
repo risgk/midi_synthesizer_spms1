@@ -1,5 +1,5 @@
 # The MIDI side of Spms1::C for the CRuby hosts (spms1_sim.rb and spms1_render.rb): the MIDI
-# tables spms1_main.rb reads and the handlers that fill them, as spms1_midi_state.h has them for
+# tables spms1_main.rb reads and the functions of Host, as spms1_midi_state.h has them for
 # the sketch and the C hosts, the signal bus, as spms1_bus.h has it, and the larger and the smaller
 # of two Floats, as spms1_dsp.h has them. Each host adds the audio side.
 require 'yaml'
@@ -8,25 +8,19 @@ module Spms1
   module C
     @note_on_pitch = Array.new(16, 60)
     @note_on_state = Array.new(16, 0)
-    @note_prev_pitch = Array.new(16, nil)  # the note that comes back on a note off, or nil
     @pitch_bend    = Array.new(16, 0)
     @cc_values     = Array.new(16) { Array.new(128, 0) }
     @nrpn_values   = Array.new(16) { Array.new(640, 0) }
-    @nrpn_msb      = Array.new(16, 0)
-    @nrpn_lsb      = Array.new(16, 0)
-    @nrpn_selected = Array.new(16, false)
     # When each slot of the run order was last written, as in spms1_midi_state.h.
     @run_order_writes  = Array.new(16, 0)
     @run_order_written = Array.new(16) { Array.new(32, 0) }
     # Mute (NRPN 117/0), as in spms1_midi_state.h.
     @mute = Array.new(16, 0)
     @mute_count = Array.new(16, 0)
-    # Save (NRPN 117/2), Load (117/3) and Program (117/4, the program the next Save or Load acts on,
-    # #0 again after it), and Program Change #0-7, as in spms1_midi_state.h, with the programs kept in RAM: the patch made as Save arrives, with its
+    # Save (NRPN 117/2), Load (117/3), and Program Change #0-15, as in spms1_midi_state.h, with the programs kept in RAM: the patch made as Save arrives, with its
     # program, and the ones written when the synth stores them, as [NRPN table, CC values, run
     # order ranks, name], or nil; and the name of the patch, 32 bytes.
     @save_count = Array.new(16, 0)
-    @program = Array.new(16, 0)
     @program_pending = Array.new(16, 0)
     @program_count = Array.new(16, 0)
     @patch_name = Array.new(16) { Array.new(32, 0) }
@@ -62,9 +56,7 @@ module Spms1
     @audio_buffers = 2
     @audio_buffer_words = 64
 
-    @parse_status = 0
-    @parse_data = []
-    @parse_sysex = nil  # the SysEx being kept until its F7, or nil
+    @midi_queue = Thread::Queue.new  # a MIDI input may write from a thread of its own
 
     # SPMS1_PATCH_SPEC_HASH, which a SysEx carries, as spms1_default_patch.h has it.
     @patch_spec_hash = Integer(File.read(File.expand_path('../spms1/spms1_default_patch.h', __dir__))[/#define SPMS1_PATCH_SPEC_HASH \((0x\h+)u\)/, 1])
@@ -98,11 +90,37 @@ module Spms1
       def get_midi_program_count(ch) = @program_count[ch]
       def load_program_patch(ch) = put_program(ch, @program_pending[ch])
 
-      def handle_program_change(ch, program)
+      # The rest of Host, for the handlers in Ruby, as in spms1_midi_state.h
+      def request_midi_program(ch, program)
         return unless program < 16
         @program_pending[ch] = program
         @program_count[ch] += 1
       end
+
+      def set_midi_mute(ch, on)
+        @mute[ch] = on
+        @mute_count[ch] += 1 if on != 0
+      end
+
+      def save_midi_patch(ch, program)
+        make_patch_image(ch)
+        @patch_image_program = program
+        @save_count[ch] += 1
+      end
+
+      # Clear: the program not kept, written as a Save is.
+      def clear_midi_program(ch, program)
+        @patch_image = nil
+        @patch_image_program = program
+        @save_count[ch] += 1
+      end
+
+      def load_midi_patch(ch, program) = put_program(ch, program)
+      def reset_midi_patch(ch) = reset_patch(ch)
+      def request_midi_dump(_ch) = nil  # as the simulators in C, which send nothing back
+      def get_nrpn_size = 640
+      def get_patch_spec_hash_byte(i) = ((@patch_spec_hash >> (7 * i)) & 0x7F)
+      def set_midi_patch_name(ch, i, c) = (@patch_name[ch][i] = c)
 
       # The patch as spms1_make_patch_image takes it: the CC values of the controls but the
       # performance ones, and each run order slot's time as a rank, 1 the first written, 0 never.
@@ -198,166 +216,19 @@ module Spms1
       def set_audio_buffer_words(v) = (@audio_buffer_words = v)
       def get_audio_buffer_words = @audio_buffer_words
 
-      # The handlers of spms1_midi_state.h, as the MIDI library calls them: a note-on of velocity 0
-      # is a note-off.
-      def handle_midi_message(status, d1, d2)
-        ch = status & 0x0F
-        case status & 0xF0
-        when 0x80
-          handle_note_off(ch, d1)
-        when 0x90
-          if d2 == 0
-            handle_note_off(ch, d1)
-          else
-            if @note_on_state[ch] == 0
-              @note_prev_pitch[ch] = nil
-            elsif d1 != @note_on_pitch[ch]
-              @note_prev_pitch[ch] = @note_on_pitch[ch]
-            end
-            @note_on_pitch[ch] = d1
-            @note_on_state[ch] = 1
-          end
-        when 0xB0
-          if d1 >= 120
-            handle_channel_mode(ch, d1)
-          else
-            @cc_values[ch][d1] = d2
-            handle_midi_nrpn_cc(ch, d1, d2)
-          end
-        when 0xC0
-          handle_program_change(ch, d1)
-        when 0xE0
-          @pitch_bend[ch] = ((d2 << 7) | d1) - 8192
-        end
-      end
-
-      # The note sounding gives way to the one remembered, with the gate left open, or closes the
-      # gate; the remembered note is only forgotten.
-      def handle_note_off(ch, pitch)
-        if pitch == @note_on_pitch[ch]
-          if @note_prev_pitch[ch]
-            @note_on_pitch[ch] = @note_prev_pitch[ch]
-            @note_prev_pitch[ch] = nil
-          else
-            @note_on_state[ch] = 0
-          end
-        elsif pitch == @note_prev_pitch[ch]
-          @note_prev_pitch[ch] = nil
-        end
-      end
-
-      # The Channel Mode messages, as spms1_midi_state.h takes them: Reset All Controllers (121)
-      # centers the bend, sets CC 1 to 0 and leaves no NRPN selected; Local Control (122) does
-      # nothing; the rest end every note.
-      def handle_channel_mode(ch, number)
-        if number == 121
-          @pitch_bend[ch] = 0
-          @cc_values[ch][1] = 0
-          @nrpn_selected[ch] = false
-        elsif number != 122
-          @note_prev_pitch[ch] = nil
-          @note_on_state[ch] = 0
-        end
-      end
-
-      def handle_midi_nrpn_cc(ch, number, value)
-        if number == 99
-          @nrpn_msb[ch] = value
-          @nrpn_selected[ch] = true
-        elsif number == 98
-          @nrpn_lsb[ch] = value
-          @nrpn_selected[ch] = true
-        elsif number == 101 || number == 100
-          @nrpn_selected[ch] = false
-        elsif number == 6 && @nrpn_selected[ch] && @nrpn_msb[ch] == 117
-          # The system entries: Mute (0), Reset (1), Save (2), Load (3), Program (4) and Clear (5).
-          if @nrpn_lsb[ch] == 0
-            @mute[ch] = (value >= 64) ? 1 : 0
-            @mute_count[ch] += 1 if value >= 64
-          elsif @nrpn_lsb[ch] == 1 && value >= 64
-            reset_patch(ch)
-          elsif @nrpn_lsb[ch] == 2 && value >= 64 && @mute[ch] != 0
-            make_patch_image(ch)
-            @patch_image_program = @program[ch]
-            @program[ch] = 0
-            @save_count[ch] += 1
-          elsif @nrpn_lsb[ch] == 3 && value >= 64 && @mute[ch] != 0
-            put_program(ch, @program[ch])
-            @program[ch] = 0
-          elsif @nrpn_lsb[ch] == 4 && value < 8
-            @program[ch] = value
-          elsif @nrpn_lsb[ch] == 5 && value >= 64 && @mute[ch] != 0
-            # Clear: the program not kept, written as a Save is.
-            @patch_image = nil
-            @patch_image_program = @program[ch]
-            @program[ch] = 0
-            @save_count[ch] += 1
-          end
-        elsif number == 6 && @nrpn_selected[ch] && @nrpn_msb[ch] >= 112
-          set_midi_nrpn_value(ch, ((@nrpn_msb[ch] - 112) << 7) | @nrpn_lsb[ch], value)
-        end
-      end
-
-      # A SysEx of NRPN values, as spms1_handle_sysex: F0 7D 53 31, the channel, 01, the spec
-      # hash in five bytes, the category, the first entry, the values and F7, whole or not at all.
-      # And the name, command 02: the channel, 02, the hash, and 0-32 bytes of printable ASCII.
-      def handle_sysex(data)
-        if data.size >= 12 && data[0] == 0xF0 && data[-1] == 0xF7 && data[1, 3] == [0x7D, 0x53, 0x31] && data[5] == 2
-          ch = data[4]
-          hash = (0...5).sum { |i| data[6 + i] << (7 * i) }
-          name = data[11...-1]
-          return unless ch < 16 && hash == @patch_spec_hash && name.size <= 32 && name.all? { |b| b >= 0x20 && b <= 0x7E }
-          @patch_name[ch] = name + Array.new(32 - name.size, 0)
-          return
-        end
-        return unless data.size >= 14 && data[0] == 0xF0 && data[-1] == 0xF7 && data[1, 3] == [0x7D, 0x53, 0x31]
-        ch, cmd = data[4], data[5]
-        hash = (0...5).sum { |i| data[6 + i] << (7 * i) }
-        category, entry = data[11], data[12]
-        values = data[13...-1]
-        return unless ch < 16 && cmd == 1 && hash == @patch_spec_hash && category < 5 &&
-                      entry + values.size <= 128 && values.all? { |v| v < 0x80 }
-        values.each_with_index { |v, i| set_midi_nrpn_value(ch, (category << 7) + entry + i, v) }
-      end
-
-      # A byte stream: running status is resolved here, several messages may come in a row, and
-      # real-time bytes may arrive anywhere and are skipped. A SysEx is kept until its F7, and one
-      # longer than 128 bytes is skipped, as in spms1_midi_parse_byte.
-      def parse_midi_byte(byte)
-        if byte >= 0xF8
-          nil
-        elsif byte == 0xF7 && @parse_sysex
-          @parse_sysex << byte
-          handle_sysex(@parse_sysex) if @parse_sysex.size <= 128
-          @parse_sysex = nil
-        elsif byte >= 0x80
-          @parse_sysex = (byte == 0xF0) ? [byte] : nil
-          @parse_status = (byte < 0xF0) ? byte : 0
-          @parse_data.clear
-        elsif @parse_sysex
-          @parse_sysex << byte
-        elsif @parse_status != 0
-          @parse_data << byte
-          length = (@parse_status & 0xE0) == 0xC0 ? 1 : 2
-          return if @parse_data.size < length
-          handle_midi_message(@parse_status, @parse_data[0], @parse_data[1] || 0)
-          @parse_data.clear
-        end
-      end
+      # The MIDI on its way to the synth, bytes, which the parser and the handlers in Ruby
+      # (spms1_midi_parser.rb and spms1_control.rb), the ones Spinel compiles, take at the start of each
+      # buffer. One port (0), where spms1_midi_state.h has three.
+      def write_midi(*bytes) = bytes.each { |b| @midi_queue << b }
+      def receive_midi_byte = (@midi_queue.empty? ? -1 : @midi_queue.pop)
     end
   end
 end
 
-# Host, which the MIDI handlers in Ruby (spms1/spms1_control.rb) call, as SPMS-1 Web runs them
-# with the synth: here the handlers above take the MIDI, as the C hosts' do, so it gives them no
-# message, and its other functions, but the size of the NRPN table they read as they are loaded,
-# are never called.
+# Host, whose functions the MIDI handlers in Ruby call: those above.
 module Host
   def self.ffi_func(name, _args, _ret)
-    return if respond_to?(name)
-    define_singleton_method(name) { |*| raise NotImplementedError, "Host.#{name} is not simulated" }
+    raise NotImplementedError, "Host.#{name} is not simulated" unless Spms1::C.respond_to?(name)
+    define_singleton_method(name) { |*args| Spms1::C.public_send(name, *args) }
   end
-
-  def self.receive_midi_message = -1
-  def self.get_nrpn_size = 640
 end

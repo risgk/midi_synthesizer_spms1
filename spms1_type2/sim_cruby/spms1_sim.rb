@@ -213,7 +213,10 @@ module MidiIn
     def self.open(index)
       @proc = proc do |_handle, msg, _instance, p1, _p2|
         if msg == WinMM::MIM_DATA
-          Spms1::C.handle_midi_message(p1 & 0xFF, (p1 >> 8) & 0x7F, (p1 >> 16) & 0x7F)
+          # Program Change and Channel Pressure have one data byte
+          bytes = [p1 & 0xFF, (p1 >> 8) & 0x7F, (p1 >> 16) & 0x7F]
+          bytes.pop if (p1 & 0xE0) == 0xC0
+          Spms1::C.write_midi(*bytes)
         end
       end
       @handle = FFI::MemoryPointer.new(:pointer)
@@ -226,14 +229,14 @@ module MidiIn
 
     def self.names = UniMIDI::Input.all.map(&:name)
 
-    # unimidi hands over raw bytes, which Spms1::C.parse_midi_byte takes as they come.
+    # unimidi hands over raw bytes, which Spms1::C.write_midi takes as they come.
     def self.open(index)
       input = UniMIDI::Input.all[index]
       input.open
       Thread.new do
         loop do
           input.gets.each do |message|
-            message[:data].each { |byte| Spms1::C.parse_midi_byte(byte) }
+            Spms1::C.write_midi(*message[:data])
           end
         end
       end

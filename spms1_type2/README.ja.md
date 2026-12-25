@@ -36,7 +36,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
         - Pimoroni [Pico Audio Pack](https://shop.pimoroni.com/products/pico-audio-pack) (PIM544)
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC モジュール)
-    - または PWM Audio 出力 (DAC 不要): `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` のコメントを外してください
+    - または PWM Audio 出力 (DAC 不要): "spms1_synth.h" の `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` のコメントを外してください
         - L は GP28、R は GP27 で、Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553) と同じです
         - ピンはアンプかアクティブスピーカーのライン入力につないでください。ピンにヘッドホンやパッシブスピーカーはつながないで
           ください: 大きな電流が流れ、Pico や機器を傷めることがあります
@@ -58,7 +58,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
             - ビットクロック (BCLK) だけは、最大 7 ns ほど間隔が揺れます。ただし、毎サンプル同じ形の揺れです。音に影響が
               出るとしても 48 kHz の倍数の付近で、高すぎて聞こえません
             - 上記の DAC は BCLK から内部のクロックを作るので、揺れはそこでさらにならされるはずです
-            - BCLK の揺れもなくすには、`SPMS1_I2S_USE_153_6_MHZ` のコメントを外してください
+            - BCLK の揺れもなくすには、"spms1_synth.h" で `SPMS1_KEEP_SYSTEM_CLOCK` を 0 にしてください
               (153.6 MHz にオーバークロックします)
 
 
@@ -75,9 +75,6 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
     - ボード: "Raspberry Pi Pico 2"、"ツール" メニューの USB Stack: "Adafruit TinyUSB"
     - Flash Size: "4MB (no FS)" (デフォルト)。保存したプログラムはファイルシステムの手前に置くので、ファイルシステムの
       あるビルドでは見つけられません
-- Arduino MIDI Library (by Francois Best, lathoub)
-    - このスケッチはバージョン 5.0.2 で動作確認しています: <https://github.com/FortySevenEffects/arduino_midi_library/releases/tag/5.0.2>
-    - 情報: <https://github.com/FortySevenEffects/arduino_midi_library>
 - Spinel
     - リリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
     - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。Spinel で
@@ -87,8 +84,8 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
       ("spms1/spms1_run.h"。SPMS-1 Web 以外のホストと共有)。
       本スケッチの "spinel_rt_mcu_cold.h" ("spinel_rt.h" の最後で読み込み) が `sp_Spms1_s_process_buffer` を
       `__attribute__((section(".time_critical"), flatten))` 付きで宣言し、シンセ本体を RAM に置きます
-    - 本体が演奏中に呼ぶ関数 ("spms1_midi_state.h" の MIDI 読み出しと "spms1.ino" の音声出力) も
-      `SPMS1_RAM_FUNC` で RAM に置きます。flash にあると、core 0 の MIDI と USB のコードと共有の
+    - 本体が演奏中に呼ぶ関数 ("spms1_midi_state.h" の MIDI 読み出しと "spms1_synth.cpp" の音声出力) も
+      `SPMS1_RAM_FUNC` で RAM に置きます。flash にあると、core 0 の USB のコードと共有の
       XIP キャッシュ経由で読まれ、MIDI が続くとキャッシュが追い出されてシンセのバッファ処理が遅れます
     - シグナルバスはスケッチ側の C 配列で、"spms1_bus.h" にあります。"spinel_rt_mcu_cold.h" が
       "spinel_rt.h" の最後でこれを読み込むので、バスの読み書きは検査付きの Spinel の配列を通らず、
@@ -108,8 +105,9 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
       にあります
 - mruby/c ("spms1/src/mrubyc" に同梱。インストールは不要です)
     - コミット: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
-    - MIDI のハンドラ "spms1_control.rb" をコア 0 で動かす VM です。ハンドラを変更するには、mruby の mrbc も
-      必要です ([Ruby の MIDI ハンドラ](./spms1_development.ja.md#ruby-の-midi-ハンドラ) を参照)
+    - Ruby のシーケンサー "spms1_sequencer.rb" をシミュレーターと SPMS-1 Web で動かす VM です。今のところスケッチでは
+      使っていません。シーケンサーを変更するには、mruby の mrbc も必要です
+      ([Ruby のシーケンサー](./spms1_development.ja.md#ruby-のシーケンサー) を参照)
 - Ruby (CRuby): パッチの番号や初期パッチを変えるとき、モジュールを追加するとき。これらは
   "spms1_patch.yaml" にまとめてあり、`ruby patch_gen/spms1_patch_gen.rb` が "spms1/spms1_patch.rb"
   ("spms1/spms1_main.rb" が読み込みます)、"spms1/spms1_default_patch.h" の初期パッチ (Reset 用に
@@ -547,7 +545,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - 対象ファイル: `spms1/src/mrubyc/*`
     - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
       一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
-    - "bin" の UF2 ファイルには mruby/c が含まれます。SPMS-1 Web には含まれません
+    - SPMS-1 Web には mruby/c が含まれます。この版のスケッチからビルドした UF2 ファイルには含まれません (v0.16.0 までのものには含まれます)
 
 
 UF2 ファイルに含まれる他のソフトウェアのライセンス
@@ -557,7 +555,7 @@ UF2 ファイルに含まれる他のソフトウェアのライセンス
     - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (ArduinoCore-API を含む): LGPL 2.1
     - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
     - [TinyUSB](https://github.com/hathach/tinyusb)、[Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
-    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT
+    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT (v0.16.0 まで)
     - [newlib](https://sourceware.org/newlib/): BSD など
     - スケッチから、これらの別の版でビルドし直せます
 - SPMS-1 Web ("spms1_web_synth.js") には、Emscripten の C ライブラリの一部 (Emscripten と musl) も含まれています。ライセンスは

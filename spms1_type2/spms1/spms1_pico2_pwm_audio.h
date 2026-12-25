@@ -85,6 +85,12 @@ public:
   , m_dither_seed(1)
   {}
 
+  // Before begin()
+  void setPins(uint32_t pin_l, uint32_t pin_r) {
+    m_pin[0] = pin_l;
+    m_pin[1] = pin_r;
+  }
+
   bool begin(uint32_t sampling_rate) {
     const uint32_t subperiods = SPMS1_PWM_AUDIO_SUBPERIODS;
     static_assert((subperiods == 1) || (subperiods == 5),

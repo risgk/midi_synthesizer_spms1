@@ -40,6 +40,12 @@ const sources = [
   path.join(HERE, "spms1_web_main.c"),
   path.join(SKETCH, "spms1_main.c"),
   ...runtimeSources,
+  // The sequencer in Ruby: mruby/c, the VM and the bytecode
+  path.join(SKETCH, "spms1_synth_mrubyc.c"),
+  path.join(SKETCH, "spms1_sequencer.c"),
+  path.join(SKETCH, "spms1_sequencer_bytecode.c"),
+  ...fs.readdirSync(path.join(SKETCH, "src", "mrubyc")).filter((f) => f.endsWith(".c")).sort()
+    .map((f) => path.join(SKETCH, "src", "mrubyc", f)),
 ];
 run([
   "emcc", "-O3", "-w",
@@ -83,7 +89,7 @@ output = replace(output, "WASM_BASE64", wasm.toString("base64"));
 output = replace(output, "PROCESSOR_SOURCE", processor);
 
 // The licenses of the software in the WebAssembly binary, for the copies of this file alone (e.g. on a Web server)
-const LICENSES = ["Spinel", "mruby", "Emscripten", "musl"];
+const LICENSES = ["Spinel", "mruby", "mruby-c", "Emscripten", "musl"];
 const licenses = LICENSES.map((name) =>
   name + "\n\n" + fs.readFileSync(path.join(HERE, "licenses", name + ".txt"), "utf8").replace(/\r\n/g, "\n").trim());
 const header = [

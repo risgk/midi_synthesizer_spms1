@@ -58,9 +58,19 @@ char *crypt(const char *key, const char *salt) {
 
 /* ---- MIDI state, the sketch's own ---- */
 
-#include "spms1_midi_state.h"
-/* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
-#include "spms1_run.h"
+#include "spms1_synth_host.h"
+/* The sequencer in Ruby, run by mruby/c: one more MIDI input, by the clock of the audio written. */
+#include "spms1_sequencer.h"
+static int g_sequencer;
+static void run_sequencer(double frames, double sample_rate) {
+  static int reported;
+  if (!g_sequencer) return;
+  spms1_sequencer_run((uint32_t)(uint64_t)(frames * 1e6 / sample_rate));
+  if (g_spms1_sequencer_stopped > 1 && !reported) {
+    reported = 1;
+    fprintf(stderr, "The sequencer stopped (%d)\n", (int)g_spms1_sequencer_stopped);
+  }
+}
 
 /* The GC's counters and root stack, watched while the synth plays (see watch_gc) */
 #include "sp_gc.h"
@@ -222,7 +232,7 @@ static void write_wav_header(uint32_t data_size) {
 /* Called once the synth has written its default patch and its default CC values, so the patch
    given here replaces them, as one sent from the editor after power-up does. */
 void start_audio(void) {
-  for (size_t i = 0; i < g_patch_size; i++) spms1_midi_parse_byte(g_patch[i]);
+  spms1_midi_write(SPMS1_MIDI_PORT_USB, g_patch, (uint32_t)g_patch_size);
   g_wav = fopen(g_out_path, "wb");
   if (!g_wav) die("Could not open ", g_out_path);
   write_wav_header(0);
@@ -297,7 +307,7 @@ void write_to_audio_buffer(float l, float r) {
   watch_gc(g_frames);
   while (g_next_event < g_num_events && g_events[g_next_event].frame <= g_frames) {
     const Event *e = &g_events[g_next_event++];
-    for (int i = 0; i < e->size; i++) spms1_midi_parse_byte(e->bytes[i]);
+    spms1_midi_write(SPMS1_MIDI_PORT_USB, e->bytes, (uint32_t)e->size);
   }
 
   write_sample(l, 0);
@@ -315,7 +325,7 @@ void write_to_audio_buffer(float l, float r) {
 /* ---- Entry ---- */
 
 static void usage(const char *name) {
-  fprintf(stderr, "usage: %s [--patch FILE] [--score FILE] [--seconds N] [--out FILE]\n", name);
+  fprintf(stderr, "usage: %s [--patch FILE] [--score FILE] [--sequencer] [--seconds N] [--out FILE]\n", name);
   exit(1);
 }
 
@@ -326,6 +336,8 @@ int main(int argc, char **argv) {
       load_patch(argv[++i]);
     } else if (!strcmp(argv[i], "--score") && i + 1 < argc) {
       score = argv[++i];
+    } else if (!strcmp(argv[i], "--sequencer")) {
+      g_sequencer = 1;
     } else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) {
       double seconds = strtod(argv[++i], NULL);
       if (!(seconds > 0.0)) usage(argv[0]);
@@ -340,16 +352,19 @@ int main(int argc, char **argv) {
 
   if (score) {
     load_score(score);
-  } else {
+  } else if (!g_sequencer) {
     static const uint8_t note_on[] = {0x90, 60, 100};
     static const uint8_t note_off[] = {0x80, 60, 64};
     add_event(0.0, note_on, sizeof(note_on));
     add_event(1.0, note_off, sizeof(note_off));
   }
 
+  if (g_sequencer) spms1_sequencer_init();
+
   spms1_flush_to_zero();
   Spms1_main();
   for (;;) {
+    run_sequencer((double)g_frames, (double)g_sample_rate);
     const char *cls, *msg;
     if (spms1_process_buffer(&cls, &msg)) {
       fprintf(stderr, "%s (%s)\n", msg, cls);

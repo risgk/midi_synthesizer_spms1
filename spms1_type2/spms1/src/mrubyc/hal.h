@@ -1,7 +1,7 @@
 /*
  * SPMS-1: the hardware abstraction layer mruby/c asks for (after its hal/minimal.h), for the one
- * VM that spms1_control.c runs, without the scheduler: no timer, no interrupts to mask, and no
- * console, so p and puts print nothing. An abort ends up in spms1_control.c.
+ * VM that spms1_sequencer.c runs, without the scheduler: no timer, no interrupts to mask, and no
+ * console, so p and puts print nothing. An abort ends up in spms1_sequencer.c.
  */
 #ifndef MRBC_SRC_HAL_H_
 #define MRBC_SRC_HAL_H_

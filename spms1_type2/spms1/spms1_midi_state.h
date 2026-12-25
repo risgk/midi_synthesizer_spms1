@@ -1,6 +1,6 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2): the MIDI state the synth reads through ffi_func, and the
- * handlers that fill it
+ * functions the handlers in Ruby (spms1_control.rb) fill it with
  *
  * Included once per program, by spms1.ino (inside its extern "C") and by the hosts that stand
  * in for it: sim_spinel, sim_render and web. They all keep the MIDI the same way, so a change here
@@ -24,15 +24,8 @@
 
 uint8_t  g_midi_note_on_pitch[16]  = {60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60};
 uint8_t  g_midi_note_on_state[16]  = {0};
-// The note held before the one sounding, which comes back when that one is let go, or
-// SPMS1_NO_NOTE. One note is remembered, no more: enough for a trill.
-#define SPMS1_NO_NOTE (0xFF)
-uint8_t  g_midi_note_prev_pitch[16] = {SPMS1_NO_NOTE, SPMS1_NO_NOTE, SPMS1_NO_NOTE, SPMS1_NO_NOTE,
-                                       SPMS1_NO_NOTE, SPMS1_NO_NOTE, SPMS1_NO_NOTE, SPMS1_NO_NOTE,
-                                       SPMS1_NO_NOTE, SPMS1_NO_NOTE, SPMS1_NO_NOTE, SPMS1_NO_NOTE,
-                                       SPMS1_NO_NOTE, SPMS1_NO_NOTE, SPMS1_NO_NOTE, SPMS1_NO_NOTE};
 uint8_t  g_midi_cc_values[16][128] = {{0}};
-// Pitch bend arrives 14-bit and centered, and the MIDI library hands it over already signed,
+// Pitch bend arrives 14-bit and centered, and the handlers make it signed,
 // so it is kept that way rather than folded into the 7-bit tables above.
 int16_t  g_midi_pitch_bend[16]     = {0};
 
@@ -42,20 +35,14 @@ int16_t  g_midi_pitch_bend[16]     = {0};
 // category 5, has the system entries, which are not kept in the table (see below).
 #define SPMS1_NRPN_MSB_BASE (112)
 uint8_t  g_midi_nrpn_values[16][SPMS1_NRPN_SIZE] = {{0}};
-uint8_t  g_midi_nrpn_msb[16]            = {0};
-uint8_t  g_midi_nrpn_lsb[16]            = {0};
-uint8_t  g_midi_nrpn_selected[16]       = {0};  // 0 until CC 99 or 98 arrives, and again after an RPN
 // When each slot of the run order (NRPN category 0) was last written, as a count of such writes on
 // its channel, so the synth can tell which of two slots naming one module was written later: the
 // last write wins, wherever its slot is. 0 is a slot never written. The count passes the int32 the
 // synth reads it as after 2 billion writes, which no patch editing reaches.
 #define SPMS1_RUN_ORDER_SIZE (32)
-// The program that the next Save or Load acts on, as NRPN 117/4 gives it before them, #0 at
-// power-up and again after each (there is no program the synth is "on": a Program Change only puts
-// one back); and the name of the patch, which a SysEx sets (see below) and a Save keeps with it (see the
+// The name of the patch, which a SysEx sets (see below) and a Save keeps with it (see the
 // patch image): printable ASCII, 0 after it, all 0 for none.
 #define SPMS1_PATCH_NAME_SIZE (32)
-uint8_t  g_midi_program_target[16] = {0};
 uint8_t  g_spms1_patch_name[16][SPMS1_PATCH_NAME_SIZE] = {{0}};
 uint32_t g_midi_run_order_writes[16]                       = {0};
 uint32_t g_midi_run_order_written[16][SPMS1_RUN_ORDER_SIZE] = {{0}};
@@ -70,14 +57,6 @@ uint32_t g_midi_run_order_written[16][SPMS1_RUN_ORDER_SIZE] = {{0}};
 // or Load acts on (0-7; 8-127 are ignored), #0 again after it; entry 5, Clear, makes that program
 // not kept at 64-127, only while Mute is on, as Save; entry 6, Dump, sends the patch of the channel
 // back at 64-127 (see spms1_request_dump below), by the host that can.
-#define SPMS1_NRPN_SYSTEM_MSB     (SPMS1_NRPN_MSB_BASE + 5)
-#define SPMS1_NRPN_SYSTEM_MUTE    (0)
-#define SPMS1_NRPN_SYSTEM_RESET   (1)
-#define SPMS1_NRPN_SYSTEM_SAVE    (2)
-#define SPMS1_NRPN_SYSTEM_LOAD    (3)
-#define SPMS1_NRPN_SYSTEM_PROGRAM (4)
-#define SPMS1_NRPN_SYSTEM_CLEAR   (5)
-#define SPMS1_NRPN_SYSTEM_DUMP    (6)
 // Mute, and how many times Mute on has arrived, which the synth tells apart by the count changing,
 // so that a Mute on is never missed, however soon Mute off follows it.
 uint8_t  g_midi_mute[16]            = {0};
@@ -520,7 +499,7 @@ void spms1_request_dump(uint8_t midi_ch) {
 
 // The system entries' actions, by the program they act on, for the handlers below and for those
 // in Ruby (spms1_control.rb), which keep the program given by entry 4 themselves.
-void set_midi_mute(uint8_t midi_ch, uint8_t on) {
+SPMS1_RAM_FUNC void set_midi_mute(uint8_t midi_ch, uint8_t on) {
   if (midi_ch >= 16) {
     return;
   }
@@ -558,56 +537,6 @@ void clear_midi_program(uint8_t midi_ch, uint8_t program) {
   ++g_midi_save_count[midi_ch];
 }
 
-// The system entries of NRPN category 5.
-void handle_midi_nrpn_system(uint8_t midi_ch, uint8_t lsb, uint8_t value) {
-  if (lsb == SPMS1_NRPN_SYSTEM_MUTE) {
-    set_midi_mute(midi_ch, value >= 64);
-  } else if (lsb == SPMS1_NRPN_SYSTEM_RESET && value >= 64) {
-    reset_midi_patch(midi_ch);
-  } else if (lsb == SPMS1_NRPN_SYSTEM_SAVE && value >= 64 && g_midi_mute[midi_ch]) {
-    save_midi_patch(midi_ch, g_midi_program_target[midi_ch]);
-    g_midi_program_target[midi_ch] = 0;
-  } else if (lsb == SPMS1_NRPN_SYSTEM_LOAD && value >= 64 && g_midi_mute[midi_ch]) {
-    load_midi_patch(midi_ch, g_midi_program_target[midi_ch]);
-    g_midi_program_target[midi_ch] = 0;
-  } else if (lsb == SPMS1_NRPN_SYSTEM_PROGRAM && value < SPMS1_PROGRAMS) {
-    g_midi_program_target[midi_ch] = value;
-  } else if (lsb == SPMS1_NRPN_SYSTEM_CLEAR && value >= 64 && g_midi_mute[midi_ch]) {
-    clear_midi_program(midi_ch, g_midi_program_target[midi_ch]);
-    g_midi_program_target[midi_ch] = 0;
-  } else if (lsb == SPMS1_NRPN_SYSTEM_DUMP && value >= 64) {
-    spms1_request_dump(midi_ch);
-  }
-}
-
-// CC 99 and 98 select a parameter, in either order, and CC 6 commits a value to it. CC 38 is
-// ignored because every value here is 7-bit, and CC 96/97 are not implemented. CC 101 and 100
-// select an RPN instead, which must not leave a following CC 6 looking like NRPN data. The CCs
-// are still stored by set_midi_cc_value as well, so a patch may read them as ordinary controls.
-void handle_midi_nrpn_cc(uint8_t midi_ch, uint8_t number, uint8_t value) {
-  if (midi_ch >= 16) {
-    return;
-  }
-
-  if (number == 99) {
-    g_midi_nrpn_msb[midi_ch] = value;
-    g_midi_nrpn_selected[midi_ch] = 1;
-  } else if (number == 98) {
-    g_midi_nrpn_lsb[midi_ch] = value;
-    g_midi_nrpn_selected[midi_ch] = 1;
-  } else if (number == 101 || number == 100) {
-    g_midi_nrpn_selected[midi_ch] = 0;
-  } else if (number == 6 && g_midi_nrpn_selected[midi_ch]) {
-    // An MSB below the base, as another device's NRPN, is ignored (set_midi_nrpn_value ignores one
-    // past the last category)
-    if (g_midi_nrpn_msb[midi_ch] == SPMS1_NRPN_SYSTEM_MSB) {
-      handle_midi_nrpn_system(midi_ch, g_midi_nrpn_lsb[midi_ch], value);
-    } else if (g_midi_nrpn_msb[midi_ch] >= SPMS1_NRPN_MSB_BASE) {
-      set_midi_nrpn_value(midi_ch, (((int32_t)g_midi_nrpn_msb[midi_ch] - SPMS1_NRPN_MSB_BASE) << 7) | g_midi_nrpn_lsb[midi_ch], value);
-    }
-  }
-}
-
 // ---- SysEx ----
 //
 // A part of the patch in one message, for the hosts and editors that send SysEx: the same NRPN
@@ -622,41 +551,20 @@ void handle_midi_nrpn_cc(uint8_t midi_ch, uint8_t number, uint8_t value) {
 //   F7
 // The values are written as the NRPNs would be, one after another, the run order's included. A
 // message is taken whole or not at all: one with another hash, for a sketch numbered otherwise,
-// one that runs past its category, and one cut short are ignored. The MIDI library the sketch
-// uses takes a SysEx of 128 bytes at most, F0 and F7 included, so 114 values at most a message.
+// one that runs past its category, and one cut short are ignored. The parser (spms1_midi_parser.rb)
+// takes a SysEx of 128 bytes at most, F0 and F7 included, so 114 values at most a message.
 // Command 02, the name of the patch: F0 7D 53 31, ch, 02, the hash as above, and the name, 0-32
 // bytes of printable ASCII (20-7E), and F7; it replaces the name, which a Save keeps (none for 0).
-#define SPMS1_SYSEX_HEADER     (13)
 #define SPMS1_SYSEX_NAME_HEADER (11)
-#define SPMS1_SYSEX_SIZE_MAX   (128)
-#define SPMS1_SYSEX_CMD_NRPN   (1)
 #define SPMS1_SYSEX_CMD_NAME   (2)
 
-static void spms1_handle_sysex_name(const uint8_t* data, uint32_t size) {
-  uint8_t midi_ch = data[4];
-  uint32_t hash = (uint32_t)data[6] | ((uint32_t)data[7] << 7) | ((uint32_t)data[8] << 14) |
-                  ((uint32_t)data[9] << 21) | ((uint32_t)data[10] << 28);
-  uint32_t count = size - 1 - SPMS1_SYSEX_NAME_HEADER;
-  if (midi_ch >= 16 || hash != SPMS1_PATCH_SPEC_HASH || count > SPMS1_PATCH_NAME_SIZE) {
-    return;
-  }
-  for (uint32_t i = 0; i < count; ++i) {
-    if (data[SPMS1_SYSEX_NAME_HEADER + i] < 0x20 || data[SPMS1_SYSEX_NAME_HEADER + i] > 0x7E) {
-      return;
-    }
-  }
-  for (uint32_t i = 0; i < SPMS1_PATCH_NAME_SIZE; ++i) {
-    g_spms1_patch_name[midi_ch][i] = (i < count) ? data[SPMS1_SYSEX_NAME_HEADER + i] : 0;
-  }
-}
-
 // The spec hash a SysEx carries, 7 bits a byte, the lowest first, for the handlers in Ruby.
-int32_t get_patch_spec_hash_byte(int32_t i) {
+SPMS1_RAM_FUNC int32_t get_patch_spec_hash_byte(int32_t i) {
   return (i < 0 || i >= 5) ? -1 : (int32_t)((SPMS1_PATCH_SPEC_HASH >> (7 * i)) & 0x7F);
 }
 
 // A byte of the name, for the handlers in Ruby (spms1_control.rb).
-void set_midi_patch_name(uint8_t midi_ch, int32_t i, uint8_t c) {
+SPMS1_RAM_FUNC void set_midi_patch_name(uint8_t midi_ch, int32_t i, uint8_t c) {
   if (midi_ch >= 16 || i < 0 || i >= SPMS1_PATCH_NAME_SIZE) {
     return;
   }
@@ -664,14 +572,7 @@ void set_midi_patch_name(uint8_t midi_ch, int32_t i, uint8_t c) {
 }
 
 // The rest of Host, the C functions the handlers in Ruby call (see spms1_control.rb), by the names
-// they call them. The SysEx being handled, as Host.get_sysex_byte gives it (0 past its end).
-const uint8_t* g_spms1_control_sysex = 0;
-uint32_t g_spms1_control_sysex_size = 0;
-
-int32_t get_sysex_byte(int32_t i) {
-  return (g_spms1_control_sysex && i >= 0 && (uint32_t)i < g_spms1_control_sysex_size) ? g_spms1_control_sysex[i] : 0;
-}
-
+// they call them.
 int32_t get_nrpn_size(void) {
   return SPMS1_NRPN_SIZE;
 }
@@ -680,245 +581,70 @@ void request_midi_dump(uint8_t midi_ch) {
   spms1_request_dump(midi_ch);
 }
 
-// The handlers in Ruby, in place of the C below, for the hosts that define SPMS1_CONTROL_MRUBYC
-// (mruby/c runs them, in spms1_control.c) or SPMS1_CONTROL_QUEUE (the synth runs them, compiled by
-// Spinel; see the end of this file): each message is handed over whole, a channel message as its
-// status and data bytes (Pitch Bend's two as they come, 14-bit), a SysEx as itself. mruby/c handles
-// it before the call returns, as the C does; the synth, at the start of its next buffer.
-#if defined(SPMS1_CONTROL_MRUBYC) || defined(SPMS1_CONTROL_QUEUE)
-void spms1_control_message(uint8_t status, uint8_t data_1, uint8_t data_2);
-void spms1_control_sysex(const uint8_t* data, uint32_t size);
-#define SPMS1_CONTROL_TAKES(call) do { call; return; } while (0)
-#else
-#define SPMS1_CONTROL_TAKES(call) do { } while (0)
+// The MIDI on its way to the synth, for the hosts that define SPMS1_MIDI_QUEUE: raw bytes, as they come
+// in, in a queue for each port they come from (spms1_midi_write, spms1_synth.h). The synth takes them at
+// the start of each buffer (Host.receive_midi_byte), a byte of each port in turn, so that one with much
+// waiting does not hold up the others, and merges the ports by the message, as each has a parser of
+// its own (spms1_midi_parser.rb, in Ruby, compiled by Spinel). For each port, one thread or core writes,
+// and the synth's reads: each index is written by one side only, after the bytes it covers.
+#if defined(SPMS1_MIDI_QUEUE)
+#include "spms1_synth.h"
+#if !defined(SPMS1_MIDI_QUEUE_SIZE)
+#define SPMS1_MIDI_QUEUE_SIZE (1024)  // a power of 2
 #endif
+static uint8_t  s_spms1_midi_queue[SPMS1_MIDI_PORTS][SPMS1_MIDI_QUEUE_SIZE];
+static uint32_t s_spms1_midi_queue_written[SPMS1_MIDI_PORTS] = {0};  // these run on, and wrap at 2^32
+static uint32_t s_spms1_midi_queue_read[SPMS1_MIDI_PORTS] = {0};
+static uint32_t s_spms1_midi_queue_port = 0;  // the one to take a byte from next
+uint32_t g_spms1_midi_queue_max = 0;  // the most bytes waiting in one, for the status, which clears it
+uint8_t  g_spms1_midi_rx_port = 0;    // of the byte being handled, for Dump
 
-void spms1_handle_sysex(const uint8_t* data, uint32_t size) {
-  SPMS1_CONTROL_TAKES(spms1_control_sysex(data, size));
-  if (size >= SPMS1_SYSEX_NAME_HEADER + 1 && data[0] == 0xF0 && data[size - 1] == 0xF7 &&
-      data[1] == 0x7D && data[2] == 0x53 && data[3] == 0x31 && data[5] == SPMS1_SYSEX_CMD_NAME) {
-    spms1_handle_sysex_name(data, size);
-    return;
+uint32_t spms1_midi_writable(uint8_t port) {
+  if (port >= SPMS1_MIDI_PORTS) {
+    return 0;
   }
-  if (size < SPMS1_SYSEX_HEADER + 1 || data[0] != 0xF0 || data[size - 1] != 0xF7 ||
-      data[1] != 0x7D || data[2] != 0x53 || data[3] != 0x31) {
-    return;
-  }
+  return SPMS1_MIDI_QUEUE_SIZE - (s_spms1_midi_queue_written[port] - __atomic_load_n(&s_spms1_midi_queue_read[port], __ATOMIC_ACQUIRE));
+}
 
-  uint8_t midi_ch = data[4];
-  uint32_t hash = (uint32_t)data[6] | ((uint32_t)data[7] << 7) | ((uint32_t)data[8] << 14) |
-                  ((uint32_t)data[9] << 21) | ((uint32_t)data[10] << 28);
-  uint32_t category = data[11];
-  uint32_t entry = data[12];
-  uint32_t count = size - 1 - SPMS1_SYSEX_HEADER;
-  if (midi_ch >= 16 || data[5] != SPMS1_SYSEX_CMD_NRPN || hash != SPMS1_PATCH_SPEC_HASH ||
-      category >= SPMS1_NRPN_SIZE / 128 || entry + count > 128) {
-    return;
+uint32_t spms1_midi_write(uint8_t port, const uint8_t* data, uint32_t size) {
+  uint32_t writable = spms1_midi_writable(port);
+  if (size > writable) {
+    size = writable;
   }
-  for (uint32_t i = 0; i < count; ++i) {
-    if (data[SPMS1_SYSEX_HEADER + i] >= 0x80) {
-      return;
+  if (size == 0) {
+    return 0;
+  }
+  uint32_t written = s_spms1_midi_queue_written[port];
+  for (uint32_t i = 0; i < size; ++i) {
+    s_spms1_midi_queue[port][(written + i) % SPMS1_MIDI_QUEUE_SIZE] = data[i];
+  }
+  __atomic_store_n(&s_spms1_midi_queue_written[port], written + size, __ATOMIC_RELEASE);
+  uint32_t waiting = SPMS1_MIDI_QUEUE_SIZE - writable + size;
+  if (waiting > g_spms1_midi_queue_max) {
+    g_spms1_midi_queue_max = waiting;
+  }
+  return size;
+}
+
+// The next byte, with its port above it, or -1.
+SPMS1_RAM_FUNC int32_t receive_midi_byte(void) {
+  uint32_t port = s_spms1_midi_queue_port;
+  for (uint32_t i = 0; i < SPMS1_MIDI_PORTS; ++i) {
+    uint32_t next = (port + 1 < SPMS1_MIDI_PORTS) ? port + 1 : 0;
+    uint32_t read = s_spms1_midi_queue_read[port];
+    if (read != __atomic_load_n(&s_spms1_midi_queue_written[port], __ATOMIC_ACQUIRE)) {
+      int32_t b = s_spms1_midi_queue[port][read % SPMS1_MIDI_QUEUE_SIZE];
+      __atomic_store_n(&s_spms1_midi_queue_read[port], read + 1, __ATOMIC_RELEASE);
+      g_spms1_midi_rx_port = (uint8_t)port;
+      s_spms1_midi_queue_port = next;
+      return (int32_t)(port << 8) | b;
     }
+    port = next;
   }
-
-  for (uint32_t i = 0; i < count; ++i) {
-    set_midi_nrpn_value(midi_ch, (int32_t)((category << 7) + entry + i), data[SPMS1_SYSEX_HEADER + i]);
-  }
-}
-
-void spms1_handle_program_change(uint8_t midi_ch, uint8_t program) {
-  SPMS1_CONTROL_TAKES(spms1_control_message(0xC0 | (midi_ch & 0x0F), program & 0x7F, 0));
-  request_midi_program(midi_ch, program);
-}
-
-// The handlers, by 0-based channel. A note on remembers the note it takes over from, if that one
-// is still held, and a note off of the note sounding brings the remembered one back with the gate
-// left open (legato), or closes the gate if there is none. A note off of the remembered note only
-// forgets it, and one for any other pitch is ignored. A note on at velocity 0 is a note off, as the
-// MIDI library the sketch uses treats it.
-void spms1_handle_note_off(uint8_t midi_ch, uint8_t pitch) {
-  SPMS1_CONTROL_TAKES(spms1_control_message(0x80 | (midi_ch & 0x0F), pitch & 0x7F, 0));
-  if (midi_ch >= 16) {
-    return;
-  }
-
-  if (pitch == g_midi_note_on_pitch[midi_ch]) {
-    if (g_midi_note_prev_pitch[midi_ch] != SPMS1_NO_NOTE) {
-      set_midi_note_on_pitch(midi_ch, g_midi_note_prev_pitch[midi_ch]);
-      g_midi_note_prev_pitch[midi_ch] = SPMS1_NO_NOTE;
-    } else {
-      set_midi_note_on_state(midi_ch, 0);
-    }
-  } else if (pitch == g_midi_note_prev_pitch[midi_ch]) {
-    g_midi_note_prev_pitch[midi_ch] = SPMS1_NO_NOTE;
-  }
-}
-
-void spms1_handle_note_on(uint8_t midi_ch, uint8_t pitch, uint8_t velocity) {
-  SPMS1_CONTROL_TAKES(spms1_control_message(0x90 | (midi_ch & 0x0F), pitch & 0x7F, velocity & 0x7F));
-  if (velocity == 0) {
-    spms1_handle_note_off(midi_ch, pitch);
-    return;
-  }
-
-  if (midi_ch >= 16) {
-    return;
-  }
-
-  // The same note again keeps what is remembered.
-  if (!g_midi_note_on_state[midi_ch]) {
-    g_midi_note_prev_pitch[midi_ch] = SPMS1_NO_NOTE;
-  } else if (pitch != g_midi_note_on_pitch[midi_ch]) {
-    g_midi_note_prev_pitch[midi_ch] = g_midi_note_on_pitch[midi_ch];
-  }
-
-  set_midi_note_on_pitch(midi_ch, pitch);
-  set_midi_note_on_state(midi_ch, 1);
-}
-
-// The Channel Mode messages, CC 120 to 127, which are not controls and are not stored as CC values.
-// All Sound Off (120), All Notes Off (123) and Omni Off, Omni On, Mono On and Poly On (124 to 127),
-// which end every note as All Notes Off does, close the gate and forget the remembered note, as a
-// note off of every note would: the envelopes release as they do at a note off, as a modular
-// synth's do when its gate closes, and nothing is cut short. Reset All Controllers (121) centers
-// Pitch Bend, sets the Modulation Wheel (CC 1) to 0 and leaves no NRPN selected, and leaves every
-// other CC as it is, the parameters among them. Local Control (122) has no keyboard here to act on.
-void spms1_handle_channel_mode(uint8_t midi_ch, uint8_t number) {
-  if (midi_ch >= 16) {
-    return;
-  }
-
-  if (number == 121) {
-    set_midi_pitch_bend(midi_ch, 0);
-    set_midi_cc_value(midi_ch, 1, 0);
-    g_midi_nrpn_selected[midi_ch] = 0;
-  } else if (number != 122) {
-    g_midi_note_prev_pitch[midi_ch] = SPMS1_NO_NOTE;
-    set_midi_note_on_state(midi_ch, 0);
-  }
-}
-
-void spms1_handle_control_change(uint8_t midi_ch, uint8_t number, uint8_t value) {
-  SPMS1_CONTROL_TAKES(spms1_control_message(0xB0 | (midi_ch & 0x0F), number & 0x7F, value & 0x7F));
-  if (number >= 120) {
-    spms1_handle_channel_mode(midi_ch, number);
-    return;
-  }
-  set_midi_cc_value(midi_ch, number, value);
-  handle_midi_nrpn_cc(midi_ch, number, value);
-}
-
-// bend: signed, -8192 to 8191
-void spms1_handle_pitch_bend(uint8_t midi_ch, int32_t bend) {
-  SPMS1_CONTROL_TAKES(spms1_control_message(0xE0 | (midi_ch & 0x0F), (bend + 8192) & 0x7F, ((bend + 8192) >> 7) & 0x7F));
-  set_midi_pitch_bend(midi_ch, bend);
-}
-
-// One whole channel message, for the hosts that have no MIDI library to parse it.
-static inline void spms1_handle_midi_message(uint8_t status, uint8_t data_1, uint8_t data_2) {
-  uint8_t midi_ch = status & 0x0F;
-  switch (status & 0xF0) {
-  case 0x80:
-    spms1_handle_note_off(midi_ch, data_1);
-    break;
-  case 0x90:
-    spms1_handle_note_on(midi_ch, data_1, data_2);
-    break;
-  case 0xB0:
-    spms1_handle_control_change(midi_ch, data_1, data_2);
-    break;
-  case 0xC0:
-    spms1_handle_program_change(midi_ch, data_1);
-    break;
-  case 0xE0:
-    spms1_handle_pitch_bend(midi_ch, ((((int32_t)data_2) << 7) | data_1) - 8192);
-    break;
-  }
-}
-
-// A byte stream, for the hosts that get raw bytes: running status is resolved here, several
-// messages may come in a row, and real-time bytes may arrive anywhere and are skipped. A SysEx is
-// kept until its F7, and one longer than the MIDI library takes is skipped as it would be.
-static inline void spms1_midi_parse_byte(uint8_t b) {
-  static uint8_t  s_status = 0;
-  static uint8_t  s_data[2] = {0, 0};
-  static int      s_count = 0;
-  static uint8_t  s_sysex[SPMS1_SYSEX_SIZE_MAX];
-  static uint32_t s_sysex_size = 0;  // 0 while no SysEx is being kept
-
-  if (b >= 0xF8) {
-    return;
-  } else if (b == 0xF7 && s_sysex_size > 0) {
-    if (s_sysex_size < SPMS1_SYSEX_SIZE_MAX) {
-      s_sysex[s_sysex_size++] = b;
-      spms1_handle_sysex(s_sysex, s_sysex_size);
-    }
-    s_sysex_size = 0;
-  } else if (b >= 0x80) {
-    s_sysex_size = 0;
-    if (b == 0xF0) {
-      s_sysex[s_sysex_size++] = b;
-    }
-    s_status = (b < 0xF0) ? b : 0;
-    s_count = 0;
-  } else if (s_sysex_size > 0) {
-    if (s_sysex_size < SPMS1_SYSEX_SIZE_MAX) {
-      s_sysex[s_sysex_size] = b;
-    }
-    ++s_sysex_size;
-  } else if (s_status) {
-    int length = ((s_status & 0xE0) == 0xC0) ? 1 : 2;
-    s_data[s_count++] = b;
-    if (s_count == length) {
-      spms1_handle_midi_message(s_status, s_data[0], (length == 2) ? s_data[1] : 0);
-      s_count = 0;
-    }
-  }
-}
-
-// Host.receive_midi_message, as Spinel's Host calls it (mruby/c's is its own): the synth calls the
-// handlers in Ruby at the start of each buffer, and they take the messages until this gives -1.
-// With SPMS1_CONTROL_QUEUE (SPMS-1 Web, whose MIDI comes while the synth waits for its next buffer,
-// in the middle of a call to Spinel's code, which cannot be called again then), the bytes are kept
-// (spms1_control_queue_byte) and parsed here, one message at a time, the SysEx left where the
-// parser keeps it until the next. Without, the handlers are not in the synth's way: it gets none.
-#if defined(SPMS1_CONTROL_QUEUE)
-#define SPMS1_CONTROL_QUEUE_SIZE (65536)  // bytes; those that come while it is full are dropped
-static uint8_t  s_spms1_control_queue[SPMS1_CONTROL_QUEUE_SIZE];
-static uint32_t s_spms1_control_queue_head = 0;
-static uint32_t s_spms1_control_queue_tail = 0;
-static int32_t  s_spms1_control_message = -1;
-
-void spms1_control_message(uint8_t status, uint8_t data_1, uint8_t data_2) {
-  s_spms1_control_message = (int32_t)status | ((int32_t)data_1 << 8) | ((int32_t)data_2 << 16);
-}
-
-void spms1_control_sysex(const uint8_t* data, uint32_t size) {
-  g_spms1_control_sysex = data;
-  g_spms1_control_sysex_size = size;
-  s_spms1_control_message = 0xF0 | (int32_t)(size << 8);
-}
-
-static inline void spms1_control_queue_byte(uint8_t b) {
-  uint32_t next = (s_spms1_control_queue_tail + 1) % SPMS1_CONTROL_QUEUE_SIZE;
-  if (next != s_spms1_control_queue_head) {
-    s_spms1_control_queue[s_spms1_control_queue_tail] = b;
-    s_spms1_control_queue_tail = next;
-  }
-}
-
-int32_t receive_midi_message(void) {
-  while (s_spms1_control_message < 0 && s_spms1_control_queue_head != s_spms1_control_queue_tail) {
-    uint8_t b = s_spms1_control_queue[s_spms1_control_queue_head];
-    s_spms1_control_queue_head = (s_spms1_control_queue_head + 1) % SPMS1_CONTROL_QUEUE_SIZE;
-    spms1_midi_parse_byte(b);
-  }
-  int32_t message = s_spms1_control_message;
-  s_spms1_control_message = -1;
-  return message;
+  return -1;
 }
 #else
-SPMS1_RAM_FUNC int32_t receive_midi_message(void) {
+SPMS1_RAM_FUNC int32_t receive_midi_byte(void) {
   return -1;
 }
 #endif

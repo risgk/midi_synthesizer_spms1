@@ -1,6 +1,6 @@
 # mruby/c, as SPMS-1 takes it
 
-The VM that runs `spms1_control.rb` on core 0 (see `../../spms1_control.c`): the sources of
+The VM that runs the sequencer, `spms1_sequencer.rb`, in the simulators and SPMS-1 Web (see `../../spms1_sequencer.c`): the sources of
 [mruby/c](https://github.com/mrubyc/mrubyc) at commit 1060f51 (2026-12-18), `src/` with the files
 its `make autogen` generates (with mrbc from mruby 4.1.1, as mruby/c ships them), under its license (`LICENSE`, BSD 3-Clause).
 

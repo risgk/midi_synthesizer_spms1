@@ -5,7 +5,7 @@
 #   sh sim_load/estimate.sh [--elf FILE] [options of spms1_load_estimate.py]
 #
 # --elf FILE skips the build and estimates that ELF instead, e.g. one built from another commit.
-# Needs arduino-cli with the "Raspberry Pi Pico/RP2040/RP2350" core and the MIDI Library (see the
+# Needs arduino-cli with the "Raspberry Pi Pico/RP2040/RP2350" core (see the
 # README), python3, and: pip install unicorn capstone pyelftools numpy
 set -e
 cd "$(dirname "$0")/.."

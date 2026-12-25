@@ -1,0 +1,347 @@
+/*
+ * MIDI Synthesizer SPMS-1 (type-2): the synth on the device, on core 1 (see spms1_synth.h for its API)
+ *
+ * The rest of the program, on core 0, calls that API only. This file has what the synth takes from
+ * Arduino-Pico: core 1 (setup1 and loop1), the audio output, and the flash for the programs
+ */
+
+#pragma GCC optimize ("O3")
+#if defined(ARDUINO_ARCH_RP2040)
+#pragma GCC target ("thumb")
+#endif  // defined(ARDUINO_ARCH_RP2040)
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#pragma GCC diagnostic ignored "-Wunused-function"
+
+#include "spms1_synth.h"
+
+#include <Arduino.h>
+#include <cmath>
+
+static spms1_config_t s_config = SPMS1_CONFIG_DEFAULT;
+
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#include "spms1_pico2_pwm_audio.h"
+static SPMS1_PWMAudioOutput g_pwm_output;
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#include "spms1_pico2_i2s.h"
+static SPMS1_I2SOutput g_i2s_output;
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+
+// The programs kept by Save (NRPN 117/2), each in a 4 KB sector of the flash, below the file
+// system (none, as built here) and the EEPROM's sector at the end of the flash; and the patch that
+// Save kept in the EEPROM's sector before the programs, read as program #0 until #0 is saved.
+#include <hardware/flash.h>
+#include <hardware/structs/busctrl.h>
+#include <malloc.h>
+#include <unistd.h>
+extern "C" uint8_t _EEPROM_start;
+extern "C" uint8_t _FS_start;
+extern "C" uint8_t __flash_binary_end;
+
+static uint32_t s_measured_start_us = 0;
+static uint32_t s_measured_min_us   = UINT32_MAX;
+static uint32_t s_measured_max_us   = 0;
+static uint32_t s_measured_counted  = 0;  // 0 until the first buffer has been measured
+
+extern "C" {
+
+// How many GC roots the synth actually has pushed. sp_gc_roots is sized by SP_GC_STACK_MAX in
+// sp_gc.h and costs 4 bytes a slot whether used or not, so this says how much of it is real.
+// A plain global, not thread-local, because SP_THREADS is not defined: core 0 sees what core 1
+// writes. Diagnostic only.
+extern int sp_gc_nroots;
+
+// What core 1 calls from the synth while it plays goes in RAM, as sp_Spms1_s_process_buffer does
+// (spinel_rt_mcu_cold.h). From flash it would be fetched through the XIP cache, which core 0's
+// MIDI and USB code shares: a burst of MIDI evicts it, and the misses land on the synth's buffer.
+#if defined(ARDUINO_ARCH_RP2040)
+#define SPMS1_RAM_FUNC __attribute__((section(".time_critical.spms1")))
+#else
+#define SPMS1_RAM_FUNC
+#endif
+
+// The MIDI tables the synth reads, the queues of the MIDI on its way to it, and the Dump, shared with
+// the simulators. The patch images are kept in the flash here, below, not in RAM.
+#define SPMS1_STORAGE_PROVIDED
+#define SPMS1_DUMP_PROVIDED
+#define SPMS1_MIDI_QUEUE
+#include "spms1_midi_state.h"
+#include "spms1_midi_dump.h"
+// Spms1_main and Spms1.process_buffer, Spinel's output, as the synth is run.
+#include "spms1_run.h"
+
+// The programs' sectors, SPMS1_PROGRAMS of them, below the file system: none if the sketch reaches
+// them (then nothing is kept, and Save does nothing). Read where they are, through the XIP cache:
+// only at power-up and at a Program Change or Load, never while the synth plays a buffer. A macro,
+// not a static function, for which arduino-cli's prototypes would come out wrong here.
+#define SPMS1_PROGRAMS_START ((uintptr_t)&_FS_start - (uintptr_t)SPMS1_PROGRAMS * SPMS1_PATCH_IMAGE_SIZE)
+#define spms1_programs_base() \
+  (((uintptr_t)&__flash_binary_end <= SPMS1_PROGRAMS_START) ? (uint8_t*)SPMS1_PROGRAMS_START : (uint8_t*)NULL)
+
+const uint8_t* spms1_storage_data(int32_t program) {
+  uint8_t* base = spms1_programs_base();
+  if (!base || program < 0 || program >= SPMS1_PROGRAMS) {
+    return NULL;
+  }
+  const uint8_t* image = base + (uint32_t)program * SPMS1_PATCH_IMAGE_SIZE;
+  // Program #0 never written (erased, not saved nor cleared): the patch Save kept in the EEPROM's
+  // sector before the programs, if any.
+  if (program == 0 && image[0] == 0xFF && image[1] == 0xFF && image[2] == 0xFF && image[3] == 0xFF &&
+      spms1_patch_image_valid(&_EEPROM_start)) {
+    return &_EEPROM_start;
+  }
+  return image;
+}
+
+// What of an image is written: the header and the payload, in the flash's pages of 256 bytes; the
+// rest of the sector is erased, 0xFF, which an image does not read.
+#define SPMS1_PATCH_IMAGE_WRITTEN \
+  ((SPMS1_PATCH_IMAGE_HEADER + SPMS1_PATCH_IMAGE_CATEGORIES * 128 + SPMS1_PATCH_IMAGE_TAIL + FLASH_PAGE_SIZE - 1) / FLASH_PAGE_SIZE * FLASH_PAGE_SIZE)
+
+// Called by the synth on core 1, with the output faded out, to write a program to the flash: the
+// whole ring buffer and a little more of silence first, since the DMA keeps playing the ring
+// while the flash is written; then the program's sector, erased and written only if it holds
+// another image, which stops core 0 (the MIDI) for the erase and the program, about 50-100 ms, as
+// the EEPROM's commit does; and the writer resynced after, as it stopped longer than the ring lasts.
+void spms1_storage_write(int32_t program, const uint8_t* image) {
+  uint8_t* base = spms1_programs_base();
+  if (!base || program < 0 || program >= SPMS1_PROGRAMS) {
+    return;
+  }
+  uint8_t* sector = base + (uint32_t)program * SPMS1_PATCH_IMAGE_SIZE;
+  if (memcmp(sector, image, SPMS1_PATCH_IMAGE_WRITTEN) == 0) {
+    return;
+  }
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  SPMS1_AudioRingBuffer& output = g_pwm_output;
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  SPMS1_AudioRingBuffer& output = g_i2s_output;
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  for (uint32_t i = 0; i < output.getBufferFrames() + 8; ++i) {
+    output.writeSilence();
+  }
+  uint32_t offset = (uint32_t)((uintptr_t)sector - (uintptr_t)XIP_BASE);
+  noInterrupts();
+  rp2040.idleOtherCore();
+  flash_range_erase(offset, SPMS1_PATCH_IMAGE_SIZE);
+  flash_range_program(offset, image, SPMS1_PATCH_IMAGE_WRITTEN);
+  rp2040.resumeOtherCore();
+  interrupts();
+  output.resync();
+}
+
+uint32_t g_sample_rate             = 48000;
+uint32_t g_audio_buffers           = 2;
+uint32_t g_audio_buffer_words      = 64;
+
+void set_sample_rate(uint32_t sample_rate) {
+  g_sample_rate = sample_rate;
+}
+
+uint32_t get_sample_rate() {
+  return g_sample_rate;
+}
+
+void set_audio_buffers(uint32_t audio_buffers) {
+  g_audio_buffers = audio_buffers;
+}
+
+uint32_t get_audio_buffers() {
+  return g_audio_buffers;
+}
+
+void set_audio_buffer_words(uint32_t audio_buffer_words) {
+  g_audio_buffer_words = audio_buffer_words;
+}
+
+uint32_t get_audio_buffer_words() {
+  return g_audio_buffer_words;
+}
+
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+
+void start_audio() {
+  g_pwm_output.setPins(s_config.pwm_l_pin, s_config.pwm_r_pin);
+  pinMode(s_config.pwm_l_pin, OUTPUT_12MA);
+  pinMode(s_config.pwm_r_pin, OUTPUT_12MA);
+  g_pwm_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);
+  g_pwm_output.begin(g_sample_rate);
+}
+
+void stop_audio() {
+}
+
+SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
+  // Clamped, where fminf and fmaxf are an instruction each, then truncated, which is one too where
+  // a rounding is a call to lroundf; the half bit of a 24-bit sample it gives away is below anything
+  // the output shows.
+  int32_t clamped_l = static_cast<int32_t>(std::fminf(std::fmaxf(l * 8388607.0f, -8388608.0f), 8388607.0f));
+  int32_t clamped_r = static_cast<int32_t>(std::fminf(std::fmaxf(r * 8388607.0f, -8388608.0f), 8388607.0f));
+  g_pwm_output.write24(clamped_l << 8, clamped_r << 8);
+}
+
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+
+void start_audio() {
+  if (!s_config.keep_system_clock) {
+    g_i2s_output.setSysClk(g_sample_rate);
+  }
+  g_i2s_output.setFrequency(g_sample_rate);
+  g_i2s_output.setDATA(s_config.i2s_data_pin);
+  g_i2s_output.setBCLK(s_config.i2s_bclk_pin);
+  g_i2s_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);
+  g_i2s_output.begin();
+
+  if (s_config.i2s_mute_off_pin >= 0) {
+    pinMode(s_config.i2s_mute_off_pin, OUTPUT);
+    digitalWrite(s_config.i2s_mute_off_pin, HIGH);
+  }
+}
+
+void stop_audio() {
+  g_i2s_output.end();
+}
+
+SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
+  // Clamped, where fminf and fmaxf are an instruction each, then truncated, which is one too where
+  // a rounding is a call to lroundf; the half bit of a 24-bit sample it gives away is below anything
+  // the output shows.
+  int32_t clamped_l = static_cast<int32_t>(std::fminf(std::fmaxf(l * 8388607.0f, -8388608.0f), 8388607.0f));
+  int32_t clamped_r = static_cast<int32_t>(std::fminf(std::fmaxf(r * 8388607.0f, -8388608.0f), 8388607.0f));
+  g_i2s_output.write24(clamped_l << 8, clamped_r << 8);
+}
+
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+
+SPMS1_RAM_FUNC void start_debug_measure(void) {
+  s_measured_start_us = time_us_32();  // micros() is in flash
+}
+
+SPMS1_RAM_FUNC void stop_debug_measure(void) {
+  uint32_t debug_measurement_end_us = time_us_32();
+  uint32_t debug_measurement_elapsed_us = debug_measurement_end_us - s_measured_start_us;
+  // The first buffer runs cold and would fix a maximum that never comes down again, so it is
+  // multiplied out rather than skipped, keeping both updates branchless.
+  s_measured_min_us -= s_measured_counted *
+                                (debug_measurement_elapsed_us < s_measured_min_us) *
+                                (s_measured_min_us - debug_measurement_elapsed_us);
+  s_measured_max_us += s_measured_counted *
+                                (debug_measurement_elapsed_us > s_measured_max_us) *
+                                (debug_measurement_elapsed_us - s_measured_max_us);
+  s_measured_counted = 1;
+}
+
+}
+
+// ---- Core 1 ----
+
+static uint8_t s_start = 0;  // 1 once spms1_start is called, which then waits for s_ready
+static uint8_t s_ready = 0;
+
+void setup1() {
+  while (!__atomic_load_n(&s_start, __ATOMIC_ACQUIRE)) {
+    tight_loop_contents();
+  }
+
+  // The synth runs on this core, with flush-to-zero: a denormal result is 0.0, so a smoothing stage
+  // or a decaying state heading for 0.0 lands on it rather than sinking into the denormals (see
+  // Dsp.smooth in spms1_dsp.rb). FPSCR is per core, so it is set here, ahead of Spms1_main.
+  uint32_t fpscr;
+  __asm volatile("vmrs %0, fpscr" : "=r"(fpscr));
+  fpscr |= (1u << 24);  // FZ
+  __asm volatile("vmsr fpscr, %0" : : "r"(fpscr));
+
+  // Where two of the cores and the DMA reach for one bank of SRAM in the same cycle, this core goes
+  // first, so what core 0 does (a Ruby VM, say) does not hold the synth up; core 0 and the DMA wait
+  // for a free cycle (RP2350 Datasheet, 2.1.1. Bus priority)
+  hw_set_bits(&busctrl_hw->priority, BUSCTRL_BUS_PRIORITY_PROC1_BITS);
+
+  // The modules, which Spms1_main allocates, go to SRAM4-7 (from 0x20040000), away from the code this
+  // core runs and what core 0 uses, in SRAM0-3: banks apart are read in the same cycle. The heap starts
+  // after the static data, at about that address: what is left before it is held for as long as this takes
+  const uint32_t upper_sram = SRAM4_BASE;
+  uint32_t heap_top = reinterpret_cast<uint32_t>(sbrk(0));
+  void* held = (heap_top < upper_sram) ? malloc(upper_sram - heap_top) : NULL;
+
+  // The synth set up, on this core: its modules, the default patch, and the audio output started.
+  Spms1_main();
+  free(held);
+  __atomic_store_n(&s_ready, 1, __ATOMIC_RELEASE);
+}
+
+// A Ruby raise out of the synth, its class name and message, for the status; core 1 stops there.
+static const char* volatile s_raise_class = NULL;
+static const char* volatile s_raise_message = NULL;
+
+void loop1() {
+  // A buffer, and back: write_to_audio_buffer waits while the output is full.
+  const char* cls;
+  const char* msg;
+  if (spms1_process_buffer(&cls, &msg)) {
+    s_raise_message = msg;
+    s_raise_class = cls;
+    for (;;) {
+      tight_loop_contents();
+    }
+  }
+}
+
+// ---- The API, for core 0 ----
+
+#define SPMS1_START_TIMEOUT_MS (5000)
+
+int spms1_start(const spms1_config_t* config) {
+  if (!s_start) {
+    if (config) {
+      s_config = *config;
+    }
+    __atomic_store_n(&s_start, 1, __ATOMIC_RELEASE);
+  }
+  uint32_t start_ms = millis();
+  while (!__atomic_load_n(&s_ready, __ATOMIC_ACQUIRE)) {
+    if (millis() - start_ms > SPMS1_START_TIMEOUT_MS) {
+      return 0;
+    }
+    delay(1);
+  }
+  return 1;
+}
+
+void spms1_get_status(spms1_status_t* status) {
+  // Both cleared on every call, so the pair brackets the buffers since the last one rather than
+  // since the start. min is the uncontended compute time, max is what the deadline is about, and the
+  // gap between them is interference from core 0 and interrupts.
+  status->min_us = s_measured_min_us;
+  status->max_us = s_measured_max_us;
+  s_measured_min_us = UINT32_MAX;
+  s_measured_max_us = 0;
+  status->budget_us = (uint32_t)((uint64_t)g_audio_buffer_words * 1000000 / g_sample_rate);
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  status->underruns = g_pwm_output.getUnderruns();
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  status->underruns = g_i2s_output.getUnderruns();
+#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  status->midi_waiting_max = g_spms1_midi_queue_max;
+  g_spms1_midi_queue_max = 0;
+  status->system_clock_khz = clock_get_hz(clk_sys) / 1000;
+  status->gc_roots = sp_gc_nroots;
+  status->raise_class = s_raise_class;
+  status->raise_message = s_raise_message;
+}
+
+// The name of the patch the synth has (program -1; channel 1, as the synth plays), or of one of the
+// programs #0-7 kept, "---" for one not kept or not readable by this sketch (the magic, the layout and the
+// spec hash, not the hash of the payload, read from the flash). For Debug Print, not in the API yet.
+extern "C" void spms1_get_patch_name(int32_t program, char* name) {
+  const uint8_t* from = g_spms1_patch_name[0];
+  if (program >= 0) {
+    const uint8_t* image = spms1_storage_data(program);
+    uint32_t readable = image && image[0] == 'S' && image[1] == 'P' && image[2] == 'M' && image[3] == '2' &&
+                        image[4] == SPMS1_PATCH_IMAGE_VERSION && spms1_get_u32(image + 16) == SPMS1_PATCH_SPEC_HASH;
+    from = readable ? image + SPMS1_PATCH_IMAGE_HEADER + SPMS1_NRPN_SIZE + 128 + SPMS1_RUN_ORDER_SIZE : NULL;
+  }
+  for (uint32_t i = 0; i < SPMS1_PATCH_NAME_SIZE; ++i) {
+    uint8_t c = from ? from[i] : (uint8_t)((i < 3) ? '-' : ' ');
+    name[i] = (c >= 0x20 && c <= 0x7E) ? (char)c : ' ';
+  }
+}

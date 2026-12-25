@@ -58,8 +58,9 @@ Specifications
     - The MIDI messages are kept until the next audio block (128 samples, about 2.7 ms at 48 kHz), and handled
       at the start of the synth's next buffer (64 samples), which reads them, as on the device
     - The MIDI handlers in Ruby ("../spms1/spms1_control.rb") are compiled by Spinel with the synth and run in its
-      buffer, where the device runs them on mruby/c on core 0 (see "MIDI Handlers in Ruby" in
-      "../spms1_development.md")
+      buffer, as on the device (see "MIDI in Ruby" in "../spms1_development.md")
+    - "Auto Play" of the editor starts a sequencer in Ruby ("../spms1/spms1_sequencer.rb"), run by mruby/c; the UF2
+      files have none
 - How it runs: `spms1_web_run` ("spms1_web_main.c") never returns: it sets the synth up and makes
   one buffer after another (`sp_Spms1_s_process_buffer`), each sample written out through
   `write_to_audio_buffer`, which waits for room in the output on the device. Here the build runs
@@ -101,14 +102,14 @@ node spms1_web_test.js
   builds and tests "spms1_web_synth.js" (and commits it with "commit_package")
 - The source files
     - "spms1_web_main.c": the C API for the AudioWorkletProcessor, standing in for "spms1.ino"
-      (the MIDI tables are the sketch's own "../spms1/spms1_midi_state.h", with `SPMS1_CONTROL_QUEUE`, which keeps
+      (the MIDI tables are the sketch's own "../spms1/spms1_midi_state.h", through "../spms1/spms1_synth_host.h", which keeps
       the MIDI bytes for the handlers in Ruby)
     - "spms1_web_compat.h": force-included ahead of the Spinel files, as "../sim_spinel/host_compat.h" is in the PC build
     - "spms1_web_synth_processor.js": the AudioWorkletProcessor (runs the WebAssembly)
     - "spms1_web_synth_main.js": the main thread part (the virtual MIDI output for the editor)
     - "spms1_web_build.js": the build script
     - "licenses": the licenses of the software in the WebAssembly binary (Spinel, mruby, whose regexp engine and big integers are in
-      Spinel's runtime, and Emscripten and musl), which the build script puts at the beginning of "spms1_web_synth.js"
+      Spinel's runtime, mruby/c, and Emscripten and musl), which the build script puts at the beginning of "spms1_web_synth.js"
     - "spms1_web_test.js": the test of the built file with Node.js (plays a note at 48 kHz, 44.1 kHz, and 96 kHz,
       and checks the release, that the output does not depend on the block size, that a patch sent as NRPN is taken, and
       that a program saved is put back by Program Change, and one cleared is not)

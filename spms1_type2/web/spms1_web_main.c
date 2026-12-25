@@ -25,16 +25,31 @@
 
 /* The MIDI comes while Spms1_main is unwound (see spms1_web_yield), in the middle of a call to
    Spinel's code, which cannot take another: the bytes are kept, for the handlers in Ruby to take
-   at the start of the next buffer (Host.receive_midi_message, spms1_midi_state.h). */
-#define SPMS1_CONTROL_QUEUE
-#include "spms1_midi_state.h"
-/* Spms1_main and Spms1.process_buffer, Spinel's output, as the sketch runs them. */
-#include "spms1_run.h"
+   at the start of the next buffer (Host.receive_midi_byte, spms1_midi_state.h). */
+#include "spms1_synth_host.h"
 
 /* The editor sends several messages in one send() (an NRPN is three CCs), so the bytes are parsed
    as a stream, when the handlers take them. */
 EMSCRIPTEN_KEEPALIVE void spms1_web_midi_byte(int byte) {
-  spms1_control_queue_byte((uint8_t)byte);
+  uint8_t b = (uint8_t)byte;
+  spms1_midi_write(SPMS1_MIDI_PORT_USB, &b, 1);
+}
+
+/* ---- The sequencer in Ruby (spms1_sequencer.rb), which mruby/c runs: one more MIDI input ---- */
+
+#include "spms1_sequencer.h"
+
+static int g_sequencer_on;
+static uint32_t g_sequencer_frames;  /* its clock, which stops while it is off */
+
+/* Turned off, it stops where it is, with the note it left on let go; turned on again, it goes on. */
+EMSCRIPTEN_KEEPALIVE void spms1_web_sequencer(int on) {
+  if (on) {
+    spms1_sequencer_init();  /* the first time only */
+  } else if (g_sequencer_on) {
+    spms1_sequencer_release();
+  }
+  g_sequencer_on = on;
 }
 
 /* ---- Audio, the sketch's side of the ffi_func interface ---- */
@@ -112,6 +127,10 @@ EMSCRIPTEN_KEEPALIVE void spms1_web_begin_block(int numFrames) {
 EMSCRIPTEN_KEEPALIVE void spms1_web_run(void) {
   Spms1_main();
   for (;;) {
+    if (g_sequencer_on) {
+      spms1_sequencer_run((uint32_t)((uint64_t)g_sequencer_frames * 1000000 / g_sample_rate));
+      g_sequencer_frames += g_audio_buffer_words;
+    }
     /* Called directly, not through spms1_process_buffer as the sketch does: Spms1_main_try calls
        the entry through a pointer, which Asyncify, built with asyncify-ignore-indirect
        (spms1_web_build.js), cannot unwind through. It would give nothing here anyway: setjmp takes

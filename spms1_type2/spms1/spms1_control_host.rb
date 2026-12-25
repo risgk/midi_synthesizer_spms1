@@ -1,12 +1,9 @@
 # MIDI Synthesizer SPMS-1 (type-2): Host, the C functions the MIDI handlers (spms1_control.rb) call,
-# as Spinel takes them, for SPMS-1 Web, which compiles the handlers with the synth
+# as Spinel takes them
 #
-# spms1_midi_state.h defines them, for every host that runs the synth's C. mruby/c, which runs the
-# handlers elsewhere, does not read this file: spms1_control.c defines Host there, the same names
-# calling the same functions.
+# spms1_midi_state.h defines them, for the device and every host that runs the synth's C.
 module Host
-  ffi_func :receive_midi_message,     [],                       :int32
-  ffi_func :get_sysex_byte,           [:int32],                 :int32
+  ffi_func :receive_midi_byte,        [],                       :int32
   ffi_func :get_patch_spec_hash_byte, [:int32],                 :int32
   ffi_func :get_nrpn_size,            [],                       :int32
   ffi_func :get_midi_note_on_pitch,   [:uint8],                 :uint8

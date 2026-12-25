@@ -16,8 +16,8 @@
 #define MRBC_SRC_VM_CONFIG_H_
 
 // SPMS-1: the settings of the sketch, here as the Arduino IDE gives a sketch no flags of its own.
-// One VM, run by spms1_control.c on core 0 without the scheduler's timer, and no Float: the MIDI
-// handlers it runs are integers only. The rest as mruby/c ships it.
+// One VM, run by spms1_sequencer.c without the scheduler's timer, and no Float: the
+// script it runs is integers only. The rest as mruby/c ships it.
 #define MRBC_NO_TIMER
 #define MAX_VM_COUNT 1
 #define MRBC_USE_FLOAT 0
