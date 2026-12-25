@@ -244,7 +244,7 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - "MIDI In" の "Browser MIDI Link" は、対応する別のページ ([PRMC-1](https://github.com/risgk/midi_controller_prmc1) Web など) の
       MIDI メッセージを、仮想 MIDI ポートも Web MIDI も使わずに受け取ります。同じ Web ブラウザで、両方を同じサイトで開くか、
       両方をローカルファイルで開きます
-        - お試し・デモ用です。テンポや音の安定が大事な演奏には、実機と MIDI を使ってください
+        - タイミングは Web ブラウザ次第です。テンポや音の安定が大事な演奏には、実機と MIDI を使ってください
     - "SPMS-1 Web (Built-in, +6 dB)": 6 dB 大きく、他の音源に近い音量です (-2 dBFS を超えるピークは丸めます)
         - "+6 dB" なしは実機と同じ音です (実機と比べるときなど)
         - Amp 1 Gain 2 (や Amp 1 Distortion) を大きく上げると、丸めたピークが歪んで聞こえることがあります

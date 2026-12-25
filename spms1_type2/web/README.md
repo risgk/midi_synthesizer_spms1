@@ -32,7 +32,7 @@ How to Use
 - Or play it from another page of the same Web browser, such as PRMC-1 Web
   (https://github.com/risgk/midi_controller_prmc1), with "Browser MIDI Link" selected in "MIDI In" here and in "MIDI Out" there
     - Both pages must be on the same site (e.g. GitHub Pages), or both must be local files
-    - It is for trying out and demos: for a steadier tempo and sound, use the devices with MIDI
+    - The timing depends on the Web browser: for a steadier tempo and sound, use the devices with MIDI
     - The messages come by BroadcastChannel, a standard feature of Web browsers, named "browser-midi-link",
       each as `{ data: [144, 60, 100] }`, an array of the bytes of one MIDI message. There is no ID of the
       sender or the receiver: every page listening to it receives all the messages
