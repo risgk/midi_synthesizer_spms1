@@ -54,7 +54,7 @@ MIDI Synthesizer SPMS-1 (type-2): Development
       of the board): the programs are found below the file system, so a build that gives it room
       looks for them elsewhere and finds none, though the ones saved stay where they were until
       written over
-- A Program Change #0-7 to a program kept fades the output out, and core 1 puts the program back
+- A Program Change #0-15 fades the output out, and core 1 puts the program back
   once it is silent (`load_program_patch`, after the buffer is written), holds it silent for 11 ms
   and fades it in, as for Mute. Putting it back takes about 71 us at v0.8.0 (`sh sim_load/estimate.sh
   --program-load`), at most once a buffer, while silent: the buffer after it may start that much
@@ -111,7 +111,7 @@ plugin for the audio).
       e.g. `1.5 80 3C 40`. Without it, note 60 is held from 0 s to 1 s
     - `--seconds N` (default 4) and `--out FILE` (default "spms1_render.wav")
     - It prints the peaks and a hash of the samples, so two renders can be told apart at a glance:
-      the editor's "Init" patch renders to the same hash as no patch at all. GCC and clang render the
+      the editor's "Bass Lead" patch renders to the same hash as no patch at all. GCC and clang render the
       same, the Float literals being float in the C itself (`SP_FLT`)
     - It also checks the GC, and exits with 1 (failing "compare_with_cruby.sh" and the GitHub Actions
       workflow) unless both hold: that nothing is allocated while the synth plays,
@@ -180,6 +180,9 @@ call through the module `Host`: its methods are the C functions of the same name
     - On macOS, `brew install mruby` has mrbc (4.1.1 as of December 2026). For Windows, mruby's releases are of the source; the
       package of MSYS2 is 3.4.0 (as of December 2026), whose bytecode is of an older format than mruby/c reads here
       (RITE0400, of mruby 4.x). Only the build on Linux has been tried
+    - On Windows, build mrbc inside WSL, as on Linux (e.g. on Ubuntu, `sudo apt install git ruby rake build-essential` first),
+      and run `control_gen.sh` there too, from "spms1_type2" of the same checkout (e.g. under "/mnt/c/"): no mrbc for
+      Windows itself is needed, as Spinel is found inside WSL too (see "sim_spinel" above)
 - mruby/c is vendored in "spms1/src/mrubyc" (its README says which commit, and what is changed:
   the settings at the top of "vm_config.h", and "hal.h"). After updating it, run
   `ruby mrubyc_mcu/mark_ram.rb`, which marks again the functions of mruby/c that the handlers run
@@ -328,16 +331,17 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.15.1 | 208574 / 208884 cycles, 1358 us (102%) | 208417 / 208612 cycles, 1357 us (102%) |
+| v0.16.0 | 208574 / 208884 cycles, 1358 us (102%) | 208417 / 208612 cycles, 1357 us (102%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.15.1
-6595 instructions, 10883 cycles, 71 us.
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.16.0
+5776 instructions, 9243 cycles, 60 us.
 
 The estimate is above Debug Print on the device, by about 10%, so the tables here are not what a buffer takes on the device;
 `underruns` there (0 at all of these) says whether one runs over:
 
 | Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
 | :-- | --: | --: | --: | --: |
+| v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
 | v0.13.0 (494e0f1, on the way to it) | 1317 us | 1192 / 1196 us | - | 90% |
@@ -352,7 +356,8 @@ The estimate is above Debug Print on the device, by about 10%, so the tables her
 The load is to stay at about 90% on the device (1200 us of 1333 us), leaving room for what
 the device adds now and then (core 0, the interrupts, the writes to the output): as the device takes
 about 10% less than the estimate, that is about 100% in the estimate (1333 us), against which a change
-that adds to the load is checked. v0.15.1 is a little over it, by Spinel's runtime and entries, and leaves about 95 us (7%).
+that adds to the load is checked. v0.16.0 is a little over it, by Spinel's
+runtime and entries, the same as v0.15.1, which leaves about 95 us (7%) on the device.
 
 The load of each module, by `--modules` (the same version, a note held): "own" is
 the cycles of its methods (process, its outputs, smooth_parameters), and "with common" adds its share
@@ -412,7 +417,7 @@ that one's too, to compare.
 - Simulators: builds "sim_spinel" and "sim_render" on Linux, macOS and Windows, renders, and compares
   the renders with CRuby on Linux: the default patch, the example score with and without the example
   patch, and the programs' score ("sim_render/examples/score_programs_example.txt": Save, and
-  Program Change back, to a program not saved, in a row, and to one cleared). On Linux it first checks that the files generated from
+  Program Change back, to a program not saved, in a row, to one cleared, and to the factory one). On Linux it first checks that the files generated from
   "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the MIDI handlers is what
   mrbc (mruby 4.1.1, built and cached) makes of "spms1_control.rb" ("spms1/control_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
   has nothing more to mark. On Linux it also checks that every function and variable of the
@@ -440,7 +445,7 @@ Basically, a release goes as follows (the dates in JST):
    if the sound of the oscillators, the filters, or the amp's distortion changed, also measure the aliasing
    (`sh sim_aliasing/spms1_aliasing.sh` with the worktree of the last release), and replace the tables (and the results) in
    "sim_aliasing/README.md"
-   If the default patch or the numbering changed, save "patches/Init-spms1_type2.json" again from the editor
+   If the default patch or the numbering changed, save "patches/Bass_Lead-spms1_type2.json" (Recall Factory #8) and "patches/Initial-spms1_type2.json" (Init) again from the editor
    (Init, then Save in the Patch panel)
 5. Commit as "type-2: Version X.Y.Z"
 6. Run the workflow (above) on develop with "commit_package", for the UF2 files and SPMS-1 Web

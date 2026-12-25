@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.15.1
+MIDI Synthesizer SPMS-1 (type-2) v0.16.0
 ========================================
 
 - MIDI Synthesizer made with Spinel (Ruby AOT Compiler)
@@ -11,7 +11,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.15.1
 Features
 --------
 
-- Monophonic semi-modular MIDI Synthesizer for Raspberry Pi Pico 2
+- Monophonic MIDI-controlled semi-modular Synthesizer for Raspberry Pi Pico 2
 - Controlled by MIDI as a sound module
 - Last-note priority with one note of memory: releasing the newest note while the one before it is still held goes back to that one, legato (for trills)
 - 48 kHz audio output: 24 bit through an I2S DAC, or PWM Audio (no DAC needed)
@@ -151,7 +151,7 @@ editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (
    [Examples](./spms1_patching.md#examples) of Patching give ideas, each with what to wire
 
 Undo takes a change back, Reset Values puts the values back and keeps the wiring, and Init
-puts the default patch (Init) back. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
+puts Initial on, a neutral patch to start from; Recall Factory #8, Bass Lead, is the sound at power-up. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
 its programs #0-7, which Program Change #0-7 puts back.
 
 
@@ -193,7 +193,7 @@ its programs #0-7, which Program Change #0-7 puts back.
       from MIDI In or a patch file, is drawn in to the nearer end, which reads the same
     - Its Reset Values sets each CC value and each parameter's value with no CC back to what the patch had as it was
       loaded or saved last (Load, Recall, a Program Change followed, Store, Save to Device, Init), or with Shift to
-      those of Init (the default patch), and sends them, as every change is sent; the wiring is kept
+      those of Initial, and sends them, as every change is sent; the wiring is kept
     - Its Scope tab shows the waveform and the spectrum of SPMS-1 Web, or of an audio input (e.g. the device through
       an audio interface): the waveform over 1 to 8 cycles of the last note or 2 to 50 ms, with a Gain (Auto, or x1
       to x32); the spectrum with the frequencies Linear or Log and the levels in dB, Linear or Normalized (the
@@ -216,11 +216,12 @@ its programs #0-7, which Program Change #0-7 puts back.
     - Shows the keyboard's signals, the Mod Wheel and Breath on a Controller node, and General 1 and 2,
       whose values are a part of the patch, on a General node of their own (a General panel on the
       Controls tab), though the synth has no such module
-    - Saves and loads patches as JSON ("patches/Init-spms1_type2.json" is Init, the default patch, as the editor's Save saves it)
+    - Saves and loads patches as JSON ("patches/Bass_Lead-spms1_type2.json" is Bass Lead, the default patch, and "patches/Initial-spms1_type2.json" Initial, as the editor's Save saves them; "patches/Factory_Presets-spms1_type2.json" has the factory programs from #8 as the user presets from #0, for Load All, which replaces all of these)
     - Keeps 8 patches in the browser, the user presets #0-7 (Presets panel): Store (to Browser)
       keeps the patch shown with a name (up to 32 ASCII characters, which the patch takes), and Recall (from
-      Browser) puts one back (an empty one as Init); Clear empties one; Undo Store brings back the one the last Store,
-      Clear (or Save to Device) replaced, in the browser only (again to redo it); Save All and Load All save them to a JSON file and put them back
+      Browser) puts one back (an empty one as the factory program 8 above it, so #0 as #8, or as Initial while there is none); Clear empties one; Undo Store brings back the one the last Store,
+      Clear (or Save to Device) replaced, in the browser only (again to redo it); Save All and Load All save them to a JSON file and put them back.
+      Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch
     - A patch saved as JSON or copied keeps a CC that only the Mod Wheel or Breath has at what it
       powers up at, 0.0, as Save to Device does: they are played rather than set; Send Patch sends
       where they are
@@ -232,11 +233,11 @@ its programs #0-7, which Program Change #0-7 puts back.
       about 600 bytes as SysEx, about 0.2 s at 31250 bps (UART MIDI), and about 2,300 bytes as NRPN,
       about 0.7 s at 31250 bps and about 0.5 s by USB MIDI
     - Its Mute button mutes the synth (NRPN Mute), to change the patch unheard, and shows a Mute
-      arriving at MIDI In; a Reset (NRPN) arriving at MIDI In puts the patch shown back to the default too
+      arriving at MIDI In; a Reset (NRPN) arriving at MIDI In puts Initial on the patch shown too
     - Its Save to Device keeps the patch in the synth's flash as the program selected, #0-7 (NRPN Program and Save), with
       its name (32 characters, as SysEx), and in the browser as the user preset of the same number; the synth loads #0
-      at power-on. Program Change sends Program Change #0-7, which puts the program back on the synth, and so does one
-      arriving at MIDI In: the user preset of the number, if Save to Device wrote it (and Store has not written it
+      at power-on (#8 if it is not saved). Program Change sends Program Change #0-8, which puts the program on the synth (if
+      it is not saved, the factory program 8 above it, so #8 for #0, or Initial while there is none), and so does one arriving at MIDI In: a factory program, or the user preset of the number, if Save to Device wrote it (and Store has not written it
       since, and with an editor of the same version or one numbered alike), is shown as the synth has it, with nothing sent, so that the patch is edited from there; otherwise the
       patch shown stays as it is, the changes made after it go to that program, and Send Patch, marked with a dashed line
       until it is pressed, puts the patch shown on the synth; Get Patch gets the synth's instead, also where the patch shown
@@ -251,6 +252,10 @@ its programs #0-7, which Program Change #0-7 puts back.
       with all three folded, the canvas takes the width they leave
 - SPMS-1 (type-2) Web (SPMS-1 Web for short): the synth itself, built into the editor ("spms1_web_synth.js")
     - Select "SPMS-1 Web (Built-in)" in "MIDI Out", and play the soft keyboard (or a MIDI keyboard in "MIDI In")
+    - "Browser MIDI Link" in "MIDI In" takes the MIDI messages from another page of the same Web browser which supports it (e.g.
+      [PRMC-1](https://github.com/risgk/midi_controller_prmc1) Web), with no virtual MIDI port and no Web MIDI.
+      Both pages must be on the same site, or both must be local files
+        - It is for trying out and demos: for a steadier tempo and sound, use the devices with MIDI
     - "SPMS-1 Web (Built-in, +6 dB)": 6 dB louder, closer to other sounds (the peaks above -2 dBFS rounded off)
         - Without "+6 dB", it sounds as the device does (e.g. to compare with it)
         - With Amp 1 Gain 2 (or Amp 1 Distortion) turned well up, the peaks rounded off can be heard as distortion
@@ -453,7 +458,10 @@ MIDI Synthesizer SPMS-1 (type-2) by ISGK Instruments (Ryo Ishigaki) is marked wi
 To view a copy of this license, visit https://creativecommons.org/publicdomain/zero/1.0/
 ```
 
-- Target files: `spms1_*.*`, `spms1/spms1.ino`, `spms1/spms1_*.*`
+- Target files: all the files in this folder ("spms1_type2"), except those of the other software listed below
+  (Spinel, mruby, and mruby/c) and the license texts ("bin/licenses" and "web/licenses")
+    - "spms1_web_synth.js" and the UF2 files in "bin" are built from these files, and also contain other software under their own
+      licenses (see below)
 
 
 Spinel License
@@ -484,6 +492,35 @@ DEALINGS IN THE SOFTWARE.
 - Base Release: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
 - Target files: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - Note: Some files for runtime are modified for MCU by ISGK Instruments (Ryo Ishigaki)
+
+
+mruby License
+-------------
+
+```
+Copyright (c) 2010- mruby developers
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+- Target files: `spms1/re_*.*`, `spms1/unicase.*`, `spms1/mruby_bigint*.*`, `spms1/mruby_dtoa*.*`, and `spms1/sp_bigint.h`, which Spinel took from mruby
+  (some parts are Spinel's own)
 
 
 mruby/c License
@@ -527,3 +564,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
       go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
     - The UF2 files in "bin" contain mruby/c. SPMS-1 Web does not
+
+
+Licenses of Other Software in the UF2 Files
+-------------------------------------------
+
+- The UF2 files in "bin" also contain the following software under their own licenses, which are in "bin/licenses":
+    - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (with ArduinoCore-API): LGPL 2.1
+    - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
+    - [TinyUSB](https://github.com/hathach/tinyusb) and [Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
+    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT
+    - [newlib](https://sourceware.org/newlib/): BSD and others
+    - They can be built again with other versions of these, from the sketch (see [Required Software for Modification](#required-software-for-modification))
+- SPMS-1 Web ("spms1_web_synth.js") also contains parts of the C library of Emscripten (Emscripten and musl). Their licenses are in
+  "web/licenses", and at the beginning of the file

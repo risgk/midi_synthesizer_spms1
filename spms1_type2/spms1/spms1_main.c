@@ -959,6 +959,7 @@ static sp_int cst_SYSTEM_PROGRAM = 0;
 static sp_int cst_SYSTEM_CLEAR = 0;
 static sp_int cst_SYSTEM_DUMP = 0;
 static sp_int cst_PROGRAMS = 0;
+static sp_int cst_PROGRAMS_ALL = 0;
 static sp_int cst_SYSEX_HEADER = 0;
 static sp_int cst_SYSEX_NAME_HEADER = 0;
 static sp_int cst_SYSEX_CMD_NRPN = 0;
@@ -3671,461 +3672,461 @@ static sp_float sp_Dsp_s_smooth(sp_ofloat lv_target, sp_ofloat lv_value, sp_floa
   return SP_FLT(0.0);
 #line 39 "spms1_dsp.rb"
 }
-#line 50 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_handle(sp_int lv_message) {
-#line 50 "spms1_control.rb"
-    sp_int lv_status = 0;
-#line 50 "spms1_control.rb"
-    sp_int lv_data_1 = 0;
-#line 50 "spms1_control.rb"
-    sp_int lv_data_2 = 0;
-#line 50 "spms1_control.rb"
-    sp_int lv_ch = 0;
-#line 50 "spms1_control.rb"
-    sp_int lv_kind = 0;
 #line 51 "spms1_control.rb"
-  lv_status = (lv_message & 255LL);
-#line 52 "spms1_control.rb"
-  lv_data_1 = ((lv_message >> 8LL) & 127LL);
-#line 53 "spms1_control.rb"
-  lv_data_2 = ((lv_message >> 16LL) & 127LL);
-#line 54 "spms1_control.rb"
-  lv_ch = (lv_status & 15LL);
-#line 55 "spms1_control.rb"
-  lv_kind = (lv_status & 240LL);
-#line 56 "spms1_control.rb"
-  if ((lv_kind == 128LL)) {
-#line 57 "spms1_control.rb"
-    sp_midi_note_off(lv_ch, lv_data_1);
-#line 57 "spms1_control.rb"
-  }
-#line 58 "spms1_control.rb"
-  else if ((lv_kind == 144LL)) {
-#line 59 "spms1_control.rb"
-    if ((lv_data_2 == 0LL)) {
-#line 60 "spms1_control.rb"
-      sp_midi_note_off(lv_ch, lv_data_1);
-#line 60 "spms1_control.rb"
-    }
-#line 60 "spms1_control.rb"
-    else {
-#line 62 "spms1_control.rb"
-      ((void)(sp_midi_note_on(lv_ch, lv_data_1)), (const char *)0);
-#line 62 "spms1_control.rb"
-    }
-#line 62 "spms1_control.rb"
-  }
-#line 64 "spms1_control.rb"
-  else if ((lv_kind == 176LL)) {
-#line 65 "spms1_control.rb"
-    sp_midi_control_change(lv_ch, lv_data_1, lv_data_2);
-#line 65 "spms1_control.rb"
-  }
-#line 66 "spms1_control.rb"
-  else if ((lv_kind == 192LL)) {
-#line 67 "spms1_control.rb"
-    if ((lv_data_1 < 8LL)) {
-#line 67 "spms1_control.rb"
-      (request_midi_program(((uint8_t)(lv_ch)), ((uint8_t)(lv_data_1))), (sp_int)0);
-#line 67 "spms1_control.rb"
-    }
-#line 67 "spms1_control.rb"
-  }
-#line 68 "spms1_control.rb"
-  else if ((lv_kind == 224LL)) {
-#line 69 "spms1_control.rb"
-    (set_midi_pitch_bend(((uint8_t)(lv_ch)), ((int32_t)(sp_int_sub((sp_int_shl(lv_data_2, 7LL) | lv_data_1), 8192LL)))), (sp_int)0);
-#line 69 "spms1_control.rb"
-  }
-#line 70 "spms1_control.rb"
-  else if ((lv_status == 240LL)) {
-#line 71 "spms1_control.rb"
-    ((void)(sp_midi_sysex((lv_message >> 8LL))), (const char *)0);
-#line 71 "spms1_control.rb"
-  }
-#line 71 "spms1_control.rb"
-}
-#line 78 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_note_on(sp_int lv_ch, sp_int lv_pitch) {
-#line 78 "spms1_control.rb"
-    SP_GC_SAVE();
-#line 79 "spms1_control.rb"
-  if ((((sp_int)(get_midi_note_on_state(((uint8_t)(lv_ch))))) == 0LL)) {
-#line 80 "spms1_control.rb"
-    sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
-#line 80 "spms1_control.rb"
-  }
-#line 81 "spms1_control.rb"
-  else if ((lv_pitch != ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch))))))) {
-#line 82 "spms1_control.rb"
-    { sp_IntArray *_t4 = cst_PREV_PITCH; SP_GC_ROOT(_t4); sp_int _t3 = lv_ch; sp_IntArray_set(_t4, _t3, ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch)))))); }
-#line 82 "spms1_control.rb"
-  }
-#line 84 "spms1_control.rb"
-  (set_midi_note_on_pitch(((uint8_t)(lv_ch)), ((uint8_t)(lv_pitch))), (sp_int)0);
-#line 85 "spms1_control.rb"
-  (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(1LL))), (sp_int)0);
-#line 85 "spms1_control.rb"
-}
-#line 88 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_note_off(sp_int lv_ch, sp_int lv_pitch) {
-#line 89 "spms1_control.rb"
-  if ((lv_pitch == ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch))))))) {
-#line 90 "spms1_control.rb"
-    if (({ sp_oint _t2 = sp_IntArray_oget(cst_PREV_PITCH, lv_ch); sp_oint _t3 = sp_oint_of(255LL); !sp_oint_eq(_t2, _t3); })) {
-#line 91 "spms1_control.rb"
-      (set_midi_note_on_pitch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PREV_PITCH, lv_ch)))), (sp_int)0);
-#line 92 "spms1_control.rb"
-      sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
-#line 92 "spms1_control.rb"
-    }
-#line 92 "spms1_control.rb"
-    else {
-#line 94 "spms1_control.rb"
-      (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(0LL))), (sp_int)0);
-#line 94 "spms1_control.rb"
-    }
-#line 94 "spms1_control.rb"
-  }
-#line 96 "spms1_control.rb"
-  else if (({ sp_oint _t6 = sp_oint_of(lv_pitch); sp_oint _t7 = sp_IntArray_oget(cst_PREV_PITCH, lv_ch); sp_oint_eq(_t6, _t7); })) {
-#line 97 "spms1_control.rb"
-    sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
-#line 97 "spms1_control.rb"
-  }
-#line 97 "spms1_control.rb"
-}
-#line 103 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_control_change(sp_int lv_ch, sp_int lv_number, sp_int lv_value) {
-#line 103 "spms1_control.rb"
-    sp_oint lv_msb = sp_oint_of(0);
-#line 104 "spms1_control.rb"
-  if ((lv_number >= 120LL)) {
-#line 105 "spms1_control.rb"
-    sp_midi_channel_mode(lv_ch, lv_number);
-#line 106 "spms1_control.rb"
-    return;
-#line 106 "spms1_control.rb"
-  }
-#line 108 "spms1_control.rb"
-  (set_midi_cc_value(((uint8_t)(lv_ch)), ((uint8_t)(lv_number)), ((uint8_t)(lv_value))), (sp_int)0);
-#line 109 "spms1_control.rb"
-  if ((lv_number == 99LL)) {
-#line 110 "spms1_control.rb"
-    sp_IntArray_set(cst_NRPN_MSB, lv_ch, lv_value);
-#line 111 "spms1_control.rb"
-    sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(1));
-#line 111 "spms1_control.rb"
-  }
-#line 112 "spms1_control.rb"
-  else if ((lv_number == 98LL)) {
-#line 113 "spms1_control.rb"
-    sp_IntArray_set(cst_NRPN_LSB, lv_ch, lv_value);
-#line 114 "spms1_control.rb"
-    sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(1));
-#line 114 "spms1_control.rb"
-  }
-#line 115 "spms1_control.rb"
-  else if (((lv_number == 101LL) || (lv_number == 100LL))) {
-#line 116 "spms1_control.rb"
-    sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(0));
-#line 116 "spms1_control.rb"
-  }
-#line 117 "spms1_control.rb"
-  else if (((lv_number == 6LL) && sp_poly_truthy(sp_PolyArray_get(cst_NRPN_SELECTED, lv_ch)))) {
-#line 118 "spms1_control.rb"
-    lv_msb = sp_IntArray_oget(cst_NRPN_MSB, lv_ch);
-#line 119 "spms1_control.rb"
-    if (({ sp_oint _t2 = lv_msb; sp_oint _t3 = sp_oint_of(117LL); sp_oint_eq(_t2, _t3); })) {
-#line 120 "spms1_control.rb"
-      sp_int _t4 = lv_ch;
-#line 120 "spms1_control.rb"
-      sp_midi_system_entry(_t4, sp_IntArray_oget(cst_NRPN_LSB, lv_ch), lv_value);
-#line 120 "spms1_control.rb"
-    }
-#line 121 "spms1_control.rb"
-    else if (({ sp_int _t5 = sp_oint_val(lv_msb, ">="), _t5_r = 112LL; _t5 >= _t5_r; })) {
-#line 122 "spms1_control.rb"
-      (set_midi_nrpn_value(((uint8_t)(lv_ch)), ((int32_t)((sp_int_shl(sp_int_sub(lv_msb.v, 112LL), 7LL) | sp_IntArray_get_opnd(cst_NRPN_LSB, lv_ch)))), ((uint8_t)(lv_value))), (sp_int)0);
-#line 122 "spms1_control.rb"
-    }
-#line 122 "spms1_control.rb"
-  }
-#line 122 "spms1_control.rb"
-}
-#line 129 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_channel_mode(sp_int lv_ch, sp_int lv_number) {
-#line 130 "spms1_control.rb"
-  if ((lv_number == 121LL)) {
-#line 131 "spms1_control.rb"
-    (set_midi_pitch_bend(((uint8_t)(lv_ch)), ((int32_t)(0LL))), (sp_int)0);
-#line 132 "spms1_control.rb"
-    (set_midi_cc_value(((uint8_t)(lv_ch)), ((uint8_t)(1LL)), ((uint8_t)(0LL))), (sp_int)0);
-#line 133 "spms1_control.rb"
-    sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(0));
-#line 133 "spms1_control.rb"
-  }
-#line 134 "spms1_control.rb"
-  else if ((lv_number != 122LL)) {
-#line 135 "spms1_control.rb"
-    sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
-#line 136 "spms1_control.rb"
-    (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(0LL))), (sp_int)0);
-#line 136 "spms1_control.rb"
-  }
-#line 136 "spms1_control.rb"
-}
-#line 142 "spms1_control.rb"
-static inline SP_ALWAYS_INLINE void sp_midi_system_entry(sp_int lv_ch, sp_oint lv_lsb, sp_int lv_value) {
-#line 142 "spms1_control.rb"
-    sp_bool lv_on = 0;
-#line 142 "spms1_control.rb"
-    sp_bool lv_muted = 0;
-#line 143 "spms1_control.rb"
-  lv_on = (lv_value >= 64LL);
-#line 144 "spms1_control.rb"
-  lv_muted = (((sp_int)(get_midi_mute(((uint8_t)(lv_ch))))) != 0LL);
-#line 145 "spms1_control.rb"
-  if (({ sp_oint _t2 = lv_lsb; sp_oint _t3 = sp_oint_of(0LL); sp_oint_eq(_t2, _t3); })) {
-#line 146 "spms1_control.rb"
-    (set_midi_mute(((uint8_t)(lv_ch)), ((uint8_t)((lv_on ? 1LL : 0LL)))), (sp_int)0);
-#line 146 "spms1_control.rb"
-  }
-#line 147 "spms1_control.rb"
-  else if ((({ sp_oint _t5 = lv_lsb; sp_oint _t6 = sp_oint_of(1LL); sp_oint_eq(_t5, _t6); }) && lv_on)) {
-#line 148 "spms1_control.rb"
-    (reset_midi_patch(((uint8_t)(lv_ch))), (sp_int)0);
-#line 148 "spms1_control.rb"
-  }
-#line 149 "spms1_control.rb"
-  else if (((({ sp_oint _t8 = lv_lsb; sp_oint _t9 = sp_oint_of(2LL); sp_oint_eq(_t8, _t9); }) && lv_on) && lv_muted)) {
-#line 150 "spms1_control.rb"
-    (save_midi_patch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
-#line 151 "spms1_control.rb"
-    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
-#line 151 "spms1_control.rb"
-  }
-#line 152 "spms1_control.rb"
-  else if (((({ sp_oint _t11 = lv_lsb; sp_oint _t12 = sp_oint_of(3LL); sp_oint_eq(_t11, _t12); }) && lv_on) && lv_muted)) {
-#line 153 "spms1_control.rb"
-    (load_midi_patch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
-#line 154 "spms1_control.rb"
-    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
-#line 154 "spms1_control.rb"
-  }
-#line 155 "spms1_control.rb"
-  else if ((({ sp_oint _t14 = lv_lsb; sp_oint _t15 = sp_oint_of(4LL); sp_oint_eq(_t14, _t15); }) && (lv_value < 8LL))) {
-#line 156 "spms1_control.rb"
-    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, lv_value);
-#line 156 "spms1_control.rb"
-  }
-#line 157 "spms1_control.rb"
-  else if (((({ sp_oint _t16 = lv_lsb; sp_oint _t17 = sp_oint_of(5LL); sp_oint_eq(_t16, _t17); }) && lv_on) && lv_muted)) {
-#line 158 "spms1_control.rb"
-    (clear_midi_program(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
-#line 159 "spms1_control.rb"
-    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
-#line 159 "spms1_control.rb"
-  }
-#line 160 "spms1_control.rb"
-  else if ((({ sp_oint _t19 = lv_lsb; sp_oint _t20 = sp_oint_of(6LL); sp_oint_eq(_t19, _t20); }) && lv_on)) {
-#line 161 "spms1_control.rb"
-    (request_midi_dump(((uint8_t)(lv_ch))), (sp_int)0);
-#line 161 "spms1_control.rb"
-  }
-#line 161 "spms1_control.rb"
-}
-#line 168 "spms1_control.rb"
-static void sp_midi_sysex(sp_int lv_size) {
-#line 168 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_handle(sp_int lv_message) {
+#line 51 "spms1_control.rb"
+    sp_int lv_status = 0;
+#line 51 "spms1_control.rb"
+    sp_int lv_data_1 = 0;
+#line 51 "spms1_control.rb"
+    sp_int lv_data_2 = 0;
+#line 51 "spms1_control.rb"
     sp_int lv_ch = 0;
-#line 168 "spms1_control.rb"
-    sp_int lv_i = 0;
-#line 168 "spms1_control.rb"
-    sp_int lv_command = 0;
-#line 169 "spms1_control.rb"
-  if ((lv_size < sp_int_add(11LL, 1LL))) {
-#line 169 "spms1_control.rb"
-    return;
-#line 169 "spms1_control.rb"
+#line 51 "spms1_control.rb"
+    sp_int lv_kind = 0;
+#line 52 "spms1_control.rb"
+  lv_status = (lv_message & 255LL);
+#line 53 "spms1_control.rb"
+  lv_data_1 = ((lv_message >> 8LL) & 127LL);
+#line 54 "spms1_control.rb"
+  lv_data_2 = ((lv_message >> 16LL) & 127LL);
+#line 55 "spms1_control.rb"
+  lv_ch = (lv_status & 15LL);
+#line 56 "spms1_control.rb"
+  lv_kind = (lv_status & 240LL);
+#line 57 "spms1_control.rb"
+  if ((lv_kind == 128LL)) {
+#line 58 "spms1_control.rb"
+    sp_midi_note_off(lv_ch, lv_data_1);
+#line 58 "spms1_control.rb"
   }
+#line 59 "spms1_control.rb"
+  else if ((lv_kind == 144LL)) {
+#line 60 "spms1_control.rb"
+    if ((lv_data_2 == 0LL)) {
+#line 61 "spms1_control.rb"
+      sp_midi_note_off(lv_ch, lv_data_1);
+#line 61 "spms1_control.rb"
+    }
+#line 61 "spms1_control.rb"
+    else {
+#line 63 "spms1_control.rb"
+      ((void)(sp_midi_note_on(lv_ch, lv_data_1)), (const char *)0);
+#line 63 "spms1_control.rb"
+    }
+#line 63 "spms1_control.rb"
+  }
+#line 65 "spms1_control.rb"
+  else if ((lv_kind == 176LL)) {
+#line 66 "spms1_control.rb"
+    sp_midi_control_change(lv_ch, lv_data_1, lv_data_2);
+#line 66 "spms1_control.rb"
+  }
+#line 67 "spms1_control.rb"
+  else if ((lv_kind == 192LL)) {
+#line 68 "spms1_control.rb"
+    if ((lv_data_1 < 16LL)) {
+#line 68 "spms1_control.rb"
+      (request_midi_program(((uint8_t)(lv_ch)), ((uint8_t)(lv_data_1))), (sp_int)0);
+#line 68 "spms1_control.rb"
+    }
+#line 68 "spms1_control.rb"
+  }
+#line 69 "spms1_control.rb"
+  else if ((lv_kind == 224LL)) {
+#line 70 "spms1_control.rb"
+    (set_midi_pitch_bend(((uint8_t)(lv_ch)), ((int32_t)(sp_int_sub((sp_int_shl(lv_data_2, 7LL) | lv_data_1), 8192LL)))), (sp_int)0);
+#line 70 "spms1_control.rb"
+  }
+#line 71 "spms1_control.rb"
+  else if ((lv_status == 240LL)) {
+#line 72 "spms1_control.rb"
+    ((void)(sp_midi_sysex((lv_message >> 8LL))), (const char *)0);
+#line 72 "spms1_control.rb"
+  }
+#line 72 "spms1_control.rb"
+}
+#line 79 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_note_on(sp_int lv_ch, sp_int lv_pitch) {
+#line 79 "spms1_control.rb"
+    SP_GC_SAVE();
+#line 80 "spms1_control.rb"
+  if ((((sp_int)(get_midi_note_on_state(((uint8_t)(lv_ch))))) == 0LL)) {
+#line 81 "spms1_control.rb"
+    sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
+#line 81 "spms1_control.rb"
+  }
+#line 82 "spms1_control.rb"
+  else if ((lv_pitch != ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch))))))) {
+#line 83 "spms1_control.rb"
+    { sp_IntArray *_t4 = cst_PREV_PITCH; SP_GC_ROOT(_t4); sp_int _t3 = lv_ch; sp_IntArray_set(_t4, _t3, ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch)))))); }
+#line 83 "spms1_control.rb"
+  }
+#line 85 "spms1_control.rb"
+  (set_midi_note_on_pitch(((uint8_t)(lv_ch)), ((uint8_t)(lv_pitch))), (sp_int)0);
+#line 86 "spms1_control.rb"
+  (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(1LL))), (sp_int)0);
+#line 86 "spms1_control.rb"
+}
+#line 89 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_note_off(sp_int lv_ch, sp_int lv_pitch) {
+#line 90 "spms1_control.rb"
+  if ((lv_pitch == ((sp_int)(get_midi_note_on_pitch(((uint8_t)(lv_ch))))))) {
+#line 91 "spms1_control.rb"
+    if (({ sp_oint _t2 = sp_IntArray_oget(cst_PREV_PITCH, lv_ch); sp_oint _t3 = sp_oint_of(255LL); !sp_oint_eq(_t2, _t3); })) {
+#line 92 "spms1_control.rb"
+      (set_midi_note_on_pitch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PREV_PITCH, lv_ch)))), (sp_int)0);
+#line 93 "spms1_control.rb"
+      sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
+#line 93 "spms1_control.rb"
+    }
+#line 93 "spms1_control.rb"
+    else {
+#line 95 "spms1_control.rb"
+      (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(0LL))), (sp_int)0);
+#line 95 "spms1_control.rb"
+    }
+#line 95 "spms1_control.rb"
+  }
+#line 97 "spms1_control.rb"
+  else if (({ sp_oint _t6 = sp_oint_of(lv_pitch); sp_oint _t7 = sp_IntArray_oget(cst_PREV_PITCH, lv_ch); sp_oint_eq(_t6, _t7); })) {
+#line 98 "spms1_control.rb"
+    sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
+#line 98 "spms1_control.rb"
+  }
+#line 98 "spms1_control.rb"
+}
+#line 104 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_control_change(sp_int lv_ch, sp_int lv_number, sp_int lv_value) {
+#line 104 "spms1_control.rb"
+    sp_oint lv_msb = sp_oint_of(0);
+#line 105 "spms1_control.rb"
+  if ((lv_number >= 120LL)) {
+#line 106 "spms1_control.rb"
+    sp_midi_channel_mode(lv_ch, lv_number);
+#line 107 "spms1_control.rb"
+    return;
+#line 107 "spms1_control.rb"
+  }
+#line 109 "spms1_control.rb"
+  (set_midi_cc_value(((uint8_t)(lv_ch)), ((uint8_t)(lv_number)), ((uint8_t)(lv_value))), (sp_int)0);
+#line 110 "spms1_control.rb"
+  if ((lv_number == 99LL)) {
+#line 111 "spms1_control.rb"
+    sp_IntArray_set(cst_NRPN_MSB, lv_ch, lv_value);
+#line 112 "spms1_control.rb"
+    sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(1));
+#line 112 "spms1_control.rb"
+  }
+#line 113 "spms1_control.rb"
+  else if ((lv_number == 98LL)) {
+#line 114 "spms1_control.rb"
+    sp_IntArray_set(cst_NRPN_LSB, lv_ch, lv_value);
+#line 115 "spms1_control.rb"
+    sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(1));
+#line 115 "spms1_control.rb"
+  }
+#line 116 "spms1_control.rb"
+  else if (((lv_number == 101LL) || (lv_number == 100LL))) {
+#line 117 "spms1_control.rb"
+    sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(0));
+#line 117 "spms1_control.rb"
+  }
+#line 118 "spms1_control.rb"
+  else if (((lv_number == 6LL) && sp_poly_truthy(sp_PolyArray_get(cst_NRPN_SELECTED, lv_ch)))) {
+#line 119 "spms1_control.rb"
+    lv_msb = sp_IntArray_oget(cst_NRPN_MSB, lv_ch);
+#line 120 "spms1_control.rb"
+    if (({ sp_oint _t2 = lv_msb; sp_oint _t3 = sp_oint_of(117LL); sp_oint_eq(_t2, _t3); })) {
+#line 121 "spms1_control.rb"
+      sp_int _t4 = lv_ch;
+#line 121 "spms1_control.rb"
+      sp_midi_system_entry(_t4, sp_IntArray_oget(cst_NRPN_LSB, lv_ch), lv_value);
+#line 121 "spms1_control.rb"
+    }
+#line 122 "spms1_control.rb"
+    else if (({ sp_int _t5 = sp_oint_val(lv_msb, ">="), _t5_r = 112LL; _t5 >= _t5_r; })) {
+#line 123 "spms1_control.rb"
+      (set_midi_nrpn_value(((uint8_t)(lv_ch)), ((int32_t)((sp_int_shl(sp_int_sub(lv_msb.v, 112LL), 7LL) | sp_IntArray_get_opnd(cst_NRPN_LSB, lv_ch)))), ((uint8_t)(lv_value))), (sp_int)0);
+#line 123 "spms1_control.rb"
+    }
+#line 123 "spms1_control.rb"
+  }
+#line 123 "spms1_control.rb"
+}
+#line 130 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_channel_mode(sp_int lv_ch, sp_int lv_number) {
+#line 131 "spms1_control.rb"
+  if ((lv_number == 121LL)) {
+#line 132 "spms1_control.rb"
+    (set_midi_pitch_bend(((uint8_t)(lv_ch)), ((int32_t)(0LL))), (sp_int)0);
+#line 133 "spms1_control.rb"
+    (set_midi_cc_value(((uint8_t)(lv_ch)), ((uint8_t)(1LL)), ((uint8_t)(0LL))), (sp_int)0);
+#line 134 "spms1_control.rb"
+    sp_PolyArray_set(cst_NRPN_SELECTED, lv_ch, sp_box_bool(0));
+#line 134 "spms1_control.rb"
+  }
+#line 135 "spms1_control.rb"
+  else if ((lv_number != 122LL)) {
+#line 136 "spms1_control.rb"
+    sp_IntArray_set(cst_PREV_PITCH, lv_ch, 255LL);
+#line 137 "spms1_control.rb"
+    (set_midi_note_on_state(((uint8_t)(lv_ch)), ((uint8_t)(0LL))), (sp_int)0);
+#line 137 "spms1_control.rb"
+  }
+#line 137 "spms1_control.rb"
+}
+#line 143 "spms1_control.rb"
+static inline SP_ALWAYS_INLINE void sp_midi_system_entry(sp_int lv_ch, sp_oint lv_lsb, sp_int lv_value) {
+#line 143 "spms1_control.rb"
+    sp_bool lv_on = 0;
+#line 143 "spms1_control.rb"
+    sp_bool lv_muted = 0;
+#line 144 "spms1_control.rb"
+  lv_on = (lv_value >= 64LL);
+#line 145 "spms1_control.rb"
+  lv_muted = (((sp_int)(get_midi_mute(((uint8_t)(lv_ch))))) != 0LL);
+#line 146 "spms1_control.rb"
+  if (({ sp_oint _t2 = lv_lsb; sp_oint _t3 = sp_oint_of(0LL); sp_oint_eq(_t2, _t3); })) {
+#line 147 "spms1_control.rb"
+    (set_midi_mute(((uint8_t)(lv_ch)), ((uint8_t)((lv_on ? 1LL : 0LL)))), (sp_int)0);
+#line 147 "spms1_control.rb"
+  }
+#line 148 "spms1_control.rb"
+  else if ((({ sp_oint _t5 = lv_lsb; sp_oint _t6 = sp_oint_of(1LL); sp_oint_eq(_t5, _t6); }) && lv_on)) {
+#line 149 "spms1_control.rb"
+    (reset_midi_patch(((uint8_t)(lv_ch))), (sp_int)0);
+#line 149 "spms1_control.rb"
+  }
+#line 150 "spms1_control.rb"
+  else if (((({ sp_oint _t8 = lv_lsb; sp_oint _t9 = sp_oint_of(2LL); sp_oint_eq(_t8, _t9); }) && lv_on) && lv_muted)) {
+#line 151 "spms1_control.rb"
+    (save_midi_patch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
+#line 152 "spms1_control.rb"
+    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
+#line 152 "spms1_control.rb"
+  }
+#line 153 "spms1_control.rb"
+  else if (((({ sp_oint _t11 = lv_lsb; sp_oint _t12 = sp_oint_of(3LL); sp_oint_eq(_t11, _t12); }) && lv_on) && lv_muted)) {
+#line 154 "spms1_control.rb"
+    (load_midi_patch(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
+#line 155 "spms1_control.rb"
+    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
+#line 155 "spms1_control.rb"
+  }
+#line 156 "spms1_control.rb"
+  else if ((({ sp_oint _t14 = lv_lsb; sp_oint _t15 = sp_oint_of(4LL); sp_oint_eq(_t14, _t15); }) && (lv_value < 8LL))) {
+#line 157 "spms1_control.rb"
+    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, lv_value);
+#line 157 "spms1_control.rb"
+  }
+#line 158 "spms1_control.rb"
+  else if (((({ sp_oint _t16 = lv_lsb; sp_oint _t17 = sp_oint_of(5LL); sp_oint_eq(_t16, _t17); }) && lv_on) && lv_muted)) {
+#line 159 "spms1_control.rb"
+    (clear_midi_program(((uint8_t)(lv_ch)), ((uint8_t)sp_ffi_int_of_i(sp_IntArray_oget(cst_PROGRAM_TARGET, lv_ch)))), (sp_int)0);
+#line 160 "spms1_control.rb"
+    sp_IntArray_set(cst_PROGRAM_TARGET, lv_ch, 0LL);
+#line 160 "spms1_control.rb"
+  }
+#line 161 "spms1_control.rb"
+  else if ((({ sp_oint _t19 = lv_lsb; sp_oint _t20 = sp_oint_of(6LL); sp_oint_eq(_t19, _t20); }) && lv_on)) {
+#line 162 "spms1_control.rb"
+    (request_midi_dump(((uint8_t)(lv_ch))), (sp_int)0);
+#line 162 "spms1_control.rb"
+  }
+#line 162 "spms1_control.rb"
+}
+#line 169 "spms1_control.rb"
+static void sp_midi_sysex(sp_int lv_size) {
+#line 169 "spms1_control.rb"
+    sp_int lv_ch = 0;
+#line 169 "spms1_control.rb"
+    sp_int lv_i = 0;
+#line 169 "spms1_control.rb"
+    sp_int lv_command = 0;
 #line 170 "spms1_control.rb"
-  if (((((sp_int)(get_sysex_byte(((int32_t)(0LL))))) != 240LL) || (((sp_int)(get_sysex_byte(((int32_t)(sp_int_sub(lv_size, 1LL)))))) != 247LL))) {
+  if ((lv_size < sp_int_add(11LL, 1LL))) {
 #line 170 "spms1_control.rb"
     return;
 #line 170 "spms1_control.rb"
   }
 #line 171 "spms1_control.rb"
-  if ((((((sp_int)(get_sysex_byte(((int32_t)(1LL))))) != 125LL) || (((sp_int)(get_sysex_byte(((int32_t)(2LL))))) != 83LL)) || (((sp_int)(get_sysex_byte(((int32_t)(3LL))))) != 49LL))) {
+  if (((((sp_int)(get_sysex_byte(((int32_t)(0LL))))) != 240LL) || (((sp_int)(get_sysex_byte(((int32_t)(sp_int_sub(lv_size, 1LL)))))) != 247LL))) {
 #line 171 "spms1_control.rb"
     return;
 #line 171 "spms1_control.rb"
   }
 #line 172 "spms1_control.rb"
+  if ((((((sp_int)(get_sysex_byte(((int32_t)(1LL))))) != 125LL) || (((sp_int)(get_sysex_byte(((int32_t)(2LL))))) != 83LL)) || (((sp_int)(get_sysex_byte(((int32_t)(3LL))))) != 49LL))) {
+#line 172 "spms1_control.rb"
+    return;
+#line 172 "spms1_control.rb"
+  }
+#line 173 "spms1_control.rb"
   lv_ch = ((sp_int)(get_sysex_byte(((int32_t)(4LL)))));
-#line 173 "spms1_control.rb"
-  if ((lv_ch >= 16LL)) {
-#line 173 "spms1_control.rb"
-    return;
-#line 173 "spms1_control.rb"
-  }
 #line 174 "spms1_control.rb"
-  lv_i = 0LL;
+  if ((lv_ch >= 16LL)) {
+#line 174 "spms1_control.rb"
+    return;
+#line 174 "spms1_control.rb"
+  }
 #line 175 "spms1_control.rb"
+  lv_i = 0LL;
+#line 176 "spms1_control.rb"
   while ((lv_i < 5LL)) {
-#line 176 "spms1_control.rb"
+#line 177 "spms1_control.rb"
     if (({ sp_int _t9 = ((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(6LL, lv_i)))))); sp_int _t10 = ((sp_int)(get_patch_spec_hash_byte(((int32_t)(lv_i))))); (_t9 != _t10); })) {
-#line 176 "spms1_control.rb"
+#line 177 "spms1_control.rb"
       return;
-#line 176 "spms1_control.rb"
+#line 177 "spms1_control.rb"
     }
-#line 177 "spms1_control.rb"
+#line 178 "spms1_control.rb"
     lv_i = (sp_int_add(lv_i, 1LL));
-#line 177 "spms1_control.rb"
+#line 178 "spms1_control.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 177 "spms1_control.rb"
+#line 178 "spms1_control.rb"
   }
-#line 179 "spms1_control.rb"
-  lv_command = ((sp_int)(get_sysex_byte(((int32_t)(5LL)))));
 #line 180 "spms1_control.rb"
+  lv_command = ((sp_int)(get_sysex_byte(((int32_t)(5LL)))));
+#line 181 "spms1_control.rb"
   if ((lv_command == 2LL)) {
-#line 181 "spms1_control.rb"
-    ((void)(sp_midi_sysex_name(lv_ch, lv_size)), (const char *)0);
-#line 181 "spms1_control.rb"
-  }
 #line 182 "spms1_control.rb"
+    ((void)(sp_midi_sysex_name(lv_ch, lv_size)), (const char *)0);
+#line 182 "spms1_control.rb"
+  }
+#line 183 "spms1_control.rb"
   else if ((lv_command == 1LL)) {
-#line 183 "spms1_control.rb"
+#line 184 "spms1_control.rb"
     ((void)(sp_midi_sysex_nrpn(lv_ch, lv_size)), (const char *)0);
-#line 183 "spms1_control.rb"
+#line 184 "spms1_control.rb"
   }
-#line 183 "spms1_control.rb"
+#line 184 "spms1_control.rb"
 }
-#line 187 "spms1_control.rb"
-static inline void sp_midi_sysex_name(sp_int lv_ch, sp_int lv_size) {
-#line 187 "spms1_control.rb"
-    sp_int lv_count = 0;
-#line 187 "spms1_control.rb"
-    sp_int lv_i = 0;
-#line 187 "spms1_control.rb"
-    sp_int lv_c = 0;
 #line 188 "spms1_control.rb"
-  lv_count = sp_int_sub(sp_int_sub(lv_size, 1LL), 11LL);
-#line 189 "spms1_control.rb"
-  if ((lv_count > 32LL)) {
-#line 189 "spms1_control.rb"
-    return;
-#line 189 "spms1_control.rb"
-  }
-#line 190 "spms1_control.rb"
-  lv_i = 0LL;
-#line 191 "spms1_control.rb"
-  while ((lv_i < lv_count)) {
-#line 192 "spms1_control.rb"
-    lv_c = ((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(11LL, lv_i))))));
-#line 193 "spms1_control.rb"
-    if (((lv_c < 32LL) || (lv_c > 126LL))) {
-#line 193 "spms1_control.rb"
-      return;
-#line 193 "spms1_control.rb"
-    }
-#line 194 "spms1_control.rb"
-    lv_i = (sp_int_add(lv_i, 1LL));
-#line 194 "spms1_control.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 194 "spms1_control.rb"
-  }
-#line 196 "spms1_control.rb"
-  lv_i = 0LL;
-#line 197 "spms1_control.rb"
-  while ((lv_i < 32LL)) {
-#line 198 "spms1_control.rb"
-    (set_midi_patch_name(((uint8_t)(lv_ch)), ((int32_t)(lv_i)), ((uint8_t)(((lv_i < lv_count) ? ((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(11LL, lv_i)))))) : 0LL)))), (sp_int)0);
-#line 199 "spms1_control.rb"
-    lv_i = (sp_int_add(lv_i, 1LL));
-#line 199 "spms1_control.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 199 "spms1_control.rb"
-  }
-#line 199 "spms1_control.rb"
-}
-#line 203 "spms1_control.rb"
-static void sp_midi_sysex_nrpn(sp_int lv_ch, sp_int lv_size) {
-#line 203 "spms1_control.rb"
-    sp_int lv_category = 0;
-#line 203 "spms1_control.rb"
-    sp_int lv_entry = 0;
-#line 203 "spms1_control.rb"
+static inline void sp_midi_sysex_name(sp_int lv_ch, sp_int lv_size) {
+#line 188 "spms1_control.rb"
     sp_int lv_count = 0;
-#line 203 "spms1_control.rb"
+#line 188 "spms1_control.rb"
     sp_int lv_i = 0;
-#line 204 "spms1_control.rb"
-  if ((lv_size < sp_int_add(13LL, 1LL))) {
-#line 204 "spms1_control.rb"
+#line 188 "spms1_control.rb"
+    sp_int lv_c = 0;
+#line 189 "spms1_control.rb"
+  lv_count = sp_int_sub(sp_int_sub(lv_size, 1LL), 11LL);
+#line 190 "spms1_control.rb"
+  if ((lv_count > 32LL)) {
+#line 190 "spms1_control.rb"
     return;
-#line 204 "spms1_control.rb"
+#line 190 "spms1_control.rb"
   }
-#line 205 "spms1_control.rb"
-  lv_category = ((sp_int)(get_sysex_byte(((int32_t)(11LL)))));
-#line 206 "spms1_control.rb"
-  lv_entry = ((sp_int)(get_sysex_byte(((int32_t)(12LL)))));
-#line 207 "spms1_control.rb"
-  lv_count = sp_int_sub(sp_int_sub(lv_size, 1LL), 13LL);
-#line 208 "spms1_control.rb"
-  if (((lv_category >= sp_idiv(cst_NRPN_SIZE, 128LL)) || (sp_int_add(lv_entry, lv_count) > 128LL))) {
-#line 208 "spms1_control.rb"
-    return;
-#line 208 "spms1_control.rb"
-  }
-#line 209 "spms1_control.rb"
+#line 191 "spms1_control.rb"
   lv_i = 0LL;
-#line 210 "spms1_control.rb"
+#line 192 "spms1_control.rb"
   while ((lv_i < lv_count)) {
-#line 211 "spms1_control.rb"
-    if ((((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(13LL, lv_i)))))) >= 128LL)) {
-#line 211 "spms1_control.rb"
+#line 193 "spms1_control.rb"
+    lv_c = ((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(11LL, lv_i))))));
+#line 194 "spms1_control.rb"
+    if (((lv_c < 32LL) || (lv_c > 126LL))) {
+#line 194 "spms1_control.rb"
       return;
-#line 211 "spms1_control.rb"
+#line 194 "spms1_control.rb"
     }
-#line 212 "spms1_control.rb"
+#line 195 "spms1_control.rb"
     lv_i = (sp_int_add(lv_i, 1LL));
-#line 212 "spms1_control.rb"
+#line 195 "spms1_control.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 212 "spms1_control.rb"
+#line 195 "spms1_control.rb"
   }
-#line 214 "spms1_control.rb"
+#line 197 "spms1_control.rb"
   lv_i = 0LL;
-#line 215 "spms1_control.rb"
-  while ((lv_i < lv_count)) {
-#line 216 "spms1_control.rb"
-    (set_midi_nrpn_value(((uint8_t)(lv_ch)), ((int32_t)(sp_int_add(sp_int_add(sp_int_shl(lv_category, 7LL), lv_entry), lv_i))), ((uint8_t)(((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(13LL, lv_i))))))))), (sp_int)0);
-#line 217 "spms1_control.rb"
+#line 198 "spms1_control.rb"
+  while ((lv_i < 32LL)) {
+#line 199 "spms1_control.rb"
+    (set_midi_patch_name(((uint8_t)(lv_ch)), ((int32_t)(lv_i)), ((uint8_t)(((lv_i < lv_count) ? ((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(11LL, lv_i)))))) : 0LL)))), (sp_int)0);
+#line 200 "spms1_control.rb"
     lv_i = (sp_int_add(lv_i, 1LL));
-#line 217 "spms1_control.rb"
+#line 200 "spms1_control.rb"
     if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 217 "spms1_control.rb"
+#line 200 "spms1_control.rb"
   }
-#line 217 "spms1_control.rb"
+#line 200 "spms1_control.rb"
 }
-#line 222 "spms1_control.rb"
-static inline void sp_midi_receive(void) {
-#line 222 "spms1_control.rb"
-    sp_int lv_message = 0;
-#line 223 "spms1_control.rb"
-  lv_message = ((sp_int)(receive_midi_message()));
-#line 224 "spms1_control.rb"
-  while ((lv_message >= 0LL)) {
-#line 225 "spms1_control.rb"
-    sp_midi_handle(lv_message);
-#line 226 "spms1_control.rb"
-    lv_message = ((sp_int)(receive_midi_message()));
-#line 226 "spms1_control.rb"
-    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
-#line 226 "spms1_control.rb"
+#line 204 "spms1_control.rb"
+static void sp_midi_sysex_nrpn(sp_int lv_ch, sp_int lv_size) {
+#line 204 "spms1_control.rb"
+    sp_int lv_category = 0;
+#line 204 "spms1_control.rb"
+    sp_int lv_entry = 0;
+#line 204 "spms1_control.rb"
+    sp_int lv_count = 0;
+#line 204 "spms1_control.rb"
+    sp_int lv_i = 0;
+#line 205 "spms1_control.rb"
+  if ((lv_size < sp_int_add(13LL, 1LL))) {
+#line 205 "spms1_control.rb"
+    return;
+#line 205 "spms1_control.rb"
   }
-#line 228 "spms1_control.rb"
+#line 206 "spms1_control.rb"
+  lv_category = ((sp_int)(get_sysex_byte(((int32_t)(11LL)))));
+#line 207 "spms1_control.rb"
+  lv_entry = ((sp_int)(get_sysex_byte(((int32_t)(12LL)))));
+#line 208 "spms1_control.rb"
+  lv_count = sp_int_sub(sp_int_sub(lv_size, 1LL), 13LL);
+#line 209 "spms1_control.rb"
+  if (((lv_category >= sp_idiv(cst_NRPN_SIZE, 128LL)) || (sp_int_add(lv_entry, lv_count) > 128LL))) {
+#line 209 "spms1_control.rb"
+    return;
+#line 209 "spms1_control.rb"
+  }
+#line 210 "spms1_control.rb"
+  lv_i = 0LL;
+#line 211 "spms1_control.rb"
+  while ((lv_i < lv_count)) {
+#line 212 "spms1_control.rb"
+    if ((((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(13LL, lv_i)))))) >= 128LL)) {
+#line 212 "spms1_control.rb"
+      return;
+#line 212 "spms1_control.rb"
+    }
+#line 213 "spms1_control.rb"
+    lv_i = (sp_int_add(lv_i, 1LL));
+#line 213 "spms1_control.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 213 "spms1_control.rb"
+  }
+#line 215 "spms1_control.rb"
+  lv_i = 0LL;
+#line 216 "spms1_control.rb"
+  while ((lv_i < lv_count)) {
+#line 217 "spms1_control.rb"
+    (set_midi_nrpn_value(((uint8_t)(lv_ch)), ((int32_t)(sp_int_add(sp_int_add(sp_int_shl(lv_category, 7LL), lv_entry), lv_i))), ((uint8_t)(((sp_int)(get_sysex_byte(((int32_t)(sp_int_add(13LL, lv_i))))))))), (sp_int)0);
+#line 218 "spms1_control.rb"
+    lv_i = (sp_int_add(lv_i, 1LL));
+#line 218 "spms1_control.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 218 "spms1_control.rb"
+  }
+#line 218 "spms1_control.rb"
+}
+#line 223 "spms1_control.rb"
+static inline void sp_midi_receive(void) {
+#line 223 "spms1_control.rb"
+    sp_int lv_message = 0;
+#line 224 "spms1_control.rb"
+  lv_message = ((sp_int)(receive_midi_message()));
+#line 225 "spms1_control.rb"
+  while ((lv_message >= 0LL)) {
+#line 226 "spms1_control.rb"
+    sp_midi_handle(lv_message);
+#line 227 "spms1_control.rb"
+    lv_message = ((sp_int)(receive_midi_message()));
+#line 227 "spms1_control.rb"
+    if (SP_UNLIKELY(SP_ATOMIC_LOAD(&sp_sig_pending_flag, __ATOMIC_RELAXED))) sp_sig_poll_raise();
+#line 227 "spms1_control.rb"
+  }
+#line 229 "spms1_control.rb"
   0;
-#line 228 "spms1_control.rb"
+#line 229 "spms1_control.rb"
 }
 #line 39 "spms1_pitch.rb"
 static void sp_Pitch_initialize(sp_Pitch *self, sp_int lv_sample_rate) {
@@ -13040,96 +13041,98 @@ static void sp_file_4_top(void) {
   cst_SYSTEM_DUMP = 6LL;
 #line 34 "spms1_control.rb"
   cst_PROGRAMS = 8LL;
-#line 36 "spms1_control.rb"
-  cst_SYSEX_HEADER = 13LL;
+#line 35 "spms1_control.rb"
+  cst_PROGRAMS_ALL = 16LL;
 #line 37 "spms1_control.rb"
-  cst_SYSEX_NAME_HEADER = 11LL;
+  cst_SYSEX_HEADER = 13LL;
 #line 38 "spms1_control.rb"
-  cst_SYSEX_CMD_NRPN = 1LL;
+  cst_SYSEX_NAME_HEADER = 11LL;
 #line 39 "spms1_control.rb"
-  cst_SYSEX_CMD_NAME = 2LL;
+  cst_SYSEX_CMD_NRPN = 1LL;
 #line 40 "spms1_control.rb"
+  cst_SYSEX_CMD_NAME = 2LL;
+#line 41 "spms1_control.rb"
   cst_NAME_SIZE = 32LL;
-#line 44 "spms1_control.rb"
+#line 45 "spms1_control.rb"
   sp_int _t3 = 16LL;
-#line 44 "spms1_control.rb"
+#line 45 "spms1_control.rb"
   sp_int _t4 = 255LL;
-#line 44 "spms1_control.rb"
+#line 45 "spms1_control.rb"
   sp_ary_new_size_chk(_t3);
-#line 44 "spms1_control.rb"
+#line 45 "spms1_control.rb"
   sp_IntArray *_t5 = sp_IntArray_new_fill(_t3, _t4);
-#line 44 "spms1_control.rb"
+#line 45 "spms1_control.rb"
   _gcf.p[0] = SP_GC_ENTRY_PTR(_t5);
-#line 44 "spms1_control.rb"
+#line 45 "spms1_control.rb"
   cst_PREV_PITCH = _t5;
-#line 45 "spms1_control.rb"
+#line 46 "spms1_control.rb"
   sp_int _t8 = 16LL;
-#line 45 "spms1_control.rb"
+#line 46 "spms1_control.rb"
   sp_int _t9 = 0LL;
-#line 45 "spms1_control.rb"
+#line 46 "spms1_control.rb"
   sp_ary_new_size_chk(_t8);
-#line 45 "spms1_control.rb"
+#line 46 "spms1_control.rb"
   sp_IntArray *_t10 = sp_IntArray_new_fill(_t8, _t9);
-#line 45 "spms1_control.rb"
+#line 46 "spms1_control.rb"
   _gcf.p[1] = SP_GC_ENTRY_PTR(_t10);
-#line 45 "spms1_control.rb"
+#line 46 "spms1_control.rb"
   cst_NRPN_MSB = _t10;
-#line 46 "spms1_control.rb"
+#line 47 "spms1_control.rb"
   sp_int _t13 = 16LL;
-#line 46 "spms1_control.rb"
+#line 47 "spms1_control.rb"
   sp_int _t14 = 0LL;
-#line 46 "spms1_control.rb"
+#line 47 "spms1_control.rb"
   sp_ary_new_size_chk(_t13);
-#line 46 "spms1_control.rb"
+#line 47 "spms1_control.rb"
   sp_IntArray *_t15 = sp_IntArray_new_fill(_t13, _t14);
-#line 46 "spms1_control.rb"
+#line 47 "spms1_control.rb"
   _gcf.p[2] = SP_GC_ENTRY_PTR(_t15);
-#line 46 "spms1_control.rb"
+#line 47 "spms1_control.rb"
   cst_NRPN_LSB = _t15;
-#line 47 "spms1_control.rb"
+#line 48 "spms1_control.rb"
   sp_int _t18 = 16LL;
-#line 47 "spms1_control.rb"
+#line 48 "spms1_control.rb"
   sp_RbVal _t19 = sp_box_bool(0);
-#line 47 "spms1_control.rb"
+#line 48 "spms1_control.rb"
   sp_ary_new_size_chk(_t18);
-#line 47 "spms1_control.rb"
+#line 48 "spms1_control.rb"
   sp_PolyArray *_t20 = sp_PolyArray_new();
-#line 47 "spms1_control.rb"
+#line 48 "spms1_control.rb"
   _gcf.p[3] = SP_GC_ENTRY_PTR(_t20);
-#line 47 "spms1_control.rb"
+#line 48 "spms1_control.rb"
   for (sp_int _t21 = 0; _t21 < _t18; _t21++) sp_PolyArray_push(_t20, _t19);
-#line 47 "spms1_control.rb"
+#line 48 "spms1_control.rb"
   cst_NRPN_SELECTED = _t20;
-#line 48 "spms1_control.rb"
+#line 49 "spms1_control.rb"
   sp_int _t23 = 16LL;
-#line 48 "spms1_control.rb"
+#line 49 "spms1_control.rb"
   sp_int _t24 = 0LL;
-#line 48 "spms1_control.rb"
+#line 49 "spms1_control.rb"
   sp_ary_new_size_chk(_t23);
-#line 48 "spms1_control.rb"
+#line 49 "spms1_control.rb"
   sp_IntArray *_t25 = sp_IntArray_new_fill(_t23, _t24);
-#line 48 "spms1_control.rb"
+#line 49 "spms1_control.rb"
   _gcf.p[4] = SP_GC_ENTRY_PTR(_t25);
-#line 48 "spms1_control.rb"
+#line 49 "spms1_control.rb"
   cst_PROGRAM_TARGET = _t25;
-#line 50 "spms1_control.rb"
-#line 78 "spms1_control.rb"
-#line 88 "spms1_control.rb"
-#line 103 "spms1_control.rb"
-#line 129 "spms1_control.rb"
-#line 142 "spms1_control.rb"
-#line 168 "spms1_control.rb"
-#line 187 "spms1_control.rb"
-#line 203 "spms1_control.rb"
-#line 222 "spms1_control.rb"
+#line 51 "spms1_control.rb"
+#line 79 "spms1_control.rb"
+#line 89 "spms1_control.rb"
+#line 104 "spms1_control.rb"
+#line 130 "spms1_control.rb"
+#line 143 "spms1_control.rb"
+#line 169 "spms1_control.rb"
+#line 188 "spms1_control.rb"
+#line 204 "spms1_control.rb"
+#line 223 "spms1_control.rb"
 }
-#line 222 "spms1_control.rb"
+#line 223 "spms1_control.rb"
 static void sp_file_5_top(void) {
-#line 222 "spms1_control.rb"
+#line 223 "spms1_control.rb"
     SP_GC_SAVE();
-#line 222 "spms1_control.rb"
+#line 223 "spms1_control.rb"
     struct { sp_gc_frame_hdr h; sp_RbVal v[1]; void **p[1]; } _gcf = {{1, 1}}; SP_GC_ROOT_FRAME(_gcf);
-#line 222 "spms1_control.rb"
+#line 223 "spms1_control.rb"
     sp_int lv_B19_p5Spms1_d2_5Pitch_0_i = 0;
 #line 1 "spms1_pitch.rb"
 

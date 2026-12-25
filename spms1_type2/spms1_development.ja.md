@@ -50,7 +50,7 @@ MIDI Synthesizer SPMS-1 (type-2): 開発
     - フラッシュの割り当ては、ビルドのとおり (Flash Size 4MB、ファイルシステムなし: `flash=4194304_0`、ボードの
       デフォルト) のままにします。プログラムはファイルシステムの手前に置くので、ファイルシステムに場所を取るビルドでは
       別の場所を探して見つけられません。保存したプログラムは、上書きされるまで元の場所に残ります
-- 保存したプログラムへのプログラム・チェンジ #0-7 では出力をフェードアウトし、無音になってから core 1 がそのプログラムを
+- プログラム・チェンジ #0-15 では出力をフェードアウトし、無音になってから core 1 がそのプログラムを
   読み込み (`load_program_patch`、バッファを書いた後)、Mute と同じく 11 ms 無音に保ってからフェードインします。
   読み込みは v0.8.0 で約 71 us (`sh sim_load/estimate.sh --program-load`) で、無音の間に 1 バッファに 1 回までです。
   次のバッファの開始がその分遅れますが、リングバッファが吸収します
@@ -106,7 +106,7 @@ SPMS-1 Web は同じハンドラをシンセと一緒に Spinel でコンパイ�
       (例: `1.5 80 3C 40`)。省略すると、ノート 60 を 0 秒から 1 秒まで鳴らします
     - `--seconds N` (デフォルト 4) と `--out FILE` (デフォルト "spms1_render.wav")
     - ピークとサンプルのハッシュを表示するので、2 つのレンダリングの違いがすぐ分かります。
-      エディタの "Init" パッチは、パッチなしと同じハッシュになります。GCC と clang は同じ結果になります
+      エディタの "Bass Lead" パッチは、パッチなしと同じハッシュになります。GCC と clang は同じ結果になります
       (Float のリテラルが C の中で float になっているため: `SP_FLT`)
     - GC も確認し、次のどちらかに反すると終了コード 1 で終わります ("compare_with_cruby.sh" と
       GitHub Actions のワークフローも失敗します): シンセが鳴っている間に何も確保しないこと
@@ -169,6 +169,9 @@ MIDI は Ruby で処理します。"spms1/spms1_control.rb" を、実機では c
     - macOS では `brew install mruby` に mrbc が入っています (2026 年 12 月時点で 4.1.1)。Windows 向けは、mruby のリリースは
       ソースで、MSYS2 のパッケージは 3.4.0 (2026 年 12 月時点) です。3.4.0 のバイトコードは、ここの mruby/c が読む形式
       (mruby 4.x の RITE0400) より古いものです。ビルドを試したのは Linux だけです
+    - Windows では、WSL の中で Linux と同じく mrbc をビルドし (Ubuntu なら先に `sudo apt install git ruby rake build-essential`)、
+      `control_gen.sh` も WSL の中で、同じチェックアウトの "spms1_type2" (例: "/mnt/c/" の下) から実行します。Windows 用の mrbc は
+      要りません。Spinel も WSL の中のものを使えます (上の "sim_spinel" を参照)
 - mruby/c は "spms1/src/mrubyc" に取り込んでいます。どのコミットか、何を変えたか ("vm_config.h" の先頭の設定と
   "hal.h") は、その README にあります。更新したら `ruby mrubyc_mcu/mark_ram.rb` を実行します。ハンドラが通る
   mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。シンセと同じ理由です。フラッシュ上では
@@ -302,16 +305,17 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 
 | 版 | ノートあり (平均 / 最大) | ノートなし (平均 / 最大) |
 | :-- | --: | --: |
-| v0.15.1 | 208574 / 208884 サイクル、1358 us (102%) | 208417 / 208612 サイクル、1357 us (102%) |
+| v0.16.0 | 208574 / 208884 サイクル、1358 us (102%) | 208417 / 208612 サイクル、1357 us (102%) |
 
-プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.15.1
-で 6595 命令、10883 サイクル、71 us です。
+プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.16.0
+で 5776 命令、9243 サイクル、60 us です。
 
 見積もりは実機の Debug Print より 10% ほど大きめなので、ここの表の値は実機でバッファにかかる時間そのものではありません。
 持ち時間を超えているかは実機の `underruns` で分かります (次の表ではすべて 0):
 
 | 版 | 見積もり (平均) | 実機、I2S (min / max) | 実機、PWM Audio (min / max) | I2S の max / 1333 us |
 | :-- | --: | --: | --: | --: |
+| v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
 | v0.13.0 (494e0f1, 途中の版) | 1317 us | 1192 / 1196 us | - | 90% |
@@ -325,7 +329,8 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 
 負荷は実機で 90% ほど (1333 us のうち 1200 us) に抑えます。実機でときどき加わる処理 (コア 0、割り込み、出力への
 書き込み) の分の余裕を残すためです。実機は見積もりより 10% ほど小さいので、見積もりではおよそ 100% (1333 us) に
-あたり、負荷を増やす変更はこれを目安に確かめます。v0.15.1 は Spinel のランタイムとエントリーのぶんでこれを少し超え、余裕は約 95 us (7%) です。
+あたり、負荷を増やす変更はこれを目安に確かめます。v0.16.0 は Spinel のランタイムとエントリーのぶんでこれを少し超えます。
+v0.15.1 と同じ見積もりで、v0.15.1 の実機での余裕は約 95 us (7%) です。
 
 `--modules` による各モジュールの負荷です (同じ版、ノートあり)。「単体」は
 そのモジュールのメソッド (process、出力、smooth_parameters) のサイクル、「共通込み」はそれに共通部分の分担
@@ -384,7 +389,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 - シミュレーター: "sim_spinel" と "sim_render" を Linux、macOS、Windows でビルドしてレンダリングし、
   Linux では CRuby とのレンダリングの比較もします (デフォルトのパッチ、例のスコア (例のパッチあり・なし)、プログラムの
   スコア "sim_render/examples/score_programs_example.txt": Save と、それを呼び出すプログラム・チェンジ、保存のない
-  プログラムへのもの、連続したもの、クリアしたプログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
+  プログラムへのもの、連続したもの、クリアしたプログラムへのもの、ファクトリー・プログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
   ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、MIDI ハンドラのバイトコードが "spms1_control.rb" を
   mrbc (mruby 4.1.1、ビルドしてキャッシュ) で変換したものと同じか ("spms1/control_gen.sh")、"mrubyc_mcu/mark_ram.rb" で
   付け足す印がないかを確認します。また、ランタイムの関数と変数がどこで宣言されても
@@ -407,7 +412,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 4. 負荷を見積もり (`sh sim_load/estimate.sh`、ノートありと `--gate 0`、`--modules`)、「処理負荷の見積もり」の表を置き換えます。
    オシレーター、フィルター、アンプのディストーションの音が変わったときは、エイリアシングも測り
    (前のリリースの worktree を付けて `sh sim_aliasing/spms1_aliasing.sh`)、"sim_aliasing/README.md" の表 (と結果) を置き換えます
-   デフォルトのパッチか番号付けが変わったときは、"patches/Init-spms1_type2.json" をエディタから保存し直します
+   デフォルトのパッチか番号付けが変わったときは、"patches/Bass_Lead-spms1_type2.json" (Recall Factory の #8) と "patches/Initial-spms1_type2.json" (Init) をエディタから保存し直します
    (Init のあと Patch パネルの Save)
 5. "type-2: Version X.Y.Z" としてコミットします
 6. develop でワークフロー (上記) を "commit_package" 付きで実行し、UF2 ファイルと SPMS-1 Web を更新します

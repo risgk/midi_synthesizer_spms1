@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.15.1
+MIDI Synthesizer SPMS-1 (type-2) v0.16.0
 ========================================
 
 - Spinel (Ruby AOT コンパイラ) で作った MIDI シンセサイザー
@@ -11,7 +11,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.15.1
 特徴
 ----
 
-- Raspberry Pi Pico 2 用のモノフォニック・セミモジュラー MIDI シンセサイザー
+- Raspberry Pi Pico 2 用の、MIDI で操作するモノフォニック・セミモジュラー・シンセサイザー
 - 音源モジュールとして MIDI で制御します
 - 後着優先で 1 ノート分を記憶: 前のノートを押さえたまま新しいノートを離すと、前のノートにレガートで戻ります (トリルなどに)
 - 48 kHz オーディオ出力: I2S DAC による 24 bit、または PWM Audio (DAC 不要)
@@ -146,7 +146,8 @@ MIDI Synthesizer SPMS-1 (type-2) v0.15.1
    出力から入力やパラメータへワイヤーをドラッグすると、その供給元が変わります。パッチングの
    [例](./spms1_patching.ja.md#例)に、配線の仕方付きのアイデアがあります
 
-Undo で変更を戻せます。Reset Values は値を戻して配線は保ち、Init はデフォルトのパッチに戻します。
+Undo で変更を戻せます。Reset Values は値を戻して配線は保ち、Init は音作りの出発点になるニュートラルなパッチ、Initial にします。
+起動時の音は Recall Factory の #8、Bass Lead です。
 パッチは Save (JSON ファイル) で、またはシンセ本体に Save to Device でプログラム #0-7 として保存でき、プログラム・チェンジ #0-7 で呼び出せます。
 
 
@@ -185,8 +186,8 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - 設定・表示する値はどれも、シンセが使う範囲の 4〜124 です。MIDI In やパッチファイルから範囲外の値が届いたら、
       近い方の端に寄せます。シンセにとっては同じ値です
     - Reset Values は、各 CC の値と、CC のないパラメータの値を、パッチを最後に読み込んだか保存したとき (Load、Recall、
-      追従したプログラム・チェンジ、Store、Save to Device、Init) の値に戻して送ります。Shift を押しながらなら、Init (デフォルトの
-      パッチ) の値に戻します。どの変更もすぐ送るのと同じです。結線はそのままです
+      追従したプログラム・チェンジ、Store、Save to Device、Init) の値に戻して送ります。Shift を押しながらなら、Initial の
+      値に戻します。どの変更もすぐ送るのと同じです。結線はそのままです
     - Scope タブでは、SPMS-1 Web の音か、オーディオ入力 (オーディオインターフェース経由の実機など) の波形とスペクトルを
       表示します。波形は、最後のノートの 1〜8 周期か 2〜50 ms で、Gain (Auto、または ×1〜×32) をかけられます。スペクトルは、
       周波数を Linear か Log、レベルを dB、Linear、Normalized (最大の成分を 1) で表示し、最後のノートの倍音の位置を上に、
@@ -206,11 +207,12 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       つながります
     - 鍵盤のシグナルと Mod Wheel、Breath は Controller ノードに、値がパッチの一部になる General 1・2 は、シンセにはない
       モジュールですが、便宜上 General ノード（Controls タブでは General パネル）に分けて表示します
-    - パッチを JSON で保存・読み込みします ("patches/Init-spms1_type2.json" は、Init (デフォルトのパッチ) をエディタの Save で保存したものです)
+    - パッチを JSON で保存・読み込みします ("patches/Bass_Lead-spms1_type2.json" は Bass Lead (デフォルトのパッチ) を、"patches/Initial-spms1_type2.json" は Initial をエディタの Save で保存したものです。"patches/Factory_Presets-spms1_type2.json" は、ファクトリー・プログラム (#8 から) をユーザー・プリセット (#0 から) にしたもので、Load All で読み込みます。ユーザー・プリセットはすべて置き換わります)
     - ブラウザーにパッチを 8 つ (ユーザー・プリセット #0-7、Presets パネル) 保存できます。
       Store (to Browser) で名前 (ASCII 32 文字まで、パッチの名前になります) を付けて保存し、Recall (from Browser)
-      で読み込みます (空のものは Init と同じ)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
-      ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます
+      で読み込みます (空のものは、番号が 8 つ上のファクトリー・プログラム (#0 なら #8)、それもなければ Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
+      ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます。
+      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead、デフォルトのパッチ) を読み込みます
     - JSON で保存したりコピーしたりするパッチでは、Save to Device と同じく、Mod Wheel か Breath だけに割り当てた CC を起動時の値 (0.0) にします。
       どちらも設定するものではなく演奏で動かすものだからです。Send Patch は今の位置を送ります
     - パッチを MIDI バイト列 (NRPN か SysEx) または NRPN リストとしてコピーするか、Web MIDI で送信します
@@ -220,11 +222,11 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       NRPN で送ります。デフォルトのパッチは、SysEx で約 600 バイト (31250 bps の UART MIDI で約 0.2 秒)、NRPN で約 2,300 バイト
       (31250 bps で約 0.7 秒、USB MIDI で約 0.5 秒) です
     - Mute ボタンでシンセをミュート (NRPN の Mute) して、音を出さずにパッチを変えられます。MIDI In に届いた Mute も
-      ボタンに表示します。MIDI In に届いたリセット (NRPN の Reset) では、エディタのパッチもデフォルトに戻ります
+      ボタンに表示します。MIDI In に届いたリセット (NRPN の Reset) では、エディタのパッチも Initial になります
     - Save to Device で、パッチをシンセのフラッシュに、選んだプログラム #0-7 として名前 (32 文字、SysEx) と一緒に
       保存し (NRPN の Program と Save)、ブラウザーにも同じ番号のユーザー・プリセットとして保存します。シンセは電源投入時に
-      #0 を読み込みます。Program Change ボタンでプログラム・チェンジ #0-7 を送ると (MIDI In に届いたときも)、シンセが
-      そのプログラムを呼び出します。その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
+      #0 (保存がなければ #8) を読み込みます。Program Change ボタンでプログラム・チェンジ #0-8 を送ると (MIDI In に届いたときも)、シンセが
+      そのプログラムを呼び出します (保存がなければ、番号が 8 つ上のファクトリー・プログラム (#0 なら #8)、それもなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
       書き換えていなければ。番号付けの同じ版のエディタのとき)、エディタにもそれを表示し、何も送らずにそこから編集を続けられます。そうでなければエディタの
       パッチはそのままで、その後の変更は呼び出したプログラムに送られます。エディタのパッチをシンセに送るには Send Patch を
       押します (押すまで点線で示します)。代わりに Get Patch でシンセのパッチを取り込むこともでき、表示がシンセと違うかもしれない
@@ -239,6 +241,10 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       3 つとも畳むと、空いた幅まで配線図が広がります
 - SPMS-1 (type-2) Web (略して SPMS-1 Web): エディタに組み込まれたシンセサイザー本体 ("spms1_web_synth.js")
     - "MIDI Out" で "SPMS-1 Web (Built-in)" を選び、ソフトウェア鍵盤 (または "MIDI In" の MIDI キーボード) で演奏します
+    - "MIDI In" の "Browser MIDI Link" は、対応する別のページ ([PRMC-1](https://github.com/risgk/midi_controller_prmc1) Web など) の
+      MIDI メッセージを、仮想 MIDI ポートも Web MIDI も使わずに受け取ります。同じ Web ブラウザで、両方を同じサイトで開くか、
+      両方をローカルファイルで開きます
+        - お試し・デモ用です。テンポや音の安定が大事な演奏には、実機と MIDI を使ってください
     - "SPMS-1 Web (Built-in, +6 dB)": 6 dB 大きく、他の音源に近い音量です (-2 dBFS を超えるピークは丸めます)
         - "+6 dB" なしは実機と同じ音です (実機と比べるときなど)
         - Amp 1 Gain 2 (や Amp 1 Distortion) を大きく上げると、丸めたピークが歪んで聞こえることがあります
@@ -428,7 +434,10 @@ MIDI Synthesizer SPMS-1 (type-2) by ISGK Instruments (Ryo Ishigaki) is marked wi
 To view a copy of this license, visit https://creativecommons.org/publicdomain/zero/1.0/
 ```
 
-- 対象ファイル: `spms1_*.*`, `spms1/spms1.ino`, `spms1/spms1_*.*`
+- 対象ファイル: このフォルダー ("spms1_type2") のすべてのファイル。ただし、下に挙げる他のソフトウェア (Spinel、mruby、mruby/c) の
+  ファイルと、ライセンス文 ("bin/licenses" と "web/licenses") を除きます
+    - "spms1_web_synth.js" と "bin" の UF2 ファイルは、これらのファイルからビルドしたもので、それぞれのライセンスの他のソフトウェアも
+      含みます (下記を参照)
 
 
 Spinel のライセンス
@@ -459,6 +468,35 @@ DEALINGS IN THE SOFTWARE.
 - ベースリリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
 - 対象ファイル: `spms1/spinel_rt*.h*`, `spms1/mruby_*.*`, `spms1/unicase.*`, `spms1/sp_*.*`, `spms1/re_*.*`, `spms1/spnl/**`, `spms1/sprs/**`, `sim_spinel/win32/**`, `spinel_mcu/*`
     - 注: ランタイムの一部のファイルは、MCU 向けに ISGK Instruments (Ryo Ishigaki) が変更しています
+
+
+mruby のライセンス
+------------------
+
+```
+Copyright (c) 2010- mruby developers
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+- 対象ファイル: Spinel が mruby から取り入れた `spms1/re_*.*`、`spms1/unicase.*`、`spms1/mruby_bigint*.*`、`spms1/mruby_dtoa*.*`、
+  `spms1/sp_bigint.h` (一部は Spinel 独自)
 
 
 mruby/c のライセンス
@@ -502,3 +540,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
       一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
     - "bin" の UF2 ファイルには mruby/c が含まれます。SPMS-1 Web には含まれません
+
+
+UF2 ファイルに含まれる他のソフトウェアのライセンス
+--------------------------------------------------
+
+- "bin" の UF2 ファイルには、次のソフトウェアもそれぞれのライセンスで含まれています。ライセンスは "bin/licenses" にあります:
+    - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (ArduinoCore-API を含む): LGPL 2.1
+    - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
+    - [TinyUSB](https://github.com/hathach/tinyusb)、[Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
+    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT
+    - [newlib](https://sourceware.org/newlib/): BSD など
+    - スケッチから、これらの別の版でビルドし直せます
+- SPMS-1 Web ("spms1_web_synth.js") には、Emscripten の C ライブラリの一部 (Emscripten と musl) も含まれています。ライセンスは
+  "web/licenses" と、ファイルの先頭にあります

@@ -1,6 +1,6 @@
 ```
-  [MIDI Synthesizer]                                              Date: 2026-12-23                      
-  Model: SPMS-1 (type-2)          MIDI Implementation Chart       Version: 0.15.1                       
+  [MIDI Synthesizer]                                              Date: 2026-12-25                      
+  Model: SPMS-1 (type-2)          MIDI Implementation Chart       Version: 0.16.0                       
 +-------------------------------+---------------+---------------+--------------------------------------+
 | Function...                   | Transmitted   | Recognized    | Remarks                              |
 +-------------------------------+---------------+---------------+--------------------------------------+
@@ -80,8 +80,8 @@
 |                             6 | x             | o             | Data Entry MSB (NRPN value)          |
 |                       101,100 | x             | o             | RPN select: suspends NRPN data entry |
 +-------------------------------+---------------+---------------+--------------------------------------+
-| Program                       | x             | o             | 0-7: the programs kept (Save)        |
-| Change       : True #         | ************* | 0-7           |                                      |
+| Program                       | x             | o             | 0-7: kept (Save), 8-15: factory      |
+| Change       : True #         | ************* | 0-15          |                                      |
 +-------------------------------+---------------+---------------+--------------------------------------+
 | System Exclusive              | x             | o             | Patch and name (see Patching)        |
 +-------------------------------+---------------+---------------+--------------------------------------+

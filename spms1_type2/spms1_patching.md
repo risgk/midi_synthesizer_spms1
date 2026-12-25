@@ -310,11 +310,14 @@ examples below give each edit both ways.
 - CC#101 and CC#100 (RPN select) suspend data entry, so an RPN is never taken as a patch edit.
   Send CC#99 or CC#98 again to resume
 - Edits are kept only until power-off, unless the patch is saved (Save, below) as one of the
-  programs #0-7: at power-on the synth loads program #0, or the default patch if none is saved
-  there. Reset (below) puts the default patch back; to make the default patch the one loaded at
-  power-on again, Reset and then Save as #0
-- Program Change #0-7 puts the program saved as it back, fading the output out and in (about 20 ms
-  of silence between); one to a program not saved changes nothing. #8-127 are ignored. There is no
+  programs #0-7: at power-on the synth loads program #0, or the factory program #8 if none is saved
+  there. Reset (below) puts Initial on; to have the synth start with #8 again, Clear #0
+- Program Change #0-15 puts a program on: of #0-7, the one saved; #8, the factory program Bass Lead,
+  which is the default patch and cannot be written; a #0-7 not saved, the
+  factory program 8 above it, so that #0 is #8, as at power-on; and for one with nothing, #9-15 and so
+  #1-7 not saved, Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
+  no resonance, no envelope on the cutoff, EG 1's decay and release at the shortest, and no effects). It fades the output out and in (about 20 ms
+  of silence between). #16-127 are ignored. There is no
   program the synth is "on": a program put back is the patch, edited from there as any patch is
     - Wait about 30 ms after a Program Change before sending CCs or NRPN: the program is put back
       once the output has faded out, about 5 ms after it, and what arrives before that is replaced
@@ -352,7 +355,7 @@ F0 7D 53 31 ch 01 h0 h1 h2 h3 h4 category entry value ... F7
   it, as with NRPN
 - Command `02`, the name of the patch, which Save keeps with it: `F0 7D 53 31 ch 02 h0 h1 h2 h3 h4
   name ... F7`, the name 0-32 bytes of printable ASCII (20-7E), in place of the name before (none
-  for 0 bytes). Reset and Init clear it, and a program put back brings its own. The synth does not
+  for 0 bytes). Reset names it Initial, and a program put on brings its own. The synth does not
   show it; it is kept for a later editor to read
 
 ### Categories (CC#99)
@@ -375,8 +378,8 @@ Category 5 has the system entries, which act on the synth rather than set a part
   soonest. What the patch changes during the fades, 4 ms each, may be heard faintly. Mute is off
   at power-on, and only Mute off or switching the synth off and on turns it off: a sender that
   stops after Mute on leaves the synth silent, Reset included
-- Entry 1, Reset: 64-127 puts the default patch back: every entry of categories 0-4 and every CC
-  value, as the sketch has them. The notes, Pitch Bend and Mute are kept, and so is the patch
+- Entry 1, Reset: 64-127 puts Initial (above) on: every entry of categories 0-4, every CC
+  value and the name. The notes, Pitch Bend and Mute are kept, and so is the patch
   saved. Send it between Mute on and off for it to be heard as silence, since the synth may
   otherwise play a buffer of the patch half reset
 - Entry 2, Save: 64-127, while Mute is on, keeps the patch in the flash as the program that entry 4
@@ -395,12 +398,13 @@ Category 5 has the system entries, which act on the synth rather than set a part
   CC#6 saves; the editor's Save to Device sends Mute on, the whole patch, the name (as
   SysEx), Program, Save and Mute off. A patch saved before v0.8.0, which had one, is read as
   program #0 until #0 is saved
-- Entry 3, Load: 64-127, while Mute is on, puts the program that entry 4 gives back, over the
-  default patch, as at power-on; with none saved there, it does nothing
+- Entry 3, Load: 64-127, while Mute is on, puts the program that entry 4 gives on, as a
+  Program Change does; with none saved there, the factory program 8 above it, or Initial
 - Entry 4, Program: 0-7 gives the program that the next Save or Load acts on, #0 without it (at
   power-on, and again after each Save, Load and Clear); send it before each of them. 8-127 are ignored
 - Entry 5, Clear: 64-127, while Mute is on, makes the program that entry 4 gives not kept: a Program
-  Change to it changes nothing, and #0 cleared leaves the default patch at power-on. It is written
+  Change to it then puts the factory program 8 above it on, or Initial while there is none: with #0
+  cleared, #8, which the synth then starts with too. It is written
   as Save writes, once the output is silent, stopping the synth and the MIDI input for about 0.1 s
 - Entry 6, Dump: 64-127 sends the patch of the channel back, by the port that it came from (USB MIDI
   or UART MIDI), as the editor sends a patch, so that the editor's Get Patch takes it: the run order
@@ -1040,7 +1044,8 @@ sweep while Osc 1 holds the note.
 ### Examples
 
 Each is given as what to do in the editor, then as the MIDI that does the same, which is what the
-editor sends. A slider is on the Controls tab, and so is a parameter with no CC, with "Show
+editor sends. They start from the default patch, Bass Lead (Recall Factory #8 in the editor, or
+Program Change #8). A slider is on the Controls tab, and so is a parameter with no CC, with "Show
 parameters with no CC" ticked (it has a value on the Patch tab too); a wire, a CC# field and a run
 order are on the Patch tab, where a wire ends on an input or on a parameter, and a parameter
 unplugged reads its own CC or value again. A value is the 4 to 124 the editor shows.
@@ -1218,3 +1223,16 @@ unplugged reads its own CC or value again. A value is the 4 to 124 the editor sh
   flush-to-zero, on the device and in the C simulators alike, so a denormal comes out as 0.0. The
   CRuby simulator has no such mode, and there it can settle on a denormal, which x86 computes
   slowly
+- Some patches fold back above the band (aliasing), as the oscillators' and the LFO's own edges are
+  rounded off but what a patch does to them afterwards is not. It shows most with:
+    - an oscillator on another's audio path through Amp 1 Mod In (a ring modulator): the sums of their
+      partials go past 24 kHz, the most with two sawtooths or pulses
+    - an oscillator on another's Pitch Mod In or PW Mod In (FM, PWM at an audio rate): the sidebands go
+      past 24 kHz, the more the deeper and the higher the note
+    - a mixer summing past one unit, where it clamps: a hard clip
+    - an audio signal on LFO 1 Reset In, or LFO 1 Out S&H on the audio path: steps not rounded off
+    - an oscillator above C8 (see Ranges worth knowing)
+
+  To soften it: take Osc 1 Out Sub, a sine, as the other side of a ring modulator or an FM, which
+  has no partials to add; put a low pass after it; and keep a mixer's levels so that it stays
+  under one unit

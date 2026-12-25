@@ -29,13 +29,21 @@ How to Use
       so click the page once before playing a MIDI keyboard (clicking the soft keyboard also starts the audio)
     - While the audio is not started, "SPMS-1 Web: Click (or tap) to start the audio" is shown at the bottom of the page
       (from when SPMS-1 Web is chosen in MIDI Out, e.g. as the editor opens with it chosen)
+- Or play it from another page of the same Web browser, such as PRMC-1 Web
+  (https://github.com/risgk/midi_controller_prmc1), with "Browser MIDI Link" selected in "MIDI In" here and in "MIDI Out" there
+    - Both pages must be on the same site (e.g. GitHub Pages), or both must be local files
+    - It is for trying out and demos: for a steadier tempo and sound, use the devices with MIDI
+    - The messages come by BroadcastChannel, a standard feature of Web browsers, named "browser-midi-link",
+      each as `{ data: [144, 60, 100] }`, an array of the bytes of one MIDI message. There is no ID of the
+      sender or the receiver: every page listening to it receives all the messages
 - MIDI Channel: 1, as SPMS-1 (type-2) (the other channels are kept but not played)
 - Web browsers
     - Google Chrome, Microsoft Edge (Windows, Mac, Linux, Android): recommended
       (Web MIDI API, i.e. "MIDI In" and "MIDI Out" to the devices, needs a permission)
     - Firefox: Web MIDI API needs a permission (a site permission add-on)
     - Safari (Mac, iPhone, iPad) and all the Web browsers on iPhone and iPad: Web MIDI API is not supported,
-      so only the soft keyboard of the editor can be used to play SPMS-1 Web (MIDI devices cannot be used)
+      so MIDI devices cannot be used: play SPMS-1 Web by the soft keyboard of the editor (or by Browser MIDI Link, not
+      tested there)
 - Each window (tab) has its own SPMS-1 Web, which starts with the default patch of the sketch
     - A patch saved (Save to Device, or NRPN Save) is kept until the page is closed or reloaded, and
       Load (NRPN) or Program Change brings it back
@@ -99,6 +107,8 @@ node spms1_web_test.js
     - "spms1_web_synth_processor.js": the AudioWorkletProcessor (runs the WebAssembly)
     - "spms1_web_synth_main.js": the main thread part (the virtual MIDI output for the editor)
     - "spms1_web_build.js": the build script
+    - "licenses": the licenses of the software in the WebAssembly binary (Spinel, mruby, whose regexp engine and big integers are in
+      Spinel's runtime, and Emscripten and musl), which the build script puts at the beginning of "spms1_web_synth.js"
     - "spms1_web_test.js": the test of the built file with Node.js (plays a note at 48 kHz, 44.1 kHz, and 96 kHz,
       and checks the release, that the output does not depend on the block size, that a patch sent as NRPN is taken, and
       that a program saved is put back by Program Change, and one cleared is not)

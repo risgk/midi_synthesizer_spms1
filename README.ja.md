@@ -10,7 +10,7 @@ MIDI Synthesizer SPMS-1
 SPMS-1 (type-2)
 ---------------
 
-- Raspberry Pi Pico 2 用のモノフォニック・セミモジュラー MIDI シンセサイザー
+- Raspberry Pi Pico 2 用の、MIDI で操作するモノフォニック・セミモジュラー・シンセサイザー
 - フィルタ: ZDF/TPT ステート・バリアブル・フィルタ (非線形リーク付き)、ローパス、バンドリジェクト、ハイパス、バンドパス出力
 - コーラス (モノラルからステレオへ) とディレイ (ステレオ)、ステレオ出力
 - 必要なハードウェア: Raspberry Pi Pico 2 と Pimoroni Pico Audio Pack (または代わりとなる I2S DAC ハードウェア)、または Raspberry Pi Pico 2 のみ (PWM Audio 出力、DAC 不要)

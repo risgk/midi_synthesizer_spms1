@@ -4,6 +4,29 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.16.0 (2026-12-25):
+    - Not compatible:
+        - Reset (NRPN 117/1) and the editor's Init put Initial on (the default patch before)
+        - A Program Change or Load (NRPN 117/3) to a program not saved puts Bass Lead on for #0, and Initial for #1-7 (nothing
+          changed before)
+        - Program Change #8 puts Bass Lead on, and #9-15, with nothing yet, Initial (ignored before)
+    - **The factory program #8, Bass Lead**: the default patch, which cannot be written; as before, the synth powers up with it
+      while no program #0 is saved
+    - **Initial**, a neutral patch to start from: the default patch with EG 1 Decay (and its release) at the shortest, the filters
+      open with no resonance and no envelope on them, and no chorus or delay
+    - Editor: **Browser MIDI Link in "MIDI In"**, to be played by another page of the same Web browser (e.g. PRMC-1 Web),
+      with no virtual MIDI port and no permission for MIDI devices
+    - Editor: the factory program
+        - Recall Factory (Presets panel) puts #8 on, and Program has #8 for Program Change
+        - An empty user preset is Bass Lead for #0, and Initial for the others, as a program not saved
+    - Editor: the icon "MS t2" ("t2" before), a pair with "MC t9" of PRMC-1 (type-9) Web
+    - "patches": "Bass_Lead-spms1_type2.json" and "Initial-spms1_type2.json" in place of "Init-spms1_type2.json", and
+      "Factory_Presets-spms1_type2.json", the factory programs as user presets for Load All
+    - Patching: Notes: the patches that fold back, and how to soften it
+    - The licenses of the other software in the built files
+        - The UF2 files: "bin/licenses" (Arduino-Pico, the Raspberry Pi Pico SDK, TinyUSB, etc.)
+        - SPMS-1 Web: at the beginning of "spms1_web_synth.js" (Spinel, mruby, Emscripten and musl)
+        - READMEs: mruby, whose code is in Spinel's runtime
 - v0.15.1 (2026-12-23):
     - The default patch: Noise 1 White on LFO 1 S&H In (nothing before), so that Out S&H puts out random steps as it is routed;
       the sound the same, with Out S&H on nothing

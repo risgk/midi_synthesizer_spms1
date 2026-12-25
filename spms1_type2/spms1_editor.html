@@ -6,7 +6,7 @@
   <title>SPMS-1 (type-2) Editor</title>
   <!-- The icon: "t2" in white on the primary color, as shapes (the letters of M+ 1p Black, M PLUS 1p Black under the SIL
        Open Font License), not as text, so that it is the same in every OS; embedded, so that it needs no file beside the page -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='5'%20fill='%23E0115F'/%3E%3Cpath%20d='M10.13%2024.5Q7.89%2024.5%206.8%2023.47Q5.71%2022.44%205.71%2020.19V15.89H3.33V12.94H5.71V8.63H10.11V12.94H13.76V15.89H10.11V19.51Q10.11%2020.6%2010.36%2020.96Q10.61%2021.33%2011.26%2021.33Q12.26%2021.33%2013.3%2020.99L13.76%2024.05Q12.08%2024.5%2010.13%2024.5ZM16.88%2020.65Q19.92%2018.36%2021.44%2016.96Q22.96%2015.57%2023.43%2014.73Q23.91%2013.89%2023.91%2012.94Q23.91%2011.24%2021.98%2011.24Q20.28%2011.24%2017.56%2012.94L16.43%209.31Q17.59%208.54%2019.35%208.02Q21.12%207.5%2022.66%207.5Q25.5%207.5%2027.03%208.83Q28.56%2010.15%2028.56%2012.49Q28.56%2014.35%2027.38%2016.02Q26.2%2017.7%2022.78%2020.6V20.65H28.67V24.27H16.88Z'%20fill='white'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='5'%20fill='%23E0115F'/%3E%3Cg%20fill='none'%20stroke='white'%20stroke-width='3'%20stroke-linejoin='round'%3E%3Cpath%20d='M4.5%2014.5V4.5L9%2010.5L13.5%204.5V14.5M27.2%206.6Q26%204.5%2023%204.5Q18.9%204.5%2018.9%207Q18.9%209.1%2023%209.5Q27.6%209.9%2027.6%2012Q27.6%2014.5%2023%2014.5Q19.6%2014.5%2018.4%2012.4'%20transform='matrix(1%200%200%20.92%200%20.1)'/%3E%3Cpath%20d='M8%2017V25Q8%2027.5%2010.5%2027.5H13M4%2020.5H13M19%2020.6Q19.4%2017.5%2023%2017.5Q27%2017.5%2027%2020.4Q27%2022.6%2019.4%2027.5H28'%20transform='matrix(1%200%200%20.92%200%202.5)'/%3E%3C/g%3E%3C/svg%3E">
   <!-- SPMS-1 Web: the synth itself, built into the editor as "SPMS-1 Web (Built-in)" in MIDI Out (optional) -->
   <script src="spms1_web_synth.js"></script>
   <style>
@@ -987,6 +987,10 @@
       gap: 4px;
       margin-bottom: 8px;
     }
+    /* The factory programs, few, with room for their names. */
+    #preset-factory {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .preset-grid .btn {
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1715,7 +1719,7 @@
 <body>
 
 <header>
-  <h1>SPMS-1 (type-2) Editor<span class="version">v0.15.1</span><span class="github-link">(<a href="https://github.com/risgk/midi_synthesizer_spms1" target="_blank" rel="noopener">View on GitHub</a>)</span></h1>
+  <h1>SPMS-1 (type-2) Editor<span class="version">v0.16.0</span><span class="github-link">(<a href="https://github.com/risgk/midi_synthesizer_spms1" target="_blank" rel="noopener">View on GitHub</a>)</span></h1>
   <nav class="tabs">
     <button class="tab-btn active" data-tab="controls">Controls</button>
     <button class="tab-btn" data-tab="patch">Patch</button>
@@ -1768,7 +1772,7 @@
       </div>
       <button class="btn" id="reset-layout" title="Put the panels back where they were at first. A panel is moved by dragging its heading, with the columns two or four to a row, or by its arrows in one column; where they are is kept in this browser, for every patch. Undo puts them back as they were.">Reset Layout</button>
     </div>
-    <button class="btn primary" id="init-values" title="Set each CC value and each value of a parameter with no CC back to what the patch had as it was loaded or saved last (Load, Recall, a Program Change followed, Store, Save to Device, Init), and send them; the wiring is kept. With Shift, to those of Init (the default patch)">Reset Values</button>
+    <button class="btn primary" id="init-values" title="Set each CC value and each value of a parameter with no CC back to what the patch had as it was loaded or saved last (Load, Recall, a Program Change followed, Store, Save to Device, Init), and send them; the wiring is kept. With Shift, to those of Initial, which Init puts back">Reset Values</button>
   </div>
 </div>
 
@@ -1872,13 +1876,13 @@
       <div class="btn-row">
         <button class="btn" id="btn-undo" title="Take back the last change of the patch shown (an edit, Recall, Load, Init, a Program Change followed), sent to the synth too. The user presets in the browser are brought back by Undo Store (Presets). Ctrl+Z">Undo</button>
         <button class="btn" id="btn-redo" title="Make again the change of the patch shown that Undo took back, sent to the synth too. Ctrl+Y">Redo</button>
-        <button class="btn" id="btn-init">Init</button>
+        <button class="btn" id="btn-init" title="Put Initial, a neutral patch to start from: Osc 1's sawtooth, the filters open, no effects. The synth's first sound is Bass Lead, Recall Factory #8 (Presets)">Init</button>
       </div>
       <div class="btn-row device-row" style="margin-top: 6px;">
-        <select id="device-program" aria-label="Program" title="The program of the synth, #0-7, that Save to Device and Program Change act on; the synth loads #0 at power-up"></select>
+        <select id="device-program" aria-label="Program" title="The program of the synth that Program Change puts on, and, of #0-7, that Save to Device and Clear act on; #8 is a factory program. The synth loads #0 at power-up, or #8 while #0 is not saved; a program not saved is the factory program 8 above it, or Initial while there is none"></select>
         <button class="btn" id="btn-save-device" title="Keep the patch in the synth's flash as the program selected (NRPN Program and Save, between Mute on and off), in place of the one kept there, and in the browser as the user preset of the same number. The sound stops for about 0.1 s.">Save to Device</button>
-        <button class="btn" id="btn-clear-device" title="Make the program selected not kept in the synth's flash (NRPN Program and Clear, between Mute on and off): a Program Change to it changes nothing, and #0 cleared leaves the default patch at power-on. The user preset of the number is kept, no longer as on the synth. The sound stops for about 0.1 s.">Clear</button>
-        <button class="btn" id="btn-pc-device" title="Send Program Change: the synth puts the program selected back, if it keeps one, fading the sound out and in (wait about 30 ms before sending CCs or NRPN). If Save to Device saved it from here, the user preset of the number, which it wrote too, is shown as the synth has it; otherwise the patch shown stays as it is, the changes made here go to that program, and Send Patch puts the patch shown on the synth. Get Patch gets the program put back, as the synth has it.">Program Change</button>
+        <button class="btn" id="btn-clear-device" title="Make the program selected not kept in the synth's flash (NRPN Program and Clear, between Mute on and off): a Program Change to it then puts the factory program 8 above it on, or Initial while there is none: with #0 cleared, #8, which the synth then starts with too. The user preset of the number is kept, no longer as on the synth. The sound stops for about 0.1 s.">Clear</button>
+        <button class="btn" id="btn-pc-device" title="Send Program Change: the synth puts the program selected on (for one not saved, the factory program 8 above it, or Initial while there is none), fading the sound out and in (wait about 30 ms before sending CCs or NRPN). A factory program is shown here as the synth has it, and so is one that Save to Device saved from here: the user preset of the number, which it wrote too; otherwise the patch shown stays as it is, the changes made here go to that program, and Send Patch puts the patch shown on the synth. Get Patch gets the program put back, as the synth has it.">Program Change</button>
       </div>
       <p class="hint" style="margin-top: 8px;">
         MIDI In goes on to the synth; a CC moves every slot it is assigned to. Connect by dragging (or
@@ -1896,6 +1900,8 @@
       <h2><button type="button" class="fold-toggle" aria-expanded="true" title="Show or hide this panel"><span class="fold-caret" aria-hidden="true">&#9660;</span>Presets</button></h2>
       <div class="field-label">Recall (from Browser)</div>
       <div class="preset-grid" id="preset-recall"></div>
+      <div class="field-label">Recall Factory</div>
+      <div class="preset-grid" id="preset-factory"></div>
       <div class="field-label">Store (to Browser)</div>
       <div class="preset-grid" id="preset-store"></div>
       <div class="btn-row presets-row">
@@ -2268,6 +2274,12 @@
       {"id":89,"key":"LFO_1_OUTPUT_S_H"},
     ],
     defaultOrder: ["PITCH_1","EG_1","EG_2","LFO_1","MIXER_1","OSC_1","OSC_2","NOISE_1","MIXER_2","FILTER_1","FILTER_2","AMP_1","CHORUS_1","DELAY_1"],
+    factoryPrograms: [
+      {"program":8,"name":"Bass Lead","values":{}},
+    ],
+    initialPatch: [
+      {"name":"Initial","values":{"EG_1_DECAY":4,"FILTER_1_CUTOFF":124,"FILTER_2_CUTOFF":124,"FILTER_2_RESONANCE":4,"FILTER_1_MOD_1_AMT":4,"FILTER_2_MOD_1_AMT":4,"CHORUS_1_MIX":4,"DELAY_1_MIX":4}},
+    ],
     specHash: 0x2C7E51D2,
   };
   // patch_gen end
@@ -2351,8 +2363,10 @@
     OUT:       { x: 2440, y: 1088 },
   };
 
+  // The default patch, which the synth powers up with while no program #0 is saved: the factory
+  // program #8, as it is named.
   function defaultState() {
-    const s = { name: 'Init', order: DEFAULT_ORDER.slice(), inputs: {}, params: {}, cc: {}, values: {}, paramValues: {}, favorites: new Set(), layout: {} };
+    const s = { name: SPEC.factoryPrograms[0].name, order: DEFAULT_ORDER.slice(), inputs: {}, params: {}, cc: {}, values: {}, paramValues: {}, favorites: new Set(), layout: {} };
     INPUT_ITEMS.forEach(i => { s.inputs[i.key] = i.defaultSource; });
     PARAM_ITEMS.forEach(p => { s.params[p.key] = p.defaultSource || p.key; });
     VALUE_ITEMS.forEach(p => { s.paramValues[p.key] = p.defaultValue; });
@@ -2364,6 +2378,25 @@
     for (const k in DEFAULT_LAYOUT) s.layout[k] = { ...DEFAULT_LAYOUT[k] };
     return s;
   }
+
+  // A factory program or Initial (SPEC): the default patch with its values in place.
+  function fixedState(patch) {
+    const s = defaultState();
+    s.name = patch.name;
+    for (const key in patch.values) {
+      if (key in s.paramValues) s.paramValues[key] = patch.values[key];
+      if (s.cc[key]) s.values[s.cc[key]] = patch.values[key];
+    }
+    return s;
+  }
+  // Initial, the neutral patch that Init, a Reset and a program with nothing put on.
+  const initialState = () => fixedState(SPEC.initialPatch[0]);
+  // The programs of the synth: #0-7 are kept by Save to Device, the factory ones follow, and any
+  // other to #15 is Initial. One of #0-7 not kept is the factory one 8 above it, or Initial.
+  const PROGRAMS_KEPT = 8;
+  const PROGRAMS_ALL = 16;
+  const FACTORY = Object.fromEntries(SPEC.factoryPrograms.map(f => [f.program, f]));
+  const unsavedProgram = number => FACTORY[number + PROGRAMS_KEPT] || SPEC.initialPatch[0];
 
   const clamp7 = v => Math.max(0, Math.min(127, Math.round(Number(v) || 0)));
   // A value the editor sets or shows: CC 4 and CC 124 are the ends of the range the synth uses,
@@ -3764,7 +3797,8 @@
 
   // Eight patches kept in the browser, #0-7, the user presets: Store keeps
   // the patch shown as one, with a name asked for (that of the patch, which it becomes), and User
-  // Preset puts one back as Load does (an empty one as Init does, keeping the layout).
+  // Preset puts one back as Load does (an empty one as the synth has a program not saved, keeping the
+  // favorites and the layout).
   const PRESET_KEY = 'spms1-type2-editor-preset-';
   const PRESET_NAME_LENGTH_MAX = 32;  // as the synth keeps a name
   const PRESET_ORDER = [4, 5, 6, 7, 0, 1, 2, 3];
@@ -3785,7 +3819,7 @@
         const button = document.getElementById(`preset-${kind}-${number}`);
         button.textContent = `#${number} ${name || '---'}`;
         button.title = (kind === 'recall' ? 'Put back' : 'Store the patch shown as') + ` the user preset #${number}` +
-          (name ? `, "${name}"` : preset ? '' : ' (empty)') +
+          (name ? `, "${name}"` : preset ? '' : kind === 'recall' ? ` (empty: ${unsavedProgram(number).name})` : ' (empty)') +
           (preset && preset.onDevice ? ', as saved to the synth as program #' + number : '');
         button.classList.toggle('empty', !preset);
       }
@@ -3866,11 +3900,36 @@
   // was opened.
   const webSynthPrograms = new Set();
 
-  // A Program Change, sent or arriving at MIDI In: the synth puts the program back. The user preset
+  // Whether a Save arrived at MIDI In, for the synth and SPMS-1 Web both: a program may then be kept
+  // there that is not known here.
+  let savedElsewhere = false;
+
+  // The patch that the synth has after a Program Change, where the editor knows it to be one of its
+  // own: a factory program or Initial, or what a program not saved puts on (of #0-7 only for
+  // SPMS-1 Web, whose programs kept are known); null otherwise.
+  function fixedProgram(number) {
+    if (number >= PROGRAMS_KEPT) return FACTORY[number] || SPEC.initialPatch[0];
+    const empty = midiOutput && midiOutput.isSpms1WebSynth && !webSynthPrograms.has(number) && !savedElsewhere;
+    return empty ? unsavedProgram(number) : null;
+  }
+
+  // A Program Change, sent or arriving at MIDI In: the synth puts the program back. A factory program
+  // or Initial is shown as the synth has it, with nothing sent. The user preset
   // of the number, if Save to Device wrote it (to SPMS-1 Web, since the page was opened), is that
   // program, and is shown here as the synth has it, with nothing sent; otherwise the patch shown
   // stays, the changes made after it go to the program, and Send Patch is marked.
   function followProgram(number) {
+    const fixed = fixedProgram(number);
+    if (fixed) {
+      pushHistory(undefined, true);
+      showFixed(fixed);
+      if (midiOutput) lastSent = snapshotTable();
+      nameOnSynth = nameBytes(state.name);  // the synth names it so too
+      markProgramPutBack(false);
+      renderAll();
+      fitView();
+      return;
+    }
     const saved = readPreset(number);
     const onSynth = saved && saved.onDevice && saved.specHash === SPEC.specHash &&
                     (!(midiOutput && midiOutput.isSpms1WebSynth) || webSynthPrograms.has(number));
@@ -3893,15 +3952,41 @@
     pushHistory(undefined, true);
     if (saved) {
       state = deserialize(saved);
+      setBaseline();
     } else {
-      const panels = { favorites: state.favorites, layout: state.layout };
-      state = defaultState();
-      Object.assign(state, panels);
+      showFixed(unsavedProgram(number));
     }
-    setBaseline();
     muteNextChanges = true;  // The whole patch may change, as by Send Patch
     renderAll();
     fitView();
+  }
+
+  // The factory programs, which the synth has too: put back as the user presets are, with the
+  // favorites and the layout kept, as those are the user's.
+  function recallFactory(number) {
+    pushHistory(undefined, true);
+    showFixed(FACTORY[number]);
+    muteNextChanges = true;  // The whole patch may change, as by Send Patch
+    renderAll();
+    fitView();
+  }
+
+  // Shows a factory program or Initial, with the favorites and the layout kept.
+  function showFixed(patch) {
+    const panels = { favorites: state.favorites, layout: state.layout };
+    state = Object.assign(fixedState(patch), panels);
+    setBaseline();
+  }
+
+  for (const f of SPEC.factoryPrograms) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn';
+    button.id = `preset-factory-${f.program}`;
+    button.textContent = `#${f.program} ${f.name}`;
+    button.title = `Put back the factory program #${f.program}, "${f.name}"` + (f.program === 8 ? ', which the synth starts with while no program #0 is saved' : '');
+    button.addEventListener('click', () => recallFactory(f.program));
+    document.getElementById('preset-factory').appendChild(button);
   }
 
   for (const number of PRESET_ORDER) {
@@ -3974,7 +4059,7 @@
   document.getElementById('btn-redo').addEventListener('click', redo);
   document.getElementById('btn-init').addEventListener('click', () => {
     pushHistory(undefined, true);
-    state = defaultState();
+    state = initialState();
     // The Controls tab shows the favorites alone again, and the parameters with no CC are hidden.
     showNoCC = false;
     document.getElementById('show-no-cc').checked = false;
@@ -3996,6 +4081,24 @@
   // Two of them: as the device sounds, and 6 dB louder.
   const webSynthOutput = window.Spms1WebSynth ? window.Spms1WebSynth.output : null;
   const webSynthOutputs = window.Spms1WebSynth ? window.Spms1WebSynth.outputs : [];
+
+  // Browser MIDI Link, a virtual MIDI input listed after the devices: the MIDI messages from another page of the same
+  // browser (e.g. PRMC-1 Web), each as { data: [bytes] } on a BroadcastChannel, with no driver and no permission.
+  // The pages must be of the same site, or both local files; null where there is no BroadcastChannel.
+  const browserMidiLinkInput = window.BroadcastChannel ? { id: 'browser-midi-link', name: 'Browser MIDI Link', onmidimessage: null } : null;
+  if (browserMidiLinkInput) {
+    browserMidiLinkInput.channel = new BroadcastChannel('browser-midi-link');
+    browserMidiLinkInput.channel.onmessage = event => {
+      const data = event.data && event.data.data;
+      if (browserMidiLinkInput.onmidimessage && Array.isArray(data) && data.length > 0) browserMidiLinkInput.onmidimessage({ data: Uint8Array.from(data) });
+    };
+  }
+
+  function inputPorts() {
+    const ports = midiAccess ? [...midiAccess.inputs.values()] : [];
+    if (browserMidiLinkInput) ports.push(browserMidiLinkInput);
+    return ports;
+  }
 
   function outputPorts() {
     const ports = midiAccess ? [...midiAccess.outputs.values()] : [];
@@ -4060,10 +4163,7 @@
       lastSent = null;
       updateExport();
     }
-    if (!midiAccess && !webSynthOutput) return;
-    if (midiAccess) {
-      fillPortSelect(inSelect, '(None)', midiAccess.inputs, saved.in || current(inSelect));
-    }
+    fillPortSelect(inSelect, '(None)', inputPorts(), saved.in || current(inSelect));
     fillPortSelect(outSelect, '(None)', outputPorts(), saved.out || current(outSelect));
     handleDeviceChange();
   }
@@ -4099,12 +4199,9 @@
       const sel = document.getElementById(id);
       sel.title = sel.value ? sel.selectedOptions[0].textContent : '';
     });
-    if (!midiAccess && !webSynthOutput) return;
-    if (midiAccess) {
-      if (midiInput) midiInput.onmidimessage = null;
-      midiInput = midiAccess.inputs.get(document.getElementById('midi-in').value) || null;
-      if (midiInput) midiInput.onmidimessage = onMIDIMessage;
-    }
+    if (midiInput) midiInput.onmidimessage = null;
+    midiInput = inputPorts().find(p => p.id === document.getElementById('midi-in').value) || null;
+    if (midiInput) midiInput.onmidimessage = onMIDIMessage;
     const next = outputById(document.getElementById('midi-out').value);
     if (next !== midiOutput) lastSent = null;
     midiOutput = next;
@@ -4272,8 +4369,8 @@
     } else if (cmd === 0xC0) {
       // The synth puts a program back, which may not be the patch shown (see markProgramPutBack);
       // the one selected follows.
-      if (data[1] < 8) {
-        devicePrograms.selectedIndex = data[1];
+      if (data[1] < PROGRAMS_ALL) {
+        if (data[1] < devicePrograms.length) selectProgram(data[1]);
         followProgram(data[1]);
       }
     } else if (cmd === 0xB0) {
@@ -4358,22 +4455,24 @@
       nrpnSelect.selected = false;
     } else if (cc === 6 && nrpnSelect.selected && nrpnSelect.msb === NRPN_SYSTEM_MSB) {
       // The system entries, which the synth already has: Mute shows on the Mute button, Reset puts
-      // the patch shown back to the default, as it does the synth's, and Program selects it here.
+      // Initial on the patch shown, as it does on the synth's, and Program selects it here.
       if (nrpnSelect.lsb === 0) setUserMute(value >= 64, false);
       else if (nrpnSelect.lsb === 1 && value >= 64) receiveReset();
-      else if (nrpnSelect.lsb === 4 && value < 8) devicePrograms.selectedIndex = value;
+      else if (nrpnSelect.lsb === 2 && value >= 64) savedElsewhere = true;
+      else if (nrpnSelect.lsb === 4 && value < PROGRAMS_KEPT) selectProgram(value);
     } else if (cc === 6 && nrpnSelect.selected && nrpnSelect.msb >= NRPN_MSB_BASE) {
       dumpArrived();
       applyNRPN(((nrpnSelect.msb - NRPN_MSB_BASE) << 7) | nrpnSelect.lsb, value);
     }
   }
 
-  // The wiring, the CCs and the values back to the default patch's, as Init sets them; the name,
-  // the favorites and the layout are kept. The synth already has it, so nothing is sent.
+  // The wiring, the CCs, the values and the name to those of Initial, as Init sets them; the
+  // favorites and the layout are kept. The synth already has it, so nothing is sent.
   function receiveReset() {
     pushHistory(undefined, true);
-    const d = defaultState();
-    for (const k of ['order', 'inputs', 'params', 'cc', 'values', 'paramValues']) state[k] = d[k];
+    const d = initialState();
+    for (const k of ['order', 'inputs', 'params', 'cc', 'values', 'paramValues', 'name']) state[k] = d[k];
+    nameOnSynth = nameBytes(state.name);  // the synth names it so too
     setBaseline();
     orderMirror = new Array(MODULES_SIZE).fill(0);
     orderWritten = new Array(MODULES_SIZE).fill(0);
@@ -4641,11 +4740,18 @@
     if (midiOutput.isSpms1WebSynth) webSynthPrograms.add(program);
   });
 
-  // The programs of the synth, #0-7: Save to Device keeps the patch as the one selected, and
+  // The programs of the synth, #0-7 and the factory ones: Save to Device keeps the patch as the one
+  // selected, of #0-7, and
   // Program Change puts it back on the synth, which fades the sound out and in; the patch shown
   // here stays, and the changes made after it go to that program (see markProgramPutBack).
   const devicePrograms = document.getElementById('device-program');
-  for (let i = 0; i < 8; i++) devicePrograms.add(new Option('#' + i, String(i)));
+  for (let i = 0; i < PROGRAMS_KEPT + SPEC.factoryPrograms.length; i++) devicePrograms.add(new Option('#' + i, String(i)));
+  // Save to Device and Clear act on #0-7 alone: the factory programs cannot be written.
+  function selectProgram(number) {
+    devicePrograms.selectedIndex = number;
+    for (const id of ['btn-save-device', 'btn-clear-device']) document.getElementById(id).disabled = number >= PROGRAMS_KEPT;
+  }
+  devicePrograms.addEventListener('change', () => selectProgram(devicePrograms.selectedIndex));
   document.getElementById('btn-pc-device').addEventListener('click', () => {
     if (!midiOutput) {
       alert('Select the synth in MIDI Out first.');
@@ -4664,7 +4770,7 @@
       return;
     }
     const program = devicePrograms.selectedIndex;
-    if (!confirm(`Clear program #${program} in the synth? It is no longer kept there${program === 0 ? ', and the synth loads the default patch at power-up' : ''}.`)) return;
+    if (!confirm(`Clear program #${program} in the synth? It is no longer kept there${program === 0 ? ', and the synth starts with the factory program #8 at power-up' : ''}.`)) return;
     const st = 0xB0 | exportOptions().ch;
     midiOutput.send([...muteLine(st, true).bytes, st, 98, 4, st, 6, program, st, 98, 5, st, 6, 127,
                      ...(userMuted ? [] : muteLine(st, false).bytes), st, 101, 127, st, 100, 127]);
@@ -5156,21 +5262,24 @@
   }
 
   // Reset Values: each CC value in use and each value of a parameter with no CC back to the
-  // baseline, or with Shift to the default patch's; one with no value in the baseline, as a CC given
-  // since, to the default patch's too. Sent at once; the wiring is kept.
+  // baseline, or with Shift to those of Initial; one with no value in the baseline, as a CC given
+  // since, to that of Initial too. Sent at once; the wiring is kept.
   document.getElementById('init-values').addEventListener('click', (event) => {
     const target = (event.shiftKey || !baseline) ? { values: {}, paramValues: {} } : baseline;
+    const initial = initialState();
+    // The value a control has in Initial, by its own CC there, or without one its own.
+    const initialValue = c => initial.cc[c.key] ? initial.values[initial.cc[c.key]] : c.defaultValue;
     pushHistory();
     CONTROL_ITEMS.forEach(c => {
       const cc = state.cc[c.key];
       if (!ccInUse(cc)) return;
       const kept = target.values[cc];
       if (kept != null) state.values[cc] = kept;
-      else if (c.defaultValue != null) state.values[cc] = c.defaultValue;
+      else if (c.defaultValue != null) state.values[cc] = initialValue(c);
     });
     VALUE_ITEMS.forEach(p => {
       const kept = target.paramValues[p.key];
-      state.paramValues[p.key] = (kept != null) ? kept : p.defaultValue;
+      state.paramValues[p.key] = (kept != null) ? kept : initial.paramValues[p.key];
     });
     if (midiOutput) {
       const st = 0xB0 | exportOptions().ch;

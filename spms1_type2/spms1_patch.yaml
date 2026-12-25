@@ -37,6 +37,24 @@
 # parameter's range round would.
 saved_patch_version: 1
 
+# The two patches that the synth and the editor both have, each the default patch below with
+# `values` in place of its values, by control. Of the controls on one CC, all are given the value, as
+# the CC moves them all. The names are printable ASCII, 32 characters at most.
+#
+# The factory programs, from #8 to #15 at most, after the programs #0-7 that Save keeps. #8 is the
+# default patch itself, which the synth powers up with while no program #0 is saved. A
+# program #0-7 not saved is the factory program 8 above it (#0: #8), or Initial while there is none.
+factory_programs:
+  - { program: 8, name: Bass Lead, values: {} }
+
+# Initial, a neutral patch to start from: Osc 1's sawtooth, the filters open with no resonance and
+# no envelope on them, EG 1 at its shortest decay and release, and no effects. It is what Reset, the editor's Init, and a Program Change to a
+# program with nothing (#9-15, and #1-7 not saved) put on.
+initial_patch:
+  name: Initial
+  values: { EG_1_DECAY: 4, FILTER_1_CUTOFF: 124, FILTER_2_CUTOFF: 124, FILTER_2_RESONANCE: 4,
+            FILTER_1_MOD_1_AMT: 4, FILTER_2_MOD_1_AMT: 4, CHORUS_1_MIX: 4, DELAY_1_MIX: 4 }
+
 # Module ids (NRPN category 0 values). 0 is MODULE_NONE, which ends the run order. A module with
 # `stereo` writes a left and a right output. `class` is the Ruby class of the module, and `process`
 # the inputs its process method takes after the control tick, in order, by their keys below;
