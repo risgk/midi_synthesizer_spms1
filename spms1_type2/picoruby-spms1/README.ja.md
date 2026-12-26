@@ -11,6 +11,8 @@ core 1 でシンセが動き、R2P2(PicoRuby または FemtoRuby)の Ruby スク
     synth.note_on(60)
 
 - 実機ではまだ動かしていません(エミュレータのみ)
+- FemtoRuby をおすすめします。PicoRuby は、現状ではメモリが足りず厳しいです。PC でコンパイルした小さなスクリプトなら
+  入るかもしれませんが、PRMC-1 (type-9) のようなものは入らない見込みです (「注意」を参照)
 - PicoRuby 本体や gem の一覧には入っていません。このフォルダから PicoRuby 4.1.0 のソースに追加します
 
 
@@ -22,7 +24,9 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
     ruby .../spms1_type2/picoruby-spms1/install.rb .
     rake r2p2:femtoruby:pico2:prod
 
-- PicoRuby は `r2p2:picoruby:pico2:prod`、Pico 2 W は `pico2_w`
+- PicoRuby は `r2p2:picoruby:pico2:prod`、Pico 2 W は `pico2_w` (まだビルドしていません)
+- PicoRuby が配布している UF2 にはシンセが入っていません。また、FemtoRuby の UF2 は初代 Pico (RP2040) 用で、シンセは
+  動きません。上の手順で Pico 2 用にビルドしてください
 - I2S でなく PWM オーディオにするには、`rake` の前に `SPMS1_PWM_AUDIO=1`
 - "install.rb" は、各 "build_config/r2p2-*-pico2*.rb" に 1 行、R2P2 の "CMakeLists.txt" の終わりに 1 行を足します。`--remove` で
   取り除きます。コピーはしないので、このフォルダは動かさないでください
@@ -45,8 +49,16 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
 
 - フラッシュの終わりは R2P2 のファイルシステムなので、Save は何もしません。パッチは、サンプルのようにスクリプトに書いておきます
 - R2P2 がファイルを書いている間も音は続き、MIDI は待ちます
-- シンセは RAM を約 120 KB、フラッシュを約 270 KB 使います。PicoRuby ではスクリプト用の RAM が少なくなり、大きなスクリプトは
-  入らないことがあります。FemtoRuby のほうが余裕があります。PC でコンパイルしたスクリプトなら少なく済みます。サンプルなら、
-  PicoRuby のソースのフォルダで `build/r2p2-picoruby-pico2/bin/mrbc -o app.mrb app.rb` とし、"/home/app.rb" の代わりに
-  "/home/app.mrb" として置きます
+- シンセは RAM を約 130 KB、フラッシュを約 270 KB 使います
+- Ruby に残る RAM は、VM 自身が使う分も含めて、FemtoRuby で約 254 KB、PicoRuby で約 269 KB です。スクリプトに必要な量は次の
+  とおりです (PC の 32 ビット版での測定で、実機ではもっと使います):
+
+  | スクリプト | FemtoRuby | PicoRuby |
+  | :-- | --: | --: |
+  | "example/app.rb" | 189 KB | 321 KB (入らない見込み) |
+  | 同じものを PC でコンパイル (app.mrb) | もっと少ない | 224 KB (ぎりぎり) |
+  | PRMC-1 (type-9) を PC でコンパイル | 116 KB | 283 KB (入らない見込み) |
+
+- PC でコンパイルするには、PicoRuby のソースのフォルダで `build/r2p2-picoruby-pico2/bin/mrbc -o app.mrb app.rb` とし
+  (FemtoRuby は `r2p2-femtoruby-pico2`)、"/home/app.rb" の代わりに "/home/app.mrb" として置きます
 - picoruby-psg も core 1 を使うため、同時には使えません

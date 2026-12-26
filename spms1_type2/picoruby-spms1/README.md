@@ -11,6 +11,8 @@ Raspberry Pi Pico 2, under R2P2 of PicoRuby or FemtoRuby, and a Ruby script on c
     synth.note_on(60)
 
 - Not run on the device yet, only in an emulator
+- FemtoRuby is recommended. PicoRuby is short of memory as it is: a small script compiled on the PC may just fit, but
+  most likely not one like PRMC-1 (type-9) (see Notes)
 - Not in PicoRuby or its gem lists: it is added to a checkout of PicoRuby 4.1.0, from this folder
 
 
@@ -22,7 +24,9 @@ In a checkout of PicoRuby 4.1.0:
     ruby .../spms1_type2/picoruby-spms1/install.rb .
     rake r2p2:femtoruby:pico2:prod
 
-- `r2p2:picoruby:pico2:prod` for PicoRuby, and `pico2_w` for Pico 2 W
+- `r2p2:picoruby:pico2:prod` for PicoRuby, and `pico2_w` for Pico 2 W (not built yet)
+- The UF2 files that PicoRuby releases do not have the synth, and the one of FemtoRuby is for the first Pico (RP2040), on which
+  the synth does not run: build it for Pico 2 as above
 - `SPMS1_PWM_AUDIO=1` before `rake` for PWM audio in place of I2S
 - "install.rb" adds a line to each "build_config/r2p2-*-pico2*.rb", and one to the end of R2P2's "CMakeLists.txt"; `--remove`
   takes them out. Nothing is copied: keep this folder where it is
@@ -45,7 +49,16 @@ In a checkout of PicoRuby 4.1.0:
 
 - Save does nothing, as the end of the flash is R2P2's file system: keep a patch in a script, as the example does
 - While R2P2 writes a file, the synth plays on, and the MIDI waits
-- The synth takes about 120 KB of the RAM and 270 KB of the flash. On PicoRuby, with less RAM left for the script, a
-  large script may not fit; FemtoRuby leaves more. A script compiled on the PC takes less: for the example,
-  `build/r2p2-picoruby-pico2/bin/mrbc -o app.mrb app.rb` in the checkout, and "/home/app.mrb" in place of "/home/app.rb"
+- The synth takes about 130 KB of the RAM and 270 KB of the flash
+- What is left for Ruby, the VM's own included, is about 254 KB on FemtoRuby and 269 KB on PicoRuby. What scripts need, measured on
+  a PC (32-bit; more on the device):
+
+  | Script | FemtoRuby | PicoRuby |
+  | :-- | --: | --: |
+  | "example/app.rb" | 189 KB | 321 KB (too much) |
+  | the same, compiled on the PC (app.mrb) | less | 224 KB (may just fit) |
+  | PRMC-1 (type-9), compiled on the PC | 116 KB | 283 KB (too much) |
+
+- To compile a script on the PC: `build/r2p2-picoruby-pico2/bin/mrbc -o app.mrb app.rb` in the checkout (`r2p2-femtoruby-pico2` for
+  FemtoRuby), and "/home/app.mrb" in place of "/home/app.rb"
 - picoruby-psg uses core 1 too: not both at a time
