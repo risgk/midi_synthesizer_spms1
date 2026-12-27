@@ -6676,11 +6676,11 @@ loop do
 end
 `],
     ['Knob, Button and LED', `# The knob turns the cutoff, the button plays a note, and the LED shows it
-# On Grove Shield for Pi Pico: the knob on A0, the button (Unit Dual Button, blue) on D18, and the LED on D16
+# On Grove Shield for Pi Pico: the knob on A0, the button (Unit Dual Button, blue) on D18; the LED is the one on the board
 synth  = SPMS1.new
 knob   = ADC.new(26)
 button = GPIO.new(18, GPIO::IN | GPIO::PULL_UP)  # 0 while it is pressed
-led    = GPIO.new(16, GPIO::OUT)
+led    = GPIO.new(25, GPIO::OUT)
 
 cutoff  = -1
 playing = false
@@ -6703,9 +6703,9 @@ loop do
   sleep_ms 10
 end
 `],
-    ['Glowing LED', `# A slow sweep of the filter, which the LED glows with (on D16 of Grove Shield for Pi Pico)
+    ['Glowing LED', `# A slow sweep of the filter, which the LED on the board glows with
 synth = SPMS1.new
-led   = PWM.new(16, frequency: 1000, duty: 0)
+led   = PWM.new(25, frequency: 1000, duty: 0)
 
 synth.note_on(36)
 loop do
@@ -7088,7 +7088,8 @@ end
   const SCRIPT_PART_SIZE = 56;
   const SCRIPT_RESULTS = ['', 'a part is missing', 'the script is too large', 'it did not arrive right', 'the script needs a newer version of the device',
     'it could not be written to the flash'];
-  const SCRIPT_STATES = ['runs', 'has ended', 'was stopped by an error', 'ran out of memory', 'cannot be loaded', 'is broken, or needs another version of the device'];
+  const SCRIPT_STATES = ['runs', 'has ended', 'was stopped by an error', 'ran out of memory', 'cannot be loaded', 'is broken, or needs another version of the device',
+    'made the device crash, and does not run: send another, or clear it'];
   let scriptAnswer = null;             // Takes the answer to the message sent last
   let scriptSendingToDevice = false;
 

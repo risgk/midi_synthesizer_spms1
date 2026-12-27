@@ -43,7 +43,11 @@ static void c_sleep_ms(mrbc_vm* vm, mrbc_value v[], int argc) {
 }
 
 void mrbc_hal_abort(const char* s) {
-  (void)s;
+#if defined(SPMS1_SCRIPT)
+  if (s) {
+    mrbc_printf("%s\n", s);
+  }
+#endif
   g_spms1_script_stopped = 3;
 #if defined(SPMS1_SCRIPT)
   longjmp(s_aborted, 1);
@@ -65,6 +69,10 @@ void spms1_script_init(void) {
 #endif
   if (!bytecode) {
     g_spms1_script_stopped = 5;
+    return;
+  }
+  if (spms1_script_port_crashed()) {
+    g_spms1_script_stopped = 6;
     return;
   }
   g_spms1_script_stopped = 0;

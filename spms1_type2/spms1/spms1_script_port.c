@@ -13,11 +13,13 @@
 
 #include "hardware/adc.h"
 #include "hardware/clocks.h"
+#include "hardware/exception.h"
 #include "hardware/flash.h"
 #include "hardware/gpio.h"
 #include "hardware/i2c.h"
 #include "hardware/pwm.h"
 #include "hardware/sync.h"
+#include "hardware/watchdog.h"
 #include "pico/time.h"
 
 #define SLICE_US (2000)
@@ -48,6 +50,35 @@ static bool give_way(repeating_timer_t *timer) {
   return true;
 }
 
+/* A crash while a script runs, which may be its doing: the device starts again without it, so that another can be sent, or the
+   one kept be erased, and does not crash from each power-on on. The mark is in a register that only a power-on clears. */
+#define CRASHED_MARK (0x53637231u)
+static volatile bool s_runs = false;
+
+static void crashed(void) {
+  if (s_runs) {
+    watchdog_hw->scratch[0] = CRASHED_MARK;
+    watchdog_reboot(0, 0, 0);
+  }
+  for (;;) {
+    tight_loop_contents();
+  }
+}
+
+int spms1_script_port_crashed(void) {
+  static bool s_handled = false;
+  if (!s_handled) {
+    s_handled = true;
+    exception_set_exclusive_handler(HARDFAULT_EXCEPTION, crashed);
+  }
+  if (watchdog_hw->scratch[0] == CRASHED_MARK) {
+    watchdog_hw->scratch[0] = 0;
+    return 1;
+  }
+  s_runs = true;  /* from the load on */
+  return 0;
+}
+
 void spms1_script_port_init(volatile int8_t *flag_preemption) {
   s_flag_preemption = flag_preemption;
   s_next_size = 0;
@@ -56,6 +87,7 @@ void spms1_script_port_init(volatile int8_t *flag_preemption) {
 }
 
 void spms1_script_port_reset(void) {
+  s_runs = false;
   if (s_timer_runs) {
     cancel_repeating_timer(&s_timer);
     s_timer_runs = false;

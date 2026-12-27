@@ -240,8 +240,8 @@ the others. The same phrase in three ways, one of which is built; the output is 
 
 ## Scripts in Ruby
 
-A trial, not tested on the device yet: a script in Ruby of the user, on mruby/c, that plays the synth and takes the MIDI, in the Script tab of the
-editor and, the same script, on core 0 of the device.
+A trial: a script in Ruby of the user, on mruby/c, that plays the synth and takes the MIDI, in the Script tab of the editor and, the same
+script, on core 0 of the device. On the device, sending, running and clearing one are tested; the parts, such as knobs, are not yet.
 
 - `SPMS1_USE_SCRIPT` in "spms1.ino" turns it on (the default) or off, for a program in C++ alone. It runs on core 0; Debug Print adds `script`, 0 while it runs, and
   its longest call in us, and the last line that it printed
@@ -258,6 +258,7 @@ editor and, the same script, on core 0 of the device.
       one kept runs again
     - A timer has the script give way to the MIDI every 2 ms, and one that runs out of memory only stops, so that another can always be sent, or
       the one kept be erased ("Clear Device")
+    - If the device crashes while a script runs, it starts again without the script, which stays in the flash until the next power-on
 - Without the editor: put the file that "Save .c" saves in place of "spms1/spms1_script_bytecode.c", uncomment `SPMS1_RUN_BUILT_IN_SCRIPT`
   in "spms1_script_vm.h", and build. It runs while no script is kept in the flash. The one here is of "spms1_script_default.rb", which passes
   the MIDI on as it is; `sh spms1/script_gen.sh` writes it, with the one of the phrase

@@ -15,6 +15,7 @@ extern "C" {
 /* What the board has beside the hardware: a flag of the VM set every 2 ms, so that a script that calls sleep_ms seldom, or
    never, gives way to the MIDI; and the last line that the script printed */
 void spms1_script_port_init(volatile int8_t *flag_preemption);
+int spms1_script_port_crashed(void);  /* whether the device has just started again as it crashed while a script ran; once only */
 void spms1_script_port_reset(void);  /* no flag any more, and the pins let go */
 extern volatile int8_t g_spms1_script_gave_way;
 const char *spms1_script_last_line(void);

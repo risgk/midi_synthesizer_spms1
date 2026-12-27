@@ -53,7 +53,8 @@ void spms1_script_release(void);
 /* Stops the script, and gives the VM's memory, until spms1_script_init starts it anew. With SPMS1_SCRIPT only. */
 uint8_t *spms1_script_stop(uint32_t *size);
 
-/* 0; 1 once the script has ended; 2 an exception, 3 out of memory, 4 it could not be loaded, 5 there is none */
+/* 0; 1 once the script has ended; 2 an exception, 3 out of memory, 4 it could not be loaded, 5 there is none,
+   6 it had the device crash, which started again without it */
 extern volatile int32_t g_spms1_script_stopped;
 
 #ifdef __cplusplus

@@ -18,7 +18,7 @@ revised.
     - **The Script tab of the editor (trial)**: a script in Ruby that plays the synth, compiled and run in the browser, with the MIDI,
       and with knobs, buttons and LEDs on the screen
         - "Send to Device" sends the script by MIDI (SysEx) to the device, which keeps it in the flash and runs it, from each power-on too
-        - The UF2 files contain mruby/c for it (about 54 KB of the flash and of RAM). Without a script sent, the MIDI goes to the synth as before
+        - The UF2 files contain mruby/c for it (about 54 KB of the flash and 64 KB of RAM). Without a script sent, the MIDI goes to the synth as before
         - In the names, the sequencer of v0.17.0 is now the phrase, or the script (`--test-phrase`, `SPMS1_SCRIPT_VM`, `SPMS1_MIDI_PORT_SCRIPT`)
         - Auto Play is removed: "Phrase" of its examples plays instead
 - v0.17.0 (2026-12-27):

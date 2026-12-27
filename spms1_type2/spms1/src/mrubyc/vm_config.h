@@ -24,6 +24,8 @@
 #if defined(SPMS1_SCRIPT)  // a script of the user (spms1_script.h)
 #define MRBC_USE_FLOAT 1
 #define MRBC_USE_MATH 1
+#define MAX_SYMBOLS_COUNT 1000  // 12 bytes each
+#define MRBC_SYMBOLS_OVERFLOW() mrbc_hal_abort("Too many names")  // or else it goes on, into a crash
 #else
 #define MRBC_USE_FLOAT 0
 #endif
@@ -37,6 +39,10 @@
 #define MRBC_RAM_FUNC __attribute__((section(".time_critical.mrbc")))
 #else
 #define MRBC_RAM_FUNC
+#endif
+
+#if !defined(MRBC_SYMBOLS_OVERFLOW)
+#define MRBC_SYMBOLS_OVERFLOW() ((void)0)
 #endif
 
 // maximum number of VMs
