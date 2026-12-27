@@ -196,7 +196,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 (RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
 
 - シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_TEST_SEQUENCER=mrubyc` など) のあと `--test-sequencer`
-- SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_TEST_SEQUENCER` も同じ) のあと、エディタの "Auto Play"
+- SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_TEST_SEQUENCER` も同じ) のあと、ブラウザのコンソールで `Spms1WebSynth.setSequencer(true)`
 - スケッチ: "spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` のコメントを外し (デフォルトはオフ)、"spms1_sequencer.h" で
   `SPMS1_TEST_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
   時間 (us) が加わります

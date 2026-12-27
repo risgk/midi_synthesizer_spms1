@@ -202,7 +202,7 @@ the others. The same phrase in three ways, one of which is built; the output is 
 (On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
 
 - In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_TEST_SEQUENCER=mrubyc` before it for another), then `--test-sequencer`
-- In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_TEST_SEQUENCER` as well), then "Auto Play" of the editor
+- In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_TEST_SEQUENCER` as well), then `Spms1WebSynth.setSequencer(true)` in the console of the browser
 - In the sketch: uncomment `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino" (off by default), and choose `SPMS1_TEST_SEQUENCER_VM` in
   "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
 - mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` of the gem

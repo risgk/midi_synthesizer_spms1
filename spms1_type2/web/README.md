@@ -59,7 +59,7 @@ Specifications
       at the start of the synth's next buffer (64 samples), which reads them, as on the device
     - The MIDI handlers in Ruby ("../spms1/spms1_control.rb") are compiled by Spinel with the synth and run in its
       buffer, as on the device (see "MIDI in Ruby" in "../spms1_development.md")
-    - "Auto Play" of the editor starts a sequencer, in C, or in Ruby on mruby/c or mruby with
+    - `Spms1WebSynth.setSequencer(true)`, in the console of the browser, starts a sequencer, in C, or in Ruby on mruby/c or mruby with
       `SPMS1_TEST_SEQUENCER=mrubyc` or `mruby` before the build (see "Sequencer in C or Ruby" in "../spms1_development.md")
 - How it runs: `spms1_web_run` ("spms1_web_main.c") never returns: it sets the synth up and makes
   one buffer after another (`sp_Spms1_s_process_buffer`), each sample written out through

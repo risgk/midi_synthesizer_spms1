@@ -15,6 +15,9 @@ revised.
         - Recall Factory, and Recall of an empty user preset, put them on too, as Init and the other user presets do (kept before)
     - The gem "picoruby-spms1" (trial) for mruby and mruby/c too, without R2P2: "example/pico_sdk", a program on the Pico SDK
         - One class `SPMS1`, that of the gem, for the sequencer in Ruby too
+    - **The Script tab of the editor (trial)**: a script in Ruby that plays the synth, compiled and run in the browser, with the MIDI,
+      and with knobs, buttons and LEDs on the screen; and the same script in the sketch, by "Save .c"
+        - Auto Play is removed: "Phrase" of its examples plays instead
 - v0.17.0 (2026-12-27):
     - Not compatible, for a modified sketch: `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h" ("spms1.ino" before),
       and `SPMS1_PWM_AUDIO_SUBPERIODS` is 1 or 5 (1, 2, 4 or 8 before)
