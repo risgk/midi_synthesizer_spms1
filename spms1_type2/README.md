@@ -153,11 +153,12 @@ A path from the sound the synth powers up with to a patch of your own, a step at
 editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (see
 [Web Editor](#web-editor)) and choose the synth, or SPMS-1 Web (Built-in), in "MIDI Out".
 
-1. Favorites: the Controls tab opens with "Show favorites only" ticked, showing the 20 parameters
+1. Favorites: the Controls tab opens with "Show favorites only" ticked, showing the 32 parameters
    the default patch marks as favorites:
-   Pitch 1 Glide; EG 1 Attack, Decay and Sustain; LFO 1 Rate; Osc 1 Wave and PW; Osc 2 Wave and Pitch Fine; Mixer 2 Level 1 to 4;
-   Filter 2 Cutoff, Resonance, Mod 1 Amt (by EG 1) and Mod 2 Amt (by LFO 1); Amp 1 Gain 2; Chorus 1 Mix; and Delay 1 Mix.
-   Recall Factory #9, Bass Lead Full, has 60 of them, for more to turn, with Osc 2 and the sub oscillator mixed in.
+   Pitch 1 Glide; EG 1 Attack, Decay, Sustain and Release Sw; LFO 1 Wave and Rate; Osc 1 Wave, PW, Pitch Mod 2 Amt and PW Mod 2 Amt (by LFO 1);
+   Osc 2 Wave, Pitch Coarse and Pitch Fine; Mixer 2 Level 1 to 4; Filter 2 Cutoff, Resonance, Drive, Mode, Mod 1 Amt (by EG 1) and Mod 2 Amt (by LFO 1);
+   Amp 1 Gain 2 and Distortion; Chorus 1 Mix, Rate and Depth; and Delay 1 Mix, Time and Feedback.
+   Recall Factory #9, Bass Lead Full, has 49 of them, for more to turn, with Osc 2 and the sub oscillator mixed in.
    Mark more with the star as you find them. Osc 2's Pitch Mod Amts are on Osc 1's CCs, and each
    parameter of Filter 1 on Filter 2's but its Resonance, which has no CC, so a slider of one moves
    the other's with it, whether or not that one is shown
