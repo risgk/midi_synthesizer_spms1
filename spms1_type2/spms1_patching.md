@@ -312,10 +312,10 @@ examples below give each edit both ways.
 - Edits are kept only until power-off, unless the patch is saved (Save, below) as one of the
   programs #0-7: at power-on the synth loads program #0, or the factory program #8 if none is saved
   there. Reset (below) puts Initial on; to have the synth start with #8 again, Clear #0
-- Program Change #0-15 puts a program on: of #0-7, the one saved; #8, the factory program Bass Lead,
-  which is the default patch and cannot be written; a #0-7 not saved, the
-  factory program 8 above it, so that #0 is #8, as at power-on; and for one with nothing, #9-15 and so
-  #1-7 not saved, Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
+- Program Change #0-15 puts a program on: of #0-7, the one saved; the factory programs, which cannot be written, #8,
+  Bass Lead, the default patch, and #9, Bass Lead Full, with Osc 2 and the sub oscillator mixed in; a #0-7 not saved, the
+  factory program 8 above it, so that #0 is #8, as at power-on, and #1 is #9; and for one with nothing, #10-15 and so
+  #2-7 not saved, Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
   no resonance, no envelope on the cutoff, EG 1's decay and release at the shortest, and no effects). It fades the output out and in (about 20 ms
   of silence between). #16-127 are ignored. There is no
   program the synth is "on": a program put back is the patch, edited from there as any patch is
@@ -1049,7 +1049,7 @@ sweep while Osc 1 holds the note.
 
 Each is given as what to do in the editor, then as the MIDI that does the same, which is what the
 editor sends. They start from the default patch, Bass Lead (Recall Factory #8 in the editor, or
-Program Change #8). A slider is on the Controls tab, and so is a parameter with no CC, with "Show
+Program Change #8). A slider is on the Controls tab, with "Show favorites only" cleared for one that is no favorite, and so is a parameter with no CC, with "Show
 parameters with no CC" ticked (it has a value on the Patch tab too); a wire, a CC# field and a run
 order are on the Patch tab, where a wire ends on an input or on a parameter, and a parameter
 unplugged reads its own CC or value again. A value is the 4 to 124 the editor shows.

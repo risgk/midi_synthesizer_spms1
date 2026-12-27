@@ -153,10 +153,11 @@ A path from the sound the synth powers up with to a patch of your own, a step at
 editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (see
 [Web Editor](#web-editor)) and choose the synth, or SPMS-1 Web (Built-in), in "MIDI Out".
 
-1. Favorites: the Controls tab opens with "Show favorites only" ticked, showing the 49 parameters
+1. Favorites: the Controls tab opens with "Show favorites only" ticked, showing the 20 parameters
    the default patch marks as favorites:
-   Pitch 1 Glide, Out 1 Glide Sw, Out 2 Glide Sw, Bend Amt, Out 1 Bend Sw and Stretch; EG 1 Attack, Decay, Sustain and Release Sw; LFO 1 Wave, Rate, Level and Reset Sw; Osc 1 Wave, PW, Pitch Mod 1 Amt,
-   Pitch Mod 1 Sw, Pitch Mod 2 Amt, PW Mod 1 Amt and PW Mod 2 Amt; Osc 2 Wave, Pitch Coarse, Pitch Fine, Pitch Mod 1 Amt, Pitch Mod 2 Amt and Sync Sw; Noise 1 Color; Mixer 2 Level 1 to 4; Filter 2 Cutoff, Resonance, Drive, Mode, Pitch Amt, Mod 1 Amt, Mod 1 Pol and Mod 2 Amt; Amp 1 Gain 2, Distortion and Mod 1/2 Mix; Chorus 1 Mix, Rate and Depth; and Delay 1 Mix, Time and Feedback.
+   Pitch 1 Glide; EG 1 Attack, Decay and Sustain; LFO 1 Rate; Osc 1 Wave and PW; Osc 2 Wave and Pitch Fine; Mixer 2 Level 1 to 4;
+   Filter 2 Cutoff, Resonance, Mod 1 Amt (by EG 1) and Mod 2 Amt (by LFO 1); Amp 1 Gain 2; Chorus 1 Mix; and Delay 1 Mix.
+   Recall Factory #9, Bass Lead Full, has 60 of them, for more to turn, with Osc 2 and the sub oscillator mixed in.
    Mark more with the star as you find them. Osc 2's Pitch Mod Amts are on Osc 1's CCs, and each
    parameter of Filter 1 on Filter 2's but its Resonance, which has no CC, so a slider of one moves
    the other's with it, whether or not that one is shown
@@ -171,7 +172,7 @@ editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (
    [Examples](./spms1_patching.md#examples) of Patching give ideas, each with what to wire
 
 Undo takes a change back, Reset Values puts the values back and keeps the wiring, and Init
-puts Initial on, a neutral patch to start from; Recall Factory #8, Bass Lead, is the sound at power-up. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
+puts Initial on, a neutral patch to start from; Recall Factory #8, Bass Lead, is the sound at power-up, and #9, Bass Lead Full, a thicker one. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
 its programs #0-7, which Program Change #0-7 puts back.
 
 
@@ -241,9 +242,9 @@ its programs #0-7, which Program Change #0-7 puts back.
     - Saves and loads patches as JSON ("patches/Bass_Lead-spms1_type2.json" is Bass Lead, the default patch, and "patches/Initial-spms1_type2.json" Initial, as the editor's Save saves them; "patches/Factory_Presets-spms1_type2.json" has the factory programs from #8 as the user presets from #0, for Load All, which replaces all of these)
     - Keeps 8 patches in the browser, the user presets #0-7 (Presets panel): Store (to Browser)
       keeps the patch shown with a name (up to 32 ASCII characters, which the patch takes), and Recall (from
-      Browser) puts one back (an empty one as the factory program 8 above it, so #0 as #8, or as Initial while there is none); Clear empties one; Undo Store brings back the one the last Store,
+      Browser) puts one back (an empty one as the factory program 8 above it, so #0 as #8 and #1 as #9, or as Initial while there is none); Clear empties one; Undo Store brings back the one the last Store,
       Clear (or Save to Device) replaced, in the browser only (again to redo it); Save All and Load All save them to a JSON file and put them back.
-      Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch
+      Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch, or #9, Bass Lead Full
     - A patch saved as JSON or copied keeps a CC that only the Mod Wheel or Breath has at what it
       powers up at, 0.0, as Save to Device does: they are played rather than set; Send Patch sends
       where they are
@@ -258,8 +259,8 @@ its programs #0-7, which Program Change #0-7 puts back.
       arriving at MIDI In; a Reset (NRPN) arriving at MIDI In puts Initial on the patch shown too
     - Its Save to Device keeps the patch in the synth's flash as the program selected, #0-7 (NRPN Program and Save), with
       its name (32 characters, as SysEx), and in the browser as the user preset of the same number; the synth loads #0
-      at power-on (#8 if it is not saved). Program Change sends Program Change #0-8, which puts the program on the synth (if
-      it is not saved, the factory program 8 above it, so #8 for #0, or Initial while there is none), and so does one arriving at MIDI In: a factory program, or the user preset of the number, if Save to Device wrote it (and Store has not written it
+      at power-on (#8 if it is not saved). Program Change sends Program Change #0-9, which puts the program on the synth (if
+      it is not saved, the factory program 8 above it, so #8 for #0 and #9 for #1, or Initial while there is none), and so does one arriving at MIDI In: a factory program, or the user preset of the number, if Save to Device wrote it (and Store has not written it
       since, and with an editor of the same version or one numbered alike), is shown as the synth has it, with nothing sent, so that the patch is edited from there; otherwise the
       patch shown stays as it is, the changes made after it go to that program, and Send Patch, marked with a dashed line
       until it is pressed, puts the patch shown on the synth; Get Patch gets the synth's instead, also where the patch shown
@@ -413,7 +414,7 @@ bend range, half a semitone a step: on CC#57, 2 semitones either way at value 8,
 value 28, where it powers up, and 5 octaves at value 124; Bend Pol, with no CC, powers up at
 +1.0, and set below value 64 runs the bend the other way.
 
-For example, a sync sound swept from the pitch bend wheel, all among the favorites on the editor's
+For example, a sync sound swept from the pitch bend wheel, all among the favorites of Recall Factory #9 on the editor's
 Controls tab: Mixer 2 Level 1 down and Level 2 up (CC#42 = 4, CC#20 = 124) put Osc 2 alone on the
 mixer, Osc 2 Sync Sw on (CC#112 = 124) syncs it to Osc 1, and Pitch 1 Out 1 Bend Sw off (CC#119 = 4)
 keeps Osc 1 on the note while the wheel bends Osc 2 alone, an octave up at the top at the power-up

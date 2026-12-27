@@ -482,7 +482,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 4. 負荷を見積もり (`sh sim_load/estimate.sh`、ノートありと `--gate 0`、`--modules`)、「処理負荷の見積もり」の表を置き換えます。
    オシレーター、フィルター、アンプのディストーションの音が変わったときは、エイリアシングも測り
    (前のリリースの worktree を付けて `sh sim_aliasing/spms1_aliasing.sh`)、"sim_aliasing/README.md" の表 (と結果) を置き換えます
-   デフォルトのパッチか番号付けが変わったときは、"patches/Bass_Lead-spms1_type2.json" (Recall Factory の #8) と "patches/Initial-spms1_type2.json" (Init) をエディタから保存し直します
+   デフォルトのパッチか番号付けが変わったときは、"patches/Bass_Lead-spms1_type2.json" (Recall Factory の #8) と "patches/Initial-spms1_type2.json" (Init) をエディタから保存し直し、"patches/Factory_Presets-spms1_type2.json" のプリセットもファクトリー・プログラム (#8 から) に合わせます
    (Init のあと Patch パネルの Save)
 5. "type-2: Version X.Y.Z" としてコミットします
 6. develop でワークフロー (上記) を "commit_package" 付きで実行し、UF2 ファイルと SPMS-1 Web を更新します

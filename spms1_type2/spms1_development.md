@@ -506,7 +506,7 @@ Basically, a release goes as follows (the dates in JST):
    if the sound of the oscillators, the filters, or the amp's distortion changed, also measure the aliasing
    (`sh sim_aliasing/spms1_aliasing.sh` with the worktree of the last release), and replace the tables (and the results) in
    "sim_aliasing/README.md"
-   If the default patch or the numbering changed, save "patches/Bass_Lead-spms1_type2.json" (Recall Factory #8) and "patches/Initial-spms1_type2.json" (Init) again from the editor
+   If the default patch or the numbering changed, save "patches/Bass_Lead-spms1_type2.json" (Recall Factory #8) and "patches/Initial-spms1_type2.json" (Init) again from the editor, and the factory programs, from #8, as the presets of "patches/Factory_Presets-spms1_type2.json"
    (Init, then Save in the Patch panel)
 5. Commit as "type-2: Version X.Y.Z"
 6. Run the workflow (above) on develop with "commit_package", for the UF2 files and SPMS-1 Web

@@ -153,10 +153,10 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
 "spms1_editor.html" を開き（[Web エディタ](#web-エディタ)を参照）、"MIDI Out" でシンセか SPMS-1 Web (Built-in) を選びます。
 
 1. お気に入り: Controls タブは "Show favorites only" にチェックが入った状態で開き、デフォルトのパッチで
-   お気に入りになっている 49 個のパラメータを表示します:
-   Pitch 1 Glide・Out 1 Glide Sw・Out 2 Glide Sw・Bend Amt・Out 1 Bend Sw・Stretch、EG 1 Attack・Decay・Sustain・Release Sw、LFO 1 Wave・Rate・Level・Reset Sw、Osc 1 Wave・PW・Pitch Mod 1 Amt・Pitch Mod 1 Sw・Pitch Mod 2 Amt・PW Mod 1 Amt・PW Mod 2 Amt、Osc 2 Wave・Pitch Coarse・Pitch Fine・Pitch Mod 1 Amt・Pitch Mod 2 Amt・Sync Sw、Noise 1 Color、Mixer 2 Level 1〜4、
-   Filter 2 Cutoff・Resonance・Drive・Mode・Pitch Amt・Mod 1 Amt・Mod 1 Pol・Mod 2 Amt、
-   Amp 1 Gain 2・Distortion・Mod 1/2 Mix、Chorus 1 Mix・Rate・Depth、Delay 1 Mix・Time・Feedback。
+   お気に入りになっている 20 個のパラメータを表示します:
+   Pitch 1 Glide、EG 1 Attack・Decay・Sustain、LFO 1 Rate、Osc 1 Wave・PW、Osc 2 Wave・Pitch Fine、Mixer 2 Level 1〜4、
+   Filter 2 Cutoff・Resonance・Mod 1 Amt (EG 1)・Mod 2 Amt (LFO 1)、Amp 1 Gain 2、Chorus 1 Mix、Delay 1 Mix。
+   Recall Factory の #9、Bass Lead Full は、Osc 2 とサブ・オシレータも混ぜた音で、お気に入りが 60 個あり、もっといろいろ動かせます。
    気に入ったものは星で追加できます。Osc 2 の各 Pitch Mod Amt は Osc 1 と、Filter 1 の Resonance（CC なし）以外の
    各パラメータは Filter 2 と同じ CC なので、片方のスライダーを動かすと、表示されているかどうかに関わらず相手も一緒に動きます
 2. CC のあるパラメータ: "Show favorites only" のチェックを外すと、CC のあるパラメータがすべて表示されます。
@@ -170,7 +170,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
    [例](./spms1_patching.ja.md#例)に、配線の仕方付きのアイデアがあります
 
 Undo で変更を戻せます。Reset Values は値を戻して配線は保ち、Init は音作りの出発点になるニュートラルなパッチ、Initial にします。
-起動時の音は Recall Factory の #8、Bass Lead です。
+起動時の音は Recall Factory の #8、Bass Lead で、#9、Bass Lead Full はより厚い音です。
 パッチは Save (JSON ファイル) で、またはシンセ本体に Save to Device でプログラム #0-7 として保存でき、プログラム・チェンジ #0-7 で呼び出せます。
 
 
@@ -234,9 +234,9 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - パッチを JSON で保存・読み込みします ("patches/Bass_Lead-spms1_type2.json" は Bass Lead (デフォルトのパッチ) を、"patches/Initial-spms1_type2.json" は Initial をエディタの Save で保存したものです。"patches/Factory_Presets-spms1_type2.json" は、ファクトリー・プログラム (#8 から) をユーザー・プリセット (#0 から) にしたもので、Load All で読み込みます。ユーザー・プリセットはすべて置き換わります)
     - ブラウザーにパッチを 8 つ (ユーザー・プリセット #0-7、Presets パネル) 保存できます。
       Store (to Browser) で名前 (ASCII 32 文字まで、パッチの名前になります) を付けて保存し、Recall (from Browser)
-      で読み込みます (空のものは、番号が 8 つ上のファクトリー・プログラム (#0 なら #8)、それもなければ Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
+      で読み込みます (空のものは、番号が 8 つ上のファクトリー・プログラム (#0 なら #8、#1 なら #9)、それもなければ Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
       ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます。
-      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead、デフォルトのパッチ) を読み込みます
+      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead (デフォルトのパッチ)、#9 の Bass Lead Full) を読み込みます
     - JSON で保存したりコピーしたりするパッチでは、Save to Device と同じく、Mod Wheel か Breath だけに割り当てた CC を起動時の値 (0.0) にします。
       どちらも設定するものではなく演奏で動かすものだからです。Send Patch は今の位置を送ります
     - パッチを MIDI バイト列 (NRPN か SysEx) または NRPN リストとしてコピーするか、Web MIDI で送信します
@@ -249,8 +249,8 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       ボタンに表示します。MIDI In に届いたリセット (NRPN の Reset) では、エディタのパッチも Initial になります
     - Save to Device で、パッチをシンセのフラッシュに、選んだプログラム #0-7 として名前 (32 文字、SysEx) と一緒に
       保存し (NRPN の Program と Save)、ブラウザーにも同じ番号のユーザー・プリセットとして保存します。シンセは電源投入時に
-      #0 (保存がなければ #8) を読み込みます。Program Change ボタンでプログラム・チェンジ #0-8 を送ると (MIDI In に届いたときも)、シンセが
-      そのプログラムを呼び出します (保存がなければ、番号が 8 つ上のファクトリー・プログラム (#0 なら #8)、それもなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
+      #0 (保存がなければ #8) を読み込みます。Program Change ボタンでプログラム・チェンジ #0-9 を送ると (MIDI In に届いたときも)、シンセが
+      そのプログラムを呼び出します (保存がなければ、番号が 8 つ上のファクトリー・プログラム (#0 なら #8、#1 なら #9)、それもなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
       書き換えていなければ。番号付けの同じ版のエディタのとき)、エディタにもそれを表示し、何も送らずにそこから編集を続けられます。そうでなければエディタの
       パッチはそのままで、その後の変更は呼び出したプログラムに送られます。エディタのパッチをシンセに送るには Send Patch を
       押します (押すまで点線で示します)。代わりに Get Patch でシンセのパッチを取り込むこともでき、表示がシンセと違うかもしれない
@@ -400,7 +400,7 @@ Osc 2 だけをベンドできます。ホイールでシンク音色を Osc 1 �
 Pitch 1 Bend Amt（CC#57）がベンドレンジで、1 目盛り半音ずつです。値 8 で上下 2 半音、値 28 で 1 オクターブ、
 値 124 で 5 オクターブで、起動時は値 28 です。CC のない Bend Pol は起動時 +1.0 で、値 64 より下にするとベンドが逆向きになります。
 
-例えば、ピッチベンドホイールでスイープするシンク音色は、エディタの Controls タブのお気に入りだけで作れます。
+例えば、ピッチベンドホイールでスイープするシンク音色は、エディタの Controls タブで、Recall Factory の #9 のお気に入りだけで作れます。
 Mixer 2 Level 1 を下げ Level 2 を上げて（CC#42 = 4、CC#20 = 124）ミキサーを Osc 2 だけにし、Osc 2 Sync Sw をオンにして
 （CC#112 = 124）Osc 1 にシンクさせ、Pitch 1 Out 1 Bend Sw をオフにします（CC#119 = 4）。Osc 1 はノートを保ち、
 ホイールは Osc 2 だけをベンドします（起動時の Bend Amt では上端で 1 オクターブ上）。Osc 2 Pitch Coarse（CC#85）で
