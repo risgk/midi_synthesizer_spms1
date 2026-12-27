@@ -248,13 +248,16 @@ script, on core 0 of the device.
 - `SPMS1.new` chooses the audio output, I2S or PWM Audio, and its pins (see "picoruby-spms1/README.md"); without `audio`, it is that of the sketch. The sketch has
   both (`SPMS1_PWM_AUDIO_BY_CONFIG`), and `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is which one is its own
     - A script that asks for another one changes it while the synth runs (`spms1_set_audio`): core 1 waits meanwhile, between two buffers
-    - After a power-on, the synth starts at the `SPMS1.new` of the script, so that no other pin is driven before; without a script at once,
-      and after a second if the script has none
+    - After a power-on, it is the `SPMS1.new` of the script that starts the synth, and no pin of the audio is driven before. Without a script, or once
+      it has stopped without that, the sketch starts it, with its own output
     - A pin that the script has taken, or UART MIDI, is refused, with an exception. So make it before the GPIO and so on
 - `MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
   messages still go to the synth by themselves, and so does everything without it, or once the script has ended
-- `UART.new` takes UART MIDI (GP4 and GP5): its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
+- `UART.new` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
   USB MIDI still goes to the synth (or to `MIDIIn`)
+- While a script runs, it is `MIDIIn.new` or `UART.new` that starts UART MIDI, on GP4 (TX) and GP5 (RX), or on the pins told: `MIDIIn.new(txd_pin: 12, rxd_pin: 13)`.
+  A script with neither has only USB MIDI, and GP4 and GP5 free. Without a script, or once it has stopped without that, the sketch starts it, on its own pins
+    - So with such a script, another one can only be sent by USB
 - In the editor: compiled by mrbc of mruby 4.1.1, and run by the mruby/c of the sketch, both in WebAssembly
   ("web/spms1_web_script_*"). Knobs, buttons, LEDs, and Unit 8Angle and Unit ByteSwitch of I2C stand in for the parts
 - On the device: "Send to Device" sends the bytecode by SysEx ("spms1_script_loader.c" has the messages), which core 0 checks (CRC-32, and the

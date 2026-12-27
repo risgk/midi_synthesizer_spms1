@@ -11,8 +11,9 @@
   const RUNS_MAX = 16;             // In a row, before the messages are taken
   const MIDI_BYTES_MAX = 256;      // What the synth takes at once, and how fast it takes more
   const MIDI_BYTES_PER_MS = 10;
-  const USED_PINS = [4, 5, 23, 24, 29];  // UART MIDI, and those that Pico 2 has no pin for
+  const USED_PINS = [23, 24, 29];  // Those that Pico 2 has no pin for
   let audioPins = 1 << 9 | 1 << 10 | 1 << 11 | 1 << 22;  // Those of the audio output, bit by bit: I2S of the sketch, until SPMS1.new chooses
+  let uartPins = [];               // TX and RX of UART MIDI, from MIDIIn.new or UART.new on
   const GPIO_OUT = 0x02, GPIO_PULL_DOWN = 0x10;
 
   const inputs = new Map();        // By pin: 0 or 1, or 0 to 4095
@@ -38,7 +39,7 @@
     printed = "";
   }
 
-  const isUsed = pin => USED_PINS.includes(pin) || (audioPins >>> pin & 1) === 1;
+  const isUsed = pin => USED_PINS.includes(pin) || uartPins.includes(pin) || (audioPins >>> pin & 1) === 1;
 
   function hardware(what, a, b, c) {
     switch (what) {
@@ -82,9 +83,17 @@
       return a === 1 && b < 0 && c < 0 || usable(b, 0) && usable(c, 1) ? 0 : -1;
     }
     case 7:  // The audio output, here only its pins
-      if ([...USED_PINS, 25, ...inputs.keys(), ...outputs.keys()].some(pin => a >>> pin & 1)) return -1;
+      if ([...USED_PINS, ...uartPins, 25, ...inputs.keys(), ...outputs.keys()].some(pin => a >>> pin & 1)) return -1;
       audioPins = a;
       return 0;
+    case 8: {  // UART MIDI, here only its pins, -1 for the usual one
+      const pins = [a < 0 ? uartPins[0] ?? 4 : a, b < 0 ? uartPins[1] ?? 5 : b];
+      const had = [25, ...inputs.keys(), ...outputs.keys()];
+      const free = pin => uartPins.includes(pin) || pin <= 28 && !isUsed(pin) && !had.includes(pin);
+      if (pins[0] === pins[1] || !pins.every(free)) return -1;
+      uartPins = pins;
+      return 0;
+    }
     }
     return -1;
   }

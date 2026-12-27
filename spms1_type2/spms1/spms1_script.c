@@ -65,9 +65,6 @@ typedef struct {
 volatile int8_t g_spms1_script_uart_open = 0;
 static fifo_t s_uart_in;
 static fifo_t s_uart_out;
-static int s_uart_tx_pin = -1;
-static int s_uart_rx_pin = -1;
-static int s_uart_speed = 0;
 static uint8_t s_uart_last[3] = {0};  /* the last message written that is of 3 bytes */
 
 static uint32_t fifo_size(const fifo_t *fifo) { return fifo->in - fifo->out; }
@@ -77,12 +74,6 @@ static void fifo_push(fifo_t *fifo, uint8_t byte) {
   }
 }
 static uint8_t fifo_pop(fifo_t *fifo) { return fifo->data[fifo->out++ % SPMS1_SCRIPT_UART_SIZE]; }
-
-void spms1_script_uart_midi(int tx_pin, int rx_pin, int speed) {
-  s_uart_tx_pin = tx_pin;
-  s_uart_rx_pin = rx_pin;
-  s_uart_speed = speed;
-}
 
 int spms1_script_uart_out(void) { return fifo_size(&s_uart_out) ? fifo_pop(&s_uart_out) : -1; }
 
@@ -178,10 +169,14 @@ void spms1_script_midi_write(uint8_t port, uint8_t byte) {
   spms1_midi_write(port, message, size);
 }
 
+/* tx_pin and rx_pin of UART MIDI (-1 for the usual one): -1 if they cannot be used */
 METHOD(c_midi_open) {
+  if (spms1_script_uart_begin(INT_ARG(1), INT_ARG(2)) < 0) {
+    RETURN_INT(-1);
+  }
   s_midi_out = s_midi_in;
   g_spms1_script_midi_open = 1;
-  RETURN_NIL();
+  RETURN_INT(0);
 }
 
 /* The status, and the data from bit 8 and bit 16 up (255 for none); -1 while there is no message */
@@ -193,12 +188,9 @@ METHOD(c_midi_read) {
   RETURN_INT((int)message);
 }
 
-/* tx_pin, rx_pin (-1 for the usual one), baud rate: only those of UART MIDI, which the sketch has begun */
+/* tx_pin, rx_pin (-1 for the usual one), baud rate, which is only that of MIDI */
 METHOD(c_uart_open) {
-  int tx_pin = INT_ARG(1);
-  int rx_pin = INT_ARG(2);
-  if (s_uart_tx_pin < 0 || (tx_pin >= 0 && tx_pin != s_uart_tx_pin) || (rx_pin >= 0 && rx_pin != s_uart_rx_pin) ||
-      INT_ARG(3) != s_uart_speed) {
+  if (INT_ARG(3) != SPMS1_SCRIPT_UART_SPEED || spms1_script_uart_begin(INT_ARG(1), INT_ARG(2)) != 0) {
     RETURN_INT(-1);
   }
   s_uart_in.out = s_uart_in.in;

@@ -68,7 +68,39 @@ extern mutex_t __usb_mutex;
 #endif  // defined(SPMS1_USE_USB_MIDI)
 
 #if defined(SPMS1_USE_UART_MIDI)
-SerialPIO g_uart_midi_serial(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, 256);  // FIFO: 256 bytes, to absorb bursts
+// UART MIDI, which a script can start on other pins, or do without
+class SPMS1_UartMidi {
+  SerialPIO* m_serial = nullptr;
+  int        m_tx_pin = -1;
+  int        m_rx_pin = -1;
+
+public:
+  void begin(int tx_pin, int rx_pin) {
+    end();
+    m_tx_pin = tx_pin;
+    m_rx_pin = rx_pin;
+    m_serial = new SerialPIO(tx_pin, rx_pin, 256);  // FIFO: 256 bytes, to absorb bursts
+    m_serial->begin(SPMS1_UART_MIDI_SPEED);
+    gpio_pull_up(rx_pin);  // After the begin, which leaves the RX pin without pulls
+  }
+
+  void end() {
+    if (!m_serial) { return; }
+    m_serial->flush();
+    delete m_serial;
+    m_serial = nullptr;
+    for (int pin : {m_tx_pin, m_rx_pin}) {
+      gpio_deinit(pin);
+      gpio_pull_up(pin);  // The line stays idle, should it be started again
+    }
+  }
+
+  int available() { return m_serial ? m_serial->available() : 0; }
+  int read() { return m_serial ? m_serial->read() : -1; }
+  int availableForWrite() { return m_serial ? m_serial->availableForWrite() : 0; }
+  size_t write(uint8_t c) { return m_serial ? m_serial->write(c) : 0; }
+};
+SPMS1_UartMidi g_uart_midi_serial;
 #endif
 
 #if defined(SPMS1_USE_DEBUG_PRINT) && defined(SPMS1_DEBUG_PRINT_USE_USB_SERIAL)
@@ -154,7 +186,7 @@ public:
 SPMS1_MidiPort<Adafruit_USBD_MIDI, SPMS1_MIDI_PORT_USB> g_usb_midi_port(usbd_midi);
 #endif  // defined(SPMS1_USE_USB_MIDI)
 #if defined(SPMS1_USE_UART_MIDI)
-SPMS1_MidiPort<SerialPIO, SPMS1_MIDI_PORT_UART> g_uart_midi_port(SPMS1_UART_MIDI_SERIAL);
+SPMS1_MidiPort<SPMS1_UartMidi, SPMS1_MIDI_PORT_UART> g_uart_midi_port(SPMS1_UART_MIDI_SERIAL);
 #endif  // defined(SPMS1_USE_UART_MIDI)
 
 #if defined(SPMS1_USE_DEBUG_PRINT)
@@ -169,7 +201,7 @@ void setup() {
   const spms1_config_t config = {SPMS1_I2S_DATA_PIN, SPMS1_I2S_BCLK_PIN, SPMS1_I2S_DAC_MUTE_OFF_PIN,
                                  SPMS1_PWM_AUDIO_L_PIN, SPMS1_PWM_AUDIO_R_PIN, SPMS1_KEEP_SYSTEM_CLOCK, SPMS1_PWM_AUDIO_DEFAULT};
 #if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
-  spms1_script_audio_default(&config);  // loop() starts the synth, with the audio output that the script chooses, or this one
+  spms1_script_audio_default(&config);  // Started by SPMS1.new of the script, or without a script, by loop() with this
 #else  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
   spms1_start(&config);
 #endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
@@ -192,10 +224,14 @@ void setup() {
 #endif  // defined(SPMS1_USE_USB_MIDI)
 
 #if defined(SPMS1_USE_UART_MIDI)
-  SPMS1_UART_MIDI_SERIAL.begin(SPMS1_UART_MIDI_SPEED);  // Only once: SerialPIO cannot take a second begin
-  gpio_pull_up(SPMS1_UART_MIDI_RX_PIN);  // After the begin, which leaves the RX pin without pulls
 #if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
-  spms1_script_uart_midi(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, SPMS1_UART_MIDI_SPEED);
+  static_assert(SPMS1_UART_MIDI_SPEED == SPMS1_SCRIPT_UART_SPEED, "a script takes it for that of MIDI");
+  // Started by MIDIIn.new or UART.new of the script, or without a script, by loop() on these pins
+  spms1_script_uart_midi(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, [](int tx_pin, int rx_pin) {
+    if (tx_pin >= 0) { SPMS1_UART_MIDI_SERIAL.begin(tx_pin, rx_pin); } else { SPMS1_UART_MIDI_SERIAL.end(); }
+  });
+#else  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+  SPMS1_UART_MIDI_SERIAL.begin(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN);
 #endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
 #endif  // defined(SPMS1_USE_UART_MIDI)
 
@@ -234,7 +270,7 @@ void loop() {
   uint32_t script_start_us = micros();
   spms1_script_run(script_start_us);
 #if defined(SPMS1_SCRIPT)
-  spms1_script_audio_run();
+  spms1_script_ports_run();
 #endif  // defined(SPMS1_SCRIPT)
   uint32_t script_us = micros() - script_start_us;
   if (script_us > g_script_max_us) { g_script_max_us = script_us; }

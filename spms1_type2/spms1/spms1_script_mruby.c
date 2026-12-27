@@ -302,7 +302,7 @@ static void init(uint32_t unused) {
 #endif
   if (!bytecode) {
     g_spms1_script_stopped = 5;
-    spms1_script_audio_none();
+    spms1_script_ports_none();
     return;
   }
   if (spms1_script_port_crashed()) {

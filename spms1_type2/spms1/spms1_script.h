@@ -34,21 +34,25 @@ int spms1_script_midi_push(int status, int data_1, int data_2);  /* a whole mess
 void spms1_script_midi_write(uint8_t port, uint8_t byte);         /* the bytes of an input, sorted as above */
 int spms1_script_midi_has_room(uint8_t port);
 
-/* UART MIDI for the script: from UART.new on, the bytes of UART MIDI In go to the script alone, as they are, and those that it
-   writes go to UART MIDI Out. The sketch tells the pins and the speed (or else there is none), and takes what is written. */
+/* UART MIDI for the script: while a script runs, it is MIDIIn.new or UART.new that starts it, on the pins that they tell, or on those of
+   the sketch (-1); without a script, or once it has stopped without that, spms1_script_ports_run does, on those of the sketch.
+   From UART.new on, its bytes go to the script alone, as they are, and those that the script writes go to its output, which the sketch
+   takes from _out. _begin gives 0; 1 if the sketch has no UART MIDI; or -1 if a pin is not free. */
+#define SPMS1_SCRIPT_UART_SPEED (31250)
 #define SPMS1_SCRIPT_UART_SIZE (256)  /* a power of 2 */
 extern volatile int8_t g_spms1_script_uart_open;
-void spms1_script_uart_midi(int tx_pin, int rx_pin, int speed);
+void spms1_script_uart_midi(int tx_pin, int rx_pin, void (*set)(int tx_pin, int rx_pin));  /* set starts it, or with -1 ends it */
+int spms1_script_uart_begin(int tx_pin, int rx_pin);
 int spms1_script_uart_out(void);  /* a byte, or -1 */
 void spms1_script_midi_let_go(void);  /* as the script ends */
 
 /* The audio output, which SPMS1.new of a script chooses: audio is 1 for PWM audio, 0 for I2S, and -1 for that of the sketch, which
-   _default tells. _audio starts the synth with it, or changes that of the synth: 0 if a pin is not free. Until a script has chosen,
-   the synth waits for it, but no longer than a second, and not without a script: _run, called over and over, sees to that. */
+   _default tells. _audio starts the synth with it, or changes that of the synth: 0 if a pin is not free. While a script
+   runs, it is the script that starts the synth; without one, or once it has stopped without that, spms1_script_ports_run does. */
 void spms1_script_audio_default(const spms1_config_t *config);
 int spms1_script_audio(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_pin, int pwm_r_pin, int audio);
-void spms1_script_audio_run(void);
-void spms1_script_audio_none(void);  /* there is no script: that of the sketch again */
+void spms1_script_ports_run(void);   /* called over and over */
+void spms1_script_ports_none(void);  /* there is no script: the audio and UART MIDI of the sketch again */
 
 /* A script sent over MIDI (spms1_script_loader.c), on the device only. The version goes up with what the scripts can call: a
    script that needs a later one is refused. The bytes of an input go to _write, and what is to be sent back comes from _read, a

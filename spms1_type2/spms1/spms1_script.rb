@@ -18,9 +18,10 @@ end
 # The MIDI from the keyboard or the controller, on all the inputs. Without this, it goes to the synth by itself; from
 # MIDIIn.new on, it is the script that passes it on, until the script ends. The patch from the editor (SysEx, NRPN) does
 # not come here: it still goes to the synth by itself.
+# UART MIDI starts with this, or with UART.new: a script with neither has USB MIDI only, and the pins free. GP4 and GP5 without the pins
 class MIDIIn
-  def initialize
-    _midi_open
+  def initialize(txd_pin: -1, rxd_pin: -1)
+    raise ArgumentError, "MIDIIn: the pins of UART MIDI cannot be used" if _midi_open(txd_pin, rxd_pin) < 0
   end
 
   # A message as [status, data 1, data 2], which SPMS1#message takes (-1 for the data that it does not have), or nil. Clock,
@@ -37,7 +38,7 @@ end
 # UART MIDI, as it is: from UART.new on, its input goes to this alone, not to the synth nor to MIDIIn. USB MIDI is not in it
 class UART
   def initialize(unit: nil, txd_pin: -1, rxd_pin: -1, baudrate: 31250)
-    raise ArgumentError, "UART: only that of UART MIDI can be used" if _uart_open(txd_pin, rxd_pin, baudrate) < 0
+    raise ArgumentError, "UART: the pins cannot be used, or not at 31250" if _uart_open(txd_pin, rxd_pin, baudrate) < 0
   end
 
   def write(data)

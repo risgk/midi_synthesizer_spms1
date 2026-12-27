@@ -123,7 +123,10 @@ int spms1_script_port_crashed(void) {
   return 0;
 }
 
+static void set_uart(int tx_pin, int rx_pin);
+
 void spms1_script_port_init(volatile int8_t *flag_preemption) {
+  set_uart(-1, -1);  /* the script starts it, if it wants it */
   s_flag_preemption = flag_preemption;
   s_timer_runs = add_repeating_timer_us(-SLICE_US, give_way, 0, &s_timer);
 }
@@ -164,7 +167,6 @@ void spms1_script_port_reset(void) {
 }
 
 /* The audio output */
-#define AUDIO_WAIT_US (1000000)
 static spms1_config_t s_audio_default = SPMS1_CONFIG_DEFAULT;
 static spms1_config_t s_audio;
 static bool s_audio_runs = false;
@@ -186,16 +188,18 @@ static bool set_audio(const spms1_config_t *config) {
   return true;
 }
 
-/* Whether the audio may have it: nothing has it, or the audio itself */
-static bool audio_can_have(int pin) {
-  if (pin < 0 || pin > 28 || (pin >= 23 && pin <= 25)) {
-    return false;
-  }
-  bool had = s_audio_runs && (s_audio.pwm_audio ? (pin == s_audio.pwm_l_pin || pin == s_audio.pwm_r_pin)
-                                                : (pin == s_audio.i2s_data_pin || pin == s_audio.i2s_bclk_pin ||
-                                                   pin == s_audio.i2s_bclk_pin + 1 || pin == s_audio.i2s_mute_off_pin));
-  return had || gpio_get_function((uint)pin) == GPIO_FUNC_NULL;
+static bool is_of_audio(int pin) {
+  return s_audio_runs && (s_audio.pwm_audio ? (pin == s_audio.pwm_l_pin || pin == s_audio.pwm_r_pin)
+                                            : (pin == s_audio.i2s_data_pin || pin == s_audio.i2s_bclk_pin ||
+                                               pin == s_audio.i2s_bclk_pin + 1 || pin == s_audio.i2s_mute_off_pin));
 }
+
+/* Whether the pin is one that nothing has */
+static bool is_free(int pin) {
+  return pin >= 0 && pin <= 28 && !(pin >= 23 && pin <= 25) && gpio_get_function((uint)pin) == GPIO_FUNC_NULL;
+}
+
+static bool audio_can_have(int pin) { return is_of_audio(pin) || is_free(pin); }
 
 static bool pwm_audio_can_have(int pin) {
   return audio_can_have(pin) && !(s_pwm_slices & (1u << pwm_gpio_to_slice_num((uint)pin)));
@@ -232,15 +236,67 @@ int spms1_script_audio(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_p
   return set_audio(&config);
 }
 
-void spms1_script_audio_run(void) {
-  if (!s_audio_runs && (g_spms1_script_stopped || time_us_64() > AUDIO_WAIT_US)) {
-    set_audio(&s_audio_default);
+/* UART MIDI */
+static void (*s_uart_set)(int tx_pin, int rx_pin) = 0;
+static int s_uart_default_tx_pin = -1;
+static int s_uart_default_rx_pin = -1;
+static int s_uart_tx_pin = -1;  /* -1: it does not run */
+static int s_uart_rx_pin = -1;
+
+void spms1_script_uart_midi(int tx_pin, int rx_pin, void (*set)(int tx_pin, int rx_pin)) {
+  s_uart_default_tx_pin = tx_pin;
+  s_uart_default_rx_pin = rx_pin;
+  s_uart_set = set;
+}
+
+static void set_uart(int tx_pin, int rx_pin) {
+  if (s_uart_set && (tx_pin != s_uart_tx_pin || rx_pin != s_uart_rx_pin)) {
+    s_uart_set(tx_pin, rx_pin);
+    s_uart_tx_pin = tx_pin;
+    s_uart_rx_pin = rx_pin;
   }
 }
 
-void spms1_script_audio_none(void) {
+static bool uart_can_have(int pin) {
+  return (s_uart_tx_pin >= 0 && (pin == s_uart_tx_pin || pin == s_uart_rx_pin)) || is_free(pin);
+}
+
+int spms1_script_uart_begin(int tx_pin, int rx_pin) {
+  if (!s_uart_set) {
+    return 1;
+  }
+  if (tx_pin < 0) {
+    tx_pin = (s_uart_tx_pin >= 0) ? s_uart_tx_pin : s_uart_default_tx_pin;
+  }
+  if (rx_pin < 0) {
+    rx_pin = (s_uart_tx_pin >= 0) ? s_uart_rx_pin : s_uart_default_rx_pin;
+  }
+  if (tx_pin == rx_pin || !uart_can_have(tx_pin) || !uart_can_have(rx_pin)) {
+    return -1;
+  }
+  set_uart(tx_pin, rx_pin);
+  return 0;
+}
+
+/* The defaults, where the script has not started them. A pin that it has kept is left to it */
+void spms1_script_ports_run(void) {
+  if (!g_spms1_script_stopped) {
+    return;
+  }
+  if (!s_audio_runs) {
+    spms1_script_audio(0, 0, 0, 0, 0, -1);
+  }
+  if (s_uart_tx_pin < 0) {
+    spms1_script_uart_begin(-1, -1);
+  }
+}
+
+void spms1_script_ports_none(void) {
   if (s_audio_runs) {
-    set_audio(&s_audio_default);
+    spms1_script_audio(0, 0, 0, 0, 0, -1);
+  }
+  if (s_uart_tx_pin >= 0) {
+    spms1_script_uart_begin(s_uart_default_tx_pin, s_uart_default_rx_pin);
   }
 }
 

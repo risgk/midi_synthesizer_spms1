@@ -77,7 +77,7 @@ void spms1_script_init(void) {
 #endif
   if (!bytecode) {
     g_spms1_script_stopped = 5;
-    spms1_script_audio_none();
+    spms1_script_ports_none();
     return;
   }
   if (spms1_script_port_crashed()) {

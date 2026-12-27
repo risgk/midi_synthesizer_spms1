@@ -80,7 +80,6 @@ EXPORT(script_start) int script_start(void) {
   mrbc_define_method(0, mrbc_class_object, "sleep_ms", c_sleep_ms);
   mrbc_spms1_init(0);
   mrbc_spms1_script_init(0);
-  spms1_script_uart_midi(4, 5, 31250);  /* nothing is connected to it */
   s_vm = mrbc_vm_open(0);
   if (!s_vm || mrbc_load_mrb(s_vm, s_bytecode) != 0) {
     return 1;
@@ -166,6 +165,9 @@ int spms1_script_audio(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_p
   }
   return hw(7, (int)used, 0, 0) == 0;
 }
+
+/* Nothing is connected to it: here only its pins */
+int spms1_script_uart_begin(int tx_pin, int rx_pin) { return hw(8, tx_pin, rx_pin, 0); }
 
 int spms1_script_gpio_init(int pin, int flags) { return hw(0, pin, flags, 0); }
 int spms1_script_gpio_read(int pin) { return hw(1, pin, 0, 0); }
