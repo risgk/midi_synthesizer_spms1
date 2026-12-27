@@ -156,7 +156,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
    お気に入りになっている 20 個のパラメータを表示します:
    Pitch 1 Glide、EG 1 Attack・Decay・Sustain、LFO 1 Rate、Osc 1 Wave・PW、Osc 2 Wave・Pitch Fine、Mixer 2 Level 1〜4、
    Filter 2 Cutoff・Resonance・Mod 1 Amt (EG 1)・Mod 2 Amt (LFO 1)、Amp 1 Gain 2、Chorus 1 Mix、Delay 1 Mix。
-   Recall Factory の #9、Bass Lead Full は、Osc 2 とサブ・オシレータも混ぜた音で、お気に入りが 49 個あり、もっといろいろ動かせます。
+   Recall Factory の #9、Fat Bass Lead は、Osc 2 とサブ・オシレータも混ぜた音で、お気に入りが 49 個あり、もっといろいろ動かせます。
    気に入ったものは星で追加できます。Osc 2 の各 Pitch Mod Amt は Osc 1 と、Filter 1 の Resonance（CC なし）以外の
    各パラメータは Filter 2 と同じ CC なので、片方のスライダーを動かすと、表示されているかどうかに関わらず相手も一緒に動きます
 2. CC のあるパラメータ: "Show favorites only" のチェックを外すと、CC のあるパラメータがすべて表示されます。
@@ -170,7 +170,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
    [例](./spms1_patching.ja.md#例)に、配線の仕方付きのアイデアがあります
 
 Undo で変更を戻せます。Reset Values は値を戻して配線は保ち、Init は音作りの出発点になるニュートラルなパッチ、Initial にします。
-起動時の音は Recall Factory の #8、Bass Lead で、#9、Bass Lead Full はより厚い音です。
+起動時の音は Recall Factory の #8、Bass Lead で、#9、Fat Bass Lead はより厚い音です。
 パッチは Save (JSON ファイル) で、またはシンセ本体に Save to Device でプログラム #0-7 として保存でき、プログラム・チェンジ #0-7 で呼び出せます。
 
 
@@ -236,7 +236,7 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       Store (to Browser) で名前 (ASCII 32 文字まで、パッチの名前になります) を付けて保存し、Recall (from Browser)
       で読み込みます (空のものは、番号が 8 つ上のファクトリー・プログラム (#0 なら #8、#1 なら #9)、それもなければ Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
       ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます。
-      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead (デフォルトのパッチ)、#9 の Bass Lead Full) を読み込みます
+      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead (デフォルトのパッチ)、#9 の Fat Bass Lead) を読み込みます
     - JSON で保存したりコピーしたりするパッチでは、Save to Device と同じく、Mod Wheel か Breath だけに割り当てた CC を起動時の値 (0.0) にします。
       どちらも設定するものではなく演奏で動かすものだからです。Send Patch は今の位置を送ります
     - パッチを MIDI バイト列 (NRPN か SysEx) または NRPN リストとしてコピーするか、Web MIDI で送信します

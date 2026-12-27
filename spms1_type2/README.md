@@ -157,7 +157,7 @@ editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (
    the default patch marks as favorites:
    Pitch 1 Glide; EG 1 Attack, Decay and Sustain; LFO 1 Rate; Osc 1 Wave and PW; Osc 2 Wave and Pitch Fine; Mixer 2 Level 1 to 4;
    Filter 2 Cutoff, Resonance, Mod 1 Amt (by EG 1) and Mod 2 Amt (by LFO 1); Amp 1 Gain 2; Chorus 1 Mix; and Delay 1 Mix.
-   Recall Factory #9, Bass Lead Full, has 49 of them, for more to turn, with Osc 2 and the sub oscillator mixed in.
+   Recall Factory #9, Fat Bass Lead, has 49 of them, for more to turn, with Osc 2 and the sub oscillator mixed in.
    Mark more with the star as you find them. Osc 2's Pitch Mod Amts are on Osc 1's CCs, and each
    parameter of Filter 1 on Filter 2's but its Resonance, which has no CC, so a slider of one moves
    the other's with it, whether or not that one is shown
@@ -172,7 +172,7 @@ editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (
    [Examples](./spms1_patching.md#examples) of Patching give ideas, each with what to wire
 
 Undo takes a change back, Reset Values puts the values back and keeps the wiring, and Init
-puts Initial on, a neutral patch to start from; Recall Factory #8, Bass Lead, is the sound at power-up, and #9, Bass Lead Full, a thicker one. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
+puts Initial on, a neutral patch to start from; Recall Factory #8, Bass Lead, is the sound at power-up, and #9, Fat Bass Lead, a thicker one. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
 its programs #0-7, which Program Change #0-7 puts back.
 
 
@@ -244,7 +244,7 @@ its programs #0-7, which Program Change #0-7 puts back.
       keeps the patch shown with a name (up to 32 ASCII characters, which the patch takes), and Recall (from
       Browser) puts one back (an empty one as the factory program 8 above it, so #0 as #8 and #1 as #9, or as Initial while there is none); Clear empties one; Undo Store brings back the one the last Store,
       Clear (or Save to Device) replaced, in the browser only (again to redo it); Save All and Load All save them to a JSON file and put them back.
-      Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch, or #9, Bass Lead Full
+      Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch, or #9, Fat Bass Lead
     - A patch saved as JSON or copied keeps a CC that only the Mod Wheel or Breath has at what it
       powers up at, 0.0, as Save to Device does: they are played rather than set; Send Patch sends
       where they are

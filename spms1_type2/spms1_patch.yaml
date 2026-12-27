@@ -50,7 +50,7 @@ factory_programs:
   # Bass Lead with Osc 2, 10 cents sharp by its Pitch Fine: the two at 0.35, 1 / sqrt(2) of the 0.5 of its Osc 1
   # alone, are as loud as it; and the sub oscillator mixed in
   - program: 9
-    name: Bass Lead Full
+    name: Fat Bass Lead
     values: { MIXER_2_LEVEL_1: 46, MIXER_2_LEVEL_2: 46, MIXER_2_LEVEL_3: 28 }
     more_favorites:
       [PITCH_1_OUT_1_GLIDE_SW, PITCH_1_OUT_2_GLIDE_SW, PITCH_1_BEND_AMT,

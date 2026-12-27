@@ -313,7 +313,7 @@ examples below give each edit both ways.
   programs #0-7: at power-on the synth loads program #0, or the factory program #8 if none is saved
   there. Reset (below) puts Initial on; to have the synth start with #8 again, Clear #0
 - Program Change #0-15 puts a program on: of #0-7, the one saved; the factory programs, which cannot be written, #8,
-  Bass Lead, the default patch, and #9, Bass Lead Full, with Osc 2 and the sub oscillator mixed in; a #0-7 not saved, the
+  Bass Lead, the default patch, and #9, Fat Bass Lead, with Osc 2 and the sub oscillator mixed in; a #0-7 not saved, the
   factory program 8 above it, so that #0 is #8, as at power-on, and #1 is #9; and for one with nothing, #10-15 and so
   #2-7 not saved, Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
   no resonance, no envelope on the cutoff, EG 1's decay and release at the shortest, and no effects). It fades the output out and in (about 20 ms

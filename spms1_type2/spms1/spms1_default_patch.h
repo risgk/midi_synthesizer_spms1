@@ -488,7 +488,7 @@ typedef struct {
 
 static const spms1_fixed_patch_t g_spms1_factory_programs[] = {
   {8, 0, 0, "Bass Lead"},
-  {9, 3, g_spms1_factory_9_values, "Bass Lead Full"},
+  {9, 3, g_spms1_factory_9_values, "Fat Bass Lead"},
 };
 
 static const spms1_fixed_patch_t g_spms1_initial_patch = {0, 8, g_spms1_initial_values, "Initial"};
