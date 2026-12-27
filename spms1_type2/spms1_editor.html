@@ -6753,11 +6753,13 @@ loop do
 end
 `, [64, 128, 100, 160, 196, 128, 160, 100]],
     ['PRMC-1 (type-9) + SPMS-1', `# PRMC-1 (type-9) + SPMS-1: PRMC-1 (type-9) with SPMS-1 (type-2) as its own sound source, beside MIDI OUT
+# The switch of Unit 8Angle starts and stops it. The sequencer and MIDI IN (UART1) go to both MIDI OUT (UART1) and SPMS-1;
+# USB MIDI goes to SPMS-1 alone, not to MIDI OUT. What differs from PRMC-1 (type-9) is marked with [SPMS-1]
 require 'i2c'
 require 'uart'
-require 'spms1'  # SPMS-1 (type-2) on core 1
+require 'spms1'  # [SPMS-1] SPMS-1 (type-2) on core 1
 
-# PRMC-1 calls flush after a series of writes; the synth needs none
+# [SPMS-1] PRMC-1 calls flush after a series of writes; the synth needs none
 class SPMS1
   def flush
   end
@@ -6780,7 +6782,7 @@ GATE_TIME = 5  # min: 1, max: 6
 NOTE_ON_VELOCITY = 100
 NOTE_OFF_VELOCITY = 64
 LED_ON_VALUE = 1
-FOR_SAM2695 = true  # on MIDI OUT; SPMS-1 ignores these settings
+FOR_SAM2695 = true  # [SPMS-1] on MIDI OUT; SPMS-1 ignores these settings
 USB_CDC_MIDI_OUT = true  # sends the same data as MIDI OUT to the USB serial port "PicoRuby CDC MIDI" (PicoRuby only)
 
 # Retries I2C transfers until they succeed (IOError such as timeout may occur)
@@ -7419,7 +7421,7 @@ end
 # setup
 dual_button = M5UnitDualButton.new(gpio_blue_button: 18, gpio_red_button: 19)
 uart1 = UART.new(unit: :RP2040_UART1, txd_pin: 4, rxd_pin: 5, baudrate: 31_250)
-usb_out = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)  # SPMS-1 in place of USB CDC MIDI Out: it takes the same bytes as UART1
+usb_out = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)  # [SPMS-1] in place of USB CDC MIDI Out: it takes the same bytes as UART1
 midi = Midi.new(uart: uart1, usb_out: usb_out)
 current_inputs = [nil, nil, nil, nil, nil, nil, nil, nil, 0, 0, 0, 0]
 current_inputs[9] = dual_button.get_blue_button_input
@@ -7445,7 +7447,7 @@ end
 
 led_builtin = GPIO.new(25, GPIO::OUT)
 led_builtin.write(1)
-report_ms = Machine.board_millis
+report_ms = Machine.board_millis  # [SPMS-1]
 
 # loop
 # (the sequencer is processed in each I2C transfer, see RetryingI2C)
@@ -7512,7 +7514,7 @@ loop do
     angle8.set_green_led(ch, (prmc1_core.parameter_status_bits >> ch & 0x01) * LED_ON_VALUE)
   end
 
-  # the load of the synth, about every 4 s
+  # [SPMS-1] the load of the synth, about every 4 s
   now_ms = Machine.board_millis
   if now_ms - report_ms >= 4000
     report_ms = now_ms
