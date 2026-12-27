@@ -6,6 +6,8 @@ revised.
 
 - Unreleased:
     - The gem "picoruby-spms1" (trial) for mruby and mruby/c too, without R2P2: "example/pico_sdk", a program on the Pico SDK
+    - Editor: Recall Factory, and Recall of an empty user preset, put on the favorites and the layout of the patch too, as Init and
+      the other user presets do (kept before)
     - One class `SPMS1`, that of the gem, for the sequencer in Ruby too
 - v0.17.0 (2026-12-27):
     - Not compatible, for a modified sketch: `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h" ("spms1.ino" before),

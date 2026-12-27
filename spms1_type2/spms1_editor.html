@@ -3798,8 +3798,7 @@
 
   // Eight patches kept in the browser, #0-7, the user presets: Store keeps
   // the patch shown as one, with a name asked for (that of the patch, which it becomes), and User
-  // Preset puts one back as Load does (an empty one as the synth has a program not saved, keeping the
-  // favorites and the layout).
+  // Preset puts one back as Load does (an empty one as the synth has a program not saved).
   const PRESET_KEY = 'spms1-type2-editor-preset-';
   const PRESET_NAME_LENGTH_MAX = 32;  // as the synth keeps a name
   const PRESET_ORDER = [4, 5, 6, 7, 0, 1, 2, 3];
@@ -3962,8 +3961,7 @@
     fitView();
   }
 
-  // The factory programs, which the synth has too: put back as the user presets are, with the
-  // favorites and the layout kept, as those are the user's.
+  // The factory programs, which the synth has too: put back as the user presets are.
   function recallFactory(number) {
     pushHistory(undefined, true);
     showFixed(FACTORY[number]);
@@ -3972,10 +3970,9 @@
     fitView();
   }
 
-  // Shows a factory program or Initial, with the favorites and the layout kept.
+  // Shows a factory program or Initial, with its favorites and layout, as those of any patch.
   function showFixed(patch) {
-    const panels = { favorites: state.favorites, layout: state.layout };
-    state = Object.assign(fixedState(patch), panels);
+    state = fixedState(patch);
     setBaseline();
   }
 
@@ -4468,7 +4465,8 @@
   }
 
   // The wiring, the CCs, the values and the name to those of Initial, as Init sets them; the
-  // favorites and the layout are kept. The synth already has it, so nothing is sent.
+  // favorites and the layout are kept, as a patch sent by another program may follow, which has none. The
+  // synth already has it, so nothing is sent.
   function receiveReset() {
     pushHistory(undefined, true);
     const d = initialState();

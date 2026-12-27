@@ -201,7 +201,8 @@ its programs #0-7, which Program Change #0-7 puts back.
       Patch tab it is in the name's tooltip
     - A click on the faint star left of a parameter's name marks it as a favorite, and the star turns
       the color of its module and its row a light tint of it; on the Patch tab its row is tinted too. The favorites are saved
-      in the patch (JSON) and undone like any other change, but not sent to the synth
+      in the patch (JSON) and undone like any other change, but not sent to the synth. Load, Recall, Recall Factory and Init
+      put on those of the patch, and the places of its nodes; a patch or a Reset arriving at MIDI In, which has none, leaves them
     - On its Patch tab a value is dragged up or down like a knob, with Shift for fine steps, or
       stepped by the wheel while it is being edited
     - On the Patch tab, far nodes are wired without zooming out: a wire dragged near an edge of the
