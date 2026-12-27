@@ -10,7 +10,7 @@ Raspberry Pi Pico 2, under R2P2 of PicoRuby or FemtoRuby, and a Ruby script on c
     synth = SPMS1.new
     synth.note_on(60)
 
-- Not run on the device yet, only in an emulator
+- Run on the device (Pico 2) with FemtoRuby: I2S and PWM audio, and UART MIDI IN. PicoRuby: only in an emulator
 - FemtoRuby is recommended. PicoRuby is short of memory as it is: a small script compiled on the PC may just fit, but
   most likely not one like PRMC-1 (type-9) (see Notes)
 - Not in PicoRuby or its gem lists: it is added to a checkout of PicoRuby 4.1.0, from this folder

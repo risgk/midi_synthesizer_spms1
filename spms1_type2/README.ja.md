@@ -77,7 +77,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
       あるビルドでは見つけられません
 - または、Arduino なしで: [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk)、CMake、GCC 15 (arm-none-eabi)
     - 同じシンセで、USB MIDI、UART MIDI、保存したプログラムも同じです。USB シリアルに出る情報は少なめです
-    - 実機ではまだ動かしていません。エミュレータで、Pico SDK のバージョン 2.3.1 (サブモジュール "lib/tinyusb" が必要) で確認しています: <https://github.com/raspberrypi/pico-sdk/tree/2.3.1>
+    - Pico SDK のバージョン 2.3.1 (サブモジュール "lib/tinyusb" が必要) を使い、実機 (I2S) で確認しています: <https://github.com/raspberrypi/pico-sdk/tree/2.3.1>
     - "spms1_type2" で、Pico SDK とツールチェインのフォルダーを指定して次を実行し、できた
       "build/pico_sdk/spms1_pico_sdk.uf2" を Pico 2 にコピーします
 

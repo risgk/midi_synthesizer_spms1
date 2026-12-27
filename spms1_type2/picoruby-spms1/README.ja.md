@@ -10,7 +10,7 @@ core 1 でシンセが動き、R2P2(PicoRuby または FemtoRuby)の Ruby スク
     synth = SPMS1.new
     synth.note_on(60)
 
-- 実機ではまだ動かしていません(エミュレータのみ)
+- FemtoRuby は実機 (Pico 2) で、I2S と PWM オーディオ、UART MIDI IN を確認しています。PicoRuby はエミュレータのみです
 - FemtoRuby をおすすめします。PicoRuby は、現状ではメモリが足りず厳しいです。PC でコンパイルした小さなスクリプトなら
   入るかもしれませんが、PRMC-1 (type-9) のようなものは入らない見込みです (「注意」を参照)
 - PicoRuby 本体や gem の一覧には入っていません。このフォルダから PicoRuby 4.1.0 のソースに追加します

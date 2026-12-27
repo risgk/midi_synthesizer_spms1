@@ -77,7 +77,7 @@ Required Software for Modification
       would not find them
 - Or, without Arduino: [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk), CMake, and GCC 15 (arm-none-eabi)
     - The same synth, with the same USB MIDI, UART MIDI and programs; the USB serial has a shorter report
-    - Not run on the device yet. This is tested, in an emulator, with version 2.3.1 of the Pico SDK (with its submodule "lib/tinyusb"): <https://github.com/raspberrypi/pico-sdk/tree/2.3.1>
+    - This is tested, on the device with I2S, with version 2.3.1 of the Pico SDK (with its submodule "lib/tinyusb"): <https://github.com/raspberrypi/pico-sdk/tree/2.3.1>
     - Run these in "spms1_type2", with the folders of the Pico SDK and of the toolchain; then copy
       "build/pico_sdk/spms1_pico_sdk.uf2" to the Pico 2
 
