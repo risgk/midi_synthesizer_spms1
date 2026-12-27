@@ -9,7 +9,7 @@
 #   python3 sim_load/spms1_load_estimate.py ELF [--buffers N] [--skip N] [--note N] [--gate 0|1]
 #                                           [--patch FILE] [--score FILE] [--per-buffer]
 #                                           [--mhz F] [--profile] [--modules] [--lines N]
-#                                           [--program-load]
+#                                           [--program-load] [--output] [--check FILE] [--update FILE]
 #
 # --patch and --score take the files sim_render takes (see sim_render/examples): the patch as MIDI
 # bytes in hex, applied before the first buffer, and the score, MIDI bytes in hex at a time in
@@ -25,9 +25,14 @@
 # written): the patch the buffers ran, saved as program #0 in the emulated flash and put back, the
 # image read from the flash as if it were in the XIP cache.
 #
+# --output runs all of core 1 instead (its start, the audio output started, and the writes to it), of the sketch or of
+# "pico_sdk", and prints the MD5 of the words written to the ring of the output, and of the writes to the registers.
+# --check FILE compares these and the load with a build that was right on the device (sim_load/reference_i2s.txt), and
+# --update FILE writes that file; both take --output as given.
+#
 # The instruction count is exact for the code as built; the cycles are an estimate, which a
 # measurement on the device can calibrate. Needs: pip install unicorn capstone pyelftools numpy
-import sys, struct, argparse, bisect
+import sys, struct, argparse, bisect, hashlib
 from elftools.elf.elffile import ELFFile
 from unicorn import *
 from unicorn.arm_const import *
@@ -49,7 +54,12 @@ ap.add_argument('--modules', action='store_true', help='print the load of each m
 ap.add_argument('--lines', type=int, default=0, help='print the N source lines the measured buffers spend the most cycles in (from the debug info)')
 ap.add_argument('--program-load', action='store_true', help='also count load_program_patch, a Program Change to a program kept, after the buffers')
 ap.add_argument('--ports', type=int, default=1, help='a queue: the score sent to this many MIDI inputs at once')
+ap.add_argument('--output', action='store_true', help='run all of core 1, with the audio output, and print the MD5 of what it writes')
+ap.add_argument('--check', metavar='FILE', help='compare the sound, the registers and the load with those of FILE (with --output)')
+ap.add_argument('--update', metavar='FILE', help='write FILE for --check (with --output)')
 args = ap.parse_args()
+if args.check or args.update:
+    args.output = True
 
 f = open(args.elf, 'rb')
 elf = ELFFile(f)
@@ -80,7 +90,7 @@ mu = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
 # Flash (XIP), SRAM, and the peripheral, SIO and PPB regions mapped as plain memory, so that a
 # stray access reads or writes something rather than faulting.
 for base, size in [(0x10000000, 0x01000000), (0x20000000, 0x00100000), (0x40000000, 0x00200000),
-                   (0x50000000, 0x00200000), (0xd0000000, 0x00010000), (0xe0000000, 0x00100000)]:
+                   (0x50000000, 0x00800000), (0xd0000000, 0x00010000), (0xe0000000, 0x00100000)]:
     mu.mem_map(base, size)
 for seg in elf.iter_segments():
     if seg['p_type'] != 'PT_LOAD':
@@ -246,6 +256,9 @@ def stub_start_debug(uc):
                 data.append(b)
     if queue:
         queue_bytes()
+    if args.output and not state['buffers']:  # what core 1 takes on its way to the first buffer is left out
+        flash['code'].clear()
+        flash['data'].clear()
     state['measuring'] = True
     state['n'] = 0
     state['cyc'] = 0
@@ -268,6 +281,8 @@ def stub_note_state(uc): ret(uc, midi['on'][regs(uc, 1)[0] & 15])
 for name, fn in [('start_debug_measure', stub_start_debug), ('stop_debug_measure', stub_stop_debug),
                  ('write_to_audio_buffer', stub_void), ('start_audio', stub_void), ('stop_audio', stub_void),
                  ('get_midi_note_on_pitch', stub_note_pitch), ('get_midi_note_on_state', stub_note_state)]:
+    if args.output and name.endswith(('_audio_buffer', '_audio')):
+        continue  # run as they are
     if name in syms and not (queue and name.startswith('get_midi')):
         stubs[syms[name]] = fn
 
@@ -504,17 +519,82 @@ if args.modules:
             mstate['pending'] = []
 mu.hook_add(UC_HOOK_CODE, hook_code)
 
+# --output: what the synth writes to the ring of the output, whose DMA is told by the first writes to channel 0 to have
+# played all of it, and to the registers, with the addresses in the RAM left out, as they change with any build.
+io_log, sound, ring = [], [], {}
+def io_value(v): return 'RAM' if 0x20000000 <= v < 0x20082000 else '%08x' % v
+def hook_io(uc, access, addr, size, value, _):
+    io_log.append('w%d %08x %s' % (size, addr, io_value(value & 0xffffffff)))
+    if addr == 0x50000000:
+        ring.setdefault('base', value)
+    if addr == 0x50000008:
+        ring.setdefault('words', value & 0x0fffffff)
+def hook_dma_read(uc, access, addr, size, value, _):
+    uc.mem_write(0x50000000, struct.pack('<I', ring['base'] + 4 * (len(sound) % ring['words'])))
+def hook_ring(uc, access, addr, size, value, _):
+    if ring['base'] <= addr < ring['base'] + 4 * ring['words']:
+        if addr != ring['base'] + 4 * (len(sound) % ring['words']):
+            sys.exit('the ring of the output written out of order')
+        sound.append(value & 0xffffffff)
+# The coprocessors Unicorn lacks (the GPIOs of the RP2350, by mcr and mcrr): logged as writes, and passed over
+coprocessor_insns = {}
+CORE_REGS = [globals()['UC_ARM_REG_R%d' % n] for n in range(13)]
+def hook_coprocessor(uc, addr, size, _):
+    insn = coprocessor_insns.get(addr)
+    if insn is None:
+        insn = ()
+        if size == 4:
+            a, b = struct.unpack('<HH', uc.mem_read(addr, 4))
+            if (a >> 8) in (0xEC, 0xED, 0xEE, 0xFC, 0xFE) and ((b >> 8) & 15) == 0:
+                if (a >> 4) == 0xEC4:
+                    insn = ('mcrr %d c%d' % ((b >> 4) & 15, b & 15), b >> 12, a & 15)
+                elif (a >> 8) == 0xEE and b & 16 and not a & 16:
+                    insn = ('mcr %d c%d c%d %d' % ((a >> 5) & 7, a & 15, b & 15, (b >> 5) & 7), b >> 12)
+                else:
+                    insn = ('coprocessor %04x %04x' % (a, b),)
+        coprocessor_insns[addr] = insn
+    if insn:
+        io_log.append(' '.join([insn[0]] + [io_value(uc.reg_read(CORE_REGS[n])) for n in insn[1:]]))
+        uc.reg_write(UC_ARM_REG_PC, (addr + size) | 1)
+
+def run_with_output():
+    mu.hook_add(UC_HOOK_MEM_WRITE, hook_io, begin=0x40000000, end=0x5fffffff)
+    mu.hook_add(UC_HOOK_MEM_WRITE, hook_io, begin=0xd0000000, end=0xd00000ff)
+    mu.hook_add(UC_HOOK_CODE, hook_coprocessor)
+    if 'configured_freq' in objs:
+        mem_u32('configured_freq', 5, 150000000)  # clk_sys, as core 0 has set it
+    mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
+    if 'setup1' in syms:  # the sketch, core 1 of which waits for spms1_start
+        for name in objs:
+            if name == 's_start' or name.startswith('_ZL7s_start'):
+                mem_u8(name, 0, 1)
+        mu.emu_start(syms['setup1'] | 1, RET_MAGIC, count=2_000_000_000)
+        mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
+        entry = syms['loop1']
+    else:  # the Pico SDK alone: core1_main, up to the first buffer
+        core1_main = [name for name in syms if 'core1_main' in name and 'wrapper' not in name][0]
+        entry = syms[PROCESS_BUFFER]
+        mu.emu_start(syms[core1_main] | 1, entry, count=2_000_000_000)
+    state['playing'] = True
+    mu.hook_add(UC_HOOK_MEM_READ, hook_flash_read, begin=0x10000000, end=0x13ffffff)
+    mu.hook_add(UC_HOOK_MEM_WRITE, hook_ring, begin=0x20000000, end=0x200fffff)
+    mu.hook_add(UC_HOOK_MEM_READ, hook_dma_read, begin=0x50000000, end=0x50000003)
+    mu.emu_start(entry | 1, RET_MAGIC, count=2_000_000_000)
+
 # Spms1_main sets the synth up and returns; then sp_Spms1_s_process_buffer is called a buffer at a
 # time, as the sketch's loop1 does, until hook_measure stops the emulation.
 try:
-    mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
-    mu.emu_start(syms['Spms1_main'] | 1, RET_MAGIC, count=2_000_000_000)
-    state['playing'] = True
-    # Hooked from here on only: with it from the start, Unicorn went astray in Spms1_main of some builds.
-    mu.hook_add(UC_HOOK_MEM_READ, hook_flash_read, begin=0x10000000, end=0x13ffffff)
-    while len(state['buffers']) < args.buffers:
+    if args.output:
+        run_with_output()
+    else:
         mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
-        mu.emu_start(syms[PROCESS_BUFFER] | 1, RET_MAGIC, count=2_000_000_000)
+        mu.emu_start(syms['Spms1_main'] | 1, RET_MAGIC, count=2_000_000_000)
+        state['playing'] = True
+        # Hooked from here on only: with it from the start, Unicorn went astray in Spms1_main of some builds.
+        mu.hook_add(UC_HOOK_MEM_READ, hook_flash_read, begin=0x10000000, end=0x13ffffff)
+        while len(state['buffers']) < args.buffers:
+            mu.reg_write(UC_ARM_REG_LR, RET_MAGIC | 1)
+            mu.emu_start(syms[PROCESS_BUFFER] | 1, RET_MAGIC, count=2_000_000_000)
 except UcError as e:
     pc = mu.reg_read(UC_ARM_REG_PC)
     print('emulation stopped: %s at 0x%08x (%s)' % (e, pc, sym_of(pc)), file=sys.stderr)
@@ -541,6 +621,35 @@ if flash['code'] or flash['data']:
             print('  %s: %d %s' % (s, n, name))
 else:
     print('from the flash: nothing')
+if args.output:
+    now = {'load': '%.0f' % (avg_c / args.mhz),
+           'sound': '%d words %s' % (len(sound), hashlib.md5(struct.pack('<%dI' % len(sound), *sound)).hexdigest()),
+           'registers': '%d writes %s' % (len(io_log), hashlib.md5('\n'.join(io_log).encode()).hexdigest())}
+    print('sound: %s\nregisters: %s' % (now['sound'], now['registers']))
+    if args.update:
+        with open(args.update, 'w') as f:
+            f.write('# The I2S build that was right on the device: see --check of spms1_load_estimate.py\n')
+            f.writelines('%s: %s\n' % (k, now[k]) for k in ('load', 'sound', 'registers'))
+            f.writelines(line + '\n' for line in io_log)
+    if args.check:
+        LOAD_MARGIN_US = 20
+        lines = [line for line in open(args.check).read().splitlines() if not line.startswith('#')]
+        ref = dict(line.split(': ', 1) for line in lines[:3])
+        failed = []
+        if not any(sound):
+            failed.append('no sound')
+        if now['sound'] != ref['sound']:
+            failed.append('the sound is another, for the same number of buffers (%s before)' % ref['sound'])
+        if now['registers'] != ref['registers']:
+            import difflib
+            failed.append('the registers are set in another way:\n' + '\n'.join(difflib.unified_diff(lines[3:], io_log, 'before', 'now', lineterm='', n=1)))
+        if int(now['load']) > int(ref['load']) + LOAD_MARGIN_US:
+            failed.append('the load is %s us, %s us before' % (now['load'], ref['load']))
+        if flash['code'] or flash['data']:
+            failed.append('something is taken from the flash while playing')
+        print('check against %s: %s' % (args.check, 'FAILED\n' + '\n'.join(failed) if failed else 'OK (load %s us, %s us before)' % (now['load'], ref['load'])))
+        if failed:
+            sys.exit(1)
 if args.per_buffer:
     for i, (n, c, _) in enumerate(bufs):
         print('  buffer %d: %d instructions, %d cycles, %.0f us' % (args.skip + i, n, c, c / args.mhz))

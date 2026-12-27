@@ -346,6 +346,11 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
   (保持する音を 36、69、96 にしても 192008〜192750) です。差は 0.5% ほどまでで、値で分岐する処理はありません
   (リミッタなしは、リミッタありとサイクル数がまったく同じです)。バッファごとに動くのはオシレータの位相の折り返しだけです
   (「モジュールの書き方」を参照)
+- `--check sim_load/reference_i2s.txt --buffers 20 --skip 6` は、オーディオ出力も含めて core 1 全体を動かし、実機で確認した I2S 版と
+  比べます。出力のリングに書いた値とレジスターへの書き込みが同じで、負荷の増加が 20 us 以内なら OK です。GitHub Actions が
+  スケッチと "pico_sdk" で実行します。core 0 (USB、UART) と、PIO、DMA は動かしません
+    - 意図した変更で失敗したときは、表示された違いを見て、実機で確認します。そのうえで `--check` を `--update` に替えて実行し、
+      ファイルを変更と同じコミットに入れます
 - Python 3 と `pip install unicorn capstone pyelftools numpy` が必要です。各自でインストールするもので、ここには
   含めていません。Unicorn は Python バインディングが BSD ライセンス、エミュレータ本体が GPLv2、Capstone と
   NumPy は BSD ライセンス、pyelftools はパブリックドメインです

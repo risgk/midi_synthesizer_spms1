@@ -70,13 +70,19 @@ jobs:
           arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/pwm_audio" spms1
           cp "$RUNNER_TEMP/out/pwm_audio/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_pwm_audio.ino.uf2"
 
+      # Against the build that was right on the device (see Load Estimate in spms1_development.md)
+      - name: Compare the sound, the registers, and the load in an emulator
+        run: |
+          pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
+          python3 sim_load/spms1_load_estimate.py "$RUNNER_TEMP/out/i2s/spms1.ino.elf" --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
+
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ steps.build.outputs.name }}
           path: ${{ runner.temp }}/uf2
 
-  # Without Arduino, on the Pico SDK alone ("pico_sdk"), an option beside the sketch: only to see that it builds. The commit job does not
-  # wait for it
+  # Without Arduino, on the Pico SDK alone ("pico_sdk"), an option beside the sketch: that it builds, and with I2S, that it does what
+  # the sketch does. The commit job does not wait for it
   pico-sdk:
     runs-on: ubuntu-latest
     strategy:
@@ -96,6 +102,13 @@ jobs:
         run: |
           cmake -S pico_sdk -B build/pico_sdk -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" -DPICO_TOOLCHAIN_PATH="$RUNNER_TEMP/gcc" ${{ matrix.options }}
           cmake --build build/pico_sdk -j"$(nproc)"
+
+      # Against the build that was right on the device (see Load Estimate in spms1_development.md)
+      - name: Compare the sound, the registers, and the load in an emulator
+        if: matrix.options == ''
+        run: |
+          pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
+          python3 sim_load/spms1_load_estimate.py build/pico_sdk/spms1_pico_sdk.elf --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
 
   # The gem of PicoRuby and FemtoRuby ("picoruby-spms1", a trial), in R2P2 for Pico 2: only to see that it builds. The
   # commit job does not wait for it

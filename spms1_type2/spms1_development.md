@@ -363,6 +363,11 @@ measures on the device -- with the default patch and a note held.
   within 192008 to 192750): no more than about 0.5% apart, nothing in them branching on a value
   (the limiter off takes exactly the cycles of the limiter on), and what moves a buffer at all is
   the oscillators' phase wraps (see "Writing a Module")
+- `--check sim_load/reference_i2s.txt --buffers 20 --skip 6` runs all of core 1, with the audio output, and compares it with an I2S build that
+  was right on the device: the words written to the output's ring and the writes to the registers must be the same, and the load at most
+  20 us more. GitHub Actions does so for the sketch and "pico_sdk". It does not run core 0 (USB, UART) nor the PIO and the DMA
+    - When it fails for a change that was meant, look at what it prints, and check the build on the device; then write the file again, with
+      `--update` in place of `--check`, in the commit of the change
 - Needs Python 3 and `pip install unicorn capstone pyelftools numpy`, installed by you and not shipped
   here: Unicorn's Python binding is under the BSD license and its emulator under the GPLv2, Capstone
   and NumPy under the BSD license, and pyelftools is in the public domain
