@@ -1893,11 +1893,11 @@
       <label for="script-example">Examples</label>
       <select id="script-example" title="Put an example in place of the script (Ctrl+Z in the script brings it back)"></select>
     </div>
-    <button class="btn" id="script-save" title="Save the script to a file, script.rb">Save</button>
-    <button class="btn" id="script-load" title="Load a script from a file, in place of this one">Load</button>
+    <button class="btn" id="script-save" title="Save the script to a file, script.rb">Save .rb</button>
+    <button class="btn" id="script-load" title="Load a script from a file, in place of this one">Load .rb</button>
     <input type="file" id="script-file" accept=".rb,text/plain" hidden>
     <button class="btn" id="script-save-mrb" title="Compile the script, with the classes it uses, and save the bytecode to a file, script.mrb">Save .mrb</button>
-    <button class="btn" id="script-save-c" title="Compile the script, and save the bytecode as the C source spms1_script_bytecode.c, for the sketch">Save .c</button>
+    <button class="btn" id="script-save-c" title="Compile the script, and save the bytecode as the C source spms1_script_bytecode.c, for the sketch: put it in the folder spms1 in place of the one there, uncomment SPMS1_USE_TEST_SEQUENCER in spms1.ino, and build">Save .c</button>
     <span class="scope-status" id="script-status" role="status"></span>
   </div>
   <div class="script-views">
@@ -6743,6 +6743,15 @@ end
 `],
   ];
 
+  const SCRIPT_C_STEPS = [
+    'To run this script on the device:',
+    '1. Put spms1_script_bytecode.c in the folder "spms1" of the sketch, in place of the one there',
+    '2. In "spms1.ino", uncomment the line: #define SPMS1_USE_TEST_SEQUENCER',
+    '3. Build the sketch, and upload it to the device',
+  ];
+  const SCRIPT_C_NOTE = '/* A script for SPMS-1 (type-2), compiled by the Script tab of the editor\n\n' +
+    SCRIPT_C_STEPS.map(line => '   ' + line + '\n').join('') + '*/\n';
+
   let scriptRuntime = null;            // The promise of window.Spms1WebScript
   const scriptInputs = new Map();      // What the devices are set to, by "pin" or "address:register", kept from one run to the next
   let scriptLeds = new Map();          // By pin or "address:number": the element
@@ -7061,8 +7070,9 @@ end
     const runtime = await scriptLoadRuntime();
     try {
       const data = await runtime.compile(scriptEl('text').value, format);
-      scriptDownload(data, name);
-      scriptEl('status').textContent = `Saved ${name} (${data.length} bytes)`;
+      scriptDownload(format === 'c' ? new Blob([SCRIPT_C_NOTE, data]) : data, name);
+      scriptEl('status').textContent = `Saved ${name}`;
+      if (format === 'c') scriptPrint(SCRIPT_C_STEPS.join('\n') + '\n');
     } catch (e) {
       scriptPrint(e.message, true);
       scriptEl('status').textContent = 'Not saved: the script cannot be compiled';
