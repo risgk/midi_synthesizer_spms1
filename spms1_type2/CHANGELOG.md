@@ -4,7 +4,7 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
-- v0.16.1 (2026-??-??):
+- v0.17.0 (2026-12-27):
     - Not compatible, for a modified sketch: `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h" ("spms1.ino" before),
       and `SPMS1_PWM_AUDIO_SUBPERIODS` is 1 or 5 (1, 2, 4 or 8 before)
     - **The RP2350 is not overclocked any more**: 150 MHz (153.6 MHz before), with I2S and PWM Audio

@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.16.0
+MIDI Synthesizer SPMS-1 (type-2) v0.17.0
 ========================================
 
 - Spinel (Ruby AOT コンパイラ) で作った MIDI シンセサイザー
@@ -562,7 +562,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - 対象ファイル: `spms1/src/mrubyc/*`
     - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
       一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
-    - v0.16.0 までの UF2 ファイルと SPMS-1 Web には mruby/c が含まれます。この版からビルドしたものには、シーケンサーを
+    - v0.16.0 までの UF2 ファイルと SPMS-1 Web には mruby/c が含まれます。v0.17.0 からのものには、シーケンサーを
       mruby/c で動かすようにビルドしない限り含まれません
 
 
@@ -573,7 +573,6 @@ UF2 ファイルに含まれる他のソフトウェアのライセンス
     - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (ArduinoCore-API を含む): LGPL 2.1
     - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
     - [TinyUSB](https://github.com/hathach/tinyusb)、[Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
-    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT (v0.16.0 まで)
     - [newlib](https://sourceware.org/newlib/): BSD など
     - スケッチから、これらの別の版でビルドし直せます
 - SPMS-1 Web ("spms1_web_synth.js") には、Emscripten の C ライブラリの一部 (Emscripten と musl) も含まれています。ライセンスは

@@ -378,9 +378,9 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.16.1 | 194060 / 194385 cycles, 1294 us (97%) | 193890 / 194085 cycles, 1293 us (97%) |
+| v0.17.0 | 194060 / 194385 cycles, 1294 us (97%) | 193890 / 194085 cycles, 1293 us (97%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.16.1
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.17.0
 5776 instructions, 9243 cycles, 62 us.
 
 The estimate is above Debug Print on the device, by about 10%, so the tables here are not what a buffer takes on the device;
@@ -388,7 +388,7 @@ The estimate is above Debug Print on the device, by about 10%, so the tables her
 
 | Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
 | :-- | --: | --: | --: | --: |
-| v0.16.1, at 150 MHz (153.6 MHz in the rows below) | 1295 us | 1155 / 1161 us | - | 87% |
+| v0.17.0, at 150 MHz (153.6 MHz in the rows below) | 1295 us | 1155 / 1161 us | - | 87% |
 | v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
@@ -404,7 +404,7 @@ The estimate is above Debug Print on the device, by about 10%, so the tables her
 The load is to stay at about 90% on the device (1200 us of 1333 us), leaving room for what
 the device adds now and then (core 0, the interrupts, the writes to the output): as the device takes
 about 10% less than the estimate, that is about 100% in the estimate (1333 us), against which a change
-that adds to the load is checked. v0.16.1 is under it, and leaves
+that adds to the load is checked. v0.17.0 is under it, and leaves
 about 170 us (13%) on the device (v0.16.0 was a little over it).
 
 `max` cannot go up to 1333 us: it leaves out the writes to the output, which core 1 does after each buffer.
@@ -440,7 +440,7 @@ order, split evenly; the common part left is the loop of the samples, the output
 | EG 2 | 2.0% (26 us) | 2.7% (35 us) |
 | The common part left | | 1.0% (14 us) |
 
-(About 60 us of what was in the common part left before v0.16.1, such as the loop of the samples, is now counted with the common
+(About 60 us of what was in the common part left before v0.17.0, such as the loop of the samples, is now counted with the common
 part of Delay 1; the sum is right, but the split is not.)
 
 

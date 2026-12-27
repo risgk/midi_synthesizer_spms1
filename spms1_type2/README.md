@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.16.0
+MIDI Synthesizer SPMS-1 (type-2) v0.17.0
 ========================================
 
 - MIDI Synthesizer made with Spinel (Ruby AOT Compiler)
@@ -583,8 +583,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Target files: `spms1/src/mrubyc/*`
     - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
       go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
-    - The UF2 files and SPMS-1 Web up to v0.16.0 contain mruby/c. Those built from this version do not, unless the
-      sequencer is built to run on it
+    - The UF2 files and SPMS-1 Web up to v0.16.0 contain mruby/c. Those since v0.17.0 do not, unless built with the
+      sequencer run on it
 
 
 Licenses of Other Software in the UF2 Files
@@ -594,7 +594,6 @@ Licenses of Other Software in the UF2 Files
     - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (with ArduinoCore-API): LGPL 2.1
     - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
     - [TinyUSB](https://github.com/hathach/tinyusb) and [Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
-    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT (up to v0.16.0)
     - [newlib](https://sourceware.org/newlib/): BSD and others
     - They can be built again with other versions of these, from the sketch (see [Required Software for Modification](#required-software-for-modification))
 - SPMS-1 Web ("spms1_web_synth.js") also contains parts of the C library of Emscripten (Emscripten and musl). Their licenses are in
