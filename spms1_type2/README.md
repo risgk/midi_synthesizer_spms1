@@ -155,8 +155,8 @@ editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (
 
 1. Favorites: the Controls tab opens with "Show favorites only" ticked, showing the 27 parameters
    the default patch marks as favorites:
-   Pitch 1 Glide and Bend Amt; EG 1 Attack, Decay and Sustain; LFO 1 Wave, Rate and Level; Osc 1 Wave, PW, Pitch Mod 1 Amt and PW Mod 1 Amt (by EG 1);
-   Osc 2 Wave, Pitch Fine, Pitch Mod 1 Amt and PW Mod 1 Amt (by EG 1); Mixer 2 Level 1; Filter 2 Cutoff, Resonance, Pitch Amt, Mod 1 Amt (by EG 1) and Mod 2 Amt (by LFO 1);
+   Pitch 1 Glide and Bend Amt; EG 1 Attack, Decay and Sustain; LFO 1 Wave, Rate and Level; Osc 1 Wave, PW, Pitch Mod 2 Amt and PW Mod 2 Amt (by LFO 1);
+   Osc 2 Wave, Pitch Fine, Pitch Mod 2 Amt and PW Mod 2 Amt (by LFO 1); Mixer 2 Level 1; Filter 2 Cutoff, Resonance, Pitch Amt, Mod 1 Amt (by EG 1) and Mod 2 Amt (by LFO 1);
    Amp 1 Gain 2 and Distortion; Chorus 1 Mix; and Delay 1 Mix and Time.
    Recall Factory #9, Fat Bass Lead, has 50 of them, for more to turn, with Osc 2 and the sub oscillator mixed in.
    Mark more with the star as you find them. Osc 2's Pitch Mod Amts are on Osc 1's CCs, and each
