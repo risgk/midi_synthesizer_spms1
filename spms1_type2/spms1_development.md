@@ -256,6 +256,11 @@ script, on core 0 of the device.
   does not go to the synth: there is no sound without starting the MIDI
 - `UART.new` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
   USB MIDI still goes to the synth (or to `MIDIIn`)
+- Which of the two: either starts UART MIDI, and one is enough
+    - `MIDIIn`, which only SPMS-1 has, takes both USB MIDI and UART MIDI, a message at a time as `[status, data_1, data_2]`. It has no output. For a script that
+      changes what is played, or adds to it
+    - `UART`, as in PicoRuby, takes and sends the raw bytes of UART MIDI alone. For a synth on MIDI OUT, and for a script that is to run on PicoRuby too
+    - With both, the input of UART MIDI goes to `UART`, and USB MIDI to `MIDIIn`
 - While a script runs, it is `MIDIIn.new` or `UART.new` that starts UART MIDI, on GP4 (TX) and GP5 (RX), or on the pins told: `MIDIIn.new(txd_pin: 12, rxd_pin: 13)`.
   A script with neither has GP4 and GP5 free, also once it has stopped. Without a script, the sketch starts UART MIDI, on its own pins
     - So with such a script, another one can only be sent by USB

@@ -6616,7 +6616,7 @@ TRANSPOSE = 0
 
 # These two start the audio and the MIDI: without them, there is no sound
 synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
-midi_in = MIDIIn.new
+midi_in = MIDIIn.new  # USB and UART MIDI, message by message: only SPMS-1 has it. UART.new, as in PicoRuby, gives the bytes of UART
 
 loop do
   while message = midi_in.read
@@ -6632,7 +6632,7 @@ NOTES = [48, 55, 60, 64, 67, 64, 60, 55]  # C3, G3, C4, E4, G4, E4, C4, G3
 
 # These two start the audio and the MIDI: without them, there is no sound
 synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
-midi_in = MIDIIn.new
+midi_in = MIDIIn.new  # USB and UART MIDI, message by message: only SPMS-1 has it. UART.new, as in PicoRuby, gives the bytes of UART
 
 # Waits, and passes the MIDI on to the synth meanwhile
 def wait_ms(ms, midi_in, synth)
@@ -6659,7 +6659,7 @@ STEP_MS = 125
 
 # These two start the audio and the MIDI: without them, there is no sound
 synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
-midi_in = MIDIIn.new
+midi_in = MIDIIn.new  # USB and UART MIDI, message by message: only SPMS-1 has it. UART.new, as in PicoRuby, gives the bytes of UART
 held    = []
 index   = 0
 
@@ -6695,7 +6695,7 @@ end
 # On Grove Shield for Pi Pico: the knob on A0, the button (Unit Dual Button, blue) on D18; the LED is the one on the board
 # These two start the audio and the MIDI: without them, there is no sound
 synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
-midi_in = MIDIIn.new
+midi_in = MIDIIn.new  # USB and UART MIDI, message by message: only SPMS-1 has it. UART.new, as in PicoRuby, gives the bytes of UART
 
 knob   = ADC.new(26)
 button = GPIO.new(18, GPIO::IN | GPIO::PULL_UP)  # 0 while it is pressed
@@ -6729,7 +6729,7 @@ end
     ['Glowing LED', `# A slow sweep of the filter, which the LED on the board glows with
 # These two start the audio and the MIDI: without them, there is no sound
 synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
-midi_in = MIDIIn.new
+midi_in = MIDIIn.new  # USB and UART MIDI, message by message: only SPMS-1 has it. UART.new, as in PicoRuby, gives the bytes of UART
 led     = PWM.new(25, frequency: 1000, duty: 0)
 
 # Waits, and passes the MIDI on to the synth meanwhile
@@ -6762,7 +6762,7 @@ SCALE       = [0, 2, 4, 7, 9]  # C, D, E, G, A
 
 # These two start the audio and the MIDI: without them, there is no sound
 synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
-midi_in = MIDIIn.new
+midi_in = MIDIIn.new  # USB and UART MIDI, message by message: only SPMS-1 has it. UART.new, as in PicoRuby, gives the bytes of UART
 i2c     = I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2)
 
 # Again until it succeeds: the units take a while to start after the power-on
