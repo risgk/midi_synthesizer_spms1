@@ -4,6 +4,36 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.17.0 (2026-12-27):
+    - Not compatible, for a modified sketch: `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h" ("spms1.ino" before),
+      and `SPMS1_PWM_AUDIO_SUBPERIODS` is 1 or 5 (1, 2, 4 or 8 before)
+    - **The RP2350 is not overclocked any more**: 150 MHz (153.6 MHz before), with I2S and PWM Audio
+        - I2S: `SPMS1_KEEP_SYSTEM_CLOCK` 0 in "spms1_synth.h" sets it to 153.6 MHz as before (see README.md)
+        - PWM Audio: 5 PWM periods a sample, a carrier of 240 kHz (4 and 192 kHz before)
+    - **Lighter**: up to 1161 us of the 1333 us of a buffer on the device, 87% (1238 us, 93%, at v0.15.0)
+        - The lookup tables, the limiter's and the delay's lines and the output buffer are plain memory of the sketch, not Arrays;
+          the sound the same
+        - The delay's lines in 16 bits (floats before): 64 KB less RAM; only the repeats differ, by about -85 dBFS at most
+    - **The MIDI parsed and handled on core 1**, in Ruby compiled by Spinel with the synth ("spms1_midi_parser.rb" is new); core 0
+      only passes the bytes on. mruby/c on core 0 and Arduino MIDI Library are not used by the sketch any more
+        - USB MIDI and UART MIDI are merged by the message, and what a buffer does for MIDI is limited, so that a burst cannot
+          take it over its time
+        - Debug Print: `midi queue` and `clock` in place of `midi max` and `failed`
+    - The synth on core 1 is not held up by core 0
+        - It plays from RAM alone, with nothing read from the flash but for what a message such as Load, Save or Reset asks for
+        - Save: the flash is written by core 0, and the synth runs on meanwhile; it is still taken only while Mute is on
+        - Core 1 goes first where both cores access the same SRAM bank, and its modules are apart from its code
+    - **The synth in other programs (trial)**, as options beside the sketch, which stays the basic one
+        - An API, "spms1_synth.h", to use the synth from C or Ruby, by MIDI bytes; the sketch uses it too. `SPMS1_NO_SAVE` builds it
+          without Save, and `spms1_flash_begin` and `spms1_flash_end` are for a program that writes the flash itself
+        - Without Arduino, on the Pico SDK alone ("pico_sdk", see README.md): the same synth, with USB MIDI, UART MIDI and Save
+        - A gem of PicoRuby and FemtoRuby ("picoruby-spms1"): the synth under R2P2, played by a Ruby script, with I2S or PWM Audio
+          as the script chooses (`SPMS1.new(audio: :pwm)`)
+    - **Auto Play (trial)**: a sequencer that plays a phrase, merged with the MIDI, in SPMS-1 Web and the simulators
+      (`--test-sequencer`), and off in the sketch (`SPMS1_USE_TEST_SEQUENCER`): in C (the default), or in Ruby on mruby/c or mruby
+    - Fixes: Dump (NRPN 117/6) asked by UART MIDI was not sent, and no Dump was, by USB MIDI either, until power-up again
+    - For development: GitHub Actions compares the sound, the registers of the audio output, and the load with those of a build
+      that was right on the device (`--check` of "sim_load"), and builds "pico_sdk" and the gem
 - v0.16.0 (2026-12-25):
     - Not compatible:
         - Reset (NRPN 117/1) and the editor's Init put Initial on (the default patch before)

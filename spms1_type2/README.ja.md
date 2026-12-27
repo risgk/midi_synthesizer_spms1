@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.16.0
+MIDI Synthesizer SPMS-1 (type-2) v0.17.0
 ========================================
 
 - Spinel (Ruby AOT コンパイラ) で作った MIDI シンセサイザー
@@ -36,7 +36,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
         - Pimoroni [Pico Audio Pack](https://shop.pimoroni.com/products/pico-audio-pack) (PIM544)
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC モジュール)
-    - または PWM Audio 出力 (DAC 不要): `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` のコメントを外してください
+    - または PWM Audio 出力 (DAC 不要): "spms1_synth.h" の `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` のコメントを外してください
         - L は GP28、R は GP27 で、Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553) と同じです
         - ピンはアンプかアクティブスピーカーのライン入力につないでください。ピンにヘッドホンやパッシブスピーカーはつながないで
           ください: 大きな電流が流れ、Pico や機器を傷めることがあります
@@ -47,11 +47,19 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
         - RC フィルタを付けない場合は、抵抗か接続先の機器の入力ゲイン (ボリューム) でレベルを下げてください:
           PWM のリップル (3.3 V の矩形波) で入力 (オーディオインターフェースなど) が飽和し、「ピー」という音やノイズが出ることがあります。
           レベルメーターが適正に見えていても起こります
-        - PWM のレベル (3200 段階) は、3 次のノイズシェーピング (v0.14.0 より前は 1 次) と TPDF ディザ付きで量子化されます
-        - 1 サンプルを 4 つの PWM 周期に分けて出力します (PWM キャリア: 48 kHz ではなく 192 kHz)。キャリアをフィルタで取り除きやすく、
-          アクティブスピーカーで「ピー」という音が出にくくなります (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1、2、4、8)
-    - 注意: RP2350 のシステムクロック (sysclk) は 153.6 MHz にオーバークロックされます。設定するのはスケッチ自身の I2S または
-      PWM Audio 出力 ("spms1_pico2_i2s.h" または "spms1_pico2_pwm_audio.h") で、Arduino-Pico の I2S ライブラリではありません
+        - PWM のレベル (3125 段階) は、3 次のノイズシェーピング (v0.14.0 より前は 1 次) と TPDF ディザ付きで量子化されます
+        - 1 サンプルを 5 つの PWM 周期に分けて出力します (PWM キャリア: 48 kHz ではなく 240 kHz)。キャリアをフィルタで取り除きやすく、
+          アクティブスピーカーで「ピー」という音が出にくくなります (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1、5)
+    - RP2350 のシステムクロック (sysclk)
+        - 標準の 150 MHz で、オーバークロックしません。Arduino IDE の "Tools" メニューの "CPU Speed" は 150 MHz のままに
+          してください
+        - 1 サンプルがちょうど 3125 クロックなので、サンプリングレートは Pico のクロックに対して正確に 48 kHz です
+        - I2S
+            - ビットクロック (BCLK) だけは、最大 7 ns ほど間隔が揺れます。ただし、毎サンプル同じ形の揺れです。音に影響が
+              出るとしても 48 kHz の倍数の付近で、高すぎて聞こえません
+            - 上記の DAC は BCLK から内部のクロックを作るので、揺れはそこでさらにならされるはずです
+            - BCLK の揺れもなくすには、"spms1_synth.h" で `SPMS1_KEEP_SYSTEM_CLOCK` を 0 にしてください
+              (153.6 MHz にオーバークロックします)
 
 
 改造に必要なソフトウェア
@@ -67,9 +75,20 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
     - ボード: "Raspberry Pi Pico 2"、"ツール" メニューの USB Stack: "Adafruit TinyUSB"
     - Flash Size: "4MB (no FS)" (デフォルト)。保存したプログラムはファイルシステムの手前に置くので、ファイルシステムの
       あるビルドでは見つけられません
-- Arduino MIDI Library (by Francois Best, lathoub)
-    - このスケッチはバージョン 5.0.2 で動作確認しています: <https://github.com/FortySevenEffects/arduino_midi_library/releases/tag/5.0.2>
-    - 情報: <https://github.com/FortySevenEffects/arduino_midi_library>
+- または、Arduino なしで: [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk)、CMake、GCC 15 (arm-none-eabi)
+    - 同じシンセで、USB MIDI、UART MIDI、保存したプログラムも、USB シリアルの Debug Print も同じです
+    - Pico SDK のバージョン 2.3.1 (サブモジュール "lib/tinyusb" が必要) を使い、実機 (I2S) で確認しています: <https://github.com/raspberrypi/pico-sdk/tree/2.3.1>
+    - "spms1_type2" で、Pico SDK とツールチェインのフォルダーを指定して次を実行し、できた
+      "build/pico_sdk/spms1_pico_sdk.uf2" を Pico 2 にコピーします
+
+      ```
+      cmake -S pico_sdk -B build/pico_sdk -DPICO_SDK_PATH=... -DPICO_TOOLCHAIN_PATH=...
+      cmake --build build/pico_sdk -j
+      ```
+
+    - 1 つ目のコマンドのオプション: `-DSPMS1_PWM_AUDIO=ON` で PWM Audio、`-DSPMS1_NO_SAVE=ON` で Save なし、
+      `-DSPMS1_TEST_SEQUENCER=ON` でフレーズを自動演奏します (MIDI 機器なしのテスト用)
+    - ピンは "pico_sdk/main.c" の先頭にあります
 - Spinel
     - リリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
     - Spinel の出力ファイル "spms1_main.c" に手を入れる必要はありません。Spinel で
@@ -79,8 +98,8 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
       ("spms1/spms1_run.h"。SPMS-1 Web 以外のホストと共有)。
       本スケッチの "spinel_rt_mcu_cold.h" ("spinel_rt.h" の最後で読み込み) が `sp_Spms1_s_process_buffer` を
       `__attribute__((section(".time_critical"), flatten))` 付きで宣言し、シンセ本体を RAM に置きます
-    - 本体が演奏中に呼ぶ関数 ("spms1_midi_state.h" の MIDI 読み出しと "spms1.ino" の音声出力) も
-      `SPMS1_RAM_FUNC` で RAM に置きます。flash にあると、core 0 の MIDI と USB のコードと共有の
+    - 本体が演奏中に呼ぶ関数 ("spms1_midi_state.h" の MIDI 読み出しと "spms1_synth.cpp" の音声出力) も
+      `SPMS1_RAM_FUNC` で RAM に置きます。flash にあると、core 0 の USB のコードと共有の
       XIP キャッシュ経由で読まれ、MIDI が続くとキャッシュが追い出されてシンセのバッファ処理が遅れます
     - シグナルバスはスケッチ側の C 配列で、"spms1_bus.h" にあります。"spinel_rt_mcu_cold.h" が
       "spinel_rt.h" の最後でこれを読み込むので、バスの読み書きは検査付きの Spinel の配列を通らず、
@@ -100,8 +119,12 @@ MIDI Synthesizer SPMS-1 (type-2) v0.16.0
       にあります
 - mruby/c ("spms1/src/mrubyc" に同梱。インストールは不要です)
     - コミット: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
-    - MIDI のハンドラ "spms1_control.rb" をコア 0 で動かす VM です。ハンドラを変更するには、mruby の mrbc も
-      必要です ([Ruby の MIDI ハンドラ](./spms1_development.ja.md#ruby-の-midi-ハンドラ) を参照)
+    - Ruby のシーケンサー "spms1_sequencer.rb" を動かせる VM の 1 つです。シーケンサーはデフォルトでは VM を使わない C のもので、
+      スケッチではオフです。Ruby のものを変更するには、mruby の mrbc も必要です
+      ([C か Ruby のシーケンサー](./spms1_development.ja.md#c-か-ruby-のシーケンサー) を参照)
+- mruby ("spms1/src/mruby" に同梱。インストールは不要です)
+    - リリース: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
+    - シーケンサーを動かせる、もう 1 つの VM です
 - Ruby (CRuby): パッチの番号や初期パッチを変えるとき、モジュールを追加するとき。これらは
   "spms1_patch.yaml" にまとめてあり、`ruby patch_gen/spms1_patch_gen.rb` が "spms1/spms1_patch.rb"
   ("spms1/spms1_main.rb" が読み込みます)、"spms1/spms1_default_patch.h" の初期パッチ (Reset 用に
@@ -244,7 +267,7 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - "MIDI In" の "Browser MIDI Link" は、対応する別のページ ([PRMC-1](https://github.com/risgk/midi_controller_prmc1) Web など) の
       MIDI メッセージを、仮想 MIDI ポートも Web MIDI も使わずに受け取ります。同じ Web ブラウザで、両方を同じサイトで開くか、
       両方をローカルファイルで開きます
-        - お試し・デモ用です。テンポや音の安定が大事な演奏には、実機と MIDI を使ってください
+        - タイミングは Web ブラウザ次第です。テンポや音の安定が大事な演奏には、実機と MIDI を使ってください
     - "SPMS-1 Web (Built-in, +6 dB)": 6 dB 大きく、他の音源に近い音量です (-2 dBFS を超えるピークは丸めます)
         - "+6 dB" なしは実機と同じ音です (実機と比べるときなど)
         - Amp 1 Gain 2 (や Amp 1 Distortion) を大きく上げると、丸めたピークが歪んで聞こえることがあります
@@ -539,7 +562,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - 対象ファイル: `spms1/src/mrubyc/*`
     - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
       一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
-    - "bin" の UF2 ファイルには mruby/c が含まれます。SPMS-1 Web には含まれません
+    - v0.16.0 までの UF2 ファイルと SPMS-1 Web には mruby/c が含まれます。v0.17.0 からのものには、シーケンサーを
+      mruby/c で動かすようにビルドしない限り含まれません
 
 
 UF2 ファイルに含まれる他のソフトウェアのライセンス
@@ -549,7 +573,6 @@ UF2 ファイルに含まれる他のソフトウェアのライセンス
     - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (ArduinoCore-API を含む): LGPL 2.1
     - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
     - [TinyUSB](https://github.com/hathach/tinyusb)、[Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
-    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT
     - [newlib](https://sourceware.org/newlib/): BSD など
     - スケッチから、これらの別の版でビルドし直せます
 - SPMS-1 Web ("spms1_web_synth.js") には、Emscripten の C ライブラリの一部 (Emscripten と musl) も含まれています。ライセンスは

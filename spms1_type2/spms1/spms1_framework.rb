@@ -49,6 +49,7 @@ module Spms1
     ffi_func :get_midi_mute_count,        [:uint8],                  :int32
     ffi_func :get_midi_save_count,        [:uint8],                  :int32
     ffi_func :store_patch_image,          [:uint8],                  :void
+    ffi_func :get_midi_storing,           [],                        :int32
     ffi_func :load_saved_patch,           [:uint8],                  :void
     ffi_func :get_midi_program_count,     [:uint8],                  :int32
     ffi_func :load_program_patch,         [:uint8],                  :void
@@ -71,6 +72,14 @@ module Spms1
     ffi_func :float_min,                  [:float, :float],          :float
     ffi_func :set_chorus_line,            [:int32, :float],          :void
     ffi_func :get_chorus_line,            [:int32],                  :float
+    ffi_func :get_table,                  [:int32, :int32],           :float
+    ffi_func :set_table,                  [:int32, :int32, :float],   :void
+    ffi_func :get_limiter_line,           [:int32],                   :float
+    ffi_func :set_limiter_line,           [:int32, :float],           :void
+    ffi_func :get_delay_line,             [:int32, :int32],           :float
+    ffi_func :set_delay_line,             [:int32, :int32, :float],   :void
+    ffi_func :get_output,                 [:int32, :int32],           :float
+    ffi_func :set_output,                 [:int32, :int32, :float],   :void
   end
 
   # The signal bus, indexed as an Array would be. Its slots are a C array of the host's

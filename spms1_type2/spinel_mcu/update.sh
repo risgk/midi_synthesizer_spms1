@@ -16,7 +16,7 @@
 # and its #include "NAME.inc" #include "NAME_inc.h", NAME_inc.h being NAME.inc under a name the
 # Arduino build copies with the sketch (it leaves .inc files behind); the headers in the two
 # folders name each other by relative paths the same way. The port's headers are in spnl/newlib;
-# spnl/poll.h and the others read them on the device (where ARDUINO is defined) and the computer's
+# spnl/poll.h and the others read them on the device (where ARDUINO is defined, or PICO_ON_DEVICE by the Pico SDK) and the computer's
 # own <poll.h> elsewhere, as the port's headers are newlib's and the simulators are not.
 #
 # Each file changed for the MCU beyond that sits next to its copy in that form, "NAME.orig", and the
@@ -131,7 +131,7 @@ port_header_text() {
   echo "/* $NL_DIR/$2 -- for the MCU, made by spinel_mcu/update.sh: on the device (the Arduino build)"
   echo "   Spinel's lib/newlib/$3, which reads the C library's own and adds what newlib leaves out;"
   echo "   elsewhere (the simulators) the computer's own <$2>. Do not edit. */"
-  echo "#ifdef ARDUINO"
+  echo "#if defined(ARDUINO) || defined(PICO_ON_DEVICE)"
   echo "#include \"${up}newlib/$3\""
   echo "#else"
   echo "#include <$2>"

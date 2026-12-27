@@ -54,7 +54,7 @@ module Spms1
       # Called once the synth has written its default patch and its default CC values, so the
       # patch given here replaces them, as one sent from the editor after power-up does.
       def start_audio
-        @patch.each { |b| parse_midi_byte(b) }
+        write_midi(*@patch)
         @next_event = 0
         @frames = 0
         @pcm = String.new(capacity: @total_frames * 6, encoding: Encoding::BINARY)
@@ -65,7 +65,7 @@ module Spms1
       # them at its next buffer, as it takes MIDI on the device.
       def write_to_audio_buffer(l, r)
         while @next_event < @events.size && @events[@next_event][0] <= @frames
-          @events[@next_event][1].each { |b| parse_midi_byte(b) }
+          write_midi(*@events[@next_event][1])
           @next_event += 1
         end
 

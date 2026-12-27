@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# Marks the functions of mruby/c that the MIDI handlers run (spms1_control.rb on core 0) to go in
+# Marks the functions of mruby/c that a script on core 0 runs (the MIDI handlers did, until v0.16.0) to go in
 # RAM on the device, as MRBC_RAM_FUNC (vm_config.h: the section the sketch's linker script puts in
 # RAM, .time_critical, and nothing on the hosts): from flash they are fetched through the XIP cache,
 # which core 1 shares, and each miss costs both cores. Run it on the vendored sources again after

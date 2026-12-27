@@ -1,9 +1,9 @@
 require_relative 'spms1_framework'
 require_relative 'spms1_dsp'
-# The MIDI handlers in Ruby, with Host, the C functions they call: SPMS-1 Web runs them here, at
-# the start of each buffer (see midi_receive in spms1_control.rb); elsewhere they find nothing to
-# take, mruby/c running them on core 0.
+# The MIDI in Ruby, the parser and the handlers, with Host, the C functions they call: they run here,
+# at the start of each buffer (see midi_receive in spms1_midi_parser.rb).
 require_relative 'spms1_control_host'
+require_relative 'spms1_midi_parser'
 require_relative 'spms1_control'
 # The file of each module class in spms1_patch.yaml, spms1_ and the class in snake case. Written by
 # patch_gen.
@@ -89,9 +89,9 @@ CONTROLLER_SMOOTHING_BLEND = 1.0 - (1.0 - 0.015625 * (48000.0 / SAMPLE_RATE.to_f
 # 11 ms and less, hold nothing of the patch from before Mute on. The delay's line, 340 ms, is left
 # as it is, and its repeats come back with the output, as they would from a delay after the
 # synth. A Save (NRPN 117/2), which comes while Mute is on, is written to the flash once the output
-# is silent: writing it stops both cores for up to 100 ms, while the audio plays the silence the
-# host fills its buffer with (see store_patch_image in spms1_midi_state.h). It is written after
-# the buffer is, outside the span that Debug Print measures. A Program Change to a program kept
+# is silent (see store_patch_image in spms1_midi_state.h), after the buffer is, outside the span that
+# Debug Print measures. On the device core 0 writes it, for up to 100 ms, while the synth runs on,
+# with no MIDI taken and no program put on until then. A Program Change to a program kept
 # fades the output out in the same way, and the program is put back once the output is silent
 # (load_program_patch), after the buffer is written, as a Save is; the output is held silent for
 # OUTPUT_HOLD_BUFFERS after it, so that the lines hold nothing of the patch before, and fades in.
@@ -159,9 +159,6 @@ class Spms1FaderState
   end
 end
 FADER_STATE = Spms1FaderState.new
-
-AUDIO_BUFFER_L = Array.new(AUDIO_BUFFER_WORDS, 0.0)
-AUDIO_BUFFER_R = Array.new(AUDIO_BUFFER_WORDS, 0.0)
 
 # The signal bus: each module's latest output, in its SIGNAL_* slot. Its slots live with the host
 # (SignalBus, in spms1_framework.rb), so they carry across buffers, since a routing with feedback
@@ -712,8 +709,6 @@ def Spms1.process_buffer
   # patch_gen end
   winning_slot = WINNING_SLOT
   order_written = ORDER_WRITTEN
-  audio_buffer_l = AUDIO_BUFFER_L
-  audio_buffer_r = AUDIO_BUFFER_R
   signals = SIGNALS
   fader_state = FADER_STATE
   output_fade_position = fader_state.output_fade_position
@@ -726,9 +721,9 @@ def Spms1.process_buffer
   program_waiting = fader_state.program_waiting
   output_hold_buffers = fader_state.output_hold_buffers
 
-  midi_receive
-
   C.start_debug_measure
+
+  midi_receive
 
   signals[SIGNAL_NOTE_PITCH] = C.get_midi_note_on_pitch(MIDI_CH).to_f * (1.0 / 120.0) - 0.5
   signals[SIGNAL_NOTE_GATE]  = C.get_midi_note_on_state(MIDI_CH).to_f
@@ -763,10 +758,10 @@ def Spms1.process_buffer
     mute_waiting = false
     saving = save_waiting
     save_waiting = false
-    loading = program_waiting
-    program_waiting = false
+    loading = program_waiting && !saving && C.get_midi_storing == 0
+    program_waiting = false if loading
     output_hold_buffers -= (output_hold_buffers > 0) ? 1 : 0
-    output_fade_direction = (!muted && !saving && !loading && output_hold_buffers == 0) ? 1 : 0
+    output_fade_direction = (!muted && !saving && !program_waiting && !loading && output_hold_buffers == 0) ? 1 : 0
   elsif output_fade_position == OUTPUT_FADE_SAMPLES && (muted || mute_waiting || save_waiting || program_waiting)
     output_fade_direction = -1
     output_hold_buffers = OUTPUT_HOLD_BUFFERS
@@ -1024,8 +1019,8 @@ def Spms1.process_buffer
       slot += 1
     end
 
-    audio_buffer_l[i] = signals[source_output_l] * output_gain
-    audio_buffer_r[i] = signals[source_output_r] * output_gain
+    C.set_output(0, i, signals[source_output_l] * output_gain)
+    C.set_output(1, i, signals[source_output_r] * output_gain)
     output_gain += output_gain_step
     i += 1
   end
@@ -1035,7 +1030,7 @@ def Spms1.process_buffer
   C.stop_debug_measure
 
   AUDIO_BUFFER_WORDS.times do |i|
-    C.write_to_audio_buffer(audio_buffer_l[i], audio_buffer_r[i])
+    C.write_to_audio_buffer(C.get_output(0, i), C.get_output(1, i))
   end
 
   # A Save, with the output silent; the output is held silent as long again after it.
@@ -1043,7 +1038,8 @@ def Spms1.process_buffer
     C.store_patch_image(MIDI_CH)
     output_hold_buffers = OUTPUT_HOLD_BUFFERS
   end
-  # A Program Change, with the output silent; the output is held silent after it too.
+  # A Program Change, with the output silent; the output is held silent after it too. One that waits with
+  # a Save comes a buffer after it at least, so that it reads what was saved.
   if loading
     C.load_program_patch(MIDI_CH)
     output_hold_buffers = OUTPUT_HOLD_BUFFERS

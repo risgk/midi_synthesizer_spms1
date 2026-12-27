@@ -33,6 +33,7 @@ module Spms1
     for i in 0...129
       FREQ_TABLE[i] = 440.0 * (2.0 ** ((i.to_f - 69.0) * (1.0 / 12.0)))
     end
+    Dsp.set_table(0, FREQ_TABLE)
 
     def initialize(sample_rate)
       @sample_rate = sample_rate
@@ -425,8 +426,8 @@ module Spms1
       internal_pitch = (pitch + 0.5) * 120.0
       index = internal_pitch.to_i
       fraction = internal_pitch - index.to_f
-      f0 = FREQ_TABLE[index]
-      f1 = FREQ_TABLE[index + 1]
+      f0 = C.get_table(0, index)
+      f1 = C.get_table(0, index + 1)
       f0 + fraction * (f1 - f0)
     end
 

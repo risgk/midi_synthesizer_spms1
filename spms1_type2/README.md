@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.16.0
+MIDI Synthesizer SPMS-1 (type-2) v0.17.0
 ========================================
 
 - MIDI Synthesizer made with Spinel (Ruby AOT Compiler)
@@ -36,7 +36,7 @@ Required Hardware
         - Pimoroni [Pico Audio Pack](https://shop.pimoroni.com/products/pico-audio-pack) (PIM544)
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC Module)
-    - Or PWM Audio output, without a DAC: uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S`
+    - Or PWM Audio output, without a DAC: uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` in "spms1_synth.h"
         - L on GP28 and R on GP27, as on the Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553)
         - Connect the pins to a line input of an amplifier or an active speaker. Do not connect headphones or a
           passive speaker to the pins: a large current may flow and damage the Pico or the devices
@@ -49,11 +49,17 @@ Required Hardware
         - Without the RC filter, reduce the level with resistors or the input gain (volume) of the connected device:
           the PWM ripple (3.3 V square waves) may saturate the input (e.g. of an audio interface) and cause beeps or noises,
           even when its level meter looks fine
-        - The PWM level (3200 steps) is quantized with 3rd-order noise shaping (1st-order before v0.14.0) and TPDF dither
-        - Each sample is split into 4 PWM periods (PWM carrier: 192 kHz instead of 48 kHz), so the carrier is easier to filter out
-          and less likely to cause beeps or whines in active speakers (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1, 2, 4, or 8)
-    - NOTE: The RP2350 system clock (sysclk) changes to overclocked 153.6 MHz, set by the sketch's own I2S or PWM Audio output
-      ("spms1_pico2_i2s.h" or "spms1_pico2_pwm_audio.h"), not by the Arduino-Pico I2S library
+        - The PWM level (3125 steps) is quantized with 3rd-order noise shaping (1st-order before v0.14.0) and TPDF dither
+        - Each sample is split into 5 PWM periods (PWM carrier: 240 kHz instead of 48 kHz), so the carrier is easier to filter out
+          and less likely to cause beeps or whines in active speakers (`SPMS1_PWM_AUDIO_SUBPERIODS`: 1 or 5)
+    - System clock (sysclk) of the RP2350
+        - The standard 150 MHz, not overclocked. Leave "CPU Speed" in the "Tools" menu of the Arduino IDE at 150 MHz
+        - One sample takes exactly 3125 clock cycles, so the sampling rate is exactly 48 kHz of the Pico's clock
+        - I2S
+            - Only the bit clock (BCLK) is slightly uneven, by up to 7 ns, but in the same pattern every sample. What this could
+              add to the sound is around multiples of 48 kHz, too high to hear
+            - The DACs above make their own internal clock from BCLK, which should even it out further
+            - For an even BCLK, set `SPMS1_KEEP_SYSTEM_CLOCK` to 0 in "spms1_synth.h": overclocked 153.6 MHz
 
 
 Required Software for Modification
@@ -69,9 +75,20 @@ Required Software for Modification
     - Board: "Raspberry Pi Pico 2", with USB Stack: "Adafruit TinyUSB" in the "Tools" menu
     - Flash Size: "4MB (no FS)", the default: the programs saved are kept below the file system, and a build with one
       would not find them
-- Arduino MIDI Library (by Francois Best, lathoub)
-    - This sketch is tested with version 5.0.2: <https://github.com/FortySevenEffects/arduino_midi_library/releases/tag/5.0.2>
-    - Info: <https://github.com/FortySevenEffects/arduino_midi_library>
+- Or, without Arduino: [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk), CMake, and GCC 15 (arm-none-eabi)
+    - The same synth, with the same USB MIDI, UART MIDI and programs, and the same Debug Print on the USB serial
+    - This is tested, on the device with I2S, with version 2.3.1 of the Pico SDK (with its submodule "lib/tinyusb"): <https://github.com/raspberrypi/pico-sdk/tree/2.3.1>
+    - Run these in "spms1_type2", with the folders of the Pico SDK and of the toolchain; then copy
+      "build/pico_sdk/spms1_pico_sdk.uf2" to the Pico 2
+
+      ```
+      cmake -S pico_sdk -B build/pico_sdk -DPICO_SDK_PATH=... -DPICO_TOOLCHAIN_PATH=...
+      cmake --build build/pico_sdk -j
+      ```
+
+    - Options, for the first command: `-DSPMS1_PWM_AUDIO=ON` for PWM Audio, `-DSPMS1_NO_SAVE=ON` for no Save, and
+      `-DSPMS1_TEST_SEQUENCER=ON` to have a phrase played, for a test with no MIDI device
+    - The pins are at the top of "pico_sdk/main.c"
 - Spinel
     - Release: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
     - The Spinel output file "spms1_main.c" needs no editing. Spinel writes it with
@@ -83,8 +100,8 @@ Required Software for Modification
       `sp_Spms1_s_process_buffer` with `__attribute__((section(".time_critical"), flatten))`, which puts
       the synth core in RAM
     - What the core calls while it plays, the MIDI accessors in "spms1_midi_state.h" and the audio
-      output in "spms1.ino", is put in RAM as well, with `SPMS1_RAM_FUNC`. From flash it would be
-      fetched through the XIP cache, which core 0's MIDI and USB code shares, and a burst of MIDI
+      output in "spms1_synth.cpp", is put in RAM as well, with `SPMS1_RAM_FUNC`. From flash it would be
+      fetched through the XIP cache, which core 0's USB code shares, and a burst of MIDI
       would slow the synth's buffer by evicting it
     - The signal bus is a C array of the sketch's, in "spms1_bus.h", which "spinel_rt_mcu_cold.h"
       includes at the end of "spinel_rt.h", so that a bus read or write inlines as one load or store
@@ -104,8 +121,11 @@ Required Software for Modification
       why they are needed
 - mruby/c (vendored in "spms1/src/mrubyc"; nothing to install)
     - Commit: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
-    - The VM that runs the MIDI handlers, "spms1_control.rb", on core 0. To change the handlers, mrbc from mruby is
-      needed too (see [MIDI Handlers in Ruby](./spms1_development.md#midi-handlers-in-ruby))
+    - One of the VMs that can run the sequencer in Ruby, "spms1_sequencer.rb"; by default the sequencer is the one in C, with no VM, and is off in the
+      sketch. To change the one in Ruby, mrbc from mruby is needed too (see [Sequencer in C or Ruby](./spms1_development.md#sequencer-in-c-or-ruby))
+- mruby (vendored in "spms1/src/mruby"; nothing to install)
+    - Release: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
+    - The other VM that can run the sequencer
 - Ruby (CRuby), to change the patch's numbers or the default patch, or to add a module: they are
   kept in "spms1_patch.yaml", and `ruby patch_gen/spms1_patch_gen.rb` writes them out to
   "spms1/spms1_patch.rb" (read by "spms1/spms1_main.rb"), the default patch of "spms1/spms1_default_patch.h"
@@ -255,7 +275,7 @@ its programs #0-7, which Program Change #0-7 puts back.
     - "Browser MIDI Link" in "MIDI In" takes the MIDI messages from another page of the same Web browser which supports it (e.g.
       [PRMC-1](https://github.com/risgk/midi_controller_prmc1) Web), with no virtual MIDI port and no Web MIDI.
       Both pages must be on the same site, or both must be local files
-        - It is for trying out and demos: for a steadier tempo and sound, use the devices with MIDI
+        - The timing depends on the Web browser: for a steadier tempo and sound, use the devices with MIDI
     - "SPMS-1 Web (Built-in, +6 dB)": 6 dB louder, closer to other sounds (the peaks above -2 dBFS rounded off)
         - Without "+6 dB", it sounds as the device does (e.g. to compare with it)
         - With Amp 1 Gain 2 (or Amp 1 Distortion) turned well up, the peaks rounded off can be heard as distortion
@@ -519,7 +539,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-- Target files: `spms1/re_*.*`, `spms1/unicase.*`, `spms1/mruby_bigint*.*`, `spms1/mruby_dtoa*.*`, and `spms1/sp_bigint.h`, which Spinel took from mruby
+- Target files: `spms1/re_*.*`, `spms1/unicase.*`, `spms1/mruby_bigint*.*`, `spms1/mruby_dtoa*.*`, and `spms1/sp_bigint.h`, which Spinel took from mruby; and `spms1/src/mruby/*`
   (some parts are Spinel's own)
 
 
@@ -563,7 +583,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Target files: `spms1/src/mrubyc/*`
     - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
       go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
-    - The UF2 files in "bin" contain mruby/c. SPMS-1 Web does not
+    - The UF2 files and SPMS-1 Web up to v0.16.0 contain mruby/c. Those since v0.17.0 do not, unless built with the
+      sequencer run on it
 
 
 Licenses of Other Software in the UF2 Files
@@ -573,7 +594,6 @@ Licenses of Other Software in the UF2 Files
     - [Arduino-Pico](https://github.com/earlephilhower/arduino-pico) (with ArduinoCore-API): LGPL 2.1
     - [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk): BSD 3-Clause
     - [TinyUSB](https://github.com/hathach/tinyusb) and [Adafruit TinyUSB Library for Arduino](https://github.com/adafruit/Adafruit_TinyUSB_Arduino): MIT
-    - [Arduino MIDI Library](https://github.com/FortySevenEffects/arduino_midi_library): MIT
     - [newlib](https://sourceware.org/newlib/): BSD and others
     - They can be built again with other versions of these, from the sketch (see [Required Software for Modification](#required-software-for-modification))
 - SPMS-1 Web ("spms1_web_synth.js") also contains parts of the C library of Emscripten (Emscripten and musl). Their licenses are in

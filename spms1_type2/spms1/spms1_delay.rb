@@ -35,9 +35,9 @@ module Spms1
     # the two samples the interpolation reads; a higher sample rate would need it longer.
     # Reading reaches back 16384 samples at most, to the slot about to be written, which still
     # holds its oldest sample; a delay of 16384 or more would read back the newest one.
-    # Array.new(16384, 0.0) grows by pushes to a capacity of 17407, 68 KB of floats, and on the
-    # way there briefly holds the 34 KB it grew from as well. There is one for each side, 136 KB
-    # in all, allocated one after the other, so the 34 KB is held only once at a time.
+    # There is one for each side, in the host's memory rather than an Array, and in 16 bits: 64 KB
+    # in all (spms1_dsp.h). What is written, within one unit as above, is truncated toward 0 there,
+    # so the repeats still die away to silence.
     DELAY_LINE_SIZE = 16384
     DELAY_LINE_MASK = DELAY_LINE_SIZE - 1
 
@@ -77,8 +77,11 @@ module Spms1
       # arithmetic on a constant.
       @time_slew_up = TIME_SLEW * CONTROL_RATE_DIVISOR
       @time_slew_down = -@time_slew_up
-      @delay_line_l = Array.new(DELAY_LINE_SIZE, 0.0)
-      @delay_line_r = Array.new(DELAY_LINE_SIZE, 0.0)
+      # The lines are the host's (spms1_dsp.h, SPMS1_DELAY_LINE_SIZE the same), channel 0 L and 1 R
+      DELAY_LINE_SIZE.times do |i|
+        C.set_delay_line(0, i, 0.0)
+        C.set_delay_line(1, i, 0.0)
+      end
       # One write index for both lines, which are read at the same delay.
       @write_index = 0
       # The states of the low pass filters in the loops.
@@ -177,21 +180,21 @@ module Spms1
       fraction = @delay - whole.to_f
       newer_index = (@write_index - whole) & DELAY_LINE_MASK
       older_index = (@write_index - whole - 1) & DELAY_LINE_MASK
-      newer_l = @delay_line_l[newer_index]
-      older_l = @delay_line_l[older_index]
+      newer_l = C.get_delay_line(0, newer_index)
+      older_l = C.get_delay_line(0, older_index)
       delayed_l = newer_l + fraction * (older_l - newer_l)
-      newer_r = @delay_line_r[newer_index]
-      older_r = @delay_line_r[older_index]
+      newer_r = C.get_delay_line(1, newer_index)
+      older_r = C.get_delay_line(1, older_index)
       delayed_r = newer_r + fraction * (older_r - newer_r)
 
       # A gentle low pass in each loop: 0.75 of what goes in and 0.25 of the last
       # value, so each repeat comes back a little darker than the one before.
       loop_input_l = input_l * 0.5 + delayed_l * @current_feedback
       @filtered_l = loop_input_l + (@filtered_l - loop_input_l) * 0.25
-      @delay_line_l[@write_index] = @filtered_l
+      C.set_delay_line(0, @write_index, @filtered_l)
       loop_input_r = input_r * 0.5 + delayed_r * @current_feedback
       @filtered_r = loop_input_r + (@filtered_r - loop_input_r) * 0.25
-      @delay_line_r[@write_index] = @filtered_r
+      C.set_delay_line(1, @write_index, @filtered_r)
 
       @output_wet_l = delayed_l
       @output_wet_r = delayed_r

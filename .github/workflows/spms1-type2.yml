@@ -22,8 +22,10 @@ permissions:
 env:
   ARDUINO_CLI_VERSION: '1.5.1'
   ARDUINO_PICO_VERSION: '6.5.0'  # The same as "This sketch is tested with version ..." in spms1_type2/README.md
-  MIDI_LIBRARY_VERSION: '5.0.2'
   ARDUINO_PICO_INDEX_URL: 'https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json'
+  PICO_SDK_VERSION: '2.3.1'  # The same as the README names
+  ARM_GCC_VERSION: '15.2.1-1.1'
+  PICORUBY_VERSION: '4.1.0'  # The same as spms1_type2/picoruby-spms1/README.md names
   EMSDK_VERSION: '6.0.12'  # Emscripten, for SPMS-1 Web (the version spms1_type2/web/README.md names)
   EMSDK_QUIET: '1'
   UF2_FQBN: 'rp2040:rp2040:rpipico2:usbstack=tinyusb'
@@ -46,11 +48,10 @@ jobs:
           curl -fsSL "https://downloads.arduino.cc/arduino-cli/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz" | tar -xz -C "$RUNNER_TEMP" arduino-cli
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
-      - name: Install the core and the library
+      - name: Install the core
         run: |
           arduino-cli core update-index --additional-urls "$ARDUINO_PICO_INDEX_URL"
           arduino-cli core install "rp2040:rp2040@$ARDUINO_PICO_VERSION" --additional-urls "$ARDUINO_PICO_INDEX_URL"
-          arduino-cli lib install "MIDI Library@$MIDI_LIBRARY_VERSION"
 
       - name: Build (I2S and PWM Audio)
         id: build
@@ -63,16 +64,81 @@ jobs:
           arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/i2s" spms1
           cp "$RUNNER_TEMP/out/i2s/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_i2s.ino.uf2"
 
-          # PWM Audio: "spms1/spms1.ino" with SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S uncommented
-          sed -i 's|^//#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|' spms1/spms1.ino
-          grep -q '^#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S' spms1/spms1.ino
+          # PWM Audio: "spms1/spms1_synth.h" with SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S uncommented
+          sed -i 's|^//#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S|' spms1/spms1_synth.h
+          grep -q '^#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S' spms1/spms1_synth.h
           arduino-cli compile --fqbn "$UF2_FQBN" --output-dir "$RUNNER_TEMP/out/pwm_audio" spms1
           cp "$RUNNER_TEMP/out/pwm_audio/spms1.ino.uf2" "$RUNNER_TEMP/uf2/spms1_pwm_audio.ino.uf2"
+
+      # Against the build that was right on the device (see Load Estimate in spms1_development.md)
+      - name: Compare the sound, the registers, and the load in an emulator
+        run: |
+          pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
+          python3 sim_load/spms1_load_estimate.py "$RUNNER_TEMP/out/i2s/spms1.ino.elf" --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
 
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ steps.build.outputs.name }}
           path: ${{ runner.temp }}/uf2
+
+  # Without Arduino, on the Pico SDK alone ("pico_sdk"), an option beside the sketch: that it builds, and with I2S, that it does what
+  # the sketch does. The commit job does not wait for it
+  pico-sdk:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        options: ['', '-DSPMS1_PWM_AUDIO=ON -DSPMS1_NO_SAVE=ON -DSPMS1_TEST_SEQUENCER=ON']
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install the Pico SDK and GCC (arm-none-eabi)
+        run: |
+          git clone -q --depth 1 -b "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
+          git -C "$RUNNER_TEMP/pico-sdk" submodule update -q --init --depth 1 lib/tinyusb
+          mkdir "$RUNNER_TEMP/gcc"
+          curl -fsSL "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v$ARM_GCC_VERSION/xpack-arm-none-eabi-gcc-$ARM_GCC_VERSION-linux-x64.tar.gz" | tar -xz -C "$RUNNER_TEMP/gcc" --strip-components 1
+
+      - name: Build
+        run: |
+          cmake -S pico_sdk -B build/pico_sdk -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" -DPICO_TOOLCHAIN_PATH="$RUNNER_TEMP/gcc" ${{ matrix.options }}
+          cmake --build build/pico_sdk -j"$(nproc)"
+
+      # Against the build that was right on the device (see Load Estimate in spms1_development.md)
+      - name: Compare the sound, the registers, and the load in an emulator
+        if: matrix.options == ''
+        run: |
+          pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
+          python3 sim_load/spms1_load_estimate.py build/pico_sdk/spms1_pico_sdk.elf --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
+
+  # The gem of PicoRuby and FemtoRuby ("picoruby-spms1", a trial), in R2P2 for Pico 2: only to see that it builds. The
+  # commit job does not wait for it
+  picoruby-gem:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        vm: [femtoruby, picoruby]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Get PicoRuby and GCC (arm-none-eabi)
+        run: |
+          git clone -q --depth 1 -b "$PICORUBY_VERSION" https://github.com/picoruby/picoruby.git "$RUNNER_TEMP/picoruby"
+          cd "$RUNNER_TEMP/picoruby"
+          git submodule update -q --init --depth 1 --jobs 4 mrbgems/mruby-bin-mrbc mrbgems/mruby-compiler mrbgems/picoruby-littlefs/lib/littlefs \
+            mrbgems/picoruby-machine/lib/estalloc mrbgems/picoruby-mruby/lib/mruby mrbgems/picoruby-mrubyc/lib/mrubyc \
+            mrbgems/picoruby-regexp_light/lib/regex_light
+          rake r2p2:setup
+          mkdir "$RUNNER_TEMP/gcc"
+          curl -fsSL "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v$ARM_GCC_VERSION/xpack-arm-none-eabi-gcc-$ARM_GCC_VERSION-linux-x64.tar.gz" | tar -xz -C "$RUNNER_TEMP/gcc" --strip-components 1
+
+      - name: Add the gem, and build
+        run: |
+          ruby picoruby-spms1/install.rb "$RUNNER_TEMP/picoruby"
+          cd "$RUNNER_TEMP/picoruby"
+          PATH="$RUNNER_TEMP/gcc/bin:$PATH" CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" rake r2p2:${{ matrix.vm }}:pico2:prod
+          "$RUNNER_TEMP/gcc/bin/arm-none-eabi-nm" build/r2p2/${{ matrix.vm }}/pico2/prod/R2P2-*.elf > symbols.txt
+          grep -w spms1_start symbols.txt && grep -w __wrap_flash_range_erase symbols.txt
 
   # SPMS-1 Web ("spms1_web_synth.js", for "spms1_editor.html")
   web:
@@ -117,7 +183,7 @@ jobs:
       - name: Check that the files generated from spms1_patch.yaml are up to date
         run: ruby patch_gen/spms1_patch_gen.rb --check
 
-      # mrbc, for the bytecode of the MIDI handlers in Ruby (spms1/control_gen.sh): mruby 4.1.1, the
+      # mrbc, for the bytecode of the sequencer in Ruby (spms1/sequencer_gen.sh): mruby 4.1.1, the
       # version the one committed was made with
       - uses: actions/cache@v6
         id: mruby-cache
@@ -132,15 +198,15 @@ jobs:
           cd ~/mruby
           rake -j"$(nproc)"
 
-      - name: Check that the bytecode of the MIDI handlers is up to date
+      - name: Check that the bytecode of the sequencer is up to date
         run: |
-          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/control_gen.sh
-          if ! git diff --exit-code --stat -- spms1/spms1_control_bytecode.c; then
-            echo "::error file=spms1_type2/spms1/spms1_control_bytecode.c::spms1_control_bytecode.c is not what mrbc makes of spms1_control.rb: run spms1/control_gen.sh and commit it"
+          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/sequencer_gen.sh
+          if ! git diff --exit-code --stat -- spms1/spms1_sequencer_bytecode.c; then
+            echo "::error file=spms1_type2/spms1/spms1_sequencer_bytecode.c::spms1_sequencer_bytecode.c is not what mrbc makes of spms1_synth.rb and spms1_sequencer.rb: run spms1/sequencer_gen.sh and commit it"
             exit 1
           fi
 
-      - name: Check that the functions of mruby/c the handlers run are marked for RAM
+      - name: Check that the functions of mruby/c are marked for RAM
         run: |
           ruby mrubyc_mcu/mark_ram.rb
           if ! git diff --exit-code --stat -- spms1/src/mrubyc; then
@@ -155,6 +221,15 @@ jobs:
 
       - name: Build sim_render
         run: sh sim_render/build.sh --no-spinel
+
+      - name: Check that the sequencer plays the same in C, and in Ruby on mruby/c and mruby
+        run: |
+          for vm in c mruby mrubyc; do
+            SPMS1_TEST_SEQUENCER=$vm sh sim_render/build.sh --no-spinel
+            build/sim_render/spms1_render --test-sequencer --seconds 2 --out "build/sequencer_$vm.wav"
+          done
+          cmp build/sequencer_c.wav build/sequencer_mrubyc.wav
+          cmp build/sequencer_c.wav build/sequencer_mruby.wav
 
       - name: Check that types agree across the runtime (LTO)
         run: sh spinel_mcu/lto_type_check.sh

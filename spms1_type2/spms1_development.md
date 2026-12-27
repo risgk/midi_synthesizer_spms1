@@ -15,13 +15,12 @@ MIDI Synthesizer SPMS-1 (type-2): Development
     - `min` and `max`: the time of a buffer of 64 samples in us, since the last report, against
       the 1333 us it lasts; `min` is the synth alone, and the gap up to `max` is what core 0 and the
       interrupts take from it
-    - `gc roots` and `peak`: the GC roots in use, sampled, for sizing `sp_gc_roots`; then `midi max`, the
-      longest a MIDI message took core 0's handlers in Ruby (see MIDI Handlers in Ruby) since the last report,
-      in us, and `failed`, 0 while their VM runs (1-4 if it stopped, and the MIDI goes unhandled)
+    - `gc roots` and `peak`: the GC roots in use, sampled, for sizing `sp_gc_roots`; then `midi queue`, the most
+      bytes of MIDI that waited for core 1 on a port since the last report
     - `underruns`: how many times the output's DMA has passed the synth since the start, a click
       each while anything sounds; it should stay at 0. The writes to the output come after the span
       `min` and `max` measure, about 40 us a buffer with PWM Audio and less with I2S, so a count
-      here is the first sign that a buffer runs over
+      here is the first sign that a buffer runs over; then `clock`, the system clock in kHz
     - `patch`, after a blank line: the name of the patch the synth has (channel 1), and `#0`-`#7` on the lines below:
       those of the programs kept ("---" for none), one a report in turn, all of them in about 2 s;
       every report prints the same bytes, so that it costs core 0 the same whatever changed
@@ -39,14 +38,27 @@ MIDI Synthesizer SPMS-1 (type-2): Development
   a buffer, though `max` never showed it, as core 0's use of the flash held the calls up now and
   then; truncating them in an instruction instead brought `underruns` to 0. As a buffer takes about the same time whatever comes (see Writing a Module), the maximum
   is what to watch, and `underruns` says whether it ever ran over
-- Core 0 reads MIDI, then sleeps for 1 ms (`delay(1)`): 4 bytes of USB MIDI and 8 of UART MIDI a
-  loop, more than the about 3.2 bytes that 31250 bps brings; a message is taken at the next buffer.
-  Each message is handled in Ruby on mruby/c (see MIDI Handlers in Ruby), before the next is read
+- A buffer takes nothing from the flash, code or data, so that the synth does not wait for what core 0 does
+  with it: `Spms1.process_buffer` and what it calls are in `.time_critical`, which is in RAM, and
+    - `memset`, which GCC calls by itself to clear the GC root frames, is `spms1_ram_memset` ("spms1_synth.cpp"),
+      by the name "spinel_rt_mcu_head.h" gives it
+    - "spinel_rt_mcu_cold.h" defines `SP_GC_SLOT_PTR` of the runtime again, set a member at a time, as GCC keeps a
+      template of the compound literal in the flash
+    - `loop1` enters `Spms1_main_try`, which calls `setjmp` in the flash, once for all of the buffers
+      (`spms1_process_buffers` in "spms1_run.h")
+
+  `sh sim_load/estimate.sh` lists what is taken from the flash, or prints `from the flash: nothing`; it does not run the
+  code that writes the output. The exception is what a message asks for (Load, Save, Reset and the like)
+- Core 0 passes the bytes of USB MIDI and UART MIDI on to a queue for each, as many as there are and
+  fit, then sleeps for 1 ms (`delay(1)`). Core 1 parses and handles them, in Ruby, at the start of the
+  next buffer (see MIDI in Ruby)
 - Mute (NRPN 117/0) fades the output out and in over 4 ms, and holds it silent for 9 buffers at
   least, which flushes the chorus and the limiter's look-ahead; the modules keep running
-- Save (NRPN 117/2) is written once the output is silent, by core 1: silence for the whole ring,
-  then the program's sector of the flash, erased and written only if it differs, which stops core
-  0 for about 50-100 ms. The 8 programs take a 4 KB sector each, the 32 KB below the file system
+- Save (NRPN 117/2) is written once the output is silent, by core 0: core 1
+  leaves the image in RAM and asks for it, and `spms1_task`, which the sketch calls in its loop, erases and
+  writes the program's sector of the flash, only if it differs. That stops core 0 for about 50-100 ms, but not
+  the synth, which plays on from RAM. The flash cannot be read meanwhile, so until it is written core 1 takes no MIDI
+  and puts no program on (`get_midi_storing`), and what it calls to ask is in RAM. The 8 programs take a 4 KB sector each, the 32 KB below the file system
   (none) and the EEPROM's sector at the end of the flash, unused but for the patch Save kept there
   before v0.8.0, read as program #0 until #0 is saved; the sketch keeps nothing if it reaches them.
   The image and its checks are described in "spms1_midi_state.h"
@@ -64,10 +76,9 @@ MIDI Synthesizer SPMS-1 (type-2): Development
 ## PC Simulators
 
 The C hosts ("sim_spinel", "sim_render", and SPMS-1 Web in "web") keep the MIDI with the sketch's own
-"spms1_midi_state.h", the tables "spms1_main.rb" reads and the handlers that fill them, so a change
-there reaches the device and all of them at once. sim_spinel and sim_render run the handlers in Ruby
-on mruby/c, as the sketch does, and SPMS-1 Web runs the same handlers compiled by Spinel with the synth
-(see MIDI Handlers in Ruby). They take the signal bus and the run order from the
+"spms1_midi_state.h", the tables "spms1_main.rb" reads, so a change there reaches the device and all of
+them at once, and run the same parser and handlers in Ruby, compiled by Spinel with the synth
+(see MIDI in Ruby). They take the signal bus and the run order from the
 sketch's "spms1_bus.h" as well, and the reads of the CC values and the NRPN table from "spms1_midi_read.h",
 which "spms1_midi_state.h" includes. "sim_cruby" keeps a Ruby copy of both in "sim_cruby/spms1_c_midi.rb".
 
@@ -132,41 +143,77 @@ plugin for the audio).
       Keep a render that has to pass to about 4 s, or take the chorus out of it with its Mix or Depth
 
 
-## MIDI Handlers in Ruby
+## MIDI in Ruby
 
-The MIDI is handled in Ruby: "spms1/spms1_control.rb", run by mruby/c on core 0 of the device, while
-core 1 runs the synth that Spinel made of the other .rb files, and in SPMS-1 Web compiled by Spinel
-with the synth. The handlers fill the tables of "spms1_midi_state.h", which the synth reads, as the C
-handlers there do: notes (with the one-note legato), CCs (the NRPNs and the Channel Mode among them),
-the system entries, Program Change, Pitch Bend, and the SysEx of NRPN values and of the name. The
-tables, and the work on whole patches (Reset, Save, Load, the flash), stay in C, which the handlers
-call through the module `Host`: its methods are the C functions of the same names in
-"spms1_midi_state.h".
+The MIDI is parsed and handled in Ruby, compiled by Spinel with the synth, so that it runs on core 1 of the
+device, and the same in sim_spinel, sim_render and SPMS-1 Web. The host only passes the bytes on.
 
-- The files, by who runs them:
+- "spms1/spms1_midi_parser.rb": from the bytes to messages. `midi_receive`, which the synth calls at the start
+  of each buffer, takes at most 16 bytes, of all the ports in turn (12,000 bytes a second, about four times
+  what a MIDI cable brings); the values of a SysEx are written 16 a buffer; and after work on a whole patch
+  (Reset, Save, Load, Clear) no byte is taken for 8 buffers. The rest waits in the queue, in order, so that a burst of
+  MIDI cannot take a buffer over its time
+- "spms1/spms1_control.rb": the handlers, which fill the tables of "spms1_midi_state.h" that the synth reads:
+  notes (with the one-note legato), CCs (the NRPNs and the Channel Mode among them), the system entries,
+  Program Change, Pitch Bend, and the SysEx of NRPN values and of the name
+- The tables, and the work on whole patches (Reset, Save, Load, the flash), stay in C, which the handlers
+  call through the module `Host`, declared in "spms1/spms1_control_host.rb" (`ffi_func`): its methods are the
+  C functions of the same names in "spms1_midi_state.h"
+- The ports (USB, UART, and the sequencer) are merged by the message: each has a queue and a parser of its own, so
+  a message on one may come while another's is not complete
+- "sim_cruby" runs the same .rb files on CRuby, with the tables and `Host` in Ruby ("sim_cruby/spms1_c_midi.rb"). After a
+  change to the .rb files, regenerate "spms1/spms1_main.c" as after any change to the synth's
 
-  | File | mruby/c (core 0; sim_spinel, sim_render) | Spinel (the synth; SPMS-1 Web) |
-  |---|---|---|
-  | "spms1_control.rb": the handlers, and `midi_receive`, which takes the messages until `Host.receive_midi_message` gives -1 | yes | yes, required by "spms1_main.rb" |
-  | "spms1_control_loop.rb": `while true; midi_receive; end` | yes | no |
-  | `Host` | defined in C, "spms1_control.c" | declared by "spms1_control_host.rb" (`ffi_func`) |
-  | Where a message comes from | each one resumes the VM, which stops in `Host.receive_midi_message` with none left; handled before the call returns, on the core that called | the synth calls `midi_receive` at the start of each buffer; the bytes kept in a queue (`SPMS1_CONTROL_QUEUE`) are parsed there one message at a time |
 
-- On the device, and in sim_spinel and sim_render, the synth's call finds no message
-  (`receive_midi_message` gives -1): a message is taken at the next buffer, as before, and core 1
-  is the same (estimated 1358 / 1360 us either way). SPMS-1 Web defines `SPMS1_CONTROL_QUEUE`: its
-  MIDI comes while the synth waits for the next block, in the middle of a call to Spinel's code,
-  which cannot take another, so the handlers run in the synth's own call instead. Any host that
-  defines neither runs the C handlers in "spms1_midi_state.h"; "sim_cruby/spms1_c_midi.rb" is a Ruby
-  copy of those for CRuby. A change to the handlers goes in both "spms1_control.rb" and
-  "spms1_midi_state.h"
-- The handlers are methods of the top level (`midi_*`) and the constants are top-level ones: mruby/c
-  looks a constant up from a module's method by its nested name, made and searched as a string each
-  time, which took each message about 30% more
-- After a change to "spms1_control.rb" or "spms1_control_loop.rb", run `sh spms1/control_gen.sh`
-  (mrbc from mruby 4.x on the PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode
-  the sketch loads, "spms1/spms1_control_bytecode.c", kept here so that building the sketch needs no
-  mrbc. Then regenerate "spms1/spms1_main.c" as after any change to the synth's .rb files
+## API
+
+"spms1/spms1_synth.h" is the synth as a part of another program, a trial: `spms1_start` starts it on core 1,
+`spms1_midi_write` sends it MIDI bytes, and `spms1_task`, called often from core 0's loop, writes a Save to the flash.
+That is all a program needs, as everything the synth does is asked for in MIDI. `spms1_midi_read` gives what it sends back (a Dump), and `spms1_get_status` what Debug Print shows.
+
+- "spms1/spms1_synth.cpp" has it for the device, on Arduino-Pico, and "spms1/spms1.ino" is a program on it: USB
+  MIDI, UART MIDI and Debug Print. "spms1/spms1_synth_host.h" has it for the simulators and SPMS-1 Web
+- For a program in Ruby, "spms1/spms1_synth.rb" is a class, `SPMS1`, with `write` as that of PicoRuby's UART has it,
+  and "spms1/spms1_synth_mrubyc.c" what it calls, for mruby/c. "spms1/spms1_synth_midibase.rb" makes it a sink of
+  picoruby-midibase
+- "picoruby-spms1" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), a trial (see "picoruby-spms1/README.md")
+- A program that writes the flash itself does it between `spms1_flash_begin` and `spms1_flash_end`: the synth then keeps
+  to what is in RAM, and the MIDI waits
+- Without Arduino, on the Pico SDK alone, "pico_sdk/CMakeLists.txt" builds "spms1_synth.cpp" with "pico_sdk/main.c", a
+  program that does what the sketch does (see "Required Software for Modification" in README.md for the commands)
+    - In an emulator, the sound and what is written to the registers of the audio output are the same as the sketch's
+    - Use GCC 15, the one Raspberry Pi's tools give with the Pico SDK 2.3: the load is about the same as the sketch's. GCC 13,
+      as of some Linux distributions, makes code that takes almost all of the budget
+- Save writes the flash below its last 4 KB sector. In a program that has something else there, such as a file
+  system, build with `SPMS1_NO_SAVE` ("spms1_synth.h", or `-DSPMS1_NO_SAVE=ON` with the Pico SDK): no Save, and the flash is not touched
+
+
+## Sequencer in C or Ruby
+
+A sequencer that plays a phrase, a trial of a program on the API: it sends MIDI as one more port, merged with
+the others. The same phrase in three ways, one of which is built; the output is the same to the bit:
+
+| `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | File | Flash | RAM | A note, on or off |
+| :-- | :-- | :-- | --: | --: | --: |
+| `..._NONE` (the default) | `c` | "spms1_sequencer_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
+| `..._MRUBYC` | `mrubyc` | "spms1_sequencer.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
+| `..._MRUBY` | `mruby` | "spms1_sequencer.rb" on mruby | 164 KB | 0.5 KB, and 33 KB of the heap | about 10,000 (60,000 with a GC) |
+
+(On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
+
+- In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_TEST_SEQUENCER=mrubyc` before it for another), then `--test-sequencer`
+- In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_TEST_SEQUENCER` as well), then "Auto Play" of the editor
+- In the sketch: uncomment `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino" (off by default), and choose `SPMS1_TEST_SEQUENCER_VM` in
+  "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
+- mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` defined for each
+  ("spms1_synth_mrubyc.c", "spms1_synth_mruby.c")
+- `sleep_ms` gives the time back, by stopping the VM (mruby/c) or by yielding from the Fiber the script runs in
+  (mruby), and `spms1_sequencer_run`, which the host calls over and over, resumes it once the time has come
+- mruby is in "spms1/src/mruby", as its amalgamation (two files), made by `sh mruby_mcu/update.sh MRUBY_FOLDER` of
+  mruby 4.1.1, with the settings of "spms1_mruby_config.h" and the gems of "mruby_mcu/build_config.rb"
+- After a change to "spms1_sequencer.rb" or "spms1_synth.rb", run `sh spms1/sequencer_gen.sh`
+  (mrbc from mruby 4.x on the PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode,
+  "spms1/spms1_sequencer_bytecode.c", kept here so that a build needs no mrbc
     - mrbc is the compiler of [mruby](https://github.com/mruby/mruby), from Ruby to the bytecode. Built from the source,
       as the GitHub Actions workflow does on Linux, with Git, Ruby (with rake) and a C compiler:
 
@@ -176,28 +223,19 @@ call through the module `Host`: its methods are the C functions of the same name
       rake
       ```
 
-      then, from "spms1_type2", `MRBC=<mruby folder>/build/host/bin/mrbc sh spms1/control_gen.sh`
+      then, from "spms1_type2", `MRBC=<mruby folder>/build/host/bin/mrbc sh spms1/sequencer_gen.sh`
     - On macOS, `brew install mruby` has mrbc (4.1.1 as of December 2026). For Windows, mruby's releases are of the source; the
       package of MSYS2 is 3.4.0 (as of December 2026), whose bytecode is of an older format than mruby/c reads here
       (RITE0400, of mruby 4.x). Only the build on Linux has been tried
     - On Windows, build mrbc inside WSL, as on Linux (e.g. on Ubuntu, `sudo apt install git ruby rake build-essential` first),
-      and run `control_gen.sh` there too, from "spms1_type2" of the same checkout (e.g. under "/mnt/c/"): no mrbc for
+      and run `sequencer_gen.sh` there too, from "spms1_type2" of the same checkout (e.g. under "/mnt/c/"): no mrbc for
       Windows itself is needed, as Spinel is found inside WSL too (see "sim_spinel" above)
 - mruby/c is vendored in "spms1/src/mrubyc" (its README says which commit, and what is changed:
   the settings at the top of "vm_config.h", and "hal.h"). After updating it, run
-  `ruby mrubyc_mcu/mark_ram.rb`, which marks again the functions of mruby/c that the handlers run
-  (`MRBC_RAM_FUNC`) to go in RAM on the device, as the synth does: from the flash they went through the
-  XIP cache that core 1 shares, and core 1's `max` grew by about 17 us; in RAM, by about 6 us. The
-  bytecode is copied to RAM as well
-- What it costs: about 40 KB of RAM more (the VM's 16 KB, of which about 9 KB is used, the bytecode,
-  and the code in RAM), and on core 0 a note or a CC about 8,000 instructions (tens of us), a SysEx of
-  114 NRPN values about 0.75 ms on the device, against tens of us for the C. Core 1 is the same
-  (estimated 1358 / 1360 us; min 1230 us, max 1240 us on the device against 1228 / 1234 us with the C).
-  The synth's copy of the handlers, which the device never runs, takes about 2 KB of the flash
-- sim_render's renders, and the tables after each of 50,000 random messages (SysEx, Save, Load,
-  names and Program Change among them), come out the same with the C handlers, with mruby/c and with
-  Spinel; so does SPMS-1 Web's output, sample for sample, for 400 random sends of notes, Pitch Bend,
-  CCs, NRPNs and SysEx
+  `ruby mrubyc_mcu/mark_ram.rb`, which marks again the functions of mruby/c that a script runs on core 0
+  (`MRBC_RAM_FUNC`) to go in RAM on the device, for when it is used there: from the flash they go through the
+  XIP cache that core 1 shares, and core 1's `max` grew by about 17 us with the MIDI handlers of v0.16.0; in RAM, by
+  about 6 us
 
 
 ## Adding a Module
@@ -205,7 +243,7 @@ call through the module `Host`: its methods are the C functions of the same name
 The synth is built as a framework, and its sound is the modules on it:
 
 - "spms1/spms1_framework.rb": what any synth on this base shares -- the functions the host provides
-  (`Spms1::C`, implemented by "spms1.ino" and every simulator), the conversions from MIDI to the
+  (`Spms1::C`, implemented by "spms1_synth.cpp" and every simulator), the conversions from MIDI to the
   values a module takes, and the rules below
 - "spms1/spms1_main.rb": the loop that runs a patch -- the run order, the routing, the CCs and the
   dispatch -- most of it written by patch_gen
@@ -279,6 +317,10 @@ keeps to that as far as it can:
 - Curves from lookup tables with linear interpolation, worked out once in the class, not library
   calls (`Math.sqrt`, `Math.exp` and the like), whose time depends on the input
 - Nothing allocated while playing: make every array in `initialize`
+- What a sample reads and writes by an index in the host's memory (spms1/spms1_dsp.h), not in an Array, whose every access
+  checks the index and the frozen flag: a table is made in an Array, copied by `Dsp.set_table`, and read by
+  `C.get_table`; a delay line has functions of its own. With all of them in Arrays, a buffer took about 110 us more (estimated).
+  Every index is masked to a size of a power of 2, so one out of range wraps around rather than raises
 - Literals rather than named constants in the per-sample and per-buffer code: Spinel emits a named
   Integer or Float constant as a runtime global, loaded each time it is read, and a check against
   it is not folded away
@@ -302,7 +344,7 @@ the instructions between `start_debug_measure` and `stop_debug_measure` -- the s
 measures on the device -- with the default patch and a note held.
 
 - It prints the instructions per buffer, which are exact for the code as built, and the cycles and
-  the time at 153.6 MHz against the 1333 us a buffer of 64 samples lasts at 48 kHz, which come from a
+  the time at 150 MHz (`--mhz F` for another clock) against the 1333 us a buffer of 64 samples lasts at 48 kHz, which come from a
   first-order cost model and are an estimate (see `cost` in "sim_load/spms1_load_estimate.py")
 - `--program-load` also counts a Program Change's `load_program_patch` (above), once, after the buffers
 - `--profile` lists the functions the cycles go to; `--modules` the load of each module (below), from
@@ -312,7 +354,7 @@ measures on the device -- with the default patch and a note held.
   commit say, so two versions can be compared; `--help` shows the rest
 - `--patch FILE` and `--score FILE` play what sim_render plays: a patch as MIDI bytes in hex, applied
   before the first buffer, and MIDI at times in seconds, each applied before the buffer it falls in,
-  written into the tables the sketch's MIDI handlers fill; `--per-buffer` prints each buffer. With
+  written into the tables the MIDI handlers fill; `--per-buffer` prints each buffer. With
   more buffers (`--buffers 60`) they show how far a buffer moves with the values: the files in
   "sim_load/scenarios" hold Mixer 2 at its limit, the limiter off, the modulations at the top, a
   self-oscillating filter, the delay at its shortest, and a note every 10 ms with glide and bend
@@ -321,26 +363,32 @@ measures on the device -- with the default patch and a note held.
   within 192008 to 192750): no more than about 0.5% apart, nothing in them branching on a value
   (the limiter off takes exactly the cycles of the limiter on), and what moves a buffer at all is
   the oscillators' phase wraps (see "Writing a Module")
+- `--check sim_load/reference_i2s.txt --buffers 20 --skip 6` runs all of core 1, with the audio output, and compares it with an I2S build that
+  was right on the device: the words written to the output's ring and the writes to the registers must be the same, and the load at most
+  20 us more. GitHub Actions does so for the sketch and "pico_sdk". It does not run core 0 (USB, UART) nor the PIO and the DMA
+    - When it fails for a change that was meant, look at what it prints, and check the build on the device; then write the file again, with
+      `--update` in place of `--check`, in the commit of the change
 - Needs Python 3 and `pip install unicorn capstone pyelftools numpy`, installed by you and not shipped
   here: Unicorn's Python binding is under the BSD license and its emulator under the GPLv2, Capstone
   and NumPy under the BSD license, and pyelftools is in the public domain
 
 The estimate of the latest version, replaced at each release (the earlier ones are in the history of
-this file; the default patch, at 153.6 MHz, of 1333 us); a buffer takes about the same with a note held
+this file; the default patch, at 150 MHz, of 1333 us); a buffer takes about the same with a note held
 or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.16.0 | 208574 / 208884 cycles, 1358 us (102%) | 208417 / 208612 cycles, 1357 us (102%) |
+| v0.17.0 | 194060 / 194385 cycles, 1294 us (97%) | 193890 / 194085 cycles, 1293 us (97%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.16.0
-5776 instructions, 9243 cycles, 60 us.
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.17.0
+5776 instructions, 9243 cycles, 62 us.
 
 The estimate is above Debug Print on the device, by about 10%, so the tables here are not what a buffer takes on the device;
 `underruns` there (0 at all of these) says whether one runs over:
 
 | Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
 | :-- | --: | --: | --: | --: |
+| v0.17.0, at 150 MHz (153.6 MHz in the rows below) | 1295 us | 1155 / 1161 us | - | 87% |
 | v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
@@ -356,8 +404,18 @@ The estimate is above Debug Print on the device, by about 10%, so the tables her
 The load is to stay at about 90% on the device (1200 us of 1333 us), leaving room for what
 the device adds now and then (core 0, the interrupts, the writes to the output): as the device takes
 about 10% less than the estimate, that is about 100% in the estimate (1333 us), against which a change
-that adds to the load is checked. v0.16.0 is a little over it, by Spinel's
-runtime and entries, the same as v0.15.1, which leaves about 95 us (7%) on the device.
+that adds to the load is checked. v0.17.0 is under it, and leaves
+about 170 us (13%) on the device (v0.16.0 was a little over it).
+
+`max` cannot go up to 1333 us: it leaves out the writes to the output, which core 1 does after each buffer.
+
+| | I2S | PWM Audio (GP28 and GP27) |
+| :-- | --: | --: |
+| Outside `max`, a buffer (estimate) | about 35 us | about 95 us |
+| The limit of `max` | about 1300 us | about 1240 us |
+| **The target of `max`** | **up to 1200 us** | **up to 1200 us** |
+
+Over the target, see what added the load. Over the limit for long, the output runs out of samples, and `underruns` goes up.
 
 The load of each module, by `--modules` (the same version, a note held): "own" is
 the cycles of its methods (process, its outputs, smooth_parameters), and "with common" adds its share
@@ -366,21 +424,24 @@ order, split evenly; the common part left is the loop of the samples, the output
 
 | Module | Own | With common |
 | :-- | --: | --: |
-| Filter 1 | 11.5% (154 us) | 13.4% (178 us) |
-| Filter 2 | 11.5% (154 us) | 13.4% (178 us) |
-| Osc 2 (with Sync) | 9.4% (126 us) | 11.0% (146 us) |
-| Amp 1 (with the Distortion) | 8.9% (119 us) | 10.1% (134 us) |
-| Osc 1 | 6.2% (82 us) | 7.6% (101 us) |
-| Delay 1 | 5.9% (79 us) | 7.3% (98 us) |
-| Chorus 1 | 6.3% (84 us) | 7.2% (96 us) |
-| LFO 1 | 4.2% (56 us) | 5.4% (73 us) |
-| Pitch 1 | 2.2% (29 us) | 3.3% (44 us) |
-| Mixer 1 | 1.5% (20 us) | 2.7% (36 us) |
-| Mixer 2 | 1.5% (20 us) | 2.7% (36 us) |
-| Noise 1 | 1.9% (25 us) | 2.6% (35 us) |
-| EG 1 | 1.9% (25 us) | 2.6% (34 us) |
-| EG 2 | 1.8% (24 us) | 2.5% (33 us) |
-| The common part left | | 10.2% (136 us) |
+| Filter 1 | 11.0% (147 us) | 12.9% (172 us) |
+| Filter 2 | 11.0% (147 us) | 12.9% (172 us) |
+| Delay 1 | 5.7% (76 us) | 12.1% (161 us) |
+| Osc 2 (with Sync) | 9.4% (125 us) | 11.0% (146 us) |
+| Amp 1 (with the Distortion) | 7.7% (103 us) | 8.9% (119 us) |
+| Osc 1 | 6.1% (81 us) | 7.6% (101 us) |
+| Chorus 1 | 6.5% (87 us) | 7.4% (99 us) |
+| LFO 1 | 4.3% (58 us) | 5.6% (75 us) |
+| Pitch 1 | 2.4% (32 us) | 3.6% (48 us) |
+| Mixer 1 | 1.6% (22 us) | 2.9% (38 us) |
+| Mixer 2 | 1.6% (22 us) | 2.9% (38 us) |
+| Noise 1 | 2.0% (27 us) | 2.8% (38 us) |
+| EG 1 | 2.0% (27 us) | 2.7% (37 us) |
+| EG 2 | 2.0% (26 us) | 2.7% (35 us) |
+| The common part left | | 1.0% (14 us) |
+
+(About 60 us of what was in the common part left before v0.17.0, such as the loop of the samples, is now counted with the common
+part of Delay 1; the sum is right, but the split is not.)
 
 
 ## Aliasing Measurement
@@ -418,8 +479,8 @@ that one's too, to compare.
   the renders with CRuby on Linux: the default patch, the example score with and without the example
   patch, and the programs' score ("sim_render/examples/score_programs_example.txt": Save, and
   Program Change back, to a program not saved, in a row, to one cleared, and to the factory one). On Linux it first checks that the files generated from
-  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the MIDI handlers is what
-  mrbc (mruby 4.1.1, built and cached) makes of "spms1_control.rb" ("spms1/control_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
+  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the sequencer is what
+  mrbc (mruby 4.1.1, built and cached) makes of "spms1_sequencer.rb" and "spms1_synth.rb" ("spms1/sequencer_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
   has nothing more to mark. On Linux it also checks that every function and variable of the
   runtime has the same type wherever it is declared ("spinel_mcu/lto_type_check.sh"): a function
   declared with float on one side and double on the other goes unnoticed otherwise, which the
@@ -555,6 +616,7 @@ A new release is taken on GitHub Actions, so it needs no particular OS:
 3. Apply "spinel-TAG.diff" from the artifact at the top of the repository (`git apply
    spinel-TAG.diff`), commit it, and run the build workflow, whose Spinel job checks the result
    (`sh spinel_mcu/update.sh check`)
+   (check as well that `sh sim_load/estimate.sh` prints `from the flash: nothing`, see Runtime)
 4. A hunk that no longer applies is in the artifact as "NAME.rej", and the run fails; the diff holds
    everything else. Make the change by hand after applying the diff, and write the patch again with
    `sh spinel_mcu/update.sh save`, which needs only diff (Git Bash has it on Windows). Then run

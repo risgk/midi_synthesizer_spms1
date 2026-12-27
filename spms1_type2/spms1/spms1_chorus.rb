@@ -51,6 +51,7 @@ module Spms1
     for i in 0...122
       FREQ_TABLE[i] = 0.48 * (2.0 ** ((i.to_f - 60.0) * (1.0 / 12.0)))
     end
+    Dsp.set_table(9, FREQ_TABLE)
 
     attr_reader :output_l, :output_r
 
@@ -210,8 +211,8 @@ module Spms1
       internal_rate = rate * 120.0
       index = internal_rate.to_i
       fraction = internal_rate - index.to_f
-      f0 = FREQ_TABLE[index]
-      f1 = FREQ_TABLE[index + 1]
+      f0 = C.get_table(9, index)
+      f1 = C.get_table(9, index + 1)
       f0 + fraction * (f1 - f0)
     end
   end
