@@ -267,7 +267,9 @@ script, on core 0 of the device.
       one kept runs again
     - A timer has the script give way to the MIDI every 2 ms, and one that runs out of memory only stops, so that another can always be sent, or
       the one kept be erased ("Clear Device")
-    - If the device crashes while a script runs, it starts again without the script, which stays in the flash until the next power-on
+    - If the device crashes while a script runs, or one goes on in C for 10 seconds, it starts again without the script, which stays in the flash and runs again
+      from the next power-on. Until then, the audio and UART MIDI do not start, as what the script had on the pins is not known: USB MIDI takes another
+      script, or "Clear Device"
 - Without the editor: put the file that "Save .c" saves in place of "spms1/spms1_script_bytecode.c", uncomment `SPMS1_RUN_BUILT_IN_SCRIPT`
   in "spms1_script_vm.h", and build. It runs while no script is kept in the flash. The one here is of "spms1_script_default.rb", which passes
   the MIDI on as it is; `sh spms1/script_gen.sh` writes it, with the one of the phrase
@@ -283,8 +285,8 @@ script, on core 0 of the device.
   | PRMC-1 (type-9) + SPMS-1 | 16 KB | 67 KB |
 
     - mruby has more of Ruby, and scripts with many names or long methods, which mruby/c does not take, run on it
-    - mruby cannot stop in a block that C calls, as that of `Array#sort` or `Array.new`: a `sleep_ms` there waits after it, and if one goes on for 10 seconds, the
-      device starts again without the script, as after a crash. mruby has a stack of its own (16 KB), and going over it is a crash too
+    - mruby cannot stop in a block that C calls, as that of `Array#sort` or `Array.new`: a `sleep_ms` there waits after it, and one that goes on
+      for 10 seconds is a crash. mruby has a stack of its own (16 KB), and going over it is a crash too
     - The browser runs mruby/c
 - The hardware is in "spms1_script_port.c". A pin that the sketch uses is refused, with an `ArgumentError`
 

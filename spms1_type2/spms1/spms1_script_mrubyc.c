@@ -138,6 +138,7 @@ void spms1_script_run(uint32_t now_us) {
     return;
   }
   if (s_vm && !g_spms1_script_stopped && setjmp(s_aborted)) {
+    g_spms1_script_in_vm = 0;
     let_go();
     return;
   }
@@ -158,7 +159,13 @@ void spms1_script_run(uint32_t now_us) {
     g_spms1_script_gave_way = 0;
 #endif
     s_vm->flag_preemption = 0;
+#if defined(SPMS1_SCRIPT)
+    g_spms1_script_in_vm = 1;
+#endif
     int ended = mrbc_vm_run(s_vm);
+#if defined(SPMS1_SCRIPT)
+    g_spms1_script_in_vm = 0;
+#endif
     if (mrbc_israised(s_vm)) {
       g_spms1_script_stopped = 2;
 #if defined(SPMS1_SCRIPT)

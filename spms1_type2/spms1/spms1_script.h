@@ -20,7 +20,7 @@ void spms1_script_port_init(volatile int8_t *flag_preemption);
 int spms1_script_port_crashed(void);  /* whether the device has just started again as it crashed while a script ran; once only */
 void spms1_script_port_reset(void);  /* no flag any more, and the pins let go */
 extern volatile int8_t g_spms1_script_gave_way;
-extern volatile int8_t g_spms1_script_in_vm;  /* set by mruby while it runs: for too long, it is stuck */
+extern volatile uint16_t g_spms1_script_in_vm;  /* set to 1 at each run of the VM, and to 0 after it: a run that is too long is stuck */
 void spms1_script_call_on_vm_stack(void (*function)(uint32_t), uint32_t value);  /* on the board, for mruby */
 int spms1_script_print(const char *text, int size);
 const char *spms1_script_last_line(void);
@@ -48,7 +48,8 @@ void spms1_script_midi_let_go(void);  /* as the script ends */
 
 /* The audio output, which SPMS1.new of a script chooses: audio is 1 for PWM audio, 0 for I2S, and -1 for that of the sketch, which
    _default tells. _audio starts the synth with it, or changes that of the synth: 0 if a pin is not free. While a script
-   runs, it is the script that starts the synth; without one, or once it has stopped without that, spms1_script_ports_run does. */
+   runs, it is the script that starts the synth; without one, or once it has stopped without that, spms1_script_ports_run does,
+   but not after a crash. */
 void spms1_script_audio_default(const spms1_config_t *config);
 int spms1_script_audio(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_pin, int pwm_r_pin, int audio);
 void spms1_script_ports_run(void);   /* called over and over */

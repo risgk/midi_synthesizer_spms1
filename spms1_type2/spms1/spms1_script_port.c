@@ -39,16 +39,19 @@ static volatile int8_t *s_flag_preemption = 0;
 static repeating_timer_t s_timer;
 static bool s_timer_runs = false;
 
-/* mruby cannot stop in a block that C calls, as that of Array#sort, so one that goes on there is a crash after a while */
+/* The VM cannot stop in C, nor mruby in a block that C calls, as that of Array#sort, so one run that goes on is a crash after a
+   while */
 #define STUCK_US (10000000)
-volatile int8_t g_spms1_script_in_vm = 0;
+volatile uint16_t g_spms1_script_in_vm = 0;
 static void crashed(void);
 
 static bool give_way(repeating_timer_t *timer) {
-  static uint32_t s_slices = 0;
-  s_slices = g_spms1_script_in_vm ? s_slices + 1 : 0;
-  if (s_slices > STUCK_US / SLICE_US) {
-    crashed();
+  uint16_t slices = g_spms1_script_in_vm;
+  if (slices) {  /* the run began this many slices ago, and 1 */
+    if (slices > STUCK_US / SLICE_US) {
+      crashed();
+    }
+    g_spms1_script_in_vm = slices + 1;
   }
   g_spms1_script_gave_way = 1;
   *s_flag_preemption = 1;
@@ -59,6 +62,7 @@ static bool give_way(repeating_timer_t *timer) {
    one kept be erased, and does not crash from each power-on on. The mark is in a register that only a power-on clears. */
 #define CRASHED_MARK (0x53637231u)
 static volatile bool s_runs = false;
+static bool s_crashed = false;  /* until there is another script, or none */
 
 static void __attribute__((used)) crashed(void) {
   if (s_runs) {
@@ -114,8 +118,14 @@ int spms1_script_port_crashed(void) {
   if (!s_handled) {
     s_handled = true;
     exception_set_exclusive_handler(HARDFAULT_EXCEPTION, hard_fault);
+#if !defined(__riscv)
+    /* Below the stack of this core is that of the synth's: going over it is to be a crash at once */
+    extern char __StackOneTop;
+    __asm volatile("msr msplim, %0" : : "r"(&__StackOneTop));
+#endif
   }
-  if (watchdog_hw->scratch[0] == CRASHED_MARK) {
+  s_crashed = watchdog_hw->scratch[0] == CRASHED_MARK;
+  if (s_crashed) {
     watchdog_hw->scratch[0] = 0;
     return 1;
   }
@@ -278,9 +288,10 @@ int spms1_script_uart_begin(int tx_pin, int rx_pin) {
   return 0;
 }
 
-/* The defaults, where the script has not started them. A pin that it has kept is left to it */
+/* The defaults, where the script has not started them. A pin that it has kept is left to it. After a crash, nothing is started:
+   what the script has on the pins is not known */
 void spms1_script_ports_run(void) {
-  if (!g_spms1_script_stopped) {
+  if (!g_spms1_script_stopped || s_crashed) {
     return;
   }
   if (!s_audio_runs) {
@@ -292,6 +303,7 @@ void spms1_script_ports_run(void) {
 }
 
 void spms1_script_ports_none(void) {
+  s_crashed = false;
   if (s_audio_runs) {
     spms1_script_audio(0, 0, 0, 0, 0, -1);
   }
