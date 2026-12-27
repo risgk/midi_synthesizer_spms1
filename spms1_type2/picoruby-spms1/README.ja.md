@@ -58,7 +58,7 @@ R2P2 を使わない例が "example/pico_sdk" です。Pico SDK だけで作る�
     cmake --build build -j
 
 - mruby/c は `-DSPMS1_VM=mrubyc` です。UF2 ファイルは "build/spms1_script.uf2" です
-- 確認はエミュレーターだけで、実機ではまだ動かしていません。スクリプトが送る MIDI は両方で同じで、シンセの音はスケッチと同じです
+- 実機 (Pico 2) で、mruby と mruby/c のどちらも、I2S で確認しています
 - 自分のプログラムで使うときは、"main.c" と "CMakeLists.txt" のように:
     - シンセ: CMakeLists.txt の終わりで "r2p2.cmake" を `include` します
     - mruby: このフォルダは mruby の build_config の gem (`conf.gem`) にもなり、初期化は mruby が呼びます。または、"src/spms1.c" を

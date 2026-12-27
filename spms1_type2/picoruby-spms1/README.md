@@ -57,8 +57,7 @@ Without R2P2, "example/pico_sdk" is a whole program on the Pico SDK: "main.c" ru
     cmake --build build -j
 
 - `-DSPMS1_VM=mrubyc` for mruby/c. The UF2 file is "build/spms1_script.uf2"
-- Checked in an emulator only, not run on the device yet: the MIDI of the script is the same on the two, and the sound of the synth is that of
-  the sketch
+- Run on the device (Pico 2) with I2S, on mruby and on mruby/c
 - For a program of your own, what "main.c" and "CMakeLists.txt" do:
     - The synth: `include` "r2p2.cmake" at the end of its CMakeLists.txt
     - mruby: this folder is a gem for its build_config too (`conf.gem`), whose init mruby calls. Or build "src/spms1.c" with the program,
