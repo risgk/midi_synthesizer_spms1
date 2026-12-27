@@ -140,6 +140,47 @@ jobs:
           "$RUNNER_TEMP/gcc/bin/arm-none-eabi-nm" build/r2p2/${{ matrix.vm }}/pico2/prod/R2P2-*.elf > symbols.txt
           grep -w spms1_start symbols.txt && grep -w __wrap_flash_range_erase symbols.txt
 
+  # The same gem on mruby and mruby/c, on the Pico SDK alone ("picoruby-spms1/example/pico_sdk"): that it builds, and that the synth in it
+  # does what the sketch does. The commit job does not wait for it
+  mruby-gem:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        vm: [mruby, mrubyc]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install the Pico SDK and GCC (arm-none-eabi)
+        run: |
+          git clone -q --depth 1 -b "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
+          mkdir "$RUNNER_TEMP/gcc"
+          curl -fsSL "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v$ARM_GCC_VERSION/xpack-arm-none-eabi-gcc-$ARM_GCC_VERSION-linux-x64.tar.gz" | tar -xz -C "$RUNNER_TEMP/gcc" --strip-components 1
+
+      - uses: actions/cache@v6
+        id: mruby-cache
+        with:
+          path: ~/mruby
+          key: mruby-4.1.1-${{ runner.os }}
+
+      - name: Build mrbc (mruby 4.1.1)
+        if: steps.mruby-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 -b 4.1.1 https://github.com/mruby/mruby.git ~/mruby
+          cd ~/mruby
+          rake -j"$(nproc)"
+
+      - name: Build
+        run: |
+          cmake -S picoruby-spms1/example/pico_sdk -B build/mruby_gem -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" -DPICO_TOOLCHAIN_PATH="$RUNNER_TEMP/gcc" \
+            -DMRBC="$HOME/mruby/build/host/bin/mrbc" -DSPMS1_VM=${{ matrix.vm }}
+          cmake --build build/mruby_gem -j"$(nproc)"
+
+      - name: Compare the sound, the registers, and the load in an emulator
+        run: |
+          pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
+          python3 sim_load/spms1_load_estimate.py build/mruby_gem/spms1_script.elf --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
+
   # SPMS-1 Web ("spms1_web_synth.js", for "spms1_editor.html")
   web:
     runs-on: ubuntu-latest

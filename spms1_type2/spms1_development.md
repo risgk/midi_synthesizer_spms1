@@ -176,7 +176,7 @@ That is all a program needs, as everything the synth does is asked for in MIDI. 
 - For a program in Ruby, "spms1/spms1_synth.rb" is a class, `SPMS1`, with `write` as that of PicoRuby's UART has it,
   and "spms1/spms1_synth_mrubyc.c" what it calls, for mruby/c. "spms1/spms1_synth_midibase.rb" makes it a sink of
   picoruby-midibase
-- "picoruby-spms1" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), a trial (see "picoruby-spms1/README.md")
+- "picoruby-spms1" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), and for mruby and mruby/c on the Pico SDK, a trial (see "picoruby-spms1/README.md")
 - A program that writes the flash itself does it between `spms1_flash_begin` and `spms1_flash_end`: the synth then keeps
   to what is in RAM, and the MIDI waits
 - Without Arduino, on the Pico SDK alone, "pico_sdk/CMakeLists.txt" builds "spms1_synth.cpp" with "pico_sdk/main.c", a

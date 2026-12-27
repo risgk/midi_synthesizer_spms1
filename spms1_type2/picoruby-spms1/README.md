@@ -14,6 +14,7 @@ Raspberry Pi Pico 2, under R2P2 of PicoRuby or FemtoRuby, and a Ruby script on c
   example compiled on the PC (app.mrb)
 - FemtoRuby is recommended. PicoRuby has little memory left: compile the script on the PC, and even so, most likely
   no room for one like PRMC-1 (type-9) (see Notes)
+- Also for mruby and mruby/c without R2P2, in a program of your own on the Pico SDK (see mruby and mruby/c)
 - Not in PicoRuby or its gem lists: it is added to a checkout of PicoRuby 4.1.0, from this folder
 
 
@@ -45,6 +46,27 @@ In a checkout of PicoRuby 4.1.0:
 - `write(str)` takes MIDI bytes, and gives how many it took; `putc(ch)`; `writable`; `flush`, which does nothing, as for a UART
 - `status`: a Hash with `:max_us`, the longest time to make a buffer since the last call, which must stay under `:budget_us`, and
   `:underruns`
+
+
+
+## mruby and mruby/c
+
+Without R2P2, "example/pico_sdk" is a whole program on the Pico SDK: "main.c" runs "script.rb" on core 0, on mruby 4.1.1 or mruby/c. In that folder:
+
+    cmake -S . -B build -DPICO_SDK_PATH=... -DPICO_TOOLCHAIN_PATH=... -DMRBC=/path/to/mrbc -DSPMS1_VM=mruby
+    cmake --build build -j
+
+- `-DSPMS1_VM=mrubyc` for mruby/c. The UF2 file is "build/spms1_script.uf2"
+- Checked in an emulator only, not run on the device yet: the MIDI of the script is the same on the two, and the sound of the synth is that of
+  the sketch
+- For a program of your own, what "main.c" and "CMakeLists.txt" do:
+    - The synth: `include` "r2p2.cmake" at the end of its CMakeLists.txt
+    - mruby: this folder is a gem for its build_config too (`conf.gem`), whose init mruby calls. Or build "src/spms1.c" with the program,
+      and call `mrb_picoruby_spms1_gem_init`
+    - mruby/c, which has no gems: build "src/spms1.c" with `SPMS1_MRUBYC` defined, and call `mrbc_spms1_init` after `mrbc_init_class`
+    - The class, "mrblib/spms1.rb": in a gem of mruby, it is built in; otherwise, compile it with the script (`mrbc -B... spms1.rb script.rb`)
+    - `sleep_ms`, a method the class waits by, which the program defines if its VM has none
+    - There is no `require 'spms1'`
 
 
 ## Notes

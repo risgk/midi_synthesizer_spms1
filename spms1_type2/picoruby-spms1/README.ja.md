@@ -14,6 +14,7 @@ core 1 でシンセが動き、R2P2(PicoRuby または FemtoRuby)の Ruby スク
   サンプル (app.mrb) で、PWM オーディオと UART MIDI IN を確認しています
 - FemtoRuby をおすすめします。PicoRuby はメモリの残りが少ないので、スクリプトは PC でコンパイルしてください。それでも、
   PRMC-1 (type-9) のようなものは入らない見込みです (「注意」を参照)
+- R2P2 なしの mruby と mruby/c でも、Pico SDK で作る自分のプログラムから使えます (「mruby と mruby/c」を参照)
 - PicoRuby 本体や gem の一覧には入っていません。このフォルダから PicoRuby 4.1.0 のソースに追加します
 
 
@@ -45,6 +46,27 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
 - `write(str)` は MIDI のバイト列を受け取り、受け取った数を返します。ほかに `putc(ch)`、`writable`、`flush` (UART に合わせたもので、何もしません)
 - `status` は Hash で、`:max_us` は前回の呼び出しからの、バッファ 1 つを作る最長の時間(`:budget_us` 未満であること)、
   `:underruns` は音切れの回数です
+
+
+
+## mruby と mruby/c
+
+R2P2 を使わない例が "example/pico_sdk" です。Pico SDK だけで作るプログラムで、"main.c" が core 0 で "script.rb" を、mruby 4.1.1 または mruby/c で
+動かします。そのフォルダで:
+
+    cmake -S . -B build -DPICO_SDK_PATH=... -DPICO_TOOLCHAIN_PATH=... -DMRBC=/path/to/mrbc -DSPMS1_VM=mruby
+    cmake --build build -j
+
+- mruby/c は `-DSPMS1_VM=mrubyc` です。UF2 ファイルは "build/spms1_script.uf2" です
+- 確認はエミュレーターだけで、実機ではまだ動かしていません。スクリプトが送る MIDI は両方で同じで、シンセの音はスケッチと同じです
+- 自分のプログラムで使うときは、"main.c" と "CMakeLists.txt" のように:
+    - シンセ: CMakeLists.txt の終わりで "r2p2.cmake" を `include` します
+    - mruby: このフォルダは mruby の build_config の gem (`conf.gem`) にもなり、初期化は mruby が呼びます。または、"src/spms1.c" を
+      プログラムと一緒にビルドして、`mrb_picoruby_spms1_gem_init` を呼びます
+    - mruby/c (gem の仕組みなし): `SPMS1_MRUBYC` を定義して "src/spms1.c" をビルドし、`mrbc_init_class` のあとで `mrbc_spms1_init` を呼びます
+    - クラス "mrblib/spms1.rb": mruby の gem なら組み込まれます。それ以外は、スクリプトと一緒にコンパイルします (`mrbc -B... spms1.rb script.rb`)
+    - `sleep_ms`: クラスが空きを待つのに使います。VM になければ、プログラムで定義します
+    - `require 'spms1'` は要りません
 
 
 ## 注意

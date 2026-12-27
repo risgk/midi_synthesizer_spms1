@@ -1,6 +1,8 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2) for PicoRuby and FemtoRuby (R2P2): class SPMS1 (mrblib/spms1.rb), the API of the
- * synth (../spms1/spms1_synth.h) to Ruby. The synth itself is built with R2P2, by r2p2.cmake.
+ * MIDI Synthesizer SPMS-1 (type-2) for PicoRuby and FemtoRuby (R2P2), mruby and mruby/c: class SPMS1 (mrblib/spms1.rb),
+ * the API of the synth (../spms1/spms1_synth.h) to Ruby. The synth itself is built with the program, by r2p2.cmake.
+ *
+ * For mruby (and PicoRuby, whose VM it is), or with SPMS1_MRUBYC defined for mruby/c (or in FemtoRuby, whose VM it is).
  */
 #include "../../spms1/spms1_synth.h"
 
@@ -41,7 +43,7 @@ static int status_value(int index) {
   }
 }
 
-#if defined(PICORB_VM_MRUBY)
+#if !defined(SPMS1_MRUBYC) && !defined(PICORB_VM_MRUBYC)
 
 #include <mruby.h>
 
@@ -86,7 +88,7 @@ void mrb_picoruby_spms1_gem_init(mrb_state *mrb) {
 void mrb_picoruby_spms1_gem_final(mrb_state *mrb) {
 }
 
-#elif defined(PICORB_VM_MRUBYC)
+#else  /* mruby/c */
 
 #include <mrubyc.h>
 
