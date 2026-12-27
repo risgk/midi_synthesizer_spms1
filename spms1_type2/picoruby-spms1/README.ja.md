@@ -31,7 +31,7 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
 - "install.rb" は、各 "build_config/r2p2-*-pico2*.rb" に 1 行、R2P2 の "CMakeLists.txt" の終わりに 1 行を足します。`--remove` で
   取り除きます。コピーはしないので、このフォルダは動かさないでください
 - "example/app.rb" を R2P2 のドライブに "/home/app.rb" として保存すると、起動時に動きます。デフォルトパッチを MIDI で送り、
-  フレーズを鳴らします。表を書き換えると音が変わります
+  UART MIDI IN (GP5) をシンセに中継します。MIDI が来るまではフレーズを鳴らします。表を書き換えると音が変わります
 
 
 ## クラス SPMS1
@@ -55,7 +55,7 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
 
   | スクリプト | FemtoRuby | PicoRuby |
   | :-- | --: | --: |
-  | "example/app.rb" | 189 KB | 321 KB (入らない見込み) |
+  | "example/app.rb" | 198 KB | 326 KB (入らない見込み) |
   | 同じものを PC でコンパイル (app.mrb) | もっと少ない | 224 KB (ぎりぎり) |
   | PRMC-1 (type-9) を PC でコンパイル | 116 KB | 283 KB (入らない見込み) |
 

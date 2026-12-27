@@ -1,8 +1,11 @@
 # MIDI Synthesizer SPMS-1 (type-2) on R2P2 (PicoRuby or FemtoRuby), Raspberry Pi Pico 2: save this as /home/app.rb,
 # which R2P2 runs at power-up
 #
-# It sends the default patch as MIDI, then plays a phrase. The synth powers up with this patch already: it is
-# here to be changed, a value, a wire (INPUTS) or the CC of a control (see spms1_patching.md for the numbers).
+# It sends the default patch as MIDI, then passes UART MIDI IN (GP5, 31250 bps) on to the synth, and plays a phrase until
+# MIDI comes. The synth powers up with this patch already: it is here to be changed, a value, a wire (INPUTS) or the CC of a
+# control (see spms1_patching.md for the numbers).
+require 'gpio'
+require 'uart'
 require 'spms1'
 
 # patch_gen patch (the tables below are written from spms1_patch.yaml)
@@ -205,16 +208,50 @@ end
 synth = SPMS1.new
 send_patch(synth)
 
+GPIO.new(5, GPIO::IN | GPIO::PULL_UP)  # RX: no noise taken as MIDI with nothing connected
+midi_in = UART.new(unit: :RP2040_UART1, txd_pin: 4, rxd_pin: 5, baudrate: 31_250)
+
+# Anything but the System Real Time messages, which some devices send all the time (Timing Clock, Active Sensing)
+def played?(data)
+  data.bytesize.times { |i| return true if data.getbyte(i) < 0xF8 }
+  false
+end
+
 PHRASE = [48, 60, 55, 63, 58, 60, 67, 70]
+STEP_MS = 125
+GATE_MS = 100
+
+phrase = true
+note = nil  # the one that sounds
+start_ms = Machine.board_millis
+report_ms = start_ms
 while true
-  4.times do
-    PHRASE.each do |note|
+  data = midi_in.read
+  if data
+    if phrase && played?(data)
+      synth.note_off(note) if note
+      phrase = false
+    end
+    synth.write(data)
+  end
+
+  now_ms = Machine.board_millis
+  if phrase
+    elapsed_ms = now_ms - start_ms
+    gate = elapsed_ms % STEP_MS < GATE_MS
+    if gate && !note
+      note = PHRASE[elapsed_ms / STEP_MS % PHRASE.size]
       synth.note_on(note)
-      sleep_ms 100
+    elsif !gate && note
       synth.note_off(note)
-      sleep_ms 25
+      note = nil
     end
   end
-  status = synth.status
-  puts "max: #{status[:max_us]} of #{status[:budget_us]} us, underruns: #{status[:underruns]}"
+
+  if now_ms - report_ms >= 4000
+    report_ms = now_ms
+    status = synth.status
+    puts "max: #{status[:max_us]} of #{status[:budget_us]} us, underruns: #{status[:underruns]}"
+  end
+  sleep_ms 1
 end

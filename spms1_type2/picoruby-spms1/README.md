@@ -30,8 +30,8 @@ In a checkout of PicoRuby 4.1.0:
 - `SPMS1_PWM_AUDIO=1` before `rake` for PWM audio in place of I2S
 - "install.rb" adds a line to each "build_config/r2p2-*-pico2*.rb", and one to the end of R2P2's "CMakeLists.txt"; `--remove`
   takes them out. Nothing is copied: keep this folder where it is
-- "example/app.rb", saved as "/home/app.rb" on the R2P2 drive, runs at power-up: it sends the default patch as MIDI and
-  plays a phrase. Change its tables to change the sound
+- "example/app.rb", saved as "/home/app.rb" on the R2P2 drive, runs at power-up: it sends the default patch as MIDI,
+  passes UART MIDI IN (GP5) on to the synth, and plays a phrase until MIDI comes. Change its tables to change the sound
 
 
 ## Class SPMS1
@@ -55,7 +55,7 @@ In a checkout of PicoRuby 4.1.0:
 
   | Script | FemtoRuby | PicoRuby |
   | :-- | --: | --: |
-  | "example/app.rb" | 189 KB | 321 KB (too much) |
+  | "example/app.rb" | 198 KB | 326 KB (too much) |
   | the same, compiled on the PC (app.mrb) | less | 224 KB (may just fit) |
   | PRMC-1 (type-9), compiled on the PC | 116 KB | 283 KB (too much) |
 
