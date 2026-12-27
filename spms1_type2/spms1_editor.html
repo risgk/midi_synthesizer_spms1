@@ -1754,7 +1754,7 @@
     </div>
     <div class="midi-btns">
     <button class="btn primary" id="btn-send" title="Send the whole patch again: NRPN and CC values, between Mute on and off. Every change is sent as it is made.">Send Patch</button>
-    <button class="btn" id="btn-get" title="Get the patch that the synth has by MIDI In (NRPN Dump): the NRPN entries, the CC values and the name. Undo goes back (and sends it)">Get Patch</button>
+    <button class="btn" id="btn-get" title="Get the patch that the synth has by MIDI In (NRPN Dump): the NRPN entries, the CC values, the name, and the favorites and the layout saved with it. Undo goes back (and sends it)">Get Patch</button>
     <button class="btn" id="btn-mute" aria-pressed="false" title="Mute the synth (NRPN Mute), to change its patch unheard; turned off, it sounds again about 15 ms later">Mute</button>
     </div>
   </div>
@@ -3237,6 +3237,7 @@
       if (drag.moved) {
         pushHistory(drag.snapshot);
         saveLocal();
+        sendChanges();
       }
     }
     canvas.classList.remove('panning');
@@ -3640,6 +3641,7 @@
       if (drag.moved) {
         pushHistory(drag.snapshot);
         saveLocal();
+        sendChanges();  // the layout, as SysEx (see sendPanels)
       }
     } else if (drag.mode === 'pan' && drag.armed && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 4) {
       disarm();
@@ -3925,6 +3927,7 @@
       showFixed(fixed);
       if (midiOutput) lastSent = snapshotTable();
       nameOnSynth = nameBytes(state.name);  // the synth names it so too
+      panelsOnSynth = panelBytes(state);  // none there, for which the editor has the patch's own
       markProgramPutBack(false);
       renderAll();
       fitView();
@@ -3942,6 +3945,7 @@
     setBaseline();
     if (midiOutput) lastSent = snapshotTable();
     nameOnSynth = nameBytes(state.name);  // as Save to Device sent it
+    panelsOnSynth = panelBytes(state);
     markProgramPutBack(false);
     renderAll();
     fitView();
@@ -4357,6 +4361,7 @@
     if (midiOutput) midiOutput.send(data);
     if (data[0] === 0xF0) {
       receiveName(data);
+      receivePanels(data);
       return;
     }
     const cmd = data[0] & 0xF0;
@@ -4428,13 +4433,30 @@
     markProgramPutBack(false);  // The patch shown is the synth's
   }
 
+  // What a SysEx of a command from MIDI In carries, for the channel and this sketch's numbers, or null.
+  function sysexData(command, data) {
+    const head = sysexHead(exportOptions().ch, command);
+    if (data.length < head.length + 1 || data[data.length - 1] !== 0xF7 || head.some((b, i) => data[i] !== b)) return null;
+    return data.slice(head.length, -1);
+  }
+
+  // The favorites and the layout from MIDI In (SysEx command 03, by Get Patch): those that Save to Device or
+  // Send Patch gave the synth. A synth with none sends none, and those shown stay.
+  function receivePanels(data) {
+    const bytes = sysexData(0x03, data);
+    if (!bytes || !putPanels(state, bytes)) return;
+    panelsOnSynth = panelBytes(state);
+    renderAll();
+    fitView();
+    updateExport();
+    saveLocal();
+  }
+
   // The name of the patch from MIDI In (SysEx command 02, e.g. by Get Patch), for this sketch's numbers
   function receiveName(data) {
-    const ch = exportOptions().ch;
-    const hash = SPEC.specHash;
-    const head = [0xF0, 0x7D, 0x53, 0x31, ch, 0x02, hash & 0x7F, (hash >>> 7) & 0x7F, (hash >>> 14) & 0x7F, (hash >>> 21) & 0x7F, (hash >>> 28) & 0x7F];
-    if (data.length < head.length + 1 || data[data.length - 1] !== 0xF7 || head.some((b, i) => data[i] !== b)) return;
-    const name = String.fromCharCode(...data.slice(head.length, -1));
+    const bytes = sysexData(0x02, data);
+    if (!bytes) return;
+    const name = String.fromCharCode(...bytes);
     state.name = name;
     nameInput.value = name;
     nameOnSynth = nameBytes(name);
@@ -4472,6 +4494,7 @@
     const d = initialState();
     for (const k of ['order', 'inputs', 'params', 'cc', 'values', 'paramValues', 'name']) state[k] = d[k];
     nameOnSynth = nameBytes(state.name);  // the synth names it so too
+    panelsOnSynth = panelBytes(state);
     setBaseline();
     orderMirror = new Array(MODULES_SIZE).fill(0);
     orderWritten = new Array(MODULES_SIZE).fill(0);
@@ -4613,6 +4636,7 @@
     buildMessages(opts).forEach(l => midiOutput.send(l.bytes));
     lastSent = snapshotTable();
     sendName();
+    sendPanels();
     markProgramPutBack(false);
   }
 
@@ -4634,8 +4658,20 @@
     nameOnSynth = nameBytes(state.name);
   }
 
+  // The favorites and the layout on the synth, as SysEx command 03 (see panelsSysex), which it only keeps, for
+  // Get Patch from any browser: sent when the name is, by the same rules.
+  let panelsOnSynth = null;
+  function panelBytes(s) {
+    return panelsSysex(0, s).slice(11, -1).join(',');
+  }
+  function sendPanels() {
+    if (!midiOutput || !outputTakesSysEx()) return;
+    midiOutput.send(panelsSysex(exportOptions().ch, state));
+    panelsOnSynth = panelBytes(state);
+  }
+
   function markProgramPutBack(on) {
-    if (on) nameOnSynth = null;
+    if (on) nameOnSynth = panelsOnSynth = null;
     const button = document.getElementById('btn-send');
     button.classList.toggle('differs', on);
     button.title = on
@@ -4674,6 +4710,7 @@
       return;
     }
     if (nameOnSynth !== null && nameOnSynth !== nameBytes(state.name)) sendName();
+    if (panelsOnSynth !== null && panelsOnSynth !== panelBytes(state)) sendPanels();
     const st = 0xB0 | exportOptions().ch;
     const now = snapshotTable();
     const messages = [];
@@ -4726,11 +4763,10 @@
     buildMessages(opts).forEach(l => midiOutput.send(l.bytes));
     lastSent = snapshotTable();
     const program = devicePrograms.selectedIndex;
-    // The name goes with it as SysEx; the synth keeps 32 bytes of printable ASCII.
-    if (opts.sysex) {
-      midiOutput.send(nameSysex(opts.ch, state.name));
-      nameOnSynth = nameBytes(state.name);
-    }
+    // The name goes with it as SysEx (the synth keeps 32 bytes of printable ASCII), and so do the
+    // favorites and the layout.
+    sendName();
+    sendPanels();
     const save = [st, 99, NRPN_SYSTEM_MSB, st, 98, 4, st, 6, program, st, 98, 2, st, 6, 127];
     midiOutput.send([...save, ...(userMuted ? [] : muteLine(st, false).bytes), st, 101, 127, st, 100, 127]);
     // The same patch as the user preset of the number, marked as on the synth, so that a Program
@@ -4784,9 +4820,45 @@
   // SysEx command 02, the name of the patch (see spms1_patching.md): 32 bytes at most, printable
   // ASCII, any other character as "?".
   function nameSysex(ch, name) {
-    const hash = SPEC.specHash;
     const bytes = [...String(name)].slice(0, 32).map(c => { const b = c.codePointAt(0); return (b >= 0x20 && b <= 0x7E) ? b : 0x3F; });
-    return [0xF0, 0x7D, 0x53, 0x31, ch, 0x02, hash & 0x7F, (hash >>> 7) & 0x7F, (hash >>> 14) & 0x7F, (hash >>> 21) & 0x7F, (hash >>> 28) & 0x7F, ...bytes, 0xF7];
+    return [...sysexHead(ch, 0x02), ...bytes, 0xF7];
+  }
+
+  function sysexHead(ch, command) {
+    const hash = SPEC.specHash;
+    return [0xF0, 0x7D, 0x53, 0x31, ch, command, hash & 0x7F, (hash >>> 7) & 0x7F, (hash >>> 14) & 0x7F, (hash >>> 21) & 0x7F, (hash >>> 28) & 0x7F];
+  }
+
+  // SysEx command 03, the editor's data of the patch, 7-bit bytes that only the editor reads (116 at most):
+  //   0      the version of what follows, 1
+  //   1-19   the favorites, a bit for each control's NRPN entry (category 3), 7 a byte, the lowest first
+  //   20-    x and y of each node, in the order of DEFAULT_LAYOUT (a node added goes to its end), each plus
+  //          PANEL_ORIGIN in 14 bits, the low 7 first
+  const PANELS_VERSION = 1;
+  const PANEL_FAVORITES_SIZE = 19;
+  const PANEL_ORIGIN = 8192;
+  function panelsSysex(ch, s) {
+    const favorites = new Array(PANEL_FAVORITES_SIZE).fill(0);
+    CONTROL_ITEMS.forEach(c => { if (s.favorites.has(c.key)) favorites[Math.floor(c.entry / 7)] |= 1 << (c.entry % 7); });
+    const layout = Object.keys(DEFAULT_LAYOUT).flatMap(k => [s.layout[k].x, s.layout[k].y]).flatMap(v => {
+      const n = Math.min(Math.max(Math.round(v) + PANEL_ORIGIN, 0), 16383);
+      return [n & 0x7F, n >> 7];
+    });
+    return [...sysexHead(ch, 0x03), PANELS_VERSION, ...favorites, ...layout, 0xF7];
+  }
+
+  // Puts the favorites and the layout of such bytes on a patch; false for ones that are not this editor's.
+  function putPanels(s, bytes) {
+    const from = 1 + PANEL_FAVORITES_SIZE;
+    if (bytes[0] !== PANELS_VERSION || bytes.length < from) return false;
+    s.favorites.clear();
+    CONTROL_ITEMS.forEach(c => { if (bytes[1 + Math.floor(c.entry / 7)] & (1 << (c.entry % 7))) s.favorites.add(c.key); });
+    Object.keys(DEFAULT_LAYOUT).forEach((k, i) => {
+      const at = from + i * 4;
+      if (at + 4 > bytes.length) return;
+      s.layout[k] = { x: bytes[at] + (bytes[at + 1] << 7) - PANEL_ORIGIN, y: bytes[at + 2] + (bytes[at + 3] << 7) - PANEL_ORIGIN };
+    });
+    return true;
   }
 
   // ---- Export panel --------------------------------------------------------------------------

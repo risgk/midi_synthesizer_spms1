@@ -22,7 +22,8 @@ void spms1_request_dump(uint8_t midi_ch) {
 
 // The parts of a Dump, a part a call: the run order (32 slots), the other entries of the patch
 // (g_spms1_patch_entries), each as NRPN (CC 99 only when the category changes, CC 98 and CC 6), then
-// the values of the CCs that the controls have, a CC each, then the name, a SysEx.
+// the values of the CCs that the controls have, a CC each, then the name, a SysEx, and the editor's data, if
+// any, another.
 #define SPMS1_DUMP_RUN_ORDER (SPMS1_RUN_ORDER_SIZE)
 #define SPMS1_DUMP_ENTRIES   (SPMS1_DUMP_RUN_ORDER + (int32_t)(sizeof(g_spms1_patch_entries) / sizeof(g_spms1_patch_entries[0])))
 #define SPMS1_DUMP_CCS       (SPMS1_DUMP_ENTRIES + 128)
@@ -105,9 +106,10 @@ uint32_t spms1_midi_read(uint8_t port, uint8_t* data, uint32_t size) {
     return (uint32_t)(p - data);
   }
 
-  // The name, as the SysEx of command 02 (see spms1_midi_state.h)
+  // The name, as the SysEx of command 02, and then the editor's data, of command 03 (see spms1_midi_state.h)
+  const bool is_name = (s_part == SPMS1_DUMP_CCS);
   uint8_t header[SPMS1_SYSEX_NAME_HEADER] = {
-    0xF0, 0x7D, 0x53, 0x31, ch, SPMS1_SYSEX_CMD_NAME,
+    0xF0, 0x7D, 0x53, 0x31, ch, (uint8_t)(is_name ? SPMS1_SYSEX_CMD_NAME : SPMS1_SYSEX_CMD_EDITOR),
     (uint8_t)(SPMS1_PATCH_SPEC_HASH & 0x7F), (uint8_t)((SPMS1_PATCH_SPEC_HASH >> 7) & 0x7F),
     (uint8_t)((SPMS1_PATCH_SPEC_HASH >> 14) & 0x7F), (uint8_t)((SPMS1_PATCH_SPEC_HASH >> 21) & 0x7F),
     (uint8_t)((SPMS1_PATCH_SPEC_HASH >> 28) & 0x7F),
@@ -115,15 +117,25 @@ uint32_t spms1_midi_read(uint8_t port, uint8_t* data, uint32_t size) {
   for (uint32_t i = 0; i < SPMS1_SYSEX_NAME_HEADER; ++i) {
     *p++ = header[i];
   }
-  for (uint32_t i = 0; i < SPMS1_PATCH_NAME_SIZE; ++i) {
-    uint8_t c = g_spms1_patch_name[ch][i];
-    if (c < 0x20 || c > 0x7E) {
-      break;
+  if (is_name) {
+    for (uint32_t i = 0; i < SPMS1_PATCH_NAME_SIZE; ++i) {
+      uint8_t c = g_spms1_patch_name[ch][i];
+      if (c < 0x20 || c > 0x7E) {
+        break;
+      }
+      *p++ = c;
     }
-    *p++ = c;
+  } else {
+    for (uint32_t i = 0; i < g_spms1_editor_size[ch]; ++i) {
+      *p++ = g_spms1_editor_data[ch][i] & 0x7F;
+    }
   }
   *p++ = 0xF7;
 
+  if (is_name && g_spms1_editor_size[ch] > 0) {
+    ++s_part;
+    return (uint32_t)(p - data);
+  }
   s_part = 0;
   __atomic_store_n(&s_spms1_dump_port, SPMS1_MIDI_PORTS, __ATOMIC_RELEASE);
   return (uint32_t)(p - data);

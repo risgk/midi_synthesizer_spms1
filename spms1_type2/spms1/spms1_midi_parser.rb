@@ -27,7 +27,7 @@ MIDI_RX_SYSEX      = Array.new(MIDI_PORTS * SYSEX_SIZE_MAX, 0)
 
 # The buffers left in which no byte is taken, and the values of a SysEx left to write.
 class MidiRxState
-  attr_accessor :hold, :values_left, :values_ch, :values_nrpn, :values_from
+  attr_accessor :hold, :values_left, :values_ch, :values_nrpn, :values_from, :values_editor
 
   def initialize
     @hold = 0
@@ -35,6 +35,7 @@ class MidiRxState
     @values_ch = 0
     @values_nrpn = 0
     @values_from = 0
+    @values_editor = false  # the editor's data, from byte values_nrpn, rather than NRPN values
   end
 end
 MIDI_RX = MidiRxState.new
@@ -65,7 +66,12 @@ def midi_write_sysex_values
   count = rx.values_left < SYSEX_VALUES_PER_BUFFER ? rx.values_left : SYSEX_VALUES_PER_BUFFER
   i = 0
   while i < count
-    Host.set_midi_nrpn_value(rx.values_ch, rx.values_nrpn + i, MIDI_RX_SYSEX[rx.values_from + i])
+    value = MIDI_RX_SYSEX[rx.values_from + i]
+    if rx.values_editor
+      Host.set_midi_editor_data(rx.values_ch, rx.values_nrpn + i, value)
+    else
+      Host.set_midi_nrpn_value(rx.values_ch, rx.values_nrpn + i, value)
+    end
     i += 1
   end
   rx.values_nrpn += count

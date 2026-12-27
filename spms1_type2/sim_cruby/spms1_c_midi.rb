@@ -24,6 +24,7 @@ module Spms1
     @program_pending = Array.new(16, 0)
     @program_count = Array.new(16, 0)
     @patch_name = Array.new(16) { Array.new(32, 0) }
+    @editor_data = Array.new(16) { [] }
     @patch_image_program = 0
     # The controls whose CCs' values a Save keeps, by entry: all but the performance controls', as
     # g_spms1_saved_cc_entries in spms1_default_patch.h has them.
@@ -122,6 +123,8 @@ module Spms1
       def get_nrpn_size = 640
       def get_patch_spec_hash_byte(i) = ((@patch_spec_hash >> (7 * i)) & 0x7F)
       def set_midi_patch_name(ch, i, c) = (@patch_name[ch][i] = c)
+      def set_midi_editor_size(ch, size) = (@editor_data[ch] = Array.new(size, 0))
+      def set_midi_editor_data(ch, i, value) = (@editor_data[ch][i] = value)
 
       # The patch as spms1_make_patch_image takes it: the CC values of the controls but the
       # performance ones, and each run order slot's time as a rank, 1 the first written, 0 never.
@@ -133,7 +136,7 @@ module Spms1
           number = @nrpn_values[ch][384 + entry]
           cc[number] = @cc_values[ch][number] if number > 0 && number < 128
         end
-        @patch_image = [@nrpn_values[ch].dup, cc, ranks, @patch_name[ch].dup]
+        @patch_image = [@nrpn_values[ch].dup, cc, ranks, @patch_name[ch].dup, @editor_data[ch].dup]
       end
 
       # Load and a Program Change, as spms1_put_program: the program kept, a factory one (for
@@ -156,13 +159,14 @@ module Spms1
       # As spms1_apply_patch_image, over the default patch.
       def apply_patch_image(ch, image)
         return unless image
-        nrpn, cc, ranks, name = image
+        nrpn, cc, ranks, name, editor_data = image
         @nrpn_values[ch] = nrpn.dup
         @cc_values[ch] = cc.dup
         @run_order_writes[ch] = 0
         @run_order_written[ch].fill(0)
         (1..32).each { |rank| 32.times { |slot| set_midi_nrpn_value(ch, slot, nrpn[slot]) if ranks[slot] == rank } }
         @patch_name[ch] = name.dup
+        @editor_data[ch] = editor_data.dup
         true
       end
 
@@ -184,6 +188,7 @@ module Spms1
           set_midi_cc_value(ch, cc, value) if cc != 0
         end
         set_patch_name(ch, name)
+        @editor_data[ch] = []
       end
       def get_bus_signal(slot) = @bus_signals[slot & 511]
       def set_bus_signal(slot, v) = (@bus_signals[slot & 511] = v)

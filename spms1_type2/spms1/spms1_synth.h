@@ -75,7 +75,7 @@ uint32_t spms1_midi_write(uint8_t port, const uint8_t *data, uint32_t size);
 /* What the synth sends back, to the port that asked for it: a Dump (NRPN 117/6), a few messages a
    call, whole ones. Gives their size, 0 for none. size: SPMS1_MIDI_READ_SIZE at least. The simulators and Web
    have none. */
-#define SPMS1_MIDI_READ_SIZE (48)
+#define SPMS1_MIDI_READ_SIZE (128)
 uint32_t spms1_midi_read(uint8_t port, uint8_t *data, uint32_t size);
 
 /* What the synth needs core 0 for: to write a program to the flash after a Save or a Clear. Gives 0

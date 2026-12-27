@@ -201,8 +201,9 @@ its programs #0-7, which Program Change #0-7 puts back.
       Patch tab it is in the name's tooltip
     - A click on the faint star left of a parameter's name marks it as a favorite, and the star turns
       the color of its module and its row a light tint of it; on the Patch tab its row is tinted too. The favorites are saved
-      in the patch (JSON) and undone like any other change, but not sent to the synth. Load, Recall, Recall Factory and Init
-      put on those of the patch, and the places of its nodes; a patch or a Reset arriving at MIDI In, which has none, leaves them
+      in the patch (JSON) and undone like any other change. Where SysEx is allowed they go to the synth as the name does, which makes no sound of them but
+      keeps them with the patch by Save, for Get Patch to put them back. Load, Recall, Recall Factory and Init
+      put on those of the patch, and the places of its nodes; a patch or a Reset arriving at MIDI In, but by Get Patch, leaves them
     - On its Patch tab a value is dragged up or down like a knob, with Shift for fine steps, or
       stepped by the wheel while it is being edited
     - On the Patch tab, far nodes are wired without zooming out: a wire dragged near an edge of the
@@ -267,7 +268,7 @@ its programs #0-7, which Program Change #0-7 puts back.
     - It sends the name of the patch (as SysEx) with the whole patch and whenever it changes, so that the synth's,
       which its Debug Print shows, is the one shown; not after a Program Change it does not follow, until Send Patch
     - Get Patch gets the patch that the synth has (e.g. the one saved, which the synth loads at power-on, or after a
-      Program Change) by MIDI In (NRPN Dump, and the name by SysEx); Undo goes back, and sends it.
+      Program Change) by MIDI In (NRPN Dump, and the name, the favorites and the places of the nodes by SysEx); Undo goes back, and sends it.
       Otherwise the synth takes the editor's when a device is chosen in "MIDI Out", or by Send Patch, in place of its own
     - The side panels (Patch, Run Order, Export) fold to their headings with a click, each remembered;
       with all three folded, the canvas takes the width they leave
