@@ -245,10 +245,12 @@ script, on core 0 of the device.
 
 - `SPMS1_USE_SCRIPT` in "spms1.ino" turns it on (the default) or off, for a program in C++ alone. It runs on core 0; Debug Print adds `script`, 0 while it runs, and
   its longest call in us, and the last line that it printed
-- The classes: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb"), and `MIDIIn`, `GPIO`, `ADC`, `PWM` and `I2C` ("spms1/spms1_script.rb", on
-  "spms1_script.c"). The names of the last four are those of PicoRuby; they have a part of its methods. The classes are compiled with each script
-- `MIDIIn.new` takes over the MIDI of all the inputs, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
+- The classes: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb"), and `MIDIIn`, `GPIO`, `ADC`, `PWM`, `I2C`, `UART`, `Time` and `Machine` ("spms1/spms1_script.rb",
+  on "spms1_script.c"). The names of all but `MIDIIn` are those of PicoRuby; they have a part of its methods. The classes are compiled with each script
+- `MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
   messages still go to the synth by themselves, and so does everything without it, or once the script has ended
+- `UART.new` takes UART MIDI (GP4 and GP5): its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
+  USB MIDI still goes to the synth (or to `MIDIIn`)
 - In the editor: compiled by mrbc of mruby 4.1.1, and run by the mruby/c of the sketch, both in WebAssembly
   ("web/spms1_web_script_*"). Knobs, buttons, LEDs, and Unit 8Angle and Unit ByteSwitch of I2C stand in for the parts
 - On the device: "Send to Device" sends the bytecode by SysEx ("spms1_script_loader.c" has the messages), which core 0 checks (CRC-32, and the

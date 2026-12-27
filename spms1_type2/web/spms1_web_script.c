@@ -80,6 +80,7 @@ EXPORT(script_start) int script_start(void) {
   mrbc_define_method(0, mrbc_class_object, "sleep_ms", c_sleep_ms);
   mrbc_spms1_init(0);
   mrbc_spms1_script_init(0);
+  spms1_script_uart_midi(4, 5, 31250);  /* nothing is connected to it */
   s_vm = mrbc_vm_open(0);
   if (!s_vm || mrbc_load_mrb(s_vm, s_bytecode) != 0) {
     return 1;
@@ -92,6 +93,11 @@ EXPORT(script_start) int script_start(void) {
 /* 0: runs on, 1: ended, 2: ended by an exception, which it prints */
 EXPORT(script_run) int script_run(void) {
   s_slice_us = js_now_us();
+  while (spms1_script_uart_out() >= 0) {
+  }
+  if ((int32_t)(s_slice_us - s_wake_us) > (1 << 30)) {  /* for one that never sleeps, before the difference wraps around */
+    s_wake_us = s_slice_us - LATE_US_MAX - 1;
+  }
   if ((int32_t)(s_slice_us - s_wake_us) < 0) {
     return 0;
   }
@@ -135,6 +141,13 @@ void spms1_get_status(spms1_status_t *status) {
 static int hw(int what, int a, int b, int c) {
   give_way();
   return js_hw(what, a, b, c);
+}
+
+uint64_t spms1_script_time_us(void) {
+  static uint64_t s_time = 0;
+  give_way();
+  s_time += (uint32_t)(js_now_us() - (uint32_t)s_time);
+  return s_time;
 }
 
 int spms1_script_gpio_init(int pin, int flags) { return hw(0, pin, flags, 0); }

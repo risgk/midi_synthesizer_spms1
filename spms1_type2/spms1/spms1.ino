@@ -119,7 +119,7 @@ public:
   void transfer_in() {
     while (spms1_midi_writable(PORT) >= 3 && m_serial.available() > 0) {
 #if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
-      if (g_spms1_script_midi_open && !spms1_script_midi_has_room()) { return; }
+      if (!spms1_script_midi_has_room(PORT)) { return; }
       uint8_t b = (uint8_t)m_serial.read();
       spms1_script_loader_write(PORT, b);
       spms1_script_midi_write(PORT, b);
@@ -136,6 +136,11 @@ public:
       m_out_size = spms1_midi_read(PORT, m_out, sizeof(m_out));
 #if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
       if (m_out_size == 0) { m_out_size = spms1_script_loader_read(PORT, m_out, sizeof(m_out)); }
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+      if (PORT == SPMS1_MIDI_PORT_UART && m_out_size == 0) {
+        for (int b; m_out_size < sizeof(m_out) && (b = spms1_script_uart_out()) >= 0; ) { m_out[m_out_size++] = (uint8_t)b; }
+      }
 #endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
       m_out_sent = 0;
     }
@@ -185,6 +190,9 @@ void setup() {
 #if defined(SPMS1_USE_UART_MIDI)
   SPMS1_UART_MIDI_SERIAL.begin(SPMS1_UART_MIDI_SPEED);  // Only once: SerialPIO cannot take a second begin
   gpio_pull_up(SPMS1_UART_MIDI_RX_PIN);  // After the begin, which leaves the RX pin without pulls
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+  spms1_script_uart_midi(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, SPMS1_UART_MIDI_SPEED);
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
 #endif  // defined(SPMS1_USE_UART_MIDI)
 
 #if defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_RASPBERRY_PI_PICO_2)

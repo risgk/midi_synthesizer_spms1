@@ -12,7 +12,7 @@
   const MIDI_BYTES_MAX = 256;      // What the synth takes at once, and how fast it takes more
   const MIDI_BYTES_PER_MS = 10;
   const USED_PINS = [4, 5, 9, 10, 11, 22, 23, 24, 29];  // UART MIDI and I2S of the sketch, and those that Pico 2 has no pin for
-  const GPIO_OUT = 0x02, GPIO_PULL_UP = 0x08;
+  const GPIO_OUT = 0x02, GPIO_PULL_DOWN = 0x10;
 
   const inputs = new Map();        // By pin: 0 or 1, or 0 to 4095
   const outputs = new Map();       // By pin: what was written last
@@ -45,7 +45,7 @@
         outputs.set(a, 0);
         post({ type: "device", kind: "led", pin: a });
       } else {
-        if (!inputs.has(a)) inputs.set(a, (b & GPIO_PULL_UP) ? 1 : 0);
+        if (!inputs.has(a)) inputs.set(a, (b & GPIO_PULL_DOWN) ? 0 : 1);  // With no pull, as one with a pull-up of its own
         post({ type: "device", kind: "button", pin: a, idle: inputs.get(a) });
       }
       return 0;
@@ -206,7 +206,7 @@
 
   function take(input) {
     if (input.midi) {
-      const [status, data1, data2 = -1] = input.midi;
+      const [status, data1 = 255, data2 = -1] = input.midi;  // As in the queue of the sketch
       if (exports) exports.script_midi_in(status, data1, data2);
     } else if (input.address !== undefined) {
       i2cDevices.get(input.address).registers[input.register] = input.value;

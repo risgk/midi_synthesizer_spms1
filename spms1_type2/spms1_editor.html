@@ -6850,7 +6850,8 @@ end
   // What MIDI In and the soft keyboard send goes to a script that has asked for it, and what the script sends to the synth.
   // As in the sketch, SysEx, NRPN and RPN, and the Channel Mode messages still go to the synth by themselves.
   function scriptTakesInput(data) {
-    if (!scriptMidiOpen || scriptSending || data[0] < 0x80 || data[0] >= 0xF0) return false;
+    const realTime = data[0] === 0xF8 || data[0] >= 0xFA && data[0] <= 0xFC;  // Clock, Start, Continue and Stop
+    if (!scriptMidiOpen || scriptSending || data[0] < 0x80 || data[0] >= 0xF0 && !realTime) return false;
     if ((data[0] & 0xF0) === 0xB0 && (data[1] === 6 || data[1] >= 98 && data[1] <= 101 || data[1] >= 120)) return false;
     window.Spms1WebScript.input({ midi: Array.from(data) });
     return true;

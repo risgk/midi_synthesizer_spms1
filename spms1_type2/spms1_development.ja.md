@@ -239,10 +239,12 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 - "spms1.ino" の `SPMS1_USE_SCRIPT` でオン (デフォルト) とオフを切り替えます。C++ だけで書くならオフにします。core 0 で動きます。デバッグプリントには
   `script` (動いていれば 0) と、最長の呼び出し時間 (us)、最後に表示した行が加わります
-- クラス: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb") と、`MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C` ("spms1/spms1_script.rb" と "spms1_script.c")。
-  後の 4 つの名前は PicoRuby に合わせ、メソッドはその一部です。クラスは、スクリプトと一緒に毎回コンパイルします
-- `MIDIIn.new` から、すべての入力の MIDI をスクリプトが受け取り、シンセに渡します。SysEx、NRPN と RPN、チャンネルモードメッセージは、
+- クラス: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb") と、`MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C`、`UART`、`Time`、`Machine` ("spms1/spms1_script.rb" と "spms1_script.c")。
+  `MIDIIn` 以外の名前は PicoRuby に合わせ、メソッドはその一部です。クラスは、スクリプトと一緒に毎回コンパイルします
+- `MIDIIn.new` から、すべての入力の MIDI (クロック、スタート、コンティニュー、ストップも) をスクリプトが受け取り、シンセに渡します。SysEx、NRPN と RPN、チャンネルモードメッセージは、
   いつも直接シンセに届きます。`MIDIIn` を使わないときと、スクリプトが終わった後は、すべて直接届きます
+- `UART.new` は UART MIDI (GP4 と GP5) を使います。入力はスクリプトだけに生のバイトで届き、書いたものは出力に出ます。
+  USB MIDI は、今までどおりシンセ (または `MIDIIn`) に届きます
 - エディタ: mruby 4.1.1 の mrbc でコンパイルし、スケッチの mruby/c で動かします。どちらも WebAssembly です ("web/spms1_web_script_*")。
   部品の代わりに、つまみ、ボタン、LED と、I2C の Unit 8Angle と Unit ByteSwitch が画面に出ます
 - 実機: "Send to Device" で、バイトコードを SysEx で送ります (メッセージは "spms1_script_loader.c" を参照)。core 0 が、CRC-32 と、スクリプトから

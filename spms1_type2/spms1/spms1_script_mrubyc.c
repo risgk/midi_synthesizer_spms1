@@ -35,8 +35,16 @@ static int s_started = 0;
 
 volatile int32_t g_spms1_script_stopped = 0;
 
+// A script that is later than this, as one that has not slept for a while is, sleeps from now on
+#define LATE_US_MAX (100000)
+
+static uint32_t s_now_us = 0;
+
 static void c_sleep_ms(mrbc_vm* vm, mrbc_value v[], int argc) {
   int32_t ms = (argc >= 1 && mrbc_type(v[1]) == MRBC_TT_INTEGER) ? (int32_t)mrbc_integer(v[1]) : 0;
+  if ((int32_t)(s_now_us - s_wake_us) > LATE_US_MAX) {
+    s_wake_us = s_now_us;
+  }
   s_wake_us += (uint32_t)((ms > 0) ? ms : 0) * 1000;
   vm->flag_preemption = 1;  // stop after this call
   SET_NIL_RETURN();
@@ -109,7 +117,7 @@ void spms1_script_init(void) {
 #if defined(SPMS1_SCRIPT)
 // The MIDI goes to the synth by itself again
 static void let_go(void) {
-  g_spms1_script_midi_open = 0;
+  spms1_script_midi_let_go();
   spms1_synth_ruby_release();
 }
 
@@ -139,6 +147,10 @@ void spms1_script_run(uint32_t now_us) {
   if (!s_started) {
     s_started = 1;
     s_wake_us = now_us;
+  }
+  s_now_us = now_us;
+  if ((int32_t)(now_us - s_wake_us) > (1 << 30)) {  // for one that never sleeps, before the difference wraps around
+    s_wake_us = now_us - LATE_US_MAX - 1;
   }
   for (int i = 0; i < SPMS1_SCRIPT_VM_RUNS_MAX && !g_spms1_script_stopped && (int32_t)(now_us - s_wake_us) >= 0; ++i) {
 #if defined(SPMS1_SCRIPT)

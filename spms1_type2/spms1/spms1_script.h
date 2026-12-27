@@ -23,11 +23,19 @@ void spms1_script_clear_line(void);
 
 /* MIDI In for the script: from MIDIIn.new on, the host hands it the MIDI, and the script passes it on to the synth (until
    it ends). What the patch and the synth itself are set by still goes straight to the synth: SysEx, NRPN and RPN (CC 6,
-   98 to 101), and the Channel Mode messages (CC 120 up). */
+   98 to 101), and the Channel Mode messages (CC 120 up). Of the System Real-Time messages, it has Clock, Start, Continue and Stop. */
 extern volatile int8_t g_spms1_script_midi_open;
-int spms1_script_midi_push(int status, int data_1, int data_2);  /* a whole message, data_2: -1 for none; 0 if there is no room */
+int spms1_script_midi_push(int status, int data_1, int data_2);  /* a whole message, data_1: 255 and data_2: -1 for none; 0 if there is no room */
 void spms1_script_midi_write(uint8_t port, uint8_t byte);         /* the bytes of an input, sorted as above */
-int spms1_script_midi_has_room(void);
+int spms1_script_midi_has_room(uint8_t port);
+
+/* UART MIDI for the script: from UART.new on, the bytes of UART MIDI In go to the script alone, as they are, and those that it
+   writes go to UART MIDI Out. The sketch tells the pins and the speed (or else there is none), and takes what is written. */
+#define SPMS1_SCRIPT_UART_SIZE (256)  /* a power of 2 */
+extern volatile int8_t g_spms1_script_uart_open;
+void spms1_script_uart_midi(int tx_pin, int rx_pin, int speed);
+int spms1_script_uart_out(void);  /* a byte, or -1 */
+void spms1_script_midi_let_go(void);  /* as the script ends */
 
 /* A script sent over MIDI (spms1_script_loader.c), on the device only. The version goes up with what the scripts can call: a
    script that needs a later one is refused. The bytes of an input go to _write, and what is to be sent back comes from _read, a
@@ -45,6 +53,7 @@ const uint8_t *spms1_script_flash(void);
 void spms1_script_flash_write(const uint8_t *page, const uint8_t *data, uint32_t size);
 
 /* The port: SPMS-1 Web has the hardware on the screen. Below 0 is an error. */
+uint64_t spms1_script_time_us(void);  /* since the start */
 int spms1_script_gpio_init(int pin, int flags);  /* the flags of GPIO of PicoRuby */
 int spms1_script_gpio_read(int pin);
 int spms1_script_gpio_write(int pin, int value);

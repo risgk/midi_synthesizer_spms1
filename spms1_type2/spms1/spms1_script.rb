@@ -2,9 +2,13 @@
 # class SPMS1 (picoruby-spms1/mrblib/spms1.rb). The names are those of PicoRuby, for what is used the most; the methods
 # with "_" are in spms1_script.c.
 
+class LoadError < StandardError
+end
+
 # The classes are here already
-def require(_name)
-  true
+def require(name)
+  return true if ["spms1", "gpio", "adc", "pwm", "i2c", "uart", "time", "machine"].include?(name)
+  raise LoadError, "cannot load such file -- #{name}"
 end
 
 def sleep(seconds)
@@ -19,12 +23,67 @@ class MIDIIn
     _midi_open
   end
 
-  # A message as [status, data 1, data 2], which SPMS1#message takes (data 2 is -1 for one that has none), or nil
+  # A message as [status, data 1, data 2], which SPMS1#message takes (-1 for the data that it does not have), or nil. Clock,
+  # Start, Continue and Stop (0xF8, 0xFA to 0xFC) come too
   def read
     message = _midi_read
     return nil if message < 0
+    data_1 = (message >> 8) & 0xFF
     data_2 = message >> 16
-    [message & 0xFF, (message >> 8) & 0xFF, data_2 == 0xFF ? -1 : data_2]
+    [message & 0xFF, data_1 == 0xFF ? -1 : data_1, data_2 == 0xFF ? -1 : data_2]
+  end
+end
+
+# UART MIDI, as it is: from UART.new on, its input goes to this alone, not to the synth nor to MIDIIn. USB MIDI is not in it
+class UART
+  def initialize(unit: nil, txd_pin: -1, rxd_pin: -1, baudrate: 31250)
+    raise ArgumentError, "UART: only that of UART MIDI can be used" if _uart_open(txd_pin, rxd_pin, baudrate) < 0
+  end
+
+  def write(data)
+    size = data.size
+    sent = _uart_write(data)
+    while sent < size  # waits for room
+      sleep_ms 1
+      sent += _uart_write(data[sent, size - sent])
+    end
+    size
+  end
+
+  # So many bytes, or nil while there are fewer; without a size, all that there are, or nil
+  def read(size = nil)
+    available = _uart_available
+    size ||= available
+    return nil if available == 0 || available < size
+    _uart_read(size)
+  end
+
+  def bytes_available
+    _uart_available
+  end
+
+  def flush
+    self
+  end
+end
+
+# The time since the start, as there is no clock
+class Time
+  attr_reader :usec, :to_i
+
+  def self.now
+    Time.new
+  end
+
+  def initialize
+    @usec = _clock(1)
+    @to_i = _clock(2)
+  end
+end
+
+class Machine
+  def self.board_millis
+    _clock(0)
   end
 end
 

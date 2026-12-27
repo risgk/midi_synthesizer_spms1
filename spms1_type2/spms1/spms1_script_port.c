@@ -114,6 +114,8 @@ void spms1_script_port_reset(void) {
   s_i2c_units = 0;
 }
 
+uint64_t spms1_script_time_us(void) { return time_us_64(); }
+
 static int take_pin(int pin) {
   if (pin < 0 || pin > 28 || pin == 23 || pin == 24) {
     return -1;
