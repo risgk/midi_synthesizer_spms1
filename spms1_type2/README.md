@@ -76,7 +76,7 @@ Required Software for Modification
     - Flash Size: "4MB (no FS)", the default: the programs saved are kept below the file system, and a build with one
       would not find them
 - Or, without Arduino: [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk), CMake, and GCC 15 (arm-none-eabi)
-    - The same synth, with the same USB MIDI, UART MIDI and programs; the USB serial has a shorter report
+    - The same synth, with the same USB MIDI, UART MIDI and programs, and the same Debug Print on the USB serial
     - This is tested, on the device with I2S, with version 2.3.1 of the Pico SDK (with its submodule "lib/tinyusb"): <https://github.com/raspberrypi/pico-sdk/tree/2.3.1>
     - Run these in "spms1_type2", with the folders of the Pico SDK and of the toolchain; then copy
       "build/pico_sdk/spms1_pico_sdk.uf2" to the Pico 2
