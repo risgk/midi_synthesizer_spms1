@@ -23,6 +23,9 @@
 /* The audio output, chosen when the synth is built (the device) */
 //#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S
 
+/* Both outputs built in, and the one of the config (pwm_audio) used, in place of the choice above */
+//#define SPMS1_PWM_AUDIO_BY_CONFIG
+
 /* The system clock with I2S: 1 leaves it as it is, 150 MHz as the RP2350 is rated for, and 0 sets it to
    153.6 MHz (see spms1_start); PWM audio always leaves it */
 #define SPMS1_KEEP_SYSTEM_CLOCK (1)
@@ -39,13 +42,14 @@ typedef struct {
   uint8_t i2s_data_pin;
   uint8_t i2s_bclk_pin;      /* LRCLK is the pin after it */
   int8_t  i2s_mute_off_pin;  /* set high once the output has started; -1 for none */
-  uint8_t pwm_l_pin;         /* for SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S */
+  uint8_t pwm_l_pin;         /* for PWM audio */
   uint8_t pwm_r_pin;
   uint8_t keep_system_clock; /* with I2S, 1 to leave the system clock as it is (see spms1_start) */
+  uint8_t pwm_audio;         /* with SPMS1_PWM_AUDIO_BY_CONFIG, 1 for PWM audio and 0 for I2S */
 } spms1_config_t;
 
 /* Pimoroni Pico Audio Pack (PIM544), and Pico VGA Demo Base (PIM553) for PWM */
-#define SPMS1_CONFIG_DEFAULT {9, 10, 22, 28, 27, SPMS1_KEEP_SYSTEM_CLOCK}
+#define SPMS1_CONFIG_DEFAULT {9, 10, 22, 28, 27, SPMS1_KEEP_SYSTEM_CLOCK, 0}
 
 /* Starts the synth on core 1, and waits until it is ready to play: 1, or 0 if it is not in time.
    Once it runs, a call does nothing and gives 1. It leaves the system clock as it is, 150 MHz

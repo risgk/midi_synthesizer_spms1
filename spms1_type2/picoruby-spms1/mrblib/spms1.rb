@@ -7,9 +7,12 @@
 # `write` takes a String of MIDI bytes and `putc` a byte, as those of UART do, so that a program that writes MIDI to a
 # UART can be given an SPMS1 instead. `writable` is how many bytes `write` takes now.
 class SPMS1
-  # The pins of the I2S DAC (LRCLK is the one after bclk_pin; mute_off_pin: -1 for none), or those of PWM audio
-  def initialize(data_pin: 9, bclk_pin: 10, mute_off_pin: 22, pwm_l_pin: 28, pwm_r_pin: 27)
-    raise "SPMS-1 has not started" unless _start(data_pin, bclk_pin, mute_off_pin, pwm_l_pin, pwm_r_pin)
+  # audio: :i2s, with the pins of the DAC (LRCLK is the one after bclk_pin; mute_off_pin: -1 for none), or :pwm, with
+  # those of PWM audio. The first SPMS1.new of a power-up decides.
+  def initialize(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22, pwm_l_pin: 28, pwm_r_pin: 27)
+    raise ArgumentError, "audio: :i2s or :pwm" unless audio == :i2s || audio == :pwm
+    pwm_audio = audio == :pwm ? 1 : 0
+    raise "SPMS-1 has not started" unless _start(data_pin, bclk_pin, mute_off_pin, pwm_l_pin, pwm_r_pin, pwm_audio)
   end
 
   def putc(ch)

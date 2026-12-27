@@ -1,6 +1,4 @@
 # The synth built into R2P2: included at the end of mrbgems/picoruby-r2p2/cmake/CMakeLists.txt (install.rb adds the line)
-#
-# SPMS1_PWM_AUDIO=1 in the environment for PWM audio in place of I2S
 if(NOT PICO_PLATFORM MATCHES "^rp2350")
   message(FATAL_ERROR "picoruby-spms1 needs an RP2350 (Pico 2 or Pico 2 W)")
 endif()
@@ -16,10 +14,8 @@ set_source_files_properties(${SPMS1_SOURCES} PROPERTIES COMPILE_OPTIONS "-Os;-w"
 set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/spms1_flash.c PROPERTIES INCLUDE_DIRECTORIES ${SPMS1_DIR})
 
 # No Save: the end of the flash is R2P2's file system
-set(SPMS1_DEFINITIONS SPMS1_NO_SAVE)
-if("$ENV{SPMS1_PWM_AUDIO}")
-  list(APPEND SPMS1_DEFINITIONS SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
-endif()
+# I2S and PWM audio both: SPMS1.new chooses
+set(SPMS1_DEFINITIONS SPMS1_NO_SAVE SPMS1_PWM_AUDIO_BY_CONFIG)
 set_source_files_properties(${SPMS1_DIR}/spms1_synth.cpp PROPERTIES COMPILE_DEFINITIONS "${SPMS1_DEFINITIONS}")
 
 target_sources(${PROJECT_NAME} PRIVATE ${SPMS1_SOURCES} ${CMAKE_CURRENT_LIST_DIR}/spms1_flash.c)

@@ -27,7 +27,6 @@ In a checkout of PicoRuby 4.1.0:
 - `r2p2:picoruby:pico2:prod` for PicoRuby, and `pico2_w` for Pico 2 W (not built yet)
 - The UF2 files that PicoRuby releases do not have the synth, and the one of FemtoRuby is for the first Pico (RP2040), on which
   the synth does not run: build it for Pico 2 as above
-- `SPMS1_PWM_AUDIO=1` before `rake` for PWM audio in place of I2S
 - "install.rb" adds a line to each "build_config/r2p2-*-pico2*.rb", and one to the end of R2P2's "CMakeLists.txt"; `--remove`
   takes them out. Nothing is copied: keep this folder where it is
 - "example/app.rb", uploaded as "/home/app.rb" (R2P2 4.1.0 has no USB drive: with a console that speaks PicoModem, or
@@ -37,8 +36,9 @@ In a checkout of PicoRuby 4.1.0:
 
 ## Class SPMS1
 
-- `SPMS1.new(data_pin: 9, bclk_pin: 10, mute_off_pin: 22, pwm_l_pin: 28, pwm_r_pin: 27)` starts the synth. There is one: another
-  `new` gives the same
+- `SPMS1.new` starts the synth. There is one: another `new` gives the same, with the output of the first
+    - `SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)`: I2S, the default, with these pins by default
+    - `SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)`: PWM audio, without a DAC
 - `note_on(note, velocity)`, `note_off(note)`, `control_change(number, value)`, `program_change(program)`, `pitch_bend(value)`,
   `nrpn(msb, lsb, value)`: on channel 1. They wait while there is no room
 - `write(str)` takes MIDI bytes, and gives how many it took; `putc(ch)`; `writable`; `flush`, which does nothing, as for a UART

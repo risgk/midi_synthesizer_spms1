@@ -149,7 +149,7 @@ void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts) {
 int main(void) {
   /* First, as it may set the system clock, which the UART's speed comes from */
   const spms1_config_t config = {I2S_DATA_PIN, I2S_BCLK_PIN, I2S_DAC_MUTE_OFF_PIN,
-                                 PWM_AUDIO_L_PIN, PWM_AUDIO_R_PIN, SPMS1_KEEP_SYSTEM_CLOCK};
+                                 PWM_AUDIO_L_PIN, PWM_AUDIO_R_PIN, SPMS1_KEEP_SYSTEM_CLOCK, 0};
   bool started = spms1_start(&config);
 
   const tusb_rhport_init_t usb = {.role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_AUTO};

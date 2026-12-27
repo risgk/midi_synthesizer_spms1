@@ -27,7 +27,6 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
 - PicoRuby は `r2p2:picoruby:pico2:prod`、Pico 2 W は `pico2_w` (まだビルドしていません)
 - PicoRuby が配布している UF2 にはシンセが入っていません。また、FemtoRuby の UF2 は初代 Pico (RP2040) 用で、シンセは
   動きません。上の手順で Pico 2 用にビルドしてください
-- I2S でなく PWM オーディオにするには、`rake` の前に `SPMS1_PWM_AUDIO=1`
 - "install.rb" は、各 "build_config/r2p2-*-pico2*.rb" に 1 行、R2P2 の "CMakeLists.txt" の終わりに 1 行を足します。`--remove` で
   取り除きます。コピーはしないので、このフォルダは動かさないでください
 - "example/app.rb" を "/home/app.rb" としてアップロードすると、起動時に動きます (R2P2 4.1.0 には USB ドライブがないため、
@@ -37,8 +36,9 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
 
 ## クラス SPMS1
 
-- `SPMS1.new(data_pin: 9, bclk_pin: 10, mute_off_pin: 22, pwm_l_pin: 28, pwm_r_pin: 27)` でシンセを始めます。シンセは 1 つで、
-  もう一度 `new` しても同じものです
+- `SPMS1.new` でシンセを始めます。シンセは 1 つで、もう一度 `new` しても、最初の出力のまま同じものです
+    - `SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)`: I2S。指定しなければこれで、ピンもこの値です
+    - `SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)`: PWM オーディオ (DAC 不要)
 - `note_on(note, velocity)`、`note_off(note)`、`control_change(number, value)`、`program_change(program)`、`pitch_bend(value)`、
   `nrpn(msb, lsb, value)`: チャンネル 1 に送ります。空きがない間は待ちます
 - `write(str)` は MIDI のバイト列を受け取り、受け取った数を返します。ほかに `putc(ch)`、`writable`、`flush` (UART に合わせたもので、何もしません)

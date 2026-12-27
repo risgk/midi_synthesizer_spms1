@@ -26,6 +26,7 @@ revised.
         - `SPMS1_NO_SAVE` builds it without Save, for a program that has the end of the flash for itself
     - **It can be built without Arduino**, on the Pico SDK alone ("pico_sdk", see README.md): the same synth, with USB MIDI and UART MIDI
     - **A gem of PicoRuby and FemtoRuby (trial)**: "picoruby-spms1", the synth on core 1 under R2P2, played by a Ruby script
+        - I2S or PWM Audio, chosen by the script (`SPMS1.new(audio: :pwm)`): both are built in
         - `spms1_flash_begin` and `spms1_flash_end` of the API, for a program that writes the flash itself
     - **Auto Play (trial)**: a sequencer, in the simulators (`--test-sequencer`) and SPMS-1 Web, and off in the sketch (`SPMS1_USE_TEST_SEQUENCER`): in C
       (the default), or in Ruby on mruby/c or mruby (`SPMS1_TEST_SEQUENCER_VM`)

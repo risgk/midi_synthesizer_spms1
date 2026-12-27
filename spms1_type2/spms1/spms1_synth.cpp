@@ -28,13 +28,23 @@
 
 static spms1_config_t s_config = SPMS1_CONFIG_DEFAULT;
 
-#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+// The audio output: the one chosen here, or with SPMS1_PWM_AUDIO_BY_CONFIG both, one chosen by the config
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG)
+#define SPMS1_AUDIO_IS_PWM (s_config.pwm_audio)
+#elif defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#define SPMS1_AUDIO_IS_PWM (true)
+#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#define SPMS1_AUDIO_IS_PWM (false)
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG)
+
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 #include "spms1_pico2_pwm_audio.h"
 static SPMS1_PWMAudioOutput g_pwm_output;
-#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 #include "spms1_pico2_i2s.h"
 static SPMS1_I2SOutput g_i2s_output;
-#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 // The programs kept by Save (NRPN 117/2), each in a 4 KB sector of the flash, below the file
 // system (none, as built here) and the EEPROM's sector at the end of the flash; and the patch that
@@ -205,17 +215,42 @@ uint32_t get_audio_buffer_words() {
   return g_audio_buffer_words;
 }
 
-#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
-
 void start_audio() {
-  g_pwm_output.setPins(s_config.pwm_l_pin, s_config.pwm_r_pin);
-  gpio_set_drive_strength(s_config.pwm_l_pin, GPIO_DRIVE_STRENGTH_12MA);
-  gpio_set_drive_strength(s_config.pwm_r_pin, GPIO_DRIVE_STRENGTH_12MA);
-  g_pwm_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);
-  g_pwm_output.begin(g_sample_rate);
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  if (SPMS1_AUDIO_IS_PWM) {
+    g_pwm_output.setPins(s_config.pwm_l_pin, s_config.pwm_r_pin);
+    gpio_set_drive_strength(s_config.pwm_l_pin, GPIO_DRIVE_STRENGTH_12MA);
+    gpio_set_drive_strength(s_config.pwm_r_pin, GPIO_DRIVE_STRENGTH_12MA);
+    g_pwm_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);
+    g_pwm_output.begin(g_sample_rate);
+  }
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  if (!SPMS1_AUDIO_IS_PWM) {
+    if (!s_config.keep_system_clock) {
+      g_i2s_output.setSysClk(g_sample_rate);
+    }
+    g_i2s_output.setFrequency(g_sample_rate);
+    g_i2s_output.setDATA(s_config.i2s_data_pin);
+    g_i2s_output.setBCLK(s_config.i2s_bclk_pin);
+    g_i2s_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);
+    g_i2s_output.begin();
+
+    if (s_config.i2s_mute_off_pin >= 0) {
+      gpio_init(s_config.i2s_mute_off_pin);
+      gpio_set_dir(s_config.i2s_mute_off_pin, GPIO_OUT);
+      gpio_put(s_config.i2s_mute_off_pin, true);
+    }
+  }
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 }
 
 void stop_audio() {
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  if (!SPMS1_AUDIO_IS_PWM) {
+    g_i2s_output.end();
+  }
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 }
 
 SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
@@ -224,42 +259,17 @@ SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
   // the output shows.
   int32_t clamped_l = static_cast<int32_t>(std::fminf(std::fmaxf(l * 8388607.0f, -8388608.0f), 8388607.0f));
   int32_t clamped_r = static_cast<int32_t>(std::fminf(std::fmaxf(r * 8388607.0f, -8388608.0f), 8388607.0f));
-  g_pwm_output.write24(clamped_l << 8, clamped_r << 8);
-}
-
-#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
-
-void start_audio() {
-  if (!s_config.keep_system_clock) {
-    g_i2s_output.setSysClk(g_sample_rate);
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  if (SPMS1_AUDIO_IS_PWM) {
+    g_pwm_output.write24(clamped_l << 8, clamped_r << 8);
   }
-  g_i2s_output.setFrequency(g_sample_rate);
-  g_i2s_output.setDATA(s_config.i2s_data_pin);
-  g_i2s_output.setBCLK(s_config.i2s_bclk_pin);
-  g_i2s_output.setBufferFrames(g_audio_buffers * g_audio_buffer_words);
-  g_i2s_output.begin();
-
-  if (s_config.i2s_mute_off_pin >= 0) {
-    gpio_init(s_config.i2s_mute_off_pin);
-    gpio_set_dir(s_config.i2s_mute_off_pin, GPIO_OUT);
-    gpio_put(s_config.i2s_mute_off_pin, true);
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  if (!SPMS1_AUDIO_IS_PWM) {
+    g_i2s_output.write24(clamped_l << 8, clamped_r << 8);
   }
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 }
-
-void stop_audio() {
-  g_i2s_output.end();
-}
-
-SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
-  // Clamped, where fminf and fmaxf are an instruction each, then truncated, which is one too where
-  // a rounding is a call to lroundf; the half bit of a 24-bit sample it gives away is below anything
-  // the output shows.
-  int32_t clamped_l = static_cast<int32_t>(std::fminf(std::fmaxf(l * 8388607.0f, -8388608.0f), 8388607.0f));
-  int32_t clamped_r = static_cast<int32_t>(std::fminf(std::fmaxf(r * 8388607.0f, -8388608.0f), 8388607.0f));
-  g_i2s_output.write24(clamped_l << 8, clamped_r << 8);
-}
-
-#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 
 SPMS1_RAM_FUNC void start_debug_measure(void) {
   s_measured_start_us = time_us_32();  // micros() is in flash
@@ -451,11 +461,16 @@ void spms1_get_status(spms1_status_t* status) {
   s_measured_min_us = UINT32_MAX;
   s_measured_max_us = 0;
   status->budget_us = (uint32_t)((uint64_t)g_audio_buffer_words * 1000000 / g_sample_rate);
-#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
-  status->underruns = g_pwm_output.getUnderruns();
-#else  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
-  status->underruns = g_i2s_output.getUnderruns();
-#endif  // defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  if (SPMS1_AUDIO_IS_PWM) {
+    status->underruns = g_pwm_output.getUnderruns();
+  }
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  if (!SPMS1_AUDIO_IS_PWM) {
+    status->underruns = g_i2s_output.getUnderruns();
+  }
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
   status->midi_waiting_max = g_spms1_midi_queue_max;
   g_spms1_midi_queue_max = 0;
   status->system_clock_khz = clock_get_hz(clk_sys) / 1000;

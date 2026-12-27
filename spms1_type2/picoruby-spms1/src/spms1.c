@@ -4,9 +4,10 @@
  */
 #include "../../spms1/spms1_synth.h"
 
-static int start(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_pin, int pwm_r_pin) {
+static int start(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_pin, int pwm_r_pin,
+                 int pwm_audio) {
   const spms1_config_t config = {(uint8_t)data_pin, (uint8_t)bclk_pin, (int8_t)mute_off_pin,
-                                 (uint8_t)pwm_l_pin, (uint8_t)pwm_r_pin, 1};
+                                 (uint8_t)pwm_l_pin, (uint8_t)pwm_r_pin, 1, (uint8_t)pwm_audio};
   return spms1_start(&config);
 }
 
@@ -45,9 +46,9 @@ static int status_value(int index) {
 #include <mruby.h>
 
 static mrb_value mrb_start(mrb_state *mrb, mrb_value self) {
-  mrb_int a, b, c, d, e;
-  mrb_get_args(mrb, "iiiii", &a, &b, &c, &d, &e);
-  return mrb_bool_value(start((int)a, (int)b, (int)c, (int)d, (int)e));
+  mrb_int a, b, c, d, e, f;
+  mrb_get_args(mrb, "iiiiii", &a, &b, &c, &d, &e, &f);
+  return mrb_bool_value(start((int)a, (int)b, (int)c, (int)d, (int)e, (int)f));
 }
 
 static mrb_value mrb_send_message(mrb_state *mrb, mrb_value self) {
@@ -75,7 +76,7 @@ static mrb_value mrb_status(mrb_state *mrb, mrb_value self) {
 
 void mrb_picoruby_spms1_gem_init(mrb_state *mrb) {
   struct RClass *spms1 = mrb_define_class(mrb, "SPMS1", mrb->object_class);
-  mrb_define_method(mrb, spms1, "_start", mrb_start, MRB_ARGS_REQ(5));
+  mrb_define_method(mrb, spms1, "_start", mrb_start, MRB_ARGS_REQ(6));
   mrb_define_method(mrb, spms1, "_send", mrb_send_message, MRB_ARGS_REQ(3));
   mrb_define_method(mrb, spms1, "write", mrb_write, MRB_ARGS_REQ(1));
   mrb_define_method(mrb, spms1, "writable", mrb_writable, MRB_ARGS_NONE());
@@ -90,7 +91,7 @@ void mrb_picoruby_spms1_gem_final(mrb_state *mrb) {
 #include <mrubyc.h>
 
 static void c_start(mrbc_vm *vm, mrbc_value *v, int argc) {
-  if (start(GET_INT_ARG(1), GET_INT_ARG(2), GET_INT_ARG(3), GET_INT_ARG(4), GET_INT_ARG(5))) {
+  if (start(GET_INT_ARG(1), GET_INT_ARG(2), GET_INT_ARG(3), GET_INT_ARG(4), GET_INT_ARG(5), GET_INT_ARG(6))) {
     SET_TRUE_RETURN();
   } else {
     SET_FALSE_RETURN();

@@ -204,7 +204,8 @@ def send_patch(synth)
   synth.nrpn(117, 0, 0)  # Mute off
 end
 
-# The pins are those of Pimoroni Pico Audio Pack; for another DAC, SPMS1.new(data_pin: 9, bclk_pin: 10, mute_off_pin: -1)
+# I2S, with the pins of Pimoroni Pico Audio Pack; for another DAC, SPMS1.new(data_pin: 9, bclk_pin: 10, mute_off_pin: -1),
+# and for PWM audio, without a DAC, SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
 synth = SPMS1.new
 send_patch(synth)
 
