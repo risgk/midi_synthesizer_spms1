@@ -251,6 +251,11 @@ void start_audio() {
 }
 
 void stop_audio() {
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+  if (SPMS1_AUDIO_IS_PWM) {
+    g_pwm_output.end();
+  }
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 #if defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
   if (!SPMS1_AUDIO_IS_PWM) {
     g_i2s_output.end();
@@ -276,7 +281,27 @@ SPMS1_RAM_FUNC void write_to_audio_buffer(float l, float r) {
 #endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG) || !defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
 }
 
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG)
+// Core 0 changes the audio output (spms1_set_audio) while core 1 waits here, between two buffers
+static uint32_t s_audio_hold = 0;
+static uint32_t s_audio_held = 0;
+
+SPMS1_RAM_FUNC static void __attribute__((noinline)) wait_for_audio(void) {
+  __atomic_store_n(&s_audio_held, 1, __ATOMIC_RELEASE);
+  while (__atomic_load_n(&s_audio_hold, __ATOMIC_ACQUIRE)) {
+    tight_loop_contents();
+  }
+  __atomic_store_n(&s_audio_held, 0, __ATOMIC_RELEASE);
+}
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG)
+
+// The first thing of a buffer
 SPMS1_RAM_FUNC void start_debug_measure(void) {
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG)
+  if (__atomic_load_n(&s_audio_hold, __ATOMIC_ACQUIRE)) {
+    wait_for_audio();
+  }
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG)
   s_measured_start_us = time_us_32();  // micros() is in flash
 }
 
@@ -437,6 +462,64 @@ int spms1_start(const spms1_config_t* config) {
   }
   return 1;
 }
+
+#if defined(SPMS1_PWM_AUDIO_BY_CONFIG)
+#define SPMS1_AUDIO_HOLD_TIMEOUT_US (100000)
+
+static bool same_audio(const spms1_config_t* a, const spms1_config_t* b) {
+  if (a->pwm_audio != b->pwm_audio) {
+    return false;
+  }
+  return a->pwm_audio ? (a->pwm_l_pin == b->pwm_l_pin && a->pwm_r_pin == b->pwm_r_pin)
+                      : (a->i2s_data_pin == b->i2s_data_pin && a->i2s_bclk_pin == b->i2s_bclk_pin &&
+                         a->i2s_mute_off_pin == b->i2s_mute_off_pin);
+}
+
+static void let_pin_go(int32_t pin) {
+  if (pin >= 0) {
+    gpio_set_drive_strength(pin, GPIO_DRIVE_STRENGTH_4MA);  // as after a reset
+    gpio_deinit(pin);
+  }
+}
+
+int spms1_set_audio(const spms1_config_t* config) {
+  if (!__atomic_load_n(&s_ready, __ATOMIC_ACQUIRE) || s_raise_class) {
+    return 0;
+  }
+  if (same_audio(config, &s_config)) {
+    return 1;
+  }
+  __atomic_store_n(&s_audio_hold, 1, __ATOMIC_RELEASE);
+  uint32_t start_us = time_us_32();
+  while (!__atomic_load_n(&s_audio_held, __ATOMIC_ACQUIRE)) {
+    if (time_us_32() - start_us > SPMS1_AUDIO_HOLD_TIMEOUT_US) {
+      __atomic_store_n(&s_audio_hold, 0, __ATOMIC_RELEASE);
+      return 0;
+    }
+  }
+  if (!s_config.pwm_audio && s_config.i2s_mute_off_pin >= 0) {
+    gpio_put(s_config.i2s_mute_off_pin, false);
+  }
+  stop_audio();
+  if (s_config.pwm_audio) {
+    let_pin_go(s_config.pwm_l_pin);
+    let_pin_go(s_config.pwm_r_pin);
+  } else {
+    let_pin_go(s_config.i2s_data_pin);
+    let_pin_go(s_config.i2s_bclk_pin);
+    let_pin_go(s_config.i2s_bclk_pin + 1);
+    let_pin_go(s_config.i2s_mute_off_pin);
+  }
+  s_config = *config;
+  s_config.keep_system_clock = 1;  // what runs by now has its speed from it
+  start_audio();
+  __atomic_store_n(&s_audio_hold, 0, __ATOMIC_RELEASE);
+  while (__atomic_load_n(&s_audio_held, __ATOMIC_ACQUIRE)) {
+    tight_loop_contents();
+  }
+  return 1;
+}
+#endif  // defined(SPMS1_PWM_AUDIO_BY_CONFIG)
 
 #define SPMS1_FLASH_BEGIN_TIMEOUT_US (20000)
 

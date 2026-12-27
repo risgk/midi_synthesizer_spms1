@@ -23,8 +23,17 @@
 /* The audio output, chosen when the synth is built (the device) */
 //#define SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S
 
-/* Both outputs built in, and the one of the config (pwm_audio) used, in place of the choice above */
-//#define SPMS1_PWM_AUDIO_BY_CONFIG
+/* Both outputs built in, and the one of the config (pwm_audio) used: the choice above is then only that of the default. The
+   sketch has both, so that a script can choose */
+#if defined(ARDUINO) && !defined(SPMS1_PWM_AUDIO_BY_CONFIG)
+#define SPMS1_PWM_AUDIO_BY_CONFIG
+#endif
+
+#if defined(SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S)
+#define SPMS1_PWM_AUDIO_DEFAULT (1)
+#else
+#define SPMS1_PWM_AUDIO_DEFAULT (0)
+#endif
 
 /* The system clock with I2S: 1 leaves it as it is, 150 MHz as the RP2350 is rated for, and 0 sets it to
    153.6 MHz (see spms1_start); PWM audio always leaves it */
@@ -49,7 +58,7 @@ typedef struct {
 } spms1_config_t;
 
 /* Pimoroni Pico Audio Pack (PIM544), and Pico VGA Demo Base (PIM553) for PWM */
-#define SPMS1_CONFIG_DEFAULT {9, 10, 22, 28, 27, SPMS1_KEEP_SYSTEM_CLOCK, 0}
+#define SPMS1_CONFIG_DEFAULT {9, 10, 22, 28, 27, SPMS1_KEEP_SYSTEM_CLOCK, SPMS1_PWM_AUDIO_DEFAULT}
 
 /* Starts the synth on core 1, and waits until it is ready to play: 1, or 0 if it is not in time.
    Once it runs, a call does nothing and gives 1. It leaves the system clock as it is, 150 MHz
@@ -59,6 +68,10 @@ typedef struct {
    clock to 153.6 MHz, 3200 cycles a sample: start it before what takes its speed from that clock (a UART,
    I2C). */
 int spms1_start(const spms1_config_t *config);
+
+/* Another audio output, or other pins, once the synth runs, which then plays on: 1, or 0 if it could not. The pins of the one before
+   are let go. The same as now does nothing. With SPMS1_PWM_AUDIO_BY_CONFIG, on the device, from core 0 only. */
+int spms1_set_audio(const spms1_config_t *config);
 
 /* The MIDI inputs, which the synth merges by the message: a message on one may come while another's
    is not complete. For each, one core or thread writes. */

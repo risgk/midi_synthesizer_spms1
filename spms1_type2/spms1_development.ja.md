@@ -241,6 +241,12 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
   `script` (動いていれば 0) と、最長の呼び出し時間 (us)、最後に表示した行が加わります
 - クラス: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb") と、`MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C`、`UART`、`Time`、`Machine` ("spms1/spms1_script.rb" と "spms1_script.c")。
   `MIDIIn` 以外の名前は PicoRuby に合わせ、メソッドはその一部です。クラスは、スクリプトと一緒に毎回コンパイルします
+- `SPMS1.new` で、音声出力 (I2S か PWM Audio) とピンを選べます ("picoruby-spms1/README.ja.md" を参照)。`audio` を省くと、スケッチの出力になります。
+  スケッチには両方が入っていて (`SPMS1_PWM_AUDIO_BY_CONFIG`)、`SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` は、どちらをスケッチの出力にするかです
+    - 今と違う出力を選ぶと、シンセが動いたまま切り替わります (`spms1_set_audio`)。その間、core 1 はバッファとバッファの間で待ちます
+    - 電源を入れた後、シンセはスクリプトの `SPMS1.new` で始まります。それまで、ほかのピンに信号を出さないためです。スクリプトがなければすぐに、
+      スクリプトが `SPMS1.new` を呼ばなければ 1 秒後に始まります
+    - スクリプトがすでに使っているピンや、UART MIDI のピンは選べず、例外になります。`SPMS1.new` は、GPIO などより先に書いてください
 - `MIDIIn.new` から、すべての入力の MIDI (クロック、スタート、コンティニュー、ストップも) をスクリプトが受け取り、シンセに渡します。SysEx、NRPN と RPN、チャンネルモードメッセージは、
   いつも直接シンセに届きます。`MIDIIn` を使わないときと、スクリプトが終わった後は、すべて直接届きます
 - `UART.new` は UART MIDI (GP4 と GP5) を使います。入力はスクリプトだけに生のバイトで届き、書いたものは出力に出ます。

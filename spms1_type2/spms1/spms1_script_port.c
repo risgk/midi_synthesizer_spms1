@@ -163,6 +163,87 @@ void spms1_script_port_reset(void) {
   s_i2c_units = 0;
 }
 
+/* The audio output */
+#define AUDIO_WAIT_US (1000000)
+static spms1_config_t s_audio_default = SPMS1_CONFIG_DEFAULT;
+static spms1_config_t s_audio;
+static bool s_audio_runs = false;
+
+void spms1_script_audio_default(const spms1_config_t *config) {
+  s_audio_default = *config;
+  if (!config->keep_system_clock) {  /* what comes after this takes its speed from that clock */
+    s_audio = *config;
+    s_audio_runs = spms1_start(config);
+  }
+}
+
+static bool set_audio(const spms1_config_t *config) {
+  if (!(s_audio_runs ? spms1_set_audio(config) : spms1_start(config))) {
+    return false;
+  }
+  s_audio = *config;
+  s_audio_runs = true;
+  return true;
+}
+
+/* Whether the audio may have it: nothing has it, or the audio itself */
+static bool audio_can_have(int pin) {
+  if (pin < 0 || pin > 28 || (pin >= 23 && pin <= 25)) {
+    return false;
+  }
+  bool had = s_audio_runs && (s_audio.pwm_audio ? (pin == s_audio.pwm_l_pin || pin == s_audio.pwm_r_pin)
+                                                : (pin == s_audio.i2s_data_pin || pin == s_audio.i2s_bclk_pin ||
+                                                   pin == s_audio.i2s_bclk_pin + 1 || pin == s_audio.i2s_mute_off_pin));
+  return had || gpio_get_function((uint)pin) == GPIO_FUNC_NULL;
+}
+
+static bool pwm_audio_can_have(int pin) {
+  return audio_can_have(pin) && !(s_pwm_slices & (1u << pwm_gpio_to_slice_num((uint)pin)));
+}
+
+int spms1_script_audio(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_pin, int pwm_r_pin, int audio) {
+  spms1_config_t config = s_audio_default;
+  if (audio >= 0) {
+    config.pwm_audio = (audio == 1);
+    if (config.pwm_audio) {
+      config.pwm_l_pin = (uint8_t)pwm_l_pin;
+      config.pwm_r_pin = (uint8_t)pwm_r_pin;
+    } else {
+      config.i2s_data_pin = (uint8_t)data_pin;
+      config.i2s_bclk_pin = (uint8_t)bclk_pin;
+      config.i2s_mute_off_pin = (int8_t)mute_off_pin;
+    }
+  }
+  if (config.pwm_audio) {
+    int l = config.pwm_l_pin;
+    int r = config.pwm_r_pin;
+    if (!pwm_audio_can_have(l) || !pwm_audio_can_have(r) || ((l ^ r) & 15) == 0) {  /* two pins 16 apart are of one output */
+      return 0;
+    }
+  } else {
+    int data = config.i2s_data_pin;
+    int bclk = config.i2s_bclk_pin;
+    int mute_off = config.i2s_mute_off_pin;
+    if (!audio_can_have(data) || !audio_can_have(bclk) || !audio_can_have(bclk + 1) || data == bclk || data == bclk + 1 ||
+        (mute_off >= 0 && (!audio_can_have(mute_off) || mute_off == data || mute_off == bclk || mute_off == bclk + 1))) {
+      return 0;
+    }
+  }
+  return set_audio(&config);
+}
+
+void spms1_script_audio_run(void) {
+  if (!s_audio_runs && (g_spms1_script_stopped || time_us_64() > AUDIO_WAIT_US)) {
+    set_audio(&s_audio_default);
+  }
+}
+
+void spms1_script_audio_none(void) {
+  if (s_audio_runs) {
+    set_audio(&s_audio_default);
+  }
+}
+
 uint64_t spms1_script_time_us(void) { return time_us_64(); }
 
 static int take_pin(int pin) {

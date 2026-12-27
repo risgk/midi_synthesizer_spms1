@@ -168,6 +168,13 @@ public:
     return true;
   }
 
+  void end() {
+    for (uint32_t k = 0; k < m_number_of_rings; ++k) {
+      pwm_set_enabled(m_slice[k], false);
+    }
+    ring_free();
+  }
+
   SPMS1_INLINE void write24(int32_t left, int32_t right) {
     ring_wait_for_writable();
 

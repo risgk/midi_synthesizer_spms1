@@ -37,6 +37,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC モジュール)
     - または PWM Audio 出力 (DAC 不要): "spms1_synth.h" の `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` のコメントを外してください
+        - または、実機に送ったスクリプトで、出力とピンを選べます (spms1_development.ja.md の「Ruby のスクリプト」を参照)
         - L は GP28、R は GP27 で、Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553) と同じです
         - ピンはアンプかアクティブスピーカーのライン入力につないでください。ピンにヘッドホンやパッシブスピーカーはつながないで
           ください: 大きな電流が流れ、Pico や機器を傷めることがあります

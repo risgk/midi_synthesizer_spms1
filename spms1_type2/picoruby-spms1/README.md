@@ -38,7 +38,8 @@ In a checkout of PicoRuby 4.1.0:
 
 ## Class SPMS1
 
-- `SPMS1.new` starts the synth. There is one: another `new` gives the same, with the output of the first
+- `SPMS1.new` starts the synth. There is one: another `new` gives the same, with the output of the first (in a script that the editor has sent to
+  the device, that of the last, and without `audio`, the one that the UF2 file is for)
     - `SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)`: I2S, the default, with these pins by default
     - `SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)`: PWM audio, without a DAC
 - `note_on(note, velocity)`, `note_off(note)`, `control_change(number, value)`, `program_change(program)`, `pitch_bend(value)`,

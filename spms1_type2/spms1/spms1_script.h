@@ -8,6 +8,8 @@
 
 #include <stdint.h>
 
+#include "spms1_synth.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -39,6 +41,14 @@ extern volatile int8_t g_spms1_script_uart_open;
 void spms1_script_uart_midi(int tx_pin, int rx_pin, int speed);
 int spms1_script_uart_out(void);  /* a byte, or -1 */
 void spms1_script_midi_let_go(void);  /* as the script ends */
+
+/* The audio output, which SPMS1.new of a script chooses: audio is 1 for PWM audio, 0 for I2S, and -1 for that of the sketch, which
+   _default tells. _audio starts the synth with it, or changes that of the synth: 0 if a pin is not free. Until a script has chosen,
+   the synth waits for it, but no longer than a second, and not without a script: _run, called over and over, sees to that. */
+void spms1_script_audio_default(const spms1_config_t *config);
+int spms1_script_audio(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_pin, int pwm_r_pin, int audio);
+void spms1_script_audio_run(void);
+void spms1_script_audio_none(void);  /* there is no script: that of the sketch again */
 
 /* A script sent over MIDI (spms1_script_loader.c), on the device only. The version goes up with what the scripts can call: a
    script that needs a later one is refused. The bytes of an input go to _write, and what is to be sent back comes from _read, a

@@ -167,8 +167,12 @@ void setup() {
 
   // First, as it may set the system clock, which the UART's speed comes from
   const spms1_config_t config = {SPMS1_I2S_DATA_PIN, SPMS1_I2S_BCLK_PIN, SPMS1_I2S_DAC_MUTE_OFF_PIN,
-                                 SPMS1_PWM_AUDIO_L_PIN, SPMS1_PWM_AUDIO_R_PIN, SPMS1_KEEP_SYSTEM_CLOCK, 0};
+                                 SPMS1_PWM_AUDIO_L_PIN, SPMS1_PWM_AUDIO_R_PIN, SPMS1_KEEP_SYSTEM_CLOCK, SPMS1_PWM_AUDIO_DEFAULT};
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+  spms1_script_audio_default(&config);  // loop() starts the synth, with the audio output that the script chooses, or this one
+#else  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
   spms1_start(&config);
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
 
 #if defined(SPMS1_USE_DEBUG_PRINT) && !defined(SPMS1_DEBUG_PRINT_USE_USB_SERIAL)
   pinMode(SPMS1_DEBUG_PRINT_RX_PIN, INPUT_PULLUP);
@@ -229,6 +233,9 @@ void loop() {
 #if defined(SPMS1_USE_SCRIPT)
   uint32_t script_start_us = micros();
   spms1_script_run(script_start_us);
+#if defined(SPMS1_SCRIPT)
+  spms1_script_audio_run();
+#endif  // defined(SPMS1_SCRIPT)
   uint32_t script_us = micros() - script_start_us;
   if (script_us > g_script_max_us) { g_script_max_us = script_us; }
 #endif  // defined(SPMS1_USE_SCRIPT)

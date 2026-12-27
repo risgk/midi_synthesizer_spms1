@@ -39,6 +39,7 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
 ## クラス SPMS1
 
 - `SPMS1.new` でシンセを始めます。シンセは 1 つで、もう一度 `new` しても、最初の出力のまま同じものです
+  (エディタから実機に送ったスクリプトでは、最後の `new` の出力になり、`audio` を省くと UF2 ファイルの出力になります)
     - `SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)`: I2S。指定しなければこれで、ピンもこの値です
     - `SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)`: PWM オーディオ (DAC 不要)
 - `note_on(note, velocity)`、`note_off(note)`、`control_change(number, value)`、`program_change(program)`、`pitch_bend(value)`、

@@ -30,12 +30,20 @@
 #include "spms1_synth_ruby.h"
 
 #include "spms1_synth.h"
+#if defined(SPMS1_SCRIPT)
+#include "spms1_script.h"
+#endif
 
+/* pwm_audio: 1, 0, or -1 for the default: I2S, or in a script, the output of the device, on its own pins */
 static int start(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_pin, int pwm_r_pin,
                  int pwm_audio) {
+#if defined(SPMS1_SCRIPT)
+  return spms1_script_audio(data_pin, bclk_pin, mute_off_pin, pwm_l_pin, pwm_r_pin, pwm_audio);
+#else
   const spms1_config_t config = {(uint8_t)data_pin, (uint8_t)bclk_pin, (int8_t)mute_off_pin,
-                                 (uint8_t)pwm_l_pin, (uint8_t)pwm_r_pin, 1, (uint8_t)pwm_audio};
+                                 (uint8_t)pwm_l_pin, (uint8_t)pwm_r_pin, 1, (uint8_t)(pwm_audio > 0)};
   return spms1_start(&config);
+#endif
 }
 
 static uint8_t s_last[3] = {0};  /* the last message written that is of 3 bytes */

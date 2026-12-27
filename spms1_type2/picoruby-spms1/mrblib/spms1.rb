@@ -9,11 +9,12 @@
 # UART can be given an SPMS1 instead. `writable` is how many bytes `write` takes now.
 class SPMS1
   # audio: :i2s, with the pins of the DAC (LRCLK is the one after bclk_pin; mute_off_pin: -1 for none), or :pwm, with
-  # those of PWM audio. The first SPMS1.new of a power-up decides.
-  def initialize(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22, pwm_l_pin: 28, pwm_r_pin: 27)
-    raise ArgumentError, "audio: :i2s or :pwm" unless audio == :i2s || audio == :pwm
-    pwm_audio = audio == :pwm ? 1 : 0
-    raise "SPMS-1 has not started" unless _start(data_pin, bclk_pin, mute_off_pin, pwm_l_pin, pwm_r_pin, pwm_audio)
+  # those of PWM audio; nil: I2S, or in a script sent to the device, the output that its UF2 file is for, on its own pins.
+  # The first SPMS1.new of a power-up decides; in a script sent to the device, the last one, so make it before the pins are used.
+  def initialize(audio: nil, data_pin: 9, bclk_pin: 10, mute_off_pin: 22, pwm_l_pin: 28, pwm_r_pin: 27)
+    raise ArgumentError, "audio: :i2s or :pwm" unless audio.nil? || audio == :i2s || audio == :pwm
+    pwm_audio = audio.nil? ? -1 : (audio == :pwm ? 1 : 0)
+    raise "SPMS-1 has not started (are the pins of the audio free?)" unless _start(data_pin, bclk_pin, mute_off_pin, pwm_l_pin, pwm_r_pin, pwm_audio)
   end
 
   def putc(ch)

@@ -245,6 +245,12 @@ script, on core 0 of the device.
   its longest call in us, and the last line that it printed
 - The classes: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb"), and `MIDIIn`, `GPIO`, `ADC`, `PWM`, `I2C`, `UART`, `Time` and `Machine` ("spms1/spms1_script.rb",
   on "spms1_script.c"). The names of all but `MIDIIn` are those of PicoRuby; they have a part of its methods. The classes are compiled with each script
+- `SPMS1.new` chooses the audio output, I2S or PWM Audio, and its pins (see "picoruby-spms1/README.md"); without `audio`, it is that of the sketch. The sketch has
+  both (`SPMS1_PWM_AUDIO_BY_CONFIG`), and `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is which one is its own
+    - A script that asks for another one changes it while the synth runs (`spms1_set_audio`): core 1 waits meanwhile, between two buffers
+    - After a power-on, the synth starts at the `SPMS1.new` of the script, so that no other pin is driven before; without a script at once,
+      and after a second if the script has none
+    - A pin that the script has taken, or UART MIDI, is refused, with an exception. So make it before the GPIO and so on
 - `MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
   messages still go to the synth by themselves, and so does everything without it, or once the script has ended
 - `UART.new` takes UART MIDI (GP4 and GP5): its input goes to the script alone, as raw bytes, and what the script writes goes to its output.

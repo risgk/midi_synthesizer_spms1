@@ -11,7 +11,8 @@
   const RUNS_MAX = 16;             // In a row, before the messages are taken
   const MIDI_BYTES_MAX = 256;      // What the synth takes at once, and how fast it takes more
   const MIDI_BYTES_PER_MS = 10;
-  const USED_PINS = [4, 5, 9, 10, 11, 22, 23, 24, 29];  // UART MIDI and I2S of the sketch, and those that Pico 2 has no pin for
+  const USED_PINS = [4, 5, 23, 24, 29];  // UART MIDI, and those that Pico 2 has no pin for
+  let audioPins = 1 << 9 | 1 << 10 | 1 << 11 | 1 << 22;  // Those of the audio output, bit by bit: I2S of the sketch, until SPMS1.new chooses
   const GPIO_OUT = 0x02, GPIO_PULL_DOWN = 0x10;
 
   const inputs = new Map();        // By pin: 0 or 1, or 0 to 4095
@@ -37,10 +38,12 @@
     printed = "";
   }
 
+  const isUsed = pin => USED_PINS.includes(pin) || (audioPins >>> pin & 1) === 1;
+
   function hardware(what, a, b, c) {
     switch (what) {
     case 0:  // GPIO
-      if (a < 0 || a > 29 || USED_PINS.includes(a)) return -1;
+      if (a < 0 || a > 29 || isUsed(a)) return -1;
       if (b & GPIO_OUT) {
         outputs.set(a, 0);
         post({ type: "device", kind: "led", pin: a });
@@ -65,7 +68,7 @@
     case 4:
       return inputs.get(a) || 0;
     case 5: {  // PWM
-      if (a < 0 || a > 29 || USED_PINS.includes(a)) return -1;
+      if (a < 0 || a > 29 || isUsed(a)) return -1;
       if (!outputs.has(a)) post({ type: "device", kind: "led", pin: a });
       const level = b > 0 ? Math.min(1, Math.max(0, c / 10000)) : 0;
       if (outputs.get(a) !== level) {
@@ -75,9 +78,13 @@
       return 0;
     }
     case 6: {  // I2C
-      const usable = (pin, last) => pin >= 0 && pin <= 28 && !USED_PINS.includes(pin) && (pin & 3) === a * 2 + last;
+      const usable = (pin, last) => pin >= 0 && pin <= 28 && !isUsed(pin) && (pin & 3) === a * 2 + last;
       return a === 1 && b < 0 && c < 0 || usable(b, 0) && usable(c, 1) ? 0 : -1;
     }
+    case 7:  // The audio output, here only its pins
+      if ([...USED_PINS, 25, ...inputs.keys(), ...outputs.keys()].some(pin => a >>> pin & 1)) return -1;
+      audioPins = a;
+      return 0;
     }
     return -1;
   }

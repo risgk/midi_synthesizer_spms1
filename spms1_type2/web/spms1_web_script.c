@@ -123,7 +123,6 @@ EXPORT(script_midi_in) void script_midi_in(int status, int data_1, int data_2) {
 EXPORT(script_midi_is_open) int script_midi_is_open(void) { return g_spms1_script_midi_open; }
 
 /* The synth (spms1_synth.h) */
-int spms1_start(const spms1_config_t *config) { return 1; }
 
 uint32_t spms1_midi_write(uint8_t port, const uint8_t *data, uint32_t size) {
   give_way();
@@ -148,6 +147,24 @@ uint64_t spms1_script_time_us(void) {
   give_way();
   s_time += (uint32_t)(js_now_us() - (uint32_t)s_time);
   return s_time;
+}
+
+int spms1_script_audio(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_pin, int pwm_r_pin, int audio) {
+  if (audio < 0) {
+    return 1;
+  }
+  const int pwm_pins[] = {pwm_l_pin, pwm_r_pin};
+  const int i2s_pins[] = {data_pin, bclk_pin, bclk_pin + 1, mute_off_pin};
+  const int *pins = audio ? pwm_pins : i2s_pins;
+  int count = audio ? 2 : (mute_off_pin < 0) ? 3 : 4;
+  uint32_t used = 0;
+  for (int i = 0; i < count; ++i) {
+    if (pins[i] < 0 || pins[i] > 28 || (used >> pins[i] & 1)) {
+      return 0;
+    }
+    used |= 1u << pins[i];
+  }
+  return hw(7, (int)used, 0, 0) == 0;
 }
 
 int spms1_script_gpio_init(int pin, int flags) { return hw(0, pin, flags, 0); }
