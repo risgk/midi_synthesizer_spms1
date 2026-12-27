@@ -10,9 +10,10 @@ core 1 でシンセが動き、R2P2(PicoRuby または FemtoRuby)の Ruby スク
     synth = SPMS1.new
     synth.note_on(60)
 
-- FemtoRuby は実機 (Pico 2) で、I2S と PWM オーディオ、UART MIDI IN を確認しています。PicoRuby はエミュレータのみです
-- FemtoRuby をおすすめします。PicoRuby は、現状ではメモリが足りず厳しいです。PC でコンパイルした小さなスクリプトなら
-  入るかもしれませんが、PRMC-1 (type-9) のようなものは入らない見込みです (「注意」を参照)
+- FemtoRuby は実機 (Pico 2) で、I2S と PWM オーディオ、UART MIDI IN を確認しています。PicoRuby は、PC でコンパイルした
+  サンプル (app.mrb) で、PWM オーディオと UART MIDI IN を確認しています
+- FemtoRuby をおすすめします。PicoRuby はメモリの残りが少ないので、スクリプトは PC でコンパイルしてください。それでも、
+  PRMC-1 (type-9) のようなものは入らない見込みです (「注意」を参照)
 - PicoRuby 本体や gem の一覧には入っていません。このフォルダから PicoRuby 4.1.0 のソースに追加します
 
 
@@ -57,7 +58,7 @@ R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-
   | スクリプト | FemtoRuby | PicoRuby |
   | :-- | --: | --: |
   | "example/app.rb" | 198 KB | 326 KB (入らない見込み) |
-  | 同じものを PC でコンパイル (app.mrb) | もっと少ない | 224 KB (ぎりぎり) |
+  | 同じものを PC でコンパイル (app.mrb) | もっと少ない | 224 KB (実機で動作) |
   | PRMC-1 (type-9) を PC でコンパイル | 116 KB | 283 KB (入らない見込み) |
 
 - PC でコンパイルするには、PicoRuby のソースのフォルダで `build/r2p2-picoruby-pico2/bin/mrbc -o app.mrb app.rb` とし
