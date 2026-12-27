@@ -189,16 +189,16 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 | `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
 | :-- | :-- | :-- | --: | --: | --: |
-| `..._NONE` (デフォルト) | `c` | "spms1_sequencer_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
-| `..._MRUBYC` | `mrubyc` | mruby/c で "spms1_sequencer.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
+| `..._NONE` (スケッチ以外でのデフォルト) | `c` | "spms1_sequencer_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
+| `..._MRUBYC` (スケッチでのデフォルト) | `mrubyc` | mruby/c で "spms1_sequencer.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
 | `..._MRUBY` | `mruby` | mruby で "spms1_sequencer.rb" | 164 KB | 0.5 KB と、ヒープの 33 KB | 約 10,000 命令 (GC が入ると 60,000) |
 
 (RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
 
 - シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_TEST_SEQUENCER=mrubyc` など) のあと `--test-sequencer`
 - SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_TEST_SEQUENCER` も同じ) のあと、ブラウザのコンソールで `Spms1WebSynth.setSequencer(true)`
-- スケッチ: "spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` のコメントを外し (デフォルトはオフ)、"spms1_sequencer.h" で
-  `SPMS1_TEST_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
+- スケッチ: "spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` のコメントを外します (デフォルトはオフ)。スケッチでのデフォルトの mruby/c では、フレーズの代わりに
+  スクリプトを動かします (下の「Ruby のスクリプト」を参照)。フレーズにするには、"spms1_sequencer.h" で別の `SPMS1_TEST_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
   時間 (us) が加わります
 - mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` は gem のものです
   ("picoruby-spms1/mrblib/spms1.rb" と "spms1_synth_ruby.c")
@@ -231,6 +231,23 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
   mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。実機で使うときのためです。フラッシュ上では
   core 1 と共有する XIP キャッシュを通るため、v0.16.0 の MIDI ハンドラでは core 1 の `max` が約 17 us 増え、RAM に置くと
   約 6 us でした
+
+
+## Ruby のスクリプト
+
+試作で、実機ではまだ確かめていません。ユーザーの Ruby のスクリプトを mruby/c で動かし、シンセを鳴らしたり、MIDI を受け取ったりします。
+エディタの Script タブと、実機の core 0 で、同じスクリプトが動きます。
+
+- クラス: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb") と、`MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C` ("spms1/spms1_script.rb" と "spms1_script.c")。
+  後の 4 つの名前は PicoRuby に合わせ、メソッドはその一部です。クラスは、スクリプトと一緒に毎回コンパイルします
+- `MIDIIn.new` から、すべての入力の MIDI をスクリプトが受け取り、シンセに渡します。SysEx、NRPN と RPN、チャンネルモードメッセージは、
+  いつも直接シンセに届きます。`MIDIIn` を使わないときと、スクリプトが終わった後は、すべて直接届きます
+- エディタ: mruby 4.1.1 の mrbc でコンパイルし、スケッチの mruby/c で動かします。どちらも WebAssembly です ("web/spms1_web_script_*")。
+  部品の代わりに、つまみ、ボタン、LED と、I2C の Unit 8Angle と Unit ByteSwitch が画面に出ます
+- スケッチ: エディタの "Save .c" で保存したファイルを "spms1/spms1_script_bytecode.c" と置き換え、"spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` の
+  コメントを外してビルドします。置いてあるものは、MIDI をそのまま渡す "spms1_script_default.rb" のものです。
+  `sh spms1/sequencer_gen.sh` が、シーケンサーのものと一緒に書き出します
+- ハードウェアは "spms1_script_port.c" で扱います。スケッチが使っているピンは `ArgumentError` になります
 
 
 ## モジュールの追加

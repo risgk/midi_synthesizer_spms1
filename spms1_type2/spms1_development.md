@@ -195,16 +195,16 @@ the others. The same phrase in three ways, one of which is built; the output is 
 
 | `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | File | Flash | RAM | A note, on or off |
 | :-- | :-- | :-- | --: | --: | --: |
-| `..._NONE` (the default) | `c` | "spms1_sequencer_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
-| `..._MRUBYC` | `mrubyc` | "spms1_sequencer.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
+| `..._NONE` (the default, but in the sketch) | `c` | "spms1_sequencer_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
+| `..._MRUBYC` (the default in the sketch) | `mrubyc` | "spms1_sequencer.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
 | `..._MRUBY` | `mruby` | "spms1_sequencer.rb" on mruby | 164 KB | 0.5 KB, and 33 KB of the heap | about 10,000 (60,000 with a GC) |
 
 (On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
 
 - In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_TEST_SEQUENCER=mrubyc` before it for another), then `--test-sequencer`
 - In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_TEST_SEQUENCER` as well), then `Spms1WebSynth.setSequencer(true)` in the console of the browser
-- In the sketch: uncomment `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino" (off by default), and choose `SPMS1_TEST_SEQUENCER_VM` in
-  "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
+- In the sketch: uncomment `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino" (off by default). With mruby/c, the default there, it runs a script in
+  place of the phrase (see "Scripts in Ruby" below); for the phrase, choose another `SPMS1_TEST_SEQUENCER_VM` in "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
 - mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` of the gem
   ("picoruby-spms1/mrblib/spms1.rb", on "spms1_synth_ruby.c")
 - `sleep_ms` gives the time back, by stopping the VM (mruby/c) or by yielding from the Fiber the script runs in
@@ -236,6 +236,23 @@ the others. The same phrase in three ways, one of which is built; the output is 
   (`MRBC_RAM_FUNC`) to go in RAM on the device, for when it is used there: from the flash they go through the
   XIP cache that core 1 shares, and core 1's `max` grew by about 17 us with the MIDI handlers of v0.16.0; in RAM, by
   about 6 us
+
+
+## Scripts in Ruby
+
+A trial, not tested on the device yet: a script in Ruby of the user, on mruby/c, that plays the synth and takes the MIDI, in the Script tab of the
+editor and, the same script, on core 0 of the device.
+
+- The classes: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb"), and `MIDIIn`, `GPIO`, `ADC`, `PWM` and `I2C` ("spms1/spms1_script.rb", on
+  "spms1_script.c"). The names of the last four are those of PicoRuby; they have a part of its methods. The classes are compiled with each script
+- `MIDIIn.new` takes over the MIDI of all the inputs, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
+  messages still go to the synth by themselves, and so does everything without it, or once the script has ended
+- In the editor: compiled by mrbc of mruby 4.1.1, and run by the mruby/c of the sketch, both in WebAssembly
+  ("web/spms1_web_script_*"). Knobs, buttons, LEDs, and Unit 8Angle and Unit ByteSwitch of I2C stand in for the parts
+- In the sketch: put the file that "Save .c" of the editor saves in place of "spms1/spms1_script_bytecode.c", uncomment
+  `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino", and build. The one kept here is of "spms1_script_default.rb", which passes the MIDI on
+  as it is; `sh spms1/sequencer_gen.sh` writes it, with the one of the sequencer
+- The hardware is in "spms1_script_port.c". A pin that the sketch uses is refused, with an `ArgumentError`
 
 
 ## Adding a Module

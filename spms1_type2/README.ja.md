@@ -461,7 +461,7 @@ To view a copy of this license, visit https://creativecommons.org/publicdomain/z
 
 - 対象ファイル: このフォルダー ("spms1_type2") のすべてのファイル。ただし、下に挙げる他のソフトウェア (Spinel、mruby、mruby/c) の
   ファイルと、ライセンス文 ("bin/licenses" と "web/licenses") を除きます
-    - "spms1_web_synth.js" と "bin" の UF2 ファイルは、これらのファイルからビルドしたもので、それぞれのライセンスの他のソフトウェアも
+    - "spms1_web_synth.js"、"spms1_web_script.js" と "bin" の UF2 ファイルは、これらのファイルからビルドしたもので、それぞれのライセンスの他のソフトウェアも
       含みます (下記を参照)
 
 
@@ -578,4 +578,7 @@ UF2 ファイルに含まれる他のソフトウェアのライセンス
     - [newlib](https://sourceware.org/newlib/): BSD など
     - スケッチから、これらの別の版でビルドし直せます
 - SPMS-1 Web ("spms1_web_synth.js") には、Emscripten の C ライブラリの一部 (Emscripten と musl) も含まれています。ライセンスは
+  "web/licenses" と、ファイルの先頭にあります
+
+- "spms1_web_script.js" には、mruby のコンパイラ (mruby-compiler と Prism、MIT) と、上と同じライブラリも含まれています。ライセンスは
   "web/licenses" と、ファイルの先頭にあります

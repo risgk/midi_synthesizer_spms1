@@ -484,7 +484,7 @@ To view a copy of this license, visit https://creativecommons.org/publicdomain/z
 
 - Target files: all the files in this folder ("spms1_type2"), except those of the other software listed below
   (Spinel, mruby, and mruby/c) and the license texts ("bin/licenses" and "web/licenses")
-    - "spms1_web_synth.js" and the UF2 files in "bin" are built from these files, and also contain other software under their own
+    - "spms1_web_synth.js", "spms1_web_script.js" and the UF2 files in "bin" are built from these files, and also contain other software under their own
       licenses (see below)
 
 
@@ -588,7 +588,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
       go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
     - The UF2 files and SPMS-1 Web up to v0.16.0 contain mruby/c. Those since v0.17.0 do not, unless built with the
-      sequencer run on it
+      sequencer run on it. "spms1_web_script.js" contains it
 
 
 Licenses of Other Software in the UF2 Files
@@ -601,4 +601,7 @@ Licenses of Other Software in the UF2 Files
     - [newlib](https://sourceware.org/newlib/): BSD and others
     - They can be built again with other versions of these, from the sketch (see [Required Software for Modification](#required-software-for-modification))
 - SPMS-1 Web ("spms1_web_synth.js") also contains parts of the C library of Emscripten (Emscripten and musl). Their licenses are in
+  "web/licenses", and at the beginning of the file
+
+- "spms1_web_script.js" also contains the compiler of mruby (mruby-compiler and Prism, MIT), and the same parts. Their licenses are in
   "web/licenses", and at the beginning of the file

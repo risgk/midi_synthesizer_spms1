@@ -12,7 +12,7 @@ on:
   workflow_dispatch:  # Manual runs only (e.g. at a release)
     inputs:
       commit_package:
-        description: 'Commit the UF2 files (spms1_type2/bin/) and spms1_web_synth.js on the selected branch'
+        description: 'Commit the UF2 files (spms1_type2/bin/), spms1_web_synth.js, and spms1_web_script.js on the selected branch'
         type: boolean
         default: false
 
@@ -181,7 +181,7 @@ jobs:
           pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
           python3 sim_load/spms1_load_estimate.py build/mruby_gem/spms1_script.elf --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
 
-  # SPMS-1 Web ("spms1_web_synth.js", for "spms1_editor.html")
+  # SPMS-1 Web ("spms1_web_synth.js" and "spms1_web_script.js", for "spms1_editor.html")
   web:
     runs-on: ubuntu-latest
     outputs:
@@ -195,23 +195,40 @@ jobs:
           "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
           "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
 
+      # mruby 4.1.1 built, for the compiler of the scripts (web/spms1_web_script_build.js)
+      - uses: actions/cache@v6
+        id: mruby-cache
+        with:
+          path: ~/mruby
+          key: mruby-4.1.1-${{ runner.os }}
+
+      - name: Build mrbc (mruby 4.1.1)
+        if: steps.mruby-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 -b 4.1.1 https://github.com/mruby/mruby.git ~/mruby
+          cd ~/mruby
+          rake -j"$(nproc)"
+
       - name: Build
         id: build
         run: |
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           version=$(sed -n '1s/.* v\([0-9.]*\)$/\1/p' README.md)
           echo "name=SPMS-1-type-2-Web-v$version" >> "$GITHUB_OUTPUT"
-          (cd web && node spms1_web_build.js)
+          (cd web && node spms1_web_build.js && MRUBY="$HOME/mruby" node spms1_web_script_build.js)
 
       - name: Test
         run: |
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           (cd web && node spms1_web_test.js)
+          node --check spms1_web_script.js
 
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ steps.build.outputs.name }}
-          path: spms1_type2/spms1_web_synth.js
+          path: |
+            spms1_type2/spms1_web_synth.js
+            spms1_type2/spms1_web_script.js
 
   simulators-linux:
     runs-on: ubuntu-latest
@@ -239,11 +256,11 @@ jobs:
           cd ~/mruby
           rake -j"$(nproc)"
 
-      - name: Check that the bytecode of the sequencer is up to date
+      - name: Check that the bytecode of the sequencer and of the default script is up to date
         run: |
           MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/sequencer_gen.sh
-          if ! git diff --exit-code --stat -- spms1/spms1_sequencer_bytecode.c; then
-            echo "::error file=spms1_type2/spms1/spms1_sequencer_bytecode.c::spms1_sequencer_bytecode.c is not what mrbc makes of picoruby-spms1/mrblib/spms1.rb and spms1_sequencer.rb: run spms1/sequencer_gen.sh and commit it"
+          if ! git diff --exit-code --stat -- spms1/spms1_sequencer_bytecode.c spms1/spms1_script_bytecode.c; then
+            echo "::error::spms1_sequencer_bytecode.c or spms1_script_bytecode.c is not what mrbc makes of the .rb files: run spms1/sequencer_gen.sh and commit them"
             exit 1
           fi
 
@@ -395,7 +412,7 @@ jobs:
           git fetch -q origin "$branch"
 
           # Not committed if the sources were changed after this build (the binaries would be older than the sources)
-          changed=$(git diff --name-only "${{ github.sha }}" "origin/$branch" -- . ":(exclude)bin" ":(exclude)spms1_web_synth.js")
+          changed=$(git diff --name-only "${{ github.sha }}" "origin/$branch" -- . ":(exclude)bin" ":(exclude)spms1_web_synth.js" ":(exclude)spms1_web_script.js")
           if [ -n "$changed" ]; then
             echo "::warning::Not committed: the sources were changed after ${{ github.sha }} (run this workflow again)"
             echo "$changed" | sed 's/^/  /'
@@ -405,10 +422,10 @@ jobs:
           # Committed on the latest branch (e.g. after the binaries committed by another run)
           git checkout -q -B "$branch" "origin/$branch"
           cp "$RUNNER_TEMP"/uf2/*.uf2 bin/
-          cp "$RUNNER_TEMP/web/spms1_web_synth.js" .
-          git add bin spms1_web_synth.js
+          cp "$RUNNER_TEMP/web/spms1_web_synth.js" "$RUNNER_TEMP/web/spms1_web_script.js" .
+          git add bin spms1_web_synth.js spms1_web_script.js
           if git diff --cached --quiet; then
-            echo "The UF2 files and spms1_web_synth.js are unchanged"
+            echo "The UF2 files and SPMS-1 Web are unchanged"
             exit 0
           fi
           git config user.name "github-actions[bot]"
