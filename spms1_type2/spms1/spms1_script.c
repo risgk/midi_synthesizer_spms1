@@ -1,5 +1,6 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2): what the classes of "spms1_script.rb" call, for mruby/c (a trial, see spms1_script.h)
+ * MIDI Synthesizer SPMS-1 (type-2): what the classes of "spms1_script.rb" call, for mruby/c and mruby (a trial, see
+ * spms1_script.h)
  */
 #include "spms1_script_vm.h"
 
@@ -9,9 +10,36 @@
 
 #include <string.h>
 
+#include "spms1_synth.h"
+
+/* A method for either VM: METHOD(name), INT_ARG(1) and so on, and RETURN_INT, which ends it */
+#if SPMS1_SCRIPT_VM == SPMS1_SCRIPT_VM_MRUBYC
 #include "src/mrubyc/mrubyc.h"
 
-#include "spms1_synth.h"
+#define METHOD(name) static void name(mrbc_vm *vm, mrbc_value *v, int argc)
+#define ARGS() (argc)
+#define INT_ARG(i) GET_INT_ARG(i)
+#define IS_STRING_ARG(i) (GET_TT_ARG(i) == MRBC_TT_STRING)
+#define STRING_ARG(i) ((const uint8_t *)mrbc_string_cstr(&v[i]))
+#define STRING_ARG_SIZE(i) ((int)mrbc_string_size(&v[i]))
+#define RETURN_INT(value) do { int result = (value); SET_INT_RETURN(result); return; } while (0)
+#define RETURN_NIL() do { SET_NIL_RETURN(); return; } while (0)
+#define RETURN_STRING(data, size) do { mrbc_value result = mrbc_string_new(vm, data, size); SET_RETURN(result); return; } while (0)
+#define RAISE_ARGUMENT_ERROR(message) do { mrbc_raise(vm, MRBC_CLASS(ArgumentError), message); return; } while (0)
+#else
+#include "src/mruby/mruby.h"
+
+#define METHOD(name) static mrb_value name(mrb_state *mrb, mrb_value self)
+#define ARGS() ((int)mrb_get_argc(mrb))
+#define INT_ARG(i) ((ARGS() >= (i)) ? (int)mrb_as_int(mrb, mrb_get_argv(mrb)[(i) - 1]) : 0)
+#define IS_STRING_ARG(i) mrb_string_p(mrb_get_argv(mrb)[(i) - 1])
+#define STRING_ARG(i) ((const uint8_t *)RSTRING_PTR(mrb_get_argv(mrb)[(i) - 1]))
+#define STRING_ARG_SIZE(i) ((int)RSTRING_LEN(mrb_get_argv(mrb)[(i) - 1]))
+#define RETURN_INT(value) return mrb_int_value(mrb, value)
+#define RETURN_NIL() return mrb_nil_value()
+#define RETURN_STRING(data, size) return mrb_str_new(mrb, (const char *)(data), size)
+#define RAISE_ARGUMENT_ERROR(message) mrb_raise(mrb, E_ARGUMENT_ERROR, message)
+#endif
 
 #define I2C_READ_SIZE_MAX (64)
 
@@ -150,44 +178,41 @@ void spms1_script_midi_write(uint8_t port, uint8_t byte) {
   spms1_midi_write(port, message, size);
 }
 
-static void c_midi_open(mrbc_vm *vm, mrbc_value *v, int argc) {
+METHOD(c_midi_open) {
   s_midi_out = s_midi_in;
   g_spms1_script_midi_open = 1;
-  SET_NIL_RETURN();
+  RETURN_NIL();
 }
 
 /* The status, and the data from bit 8 and bit 16 up (255 for none); -1 while there is no message */
-static void c_midi_read(mrbc_vm *vm, mrbc_value *v, int argc) {
+METHOD(c_midi_read) {
   if (s_midi_out == s_midi_in) {
-    SET_INT_RETURN(-1);
-    return;
+    RETURN_INT(-1);
   }
   uint32_t message = s_midi_queue[s_midi_out++ % MIDI_QUEUE_SIZE];
-  SET_INT_RETURN((int)message);
+  RETURN_INT((int)message);
 }
 
 /* tx_pin, rx_pin (-1 for the usual one), baud rate: only those of UART MIDI, which the sketch has begun */
-static void c_uart_open(mrbc_vm *vm, mrbc_value *v, int argc) {
-  int tx_pin = GET_INT_ARG(1);
-  int rx_pin = GET_INT_ARG(2);
+METHOD(c_uart_open) {
+  int tx_pin = INT_ARG(1);
+  int rx_pin = INT_ARG(2);
   if (s_uart_tx_pin < 0 || (tx_pin >= 0 && tx_pin != s_uart_tx_pin) || (rx_pin >= 0 && rx_pin != s_uart_rx_pin) ||
-      GET_INT_ARG(3) != s_uart_speed) {
-    SET_INT_RETURN(-1);
-    return;
+      INT_ARG(3) != s_uart_speed) {
+    RETURN_INT(-1);
   }
   s_uart_in.out = s_uart_in.in;
   g_spms1_script_uart_open = 1;
-  SET_INT_RETURN(0);
+  RETURN_INT(0);
 }
 
 /* A String, or as much of it as there is room for: how many bytes */
-static void c_uart_write(mrbc_vm *vm, mrbc_value *v, int argc) {
-  if (argc != 1 || GET_TT_ARG(1) != MRBC_TT_STRING) {
-    mrbc_raise(vm, MRBC_CLASS(ArgumentError), "a String of bytes is expected");
-    return;
+METHOD(c_uart_write) {
+  if (ARGS() != 1 || !IS_STRING_ARG(1)) {
+    RAISE_ARGUMENT_ERROR("a String of bytes is expected");
   }
-  const uint8_t *data = (const uint8_t *)mrbc_string_cstr(&v[1]);
-  uint32_t size = (uint32_t)mrbc_string_size(&v[1]);
+  const uint8_t *data = STRING_ARG(1);
+  uint32_t size = (uint32_t)STRING_ARG_SIZE(1);
   uint32_t room = SPMS1_SCRIPT_UART_SIZE - fifo_size(&s_uart_out);
   if (size > room) {
     size = room;
@@ -198,111 +223,170 @@ static void c_uart_write(mrbc_vm *vm, mrbc_value *v, int argc) {
   if (size == 3) {
     memcpy(s_uart_last, data, 3);
   }
-  SET_INT_RETURN((int)size);
+  RETURN_INT((int)size);
 }
 
 /* How many bytes: a String, which is shorter if there are fewer */
-static void c_uart_read(mrbc_vm *vm, mrbc_value *v, int argc) {
+METHOD(c_uart_read) {
   static uint8_t s_data[SPMS1_SCRIPT_UART_SIZE];
   int size = 0;
-  while (size < GET_INT_ARG(1) && fifo_size(&s_uart_in) > 0) {
+  while (size < INT_ARG(1) && fifo_size(&s_uart_in) > 0) {
     s_data[size++] = fifo_pop(&s_uart_in);
   }
-  mrbc_value result = mrbc_string_new(vm, s_data, size);
-  SET_RETURN(result);
+  RETURN_STRING(s_data, size);
 }
 
-static void c_uart_available(mrbc_vm *vm, mrbc_value *v, int argc) { SET_INT_RETURN((int)fifo_size(&s_uart_in)); }
+METHOD(c_uart_available) { RETURN_INT((int)fifo_size(&s_uart_in)); }
 
 /* 0: the time since the start in ms, 1: in us, within the second, and 2: the second of that */
-static void c_clock(mrbc_vm *vm, mrbc_value *v, int argc) {
+METHOD(c_clock) {
   static uint32_t s_second = 0;
-  int what = GET_INT_ARG(1);
+  int what = INT_ARG(1);
   if (what == 2) {
-    SET_INT_RETURN((int)s_second);
-    return;
+    RETURN_INT((int)s_second);
   }
   uint64_t us = spms1_script_time_us();
   if (what == 0) {
-    SET_INT_RETURN((int)(us / 1000 & 0x7FFFFFFF));
-    return;
+    RETURN_INT((int)(us / 1000 & 0x7FFFFFFF));
   }
   s_second = (uint32_t)(us / 1000000);
-  SET_INT_RETURN((int)(us % 1000000));
+  RETURN_INT((int)(us % 1000000));
 }
 
-static void c_gpio_init(mrbc_vm *vm, mrbc_value *v, int argc) {
-  SET_INT_RETURN(spms1_script_gpio_init(GET_INT_ARG(1), GET_INT_ARG(2)));
+METHOD(c_gpio_init) {
+  RETURN_INT(spms1_script_gpio_init(INT_ARG(1), INT_ARG(2)));
 }
 
-static void c_gpio_read(mrbc_vm *vm, mrbc_value *v, int argc) {
-  SET_INT_RETURN(spms1_script_gpio_read(GET_INT_ARG(1)));
+METHOD(c_gpio_read) {
+  RETURN_INT(spms1_script_gpio_read(INT_ARG(1)));
 }
 
-static void c_gpio_write(mrbc_vm *vm, mrbc_value *v, int argc) {
-  SET_INT_RETURN(spms1_script_gpio_write(GET_INT_ARG(1), GET_INT_ARG(2)));
+METHOD(c_gpio_write) {
+  RETURN_INT(spms1_script_gpio_write(INT_ARG(1), INT_ARG(2)));
 }
 
-static void c_adc_init(mrbc_vm *vm, mrbc_value *v, int argc) {
-  SET_INT_RETURN(spms1_script_adc_init(GET_INT_ARG(1)));
+METHOD(c_adc_init) {
+  RETURN_INT(spms1_script_adc_init(INT_ARG(1)));
 }
 
-static void c_adc_read(mrbc_vm *vm, mrbc_value *v, int argc) {
-  SET_INT_RETURN(spms1_script_adc_read(GET_INT_ARG(1)));
+METHOD(c_adc_read) {
+  RETURN_INT(spms1_script_adc_read(INT_ARG(1)));
 }
 
-static void c_pwm_set(mrbc_vm *vm, mrbc_value *v, int argc) {
-  SET_INT_RETURN(spms1_script_pwm_set(GET_INT_ARG(1), GET_INT_ARG(2), GET_INT_ARG(3)));
+METHOD(c_pwm_set) {
+  RETURN_INT(spms1_script_pwm_set(INT_ARG(1), INT_ARG(2), INT_ARG(3)));
 }
 
-static void c_i2c_init(mrbc_vm *vm, mrbc_value *v, int argc) {
-  SET_INT_RETURN(spms1_script_i2c_init(GET_INT_ARG(1), GET_INT_ARG(2), GET_INT_ARG(3), GET_INT_ARG(4)));
+METHOD(c_i2c_init) {
+  RETURN_INT(spms1_script_i2c_init(INT_ARG(1), INT_ARG(2), INT_ARG(3), INT_ARG(4)));
 }
 
 /* unit, address, a String of the bytes, timeout in ms */
-static void c_i2c_write(mrbc_vm *vm, mrbc_value *v, int argc) {
-  if (argc != 4 || GET_TT_ARG(3) != MRBC_TT_STRING) {
-    mrbc_raise(vm, MRBC_CLASS(ArgumentError), "I2C: wrong arguments");
-    return;
+METHOD(c_i2c_write) {
+  if (ARGS() != 4 || !IS_STRING_ARG(3)) {
+    RAISE_ARGUMENT_ERROR("I2C: wrong arguments");
   }
-  SET_INT_RETURN(spms1_script_i2c_write(GET_INT_ARG(1), GET_INT_ARG(2), (const uint8_t *)mrbc_string_cstr(&v[3]),
-                                        mrbc_string_size(&v[3]), GET_INT_ARG(4)));
+  RETURN_INT(spms1_script_i2c_write(INT_ARG(1), INT_ARG(2), STRING_ARG(3), STRING_ARG_SIZE(3), INT_ARG(4)));
 }
 
 /* unit, address, how many bytes, timeout in ms: a String, or nil if it failed */
-static void c_i2c_read(mrbc_vm *vm, mrbc_value *v, int argc) {
+METHOD(c_i2c_read) {
   uint8_t data[I2C_READ_SIZE_MAX];
-  int size = (argc == 4) ? GET_INT_ARG(3) : 0;
+  int size = (ARGS() == 4) ? INT_ARG(3) : 0;
   if (size < 1 || size > I2C_READ_SIZE_MAX) {
-    mrbc_raise(vm, MRBC_CLASS(ArgumentError), "I2C: 1 to 64 bytes can be read at a time");
-    return;
+    RAISE_ARGUMENT_ERROR("I2C: 1 to 64 bytes can be read at a time");
   }
-  if (spms1_script_i2c_read(GET_INT_ARG(1), GET_INT_ARG(2), data, size, GET_INT_ARG(4)) != size) {
-    SET_NIL_RETURN();
-    return;
+  if (spms1_script_i2c_read(INT_ARG(1), INT_ARG(2), data, size, INT_ARG(4)) != size) {
+    RETURN_NIL();
   }
-  mrbc_value result = mrbc_string_new(vm, data, size);
-  SET_RETURN(result);
+  RETURN_STRING(data, size);
 }
 
+/* The methods, for the init of either VM */
+#define METHODS(define) \
+  define(midi_open) \
+  define(midi_read) \
+  define(uart_open) \
+  define(uart_write) \
+  define(uart_read) \
+  define(uart_available) \
+  define(clock) \
+  define(gpio_init) \
+  define(gpio_read) \
+  define(gpio_write) \
+  define(adc_init) \
+  define(adc_read) \
+  define(pwm_set) \
+  define(i2c_init) \
+  define(i2c_write) \
+  define(i2c_read)
+
+#if SPMS1_SCRIPT_VM == SPMS1_SCRIPT_VM_MRUBYC
 void mrbc_spms1_script_init(mrbc_vm *vm) {
-  mrbc_class *object = mrbc_class_object;
-  mrbc_define_method(vm, object, "_midi_open", c_midi_open);
-  mrbc_define_method(vm, object, "_midi_read", c_midi_read);
-  mrbc_define_method(vm, object, "_uart_open", c_uart_open);
-  mrbc_define_method(vm, object, "_uart_write", c_uart_write);
-  mrbc_define_method(vm, object, "_uart_read", c_uart_read);
-  mrbc_define_method(vm, object, "_uart_available", c_uart_available);
-  mrbc_define_method(vm, object, "_clock", c_clock);
-  mrbc_define_method(vm, object, "_gpio_init", c_gpio_init);
-  mrbc_define_method(vm, object, "_gpio_read", c_gpio_read);
-  mrbc_define_method(vm, object, "_gpio_write", c_gpio_write);
-  mrbc_define_method(vm, object, "_adc_init", c_adc_init);
-  mrbc_define_method(vm, object, "_adc_read", c_adc_read);
-  mrbc_define_method(vm, object, "_pwm_set", c_pwm_set);
-  mrbc_define_method(vm, object, "_i2c_init", c_i2c_init);
-  mrbc_define_method(vm, object, "_i2c_write", c_i2c_write);
-  mrbc_define_method(vm, object, "_i2c_read", c_i2c_read);
+#define DEFINE(name) mrbc_define_method(vm, mrbc_class_object, "_" #name, c_##name);
+  METHODS(DEFINE)
 }
+#else
+/* What is printed is for the editor (spms1_script_print) */
+static mrb_value print_value(mrb_state *mrb, mrb_value value) {
+  mrb_value string = mrb_obj_as_string(mrb, value);
+  spms1_script_print(RSTRING_PTR(string), (int)RSTRING_LEN(string));
+  return string;
+}
+
+static void puts_value(mrb_state *mrb, mrb_value value, int depth) {
+  if (mrb_array_p(value) && depth < 8) {
+    for (mrb_int i = 0; i < RARRAY_LEN(value); ++i) {
+      puts_value(mrb, RARRAY_PTR(value)[i], depth + 1);
+    }
+    return;
+  }
+  mrb_value string = print_value(mrb, value);
+  if (RSTRING_LEN(string) == 0 || RSTRING_PTR(string)[RSTRING_LEN(string) - 1] != '\n') {
+    spms1_script_print("\n", 1);
+  }
+}
+
+METHOD(c_puts) {
+  for (int i = 0; i < ARGS(); ++i) {
+    puts_value(mrb, mrb_get_argv(mrb)[i], 0);
+  }
+  if (ARGS() == 0) {
+    spms1_script_print("\n", 1);
+  }
+  RETURN_NIL();
+}
+
+METHOD(c_print) {
+  for (int i = 0; i < ARGS(); ++i) {
+    print_value(mrb, mrb_get_argv(mrb)[i]);
+  }
+  RETURN_NIL();
+}
+
+METHOD(c_p) {
+  for (int i = 0; i < ARGS(); ++i) {
+    print_value(mrb, mrb_inspect(mrb, mrb_get_argv(mrb)[i]));
+    spms1_script_print("\n", 1);
+  }
+  return (ARGS() > 0) ? mrb_get_argv(mrb)[0] : mrb_nil_value();
+}
+
+METHOD(c_printf) {
+  if (ARGS() > 0) {
+    print_value(mrb, mrb_funcall_argv(mrb, self, mrb_intern_lit(mrb, "sprintf"), mrb_get_argc(mrb), mrb_get_argv(mrb)));
+  }
+  RETURN_NIL();
+}
+
+void mrb_spms1_script_init(mrb_state *mrb) {
+#define DEFINE(name) mrb_define_method(mrb, mrb->kernel_module, "_" #name, c_##name, MRB_ARGS_ANY());
+  METHODS(DEFINE)
+  mrb_define_method(mrb, mrb->kernel_module, "puts", c_puts, MRB_ARGS_ANY());
+  mrb_define_method(mrb, mrb->kernel_module, "print", c_print, MRB_ARGS_ANY());
+  mrb_define_method(mrb, mrb->kernel_module, "p", c_p, MRB_ARGS_ANY());
+  mrb_define_method(mrb, mrb->kernel_module, "printf", c_printf, MRB_ARGS_ANY());
+}
+#endif
 
 #endif  /* SPMS1_SCRIPT */

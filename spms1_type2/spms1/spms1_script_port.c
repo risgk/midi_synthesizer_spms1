@@ -39,7 +39,17 @@ static volatile int8_t *s_flag_preemption = 0;
 static repeating_timer_t s_timer;
 static bool s_timer_runs = false;
 
+/* mruby cannot stop in a block that C calls, as that of Array#sort, so one that goes on there is a crash after a while */
+#define STUCK_US (10000000)
+volatile int8_t g_spms1_script_in_vm = 0;
+static void crashed(void);
+
 static bool give_way(repeating_timer_t *timer) {
+  static uint32_t s_slices = 0;
+  s_slices = g_spms1_script_in_vm ? s_slices + 1 : 0;
+  if (s_slices > STUCK_US / SLICE_US) {
+    crashed();
+  }
   g_spms1_script_gave_way = 1;
   *s_flag_preemption = 1;
   return true;
@@ -50,7 +60,7 @@ static bool give_way(repeating_timer_t *timer) {
 #define CRASHED_MARK (0x53637231u)
 static volatile bool s_runs = false;
 
-static void crashed(void) {
+static void __attribute__((used)) crashed(void) {
   if (s_runs) {
     watchdog_hw->scratch[0] = CRASHED_MARK;
     watchdog_reboot(0, 0, 0);
@@ -60,11 +70,50 @@ static void crashed(void) {
   }
 }
 
+/* The stack may be what it crashed by (see below), so on another one, without a limit */
+static void __attribute__((naked)) hard_fault(void) {
+  __asm volatile(
+      "movs r0, #0\n"
+      "msr msplim, r0\n"
+      "ldr r0, =__StackTop\n"
+      "mov sp, r0\n"
+      "b crashed\n"
+      ".ltorg\n");
+}
+
+/* mruby calls itself in C, deeper than the 4 KB of the stack of this core go: it has its own, which it cannot go below */
+#if SPMS1_SCRIPT_VM == SPMS1_SCRIPT_VM_MRUBY
+#define VM_STACK_SIZE (16 * 1024)
+static uint8_t s_vm_stack[VM_STACK_SIZE] __attribute__((aligned(8)));
+
+static void __attribute__((naked, noinline)) call_on_stack(void (*function)(uint32_t), uint32_t value, uint8_t *top, uint8_t *bottom) {
+  __asm volatile(
+      "push {r4, r5, r6, lr}\n"
+      "mrs r5, msplim\n"
+      "movs r6, #0\n"
+      "msr msplim, r6\n"
+      "mov r4, sp\n"
+      "mov sp, r2\n"
+      "msr msplim, r3\n"
+      "mov r3, r0\n"
+      "mov r0, r1\n"
+      "blx r3\n"
+      "msr msplim, r6\n"
+      "mov sp, r4\n"
+      "msr msplim, r5\n"
+      "pop {r4, r5, r6, pc}\n");
+}
+
+void spms1_script_call_on_vm_stack(void (*function)(uint32_t), uint32_t value) {
+  call_on_stack(function, value, s_vm_stack + sizeof(s_vm_stack), s_vm_stack);
+}
+#endif
+
 int spms1_script_port_crashed(void) {
   static bool s_handled = false;
   if (!s_handled) {
     s_handled = true;
-    exception_set_exclusive_handler(HARDFAULT_EXCEPTION, crashed);
+    exception_set_exclusive_handler(HARDFAULT_EXCEPTION, hard_fault);
   }
   if (watchdog_hw->scratch[0] == CRASHED_MARK) {
     watchdog_hw->scratch[0] = 0;

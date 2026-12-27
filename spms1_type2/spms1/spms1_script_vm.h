@@ -16,8 +16,8 @@
 #define SPMS1_SCRIPT_VM_MRUBYC (1)
 #define SPMS1_SCRIPT_VM_MRUBY  (2)
 
-/* In the sketch, the engine of Ruby: mruby/c, which runs a script of the user (see SPMS1_SCRIPT below), or mruby, which plays only the
-   phrase so far. The phrase in C is for tests: a program in C++ goes in "spms1.ino". */
+/* In the sketch, the engine of Ruby: mruby/c, the smaller, or mruby, with more of Ruby. Either runs a script of the user
+   (see SPMS1_SCRIPT below), the same one. The phrase in C is for tests: a program in C++ goes in "spms1.ino". */
 #ifndef SPMS1_SCRIPT_VM
 #if defined(ARDUINO_ARCH_RP2040)
 #define SPMS1_SCRIPT_VM SPMS1_SCRIPT_VM_MRUBYC
@@ -31,8 +31,8 @@
    "spms1_script_bytecode.c", which passes the MIDI on as it is (spms1_script_default.rb), or which "Save .c" saves in place of it. */
 //#define SPMS1_RUN_BUILT_IN_SCRIPT
 
-/* mruby/c then has Float, and the script the hardware of the board (spms1_script.h). */
-#if defined(ARDUINO_ARCH_RP2040) && SPMS1_SCRIPT_VM == SPMS1_SCRIPT_VM_MRUBYC && !defined(SPMS1_SCRIPT)
+/* The VM then has Float, and the script the hardware of the board (spms1_script.h). */
+#if defined(ARDUINO_ARCH_RP2040) && SPMS1_SCRIPT_VM != SPMS1_SCRIPT_VM_NONE && !defined(SPMS1_SCRIPT)
 #define SPMS1_SCRIPT
 #endif
 

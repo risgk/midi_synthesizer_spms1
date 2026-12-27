@@ -861,6 +861,7 @@ static const uint16_t presym_length_table[] = {
   1,	/* / */
   1,	/* < */
   1,	/* > */
+  1,	/* E */
   1,	/* ^ */
   1,	/* ` */
   1,	/* a */
@@ -890,15 +891,21 @@ static const uint16_t presym_length_table[] = {
   2,	/* >= */
   2,	/* >> */
   2,	/* GC */
+  2,	/* PI */
   2,	/* [] */
+  2,	/* at */
   2,	/* bi */
   2,	/* bs */
   2,	/* cp */
   2,	/* ei */
+  2,	/* nv */
   2,	/* sv */
   2,	/* tr */
   3,	/* <=> */
   3,	/* === */
+  3,	/* DIG */
+  3,	/* MAX */
+  3,	/* MIN */
   3,	/* NAN */
   3,	/* []= */
   3,	/* abs */
@@ -906,14 +913,26 @@ static const uint16_t presym_length_table[] = {
   3,	/* blk */
   3,	/* chr */
   3,	/* cmp */
+  3,	/* cos */
+  3,	/* deq */
+  3,	/* dig */
   3,	/* div */
   3,	/* dup */
   3,	/* end */
+  3,	/* enq */
+  3,	/* erf */
+  3,	/* exp */
+  3,	/* gcd */
+  3,	/* gen */
+  3,	/* get */
   3,	/* hex */
   3,	/* idx */
   3,	/* key */
+  3,	/* lcm */
   3,	/* len */
   3,	/* lim */
+  3,	/* log */
+  3,	/* low */
   3,	/* map */
   3,	/* max */
   3,	/* mid */
@@ -925,75 +944,121 @@ static const uint16_t presym_length_table[] = {
   3,	/* ord */
   3,	/* pop */
   3,	/* pos */
+  3,	/* pow */
   3,	/* quo */
+  3,	/* res */
+  3,	/* row */
+  3,	/* run */
+  3,	/* sin */
   3,	/* str */
   3,	/* sub */
   3,	/* sym */
+  3,	/* tan */
+  3,	/* tap */
+  3,	/* tmp */
   3,	/* tr! */
   3,	/* val */
   4,	/* Hash */
+  4,	/* Math */
   4,	/* NONE */
   4,	/* Proc */
+  4,	/* Task */
+  4,	/* acos */
   4,	/* all? */
   4,	/* any? */
+  4,	/* arg0 */
+  4,	/* arg1 */
+  4,	/* arg2 */
   4,	/* args */
+  4,	/* arys */
+  4,	/* asin */
+  4,	/* atan */
   4,	/* attr */
   4,	/* bsiz */
   4,	/* call */
+  4,	/* cbrt */
   4,	/* ceil */
   4,	/* chop */
+  4,	/* cosh */
   4,	/* debt */
   4,	/* dump */
   4,	/* each */
+  4,	/* elem */
   4,	/* eql? */
+  4,	/* erfc */
   4,	/* fdiv */
+  4,	/* fill */
   4,	/* find */
   4,	/* flag */
   4,	/* full */
   4,	/* grep */
   4,	/* gsub */
   4,	/* hash */
+  4,	/* high */
   4,	/* join */
   4,	/* key? */
   4,	/* keys */
   4,	/* last */
   4,	/* line */
+  4,	/* list */
   4,	/* live */
+  4,	/* log2 */
   4,	/* loop */
   4,	/* map! */
+  4,	/* mask */
+  4,	/* mode */
   4,	/* name */
   4,	/* nan? */
   4,	/* next */
   4,	/* nil? */
+  4,	/* none */
+  4,	/* odd? */
   4,	/* opts */
+  4,	/* pass */
   4,	/* plen */
   4,	/* push */
   4,	/* repl */
+  4,	/* sinh */
   4,	/* size */
   4,	/* sort */
+  4,	/* sqrt */
   4,	/* stat */
   4,	/* step */
   4,	/* sub! */
   4,	/* succ */
+  4,	/* tanh */
+  4,	/* then */
+  4,	/* tick */
   4,	/* to_a */
   4,	/* to_f */
+  4,	/* to_h */
   4,	/* to_i */
   4,	/* to_s */
   4,	/* tr_s */
+  4,	/* uniq */
   4,	/* upto */
   4,	/* vals */
   5,	/* @args */
   5,	/* @name */
   5,	/* Array */
   5,	/* Class */
-  5,	/* Fiber */
+  5,	/* Error */
   5,	/* Float */
+  5,	/* Queue */
+  5,	/* RADIX */
+  5,	/* READY */
   5,	/* Range */
+  5,	/* __max */
+  5,	/* __min */
   5,	/* _keys */
+  5,	/* acosh */
   5,	/* arity */
   5,	/* ary_F */
   5,	/* ary_T */
+  5,	/* asinh */
   5,	/* assoc */
+  5,	/* atan2 */
+  5,	/* atanh */
   5,	/* begin */
   5,	/* block */
   5,	/* bytes */
@@ -1003,24 +1068,39 @@ static const uint16_t presym_length_table[] = {
   5,	/* class */
   5,	/* clear */
   5,	/* clone */
+  5,	/* close */
   5,	/* count */
+  5,	/* even? */
+  5,	/* expm1 */
+  5,	/* fetch */
   5,	/* first */
   5,	/* floor */
   5,	/* found */
+  5,	/* frexp */
+  5,	/* group */
   5,	/* gsub! */
+  5,	/* hypot */
   5,	/* index */
   5,	/* is_a? */
+  5,	/* ldexp */
+  5,	/* level */
   5,	/* lines */
   5,	/* ljust */
+  5,	/* log10 */
+  5,	/* log1p */
   5,	/* merge */
+  5,	/* name= */
   5,	/* next! */
   5,	/* other */
   5,	/* print */
   5,	/* raise */
+  5,	/* ready */
+  5,	/* rfind */
   5,	/* rjust */
   5,	/* round */
   5,	/* scrub */
   5,	/* shift */
+  5,	/* sleep */
   5,	/* slice */
   5,	/* sort! */
   5,	/* split */
@@ -1029,9 +1109,14 @@ static const uint16_t presym_length_table[] = {
   5,	/* store */
   5,	/* strip */
   5,	/* succ! */
+  5,	/* tasks */
   5,	/* times */
   5,	/* tr_s! */
-  5,	/* yield */
+  5,	/* union */
+  5,	/* uniq! */
+  5,	/* value */
+  5,	/* zero? */
+  6,	/* @items */
   6,	/* Fixnum */
   6,	/* Kernel */
   6,	/* Module */
@@ -1039,28 +1124,39 @@ static const uint16_t presym_length_table[] = {
   6,	/* String */
   6,	/* Symbol */
   6,	/* __id__ */
-  6,	/* alive? */
+  6,	/* __push */
+  6,	/* __uniq */
+  6,	/* append */
   6,	/* center */
   6,	/* chomp! */
   6,	/* chunks */
   6,	/* concat */
+  6,	/* cover? */
   6,	/* delete */
   6,	/* detect */
+  6,	/* digits */
   6,	/* divmod */
   6,	/* downto */
   6,	/* empty? */
   6,	/* enable */
   6,	/* equal? */
+  6,	/* except */
   6,	/* extend */
+  6,	/* filter */
+  6,	/* format */
   6,	/* freeze */
   6,	/* ifnone */
   6,	/* inject */
   6,	/* insert */
   6,	/* intern */
+  6,	/* invert */
+  6,	/* itself */
   6,	/* lambda */
   6,	/* length */
   6,	/* lstrip */
   6,	/* maxlen */
+  6,	/* merge! */
+  6,	/* modulo */
   6,	/* offset */
   6,	/* others */
   6,	/* public */
@@ -1071,90 +1167,131 @@ static const uint16_t presym_length_table[] = {
   6,	/* result */
   6,	/* resume */
   6,	/* rindex */
+  6,	/* rotate */
   6,	/* rstrip */
   6,	/* select */
   6,	/* slice! */
+  6,	/* status */
   6,	/* string */
   6,	/* strip! */
   6,	/* to_int */
   6,	/* to_str */
   6,	/* to_sym */
   6,	/* upcase */
+  6,	/* update */
+  6,	/* usleep */
   6,	/* value? */
   6,	/* values */
+  7,	/* DORMANT */
+  7,	/* EPSILON */
   7,	/* Integer */
+  7,	/* MAX_EXP */
+  7,	/* MIN_EXP */
   7,	/* Numeric */
+  7,	/* RUNNING */
+  7,	/* UNKNOWN */
+  7,	/* WAITING */
   7,	/* __chars */
+  7,	/* __fetch */
   7,	/* __lines */
   7,	/* __merge */
   7,	/* __scrub */
+  7,	/* __uniq! */
+  7,	/* bsearch */
   7,	/* casecmp */
+  7,	/* ceildiv */
+  7,	/* closed? */
   7,	/* collect */
+  7,	/* compact */
   7,	/* current */
   7,	/* default */
   7,	/* delete! */
   7,	/* disable */
+  7,	/* dormant */
   7,	/* entries */
+  7,	/* filter! */
   7,	/* finite? */
+  7,	/* flatten */
   7,	/* frozen? */
   7,	/* getbyte */
   7,	/* include */
   7,	/* inspect */
+  7,	/* keep_if */
   7,	/* lstrip! */
   7,	/* member? */
   7,	/* message */
+  7,	/* new_key */
+  7,	/* nobits? */
   7,	/* pattern */
   7,	/* pointer */
   7,	/* prepend */
   7,	/* private */
+  7,	/* product */
   7,	/* reject! */
   7,	/* replace */
   7,	/* reverse */
+  7,	/* rotate! */
   7,	/* rstrip! */
   7,	/* select! */
   7,	/* sep_len */
   7,	/* setbyte */
+  7,	/* sprintf */
   7,	/* squeeze */
+  7,	/* suspend */
   7,	/* to_enum */
   7,	/* to_hash */
   7,	/* to_proc */
   7,	/* unshift */
   7,	/* upcase! */
+  7,	/* waiting */
   8,	/* INFINITY */
   8,	/* KeyError */
+  8,	/* MANT_DIG */
   8,	/* NilClass */
   8,	/* __delete */
   8,	/* __ensure */
   8,	/* __except */
   8,	/* __send__ */
   8,	/* __svalue */
+  8,	/* allbits? */
   8,	/* allocate */
+  8,	/* anybits? */
   8,	/* between? */
   8,	/* bytesize */
   8,	/* casecmp? */
   8,	/* collect! */
+  8,	/* compact! */
+  8,	/* deadline */
   8,	/* default= */
   8,	/* downcase */
   8,	/* each_key */
   8,	/* extended */
   8,	/* find_all */
+  8,	/* flatten! */
   8,	/* has_key? */
   8,	/* include? */
   8,	/* included */
+  8,	/* integer? */
   8,	/* kind_of? */
+  8,	/* nonzero? */
+  8,	/* overlap? */
+  8,	/* priority */
   8,	/* reverse! */
+  8,	/* self_end */
   8,	/* self_len */
+  8,	/* sleep_ms */
   8,	/* squeeze! */
   8,	/* str_each */
   8,	/* swapcase */
-  8,	/* transfer */
   8,	/* truncate */
   9,	/* Exception */
   9,	/* NameError */
+  9,	/* SUSPENDED */
   9,	/* TrueClass */
   9,	/* TypeError */
   9,	/* __compact */
   9,	/* __outer__ */
+  9,	/* __pop_try */
   9,	/* _sys_fail */
   9,	/* ancestors */
   9,	/* backtrace */
@@ -1163,74 +1300,113 @@ static const uint16_t presym_length_table[] = {
   9,	/* const_get */
   9,	/* const_set */
   9,	/* delete_at */
+  9,	/* delete_if */
   9,	/* downcase! */
   9,	/* each_byte */
   9,	/* each_char */
   9,	/* each_line */
+  9,	/* each_pair */
   9,	/* end_with? */
   9,	/* exception */
   9,	/* exclusive */
   9,	/* infinite? */
   9,	/* inherited */
   9,	/* iterator? */
+  9,	/* negative? */
+  9,	/* non_block */
   9,	/* object_id */
+  9,	/* other_end */
   9,	/* partition */
+  9,	/* positive? */
   9,	/* prepended */
+  9,	/* priority= */
   9,	/* protected */
+  9,	/* remainder */
+  9,	/* satisfied */
+  9,	/* self_excl */
   9,	/* separator */
+  9,	/* suspended */
   9,	/* swapcase! */
+  9,	/* terminate */
+  9,	/* transpose */
+  9,	/* values_at */
   10,	/* Comparable */
   10,	/* Enumerable */
   10,	/* FalseClass */
-  10,	/* FiberError */
   10,	/* IndexError */
+  10,	/* MAX_10_EXP */
+  10,	/* MIN_10_EXP */
   10,	/* RangeError */
+  10,	/* WAIT_RETRY */
   10,	/* __case_eqq */
+  10,	/* __deadline */
   10,	/* __num_to_a */
+  10,	/* bit_length */
   10,	/* byterindex */
   10,	/* bytesplice */
   10,	/* capitalize */
   10,	/* class_eval */
   10,	/* codepoints */
+  10,	/* debt_limit */
+  10,	/* difference */
   10,	/* each_index */
   10,	/* each_value */
   10,	/* has_value? */
   10,	/* initialize */
+  10,	/* intersect? */
+  10,	/* other_excl */
   10,	/* rpartition */
+  10,	/* self_begin */
   10,	/* step_limit */
   10,	/* step_ratio */
   10,	/* superclass */
+  10,	/* timeout_ms */
+  10,	/* yield_self */
   11,	/* BasicObject */
+  11,	/* DomainError */
   11,	/* FrozenError */
   11,	/* RUBY_ENGINE */
   11,	/* RegexpError */
   11,	/* ScriptError */
   11,	/* SyntaxError */
+  11,	/* __fill_exec */
   11,	/* ascii_only? */
   11,	/* attr_reader */
   11,	/* attr_writer */
   11,	/* capitalize! */
+  11,	/* combination */
   11,	/* const_added */
+  11,	/* debt_limit= */
   11,	/* deconstruct */
   11,	/* module_eval */
+  11,	/* num_waiting */
+  11,	/* other_begin */
+  11,	/* permutation */
   11,	/* respond_to? */
   11,	/* start_with? */
   11,	/* step_limit= */
   11,	/* step_ratio= */
+  11,	/* wakeup_tick */
   12,	/* RUBY_VERSION */
   12,	/* RuntimeError */
+  12,	/* WAIT_TIMEOUT */
   12,	/* __ENCODING__ */
   12,	/* __attached__ */
   12,	/* __codepoints */
   12,	/* __pat_values */
   12,	/* alias_method */
   12,	/* block_given? */
+  12,	/* column_count */
+  12,	/* column_index */
   12,	/* default_proc */
   12,	/* exclude_end? */
+  12,	/* fetch_values */
   12,	/* generational */
   12,	/* instance_of? */
+  12,	/* intersection */
   12,	/* method_added */
   12,	/* remove_const */
+  12,	/* reverse_each */
   12,	/* symbol_count */
   12,	/* undef_method */
   13,	/* ArgumentError */
@@ -1240,19 +1416,25 @@ static const uint16_t presym_length_table[] = {
   13,	/* StandardError */
   13,	/* StopIteration */
   13,	/* __classname__ */
+  13,	/* __combination */
   13,	/* __sub_replace */
   13,	/* __update_hash */
   13,	/* attr_accessor */
+  13,	/* bsearch_index */
   13,	/* const_missing */
   13,	/* default_proc= */
   13,	/* define_method */
   13,	/* delete_prefix */
   13,	/* delete_suffix */
+  13,	/* in_lower_half */
   13,	/* instance_eval */
+  13,	/* instance_exec */
   13,	/* set_backtrace */
   14,	/* LocalJumpError */
   14,	/* MRUBY_PLATFORM */
   14,	/* MRUBY_REVISION */
+  14,	/* __empty_range? */
+  14,	/* __product_next */
   14,	/* __scrub_chunks */
   14,	/* __upto_endless */
   14,	/* const_defined? */
@@ -1263,6 +1445,7 @@ static const uint16_t presym_length_table[] = {
   14,	/* method_missing */
   14,	/* method_removed */
   14,	/* paragraph_mode */
+  14,	/* transform_keys */
   15,	/* MRUBY_COPYRIGHT */
   15,	/* SystemCallError */
   15,	/* __defined_cvar? */
@@ -1275,27 +1458,40 @@ static const uint16_t presym_length_table[] = {
   15,	/* malloc_increase */
   15,	/* method_defined? */
   15,	/* module_function */
+  15,	/* transform_keys! */
   16,	/* FloatDomainError */
   16,	/* MRUBY_RELEASE_NO */
   16,	/* SystemStackError */
   16,	/* __defined_const? */
   16,	/* __defined_super? */
   16,	/* __defined_yield? */
+  16,	/* __fill_parse_arg */
   16,	/* deconstruct_keys */
   16,	/* malloc_threshold */
   16,	/* method_undefined */
+  16,	/* normalized_index */
+  16,	/* scheduler_driven */
+  16,	/* transform_values */
   17,	/* MRUBY_DESCRIPTION */
   17,	/* ZeroDivisionError */
   17,	/* __defined_method? */
+  17,	/* __normalize_index */
   17,	/* generational_mode */
   17,	/* malloc_threshold= */
+  17,	/* scheduler_driven= */
+  17,	/* transform_values! */
   18,	/* MRUBY_RELEASE_DATE */
+  18,	/* __combination_init */
+  18,	/* __combination_next */
+  18,	/* __product_generate */
   18,	/* generational_mode= */
   19,	/* NotImplementedError */
   19,	/* RUBY_ENGINE_VERSION */
   19,	/* __method_recursive? */
   19,	/* respond_to_missing? */
   20,	/* dynamic_symbol_count */
+  20,	/* repeated_combination */
+  20,	/* repeated_permutation */
   21,	/* __coerce_step_counter */
   21,	/* __defined_const_path? */
   22,	/* NoMatchingPatternError */
@@ -1315,6 +1511,7 @@ static const char * const presym_name_table[] = {
   "/",
   "<",
   ">",
+  "E",
   "^",
   "`",
   "a",
@@ -1344,15 +1541,21 @@ static const char * const presym_name_table[] = {
   ">=",
   ">>",
   "GC",
+  "PI",
   "[]",
+  "at",
   "bi",
   "bs",
   "cp",
   "ei",
+  "nv",
   "sv",
   "tr",
   "<=>",
   "===",
+  "DIG",
+  "MAX",
+  "MIN",
   "NAN",
   "[]=",
   "abs",
@@ -1360,14 +1563,26 @@ static const char * const presym_name_table[] = {
   "blk",
   "chr",
   "cmp",
+  "cos",
+  "deq",
+  "dig",
   "div",
   "dup",
   "end",
+  "enq",
+  "erf",
+  "exp",
+  "gcd",
+  "gen",
+  "get",
   "hex",
   "idx",
   "key",
+  "lcm",
   "len",
   "lim",
+  "log",
+  "low",
   "map",
   "max",
   "mid",
@@ -1379,75 +1594,121 @@ static const char * const presym_name_table[] = {
   "ord",
   "pop",
   "pos",
+  "pow",
   "quo",
+  "res",
+  "row",
+  "run",
+  "sin",
   "str",
   "sub",
   "sym",
+  "tan",
+  "tap",
+  "tmp",
   "tr!",
   "val",
   "Hash",
+  "Math",
   "NONE",
   "Proc",
+  "Task",
+  "acos",
   "all?",
   "any?",
+  "arg0",
+  "arg1",
+  "arg2",
   "args",
+  "arys",
+  "asin",
+  "atan",
   "attr",
   "bsiz",
   "call",
+  "cbrt",
   "ceil",
   "chop",
+  "cosh",
   "debt",
   "dump",
   "each",
+  "elem",
   "eql?",
+  "erfc",
   "fdiv",
+  "fill",
   "find",
   "flag",
   "full",
   "grep",
   "gsub",
   "hash",
+  "high",
   "join",
   "key?",
   "keys",
   "last",
   "line",
+  "list",
   "live",
+  "log2",
   "loop",
   "map!",
+  "mask",
+  "mode",
   "name",
   "nan?",
   "next",
   "nil?",
+  "none",
+  "odd?",
   "opts",
+  "pass",
   "plen",
   "push",
   "repl",
+  "sinh",
   "size",
   "sort",
+  "sqrt",
   "stat",
   "step",
   "sub!",
   "succ",
+  "tanh",
+  "then",
+  "tick",
   "to_a",
   "to_f",
+  "to_h",
   "to_i",
   "to_s",
   "tr_s",
+  "uniq",
   "upto",
   "vals",
   "@args",
   "@name",
   "Array",
   "Class",
-  "Fiber",
+  "Error",
   "Float",
+  "Queue",
+  "RADIX",
+  "READY",
   "Range",
+  "__max",
+  "__min",
   "_keys",
+  "acosh",
   "arity",
   "ary_F",
   "ary_T",
+  "asinh",
   "assoc",
+  "atan2",
+  "atanh",
   "begin",
   "block",
   "bytes",
@@ -1457,24 +1718,39 @@ static const char * const presym_name_table[] = {
   "class",
   "clear",
   "clone",
+  "close",
   "count",
+  "even?",
+  "expm1",
+  "fetch",
   "first",
   "floor",
   "found",
+  "frexp",
+  "group",
   "gsub!",
+  "hypot",
   "index",
   "is_a?",
+  "ldexp",
+  "level",
   "lines",
   "ljust",
+  "log10",
+  "log1p",
   "merge",
+  "name=",
   "next!",
   "other",
   "print",
   "raise",
+  "ready",
+  "rfind",
   "rjust",
   "round",
   "scrub",
   "shift",
+  "sleep",
   "slice",
   "sort!",
   "split",
@@ -1483,9 +1759,14 @@ static const char * const presym_name_table[] = {
   "store",
   "strip",
   "succ!",
+  "tasks",
   "times",
   "tr_s!",
-  "yield",
+  "union",
+  "uniq!",
+  "value",
+  "zero?",
+  "@items",
   "Fixnum",
   "Kernel",
   "Module",
@@ -1493,28 +1774,39 @@ static const char * const presym_name_table[] = {
   "String",
   "Symbol",
   "__id__",
-  "alive?",
+  "__push",
+  "__uniq",
+  "append",
   "center",
   "chomp!",
   "chunks",
   "concat",
+  "cover?",
   "delete",
   "detect",
+  "digits",
   "divmod",
   "downto",
   "empty?",
   "enable",
   "equal?",
+  "except",
   "extend",
+  "filter",
+  "format",
   "freeze",
   "ifnone",
   "inject",
   "insert",
   "intern",
+  "invert",
+  "itself",
   "lambda",
   "length",
   "lstrip",
   "maxlen",
+  "merge!",
+  "modulo",
   "offset",
   "others",
   "public",
@@ -1525,90 +1817,131 @@ static const char * const presym_name_table[] = {
   "result",
   "resume",
   "rindex",
+  "rotate",
   "rstrip",
   "select",
   "slice!",
+  "status",
   "string",
   "strip!",
   "to_int",
   "to_str",
   "to_sym",
   "upcase",
+  "update",
+  "usleep",
   "value?",
   "values",
+  "DORMANT",
+  "EPSILON",
   "Integer",
+  "MAX_EXP",
+  "MIN_EXP",
   "Numeric",
+  "RUNNING",
+  "UNKNOWN",
+  "WAITING",
   "__chars",
+  "__fetch",
   "__lines",
   "__merge",
   "__scrub",
+  "__uniq!",
+  "bsearch",
   "casecmp",
+  "ceildiv",
+  "closed?",
   "collect",
+  "compact",
   "current",
   "default",
   "delete!",
   "disable",
+  "dormant",
   "entries",
+  "filter!",
   "finite?",
+  "flatten",
   "frozen?",
   "getbyte",
   "include",
   "inspect",
+  "keep_if",
   "lstrip!",
   "member?",
   "message",
+  "new_key",
+  "nobits?",
   "pattern",
   "pointer",
   "prepend",
   "private",
+  "product",
   "reject!",
   "replace",
   "reverse",
+  "rotate!",
   "rstrip!",
   "select!",
   "sep_len",
   "setbyte",
+  "sprintf",
   "squeeze",
+  "suspend",
   "to_enum",
   "to_hash",
   "to_proc",
   "unshift",
   "upcase!",
+  "waiting",
   "INFINITY",
   "KeyError",
+  "MANT_DIG",
   "NilClass",
   "__delete",
   "__ensure",
   "__except",
   "__send__",
   "__svalue",
+  "allbits?",
   "allocate",
+  "anybits?",
   "between?",
   "bytesize",
   "casecmp?",
   "collect!",
+  "compact!",
+  "deadline",
   "default=",
   "downcase",
   "each_key",
   "extended",
   "find_all",
+  "flatten!",
   "has_key?",
   "include?",
   "included",
+  "integer?",
   "kind_of?",
+  "nonzero?",
+  "overlap?",
+  "priority",
   "reverse!",
+  "self_end",
   "self_len",
+  "sleep_ms",
   "squeeze!",
   "str_each",
   "swapcase",
-  "transfer",
   "truncate",
   "Exception",
   "NameError",
+  "SUSPENDED",
   "TrueClass",
   "TypeError",
   "__compact",
   "__outer__",
+  "__pop_try",
   "_sys_fail",
   "ancestors",
   "backtrace",
@@ -1617,74 +1950,113 @@ static const char * const presym_name_table[] = {
   "const_get",
   "const_set",
   "delete_at",
+  "delete_if",
   "downcase!",
   "each_byte",
   "each_char",
   "each_line",
+  "each_pair",
   "end_with?",
   "exception",
   "exclusive",
   "infinite?",
   "inherited",
   "iterator?",
+  "negative?",
+  "non_block",
   "object_id",
+  "other_end",
   "partition",
+  "positive?",
   "prepended",
+  "priority=",
   "protected",
+  "remainder",
+  "satisfied",
+  "self_excl",
   "separator",
+  "suspended",
   "swapcase!",
+  "terminate",
+  "transpose",
+  "values_at",
   "Comparable",
   "Enumerable",
   "FalseClass",
-  "FiberError",
   "IndexError",
+  "MAX_10_EXP",
+  "MIN_10_EXP",
   "RangeError",
+  "WAIT_RETRY",
   "__case_eqq",
+  "__deadline",
   "__num_to_a",
+  "bit_length",
   "byterindex",
   "bytesplice",
   "capitalize",
   "class_eval",
   "codepoints",
+  "debt_limit",
+  "difference",
   "each_index",
   "each_value",
   "has_value?",
   "initialize",
+  "intersect?",
+  "other_excl",
   "rpartition",
+  "self_begin",
   "step_limit",
   "step_ratio",
   "superclass",
+  "timeout_ms",
+  "yield_self",
   "BasicObject",
+  "DomainError",
   "FrozenError",
   "RUBY_ENGINE",
   "RegexpError",
   "ScriptError",
   "SyntaxError",
+  "__fill_exec",
   "ascii_only?",
   "attr_reader",
   "attr_writer",
   "capitalize!",
+  "combination",
   "const_added",
+  "debt_limit=",
   "deconstruct",
   "module_eval",
+  "num_waiting",
+  "other_begin",
+  "permutation",
   "respond_to?",
   "start_with?",
   "step_limit=",
   "step_ratio=",
+  "wakeup_tick",
   "RUBY_VERSION",
   "RuntimeError",
+  "WAIT_TIMEOUT",
   "__ENCODING__",
   "__attached__",
   "__codepoints",
   "__pat_values",
   "alias_method",
   "block_given?",
+  "column_count",
+  "column_index",
   "default_proc",
   "exclude_end?",
+  "fetch_values",
   "generational",
   "instance_of?",
+  "intersection",
   "method_added",
   "remove_const",
+  "reverse_each",
   "symbol_count",
   "undef_method",
   "ArgumentError",
@@ -1694,19 +2066,25 @@ static const char * const presym_name_table[] = {
   "StandardError",
   "StopIteration",
   "__classname__",
+  "__combination",
   "__sub_replace",
   "__update_hash",
   "attr_accessor",
+  "bsearch_index",
   "const_missing",
   "default_proc=",
   "define_method",
   "delete_prefix",
   "delete_suffix",
+  "in_lower_half",
   "instance_eval",
+  "instance_exec",
   "set_backtrace",
   "LocalJumpError",
   "MRUBY_PLATFORM",
   "MRUBY_REVISION",
+  "__empty_range?",
+  "__product_next",
   "__scrub_chunks",
   "__upto_endless",
   "const_defined?",
@@ -1717,6 +2095,7 @@ static const char * const presym_name_table[] = {
   "method_missing",
   "method_removed",
   "paragraph_mode",
+  "transform_keys",
   "MRUBY_COPYRIGHT",
   "SystemCallError",
   "__defined_cvar?",
@@ -1729,27 +2108,40 @@ static const char * const presym_name_table[] = {
   "malloc_increase",
   "method_defined?",
   "module_function",
+  "transform_keys!",
   "FloatDomainError",
   "MRUBY_RELEASE_NO",
   "SystemStackError",
   "__defined_const?",
   "__defined_super?",
   "__defined_yield?",
+  "__fill_parse_arg",
   "deconstruct_keys",
   "malloc_threshold",
   "method_undefined",
+  "normalized_index",
+  "scheduler_driven",
+  "transform_values",
   "MRUBY_DESCRIPTION",
   "ZeroDivisionError",
   "__defined_method?",
+  "__normalize_index",
   "generational_mode",
   "malloc_threshold=",
+  "scheduler_driven=",
+  "transform_values!",
   "MRUBY_RELEASE_DATE",
+  "__combination_init",
+  "__combination_next",
+  "__product_generate",
   "generational_mode=",
   "NotImplementedError",
   "RUBY_ENGINE_VERSION",
   "__method_recursive?",
   "respond_to_missing?",
   "dynamic_symbol_count",
+  "repeated_combination",
+  "repeated_permutation",
   "__coerce_step_counter",
   "__defined_const_path?",
   "NoMatchingPatternError",
@@ -2022,7 +2414,7 @@ OPCODE(STOP,       Z)        /* stop VM */
  */
 
 void*
-mrb_basic_alloc_func(void *p, size_t size)
+__attribute__((weak)) mrb_basic_alloc_func(void *p, size_t size)
 {
   if (size == 0) {
     /* `free(NULL)` should be no-op */
@@ -44323,583 +44715,7114 @@ mrb_init_mrblib(mrb_state *mrb)
 
 /* ======== Gem sources ======== */
 
-/* ======== mruby-fiber: src/fiber.c ======== */
+/* ======== mruby-task: src/gc.c ======== */
+/*
+** gc.c - GC.scheduler_driven family
+**
+** See Copyright Notice in mruby.h
+*/
+
+// #include <mruby.h> - in amalgam header
+// #include <mruby/gc.h> - in amalgam header
+// #include <mruby/presym.h> - in amalgam header
+
+/* mrb_gc_scheduler_driven(), mrb_gc_scheduler_pending() and mrb_gc_step() (see
+   mruby/gc.h) are core, embedder-generic primitives: any custom scheduler
+   (this gem's mrb_task_run/mrb_task_run_once, or a from-scratch one) can
+   drive GC from its own idle points without linking this gem. What's
+   specific to mruby-task is the Ruby-level on/off switch below -- the
+   gc->sched_driven flag it toggles is read by mrb_gc_scheduler_pending(), which
+   in turn is only ever polled by this gem's scheduler loop.
+
+   GC.debt_limit lives here too, not in core: its only trigger condition is
+   "auto_step is off" (mrb_obj_alloc_core's safety valve), and the only way to
+   ever turn auto_step off from Ruby is GC.scheduler_driven= below -- there is
+   no GC.auto_step= at all. So unlike GC.step_limit/GC.malloc_threshold (which
+   affect the ordinary auto_step-on path too), GC.debt_limit is inert without
+   this gem. */
+
+static mrb_value
+gc_scheduler_driven_get(mrb_state *mrb, mrb_value obj)
+{
+  return mrb_bool_value(mrb->gc.sched_driven);
+}
+
+/*
+ *  call-seq:
+ *     GC.scheduler_driven = bool  -> bool
+ *
+ *  Hands GC scheduling to the task scheduler (true) or back to the allocation
+ *  path (false). Enabling stops the allocation path from driving collection
+ *  and disables generational mode; the scheduler then advances the collector
+ *  from its idle points. Enabling raises while GC is disabled or ObjectSpace
+ *  is iterating, and GC.generational_mode = true raises while this mode is
+ *  on (a generational minor cycle is one atomic step, which would defeat it).
+ *
+ *  Disabling restores auto_step (ordinary allocation-synchronous GC) but
+ *  does NOT restore generational mode -- that stays off until you explicitly
+ *  call GC.generational_mode = true. See mrb_gc_scheduler_driven in
+ *  mruby/gc.h.
+ */
+static mrb_value
+gc_scheduler_driven_set(mrb_state *mrb, mrb_value obj)
+{
+  mrb_bool flag;
+
+  mrb_get_args(mrb, "b", &flag);
+  mrb_gc_scheduler_driven(mrb, flag);
+  return mrb_bool_value(flag);
+}
+
+/*
+ *  call-seq:
+ *     GC.debt_limit -> int
+ *
+ *  Returns the scheduler-driven safety-valve threshold (0 = disabled). While
+ *  GC.scheduler_driven is on, if the scheduler never goes idle (the system is
+ *  100% busy) it never steps and the heap would grow without bound; once
+ *  GC.debt exceeds this limit, the allocation path forces a bounded
+ *  synchronous step instead. Bounds heap *growth*, not latency -- the forced
+ *  step is a real synchronous pause, same as stock GC.
+ */
+static mrb_value
+gc_debt_limit_get(mrb_state *mrb, mrb_value obj)
+{
+  return mrb_int_value(mrb, mrb->gc.debt_limit);
+}
+
+/*
+ *  call-seq:
+ *     GC.debt_limit = int -> int
+ *
+ *  Sets the scheduler-driven safety-valve threshold. See GC.debt_limit.
+ */
+static mrb_value
+gc_debt_limit_set(mrb_state *mrb, mrb_value obj)
+{
+  mrb_int limit;
+
+  mrb_get_args(mrb, "i", &limit);
+  if (limit < 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "debt_limit must be non-negative");
+  }
+  mrb->gc.debt_limit = limit;
+  return mrb_int_value(mrb, limit);
+}
+
+void
+mrb_init_task_gc(mrb_state *mrb)
+{
+  struct RClass *gc = mrb_module_get_id(mrb, MRB_SYM(GC));
+
+  mrb_define_class_method_id(mrb, gc, MRB_SYM(scheduler_driven), gc_scheduler_driven_get, MRB_ARGS_NONE());
+  mrb_define_class_method_id(mrb, gc, MRB_SYM_E(scheduler_driven), gc_scheduler_driven_set, MRB_ARGS_REQ(1));
+  mrb_define_class_method_id(mrb, gc, MRB_SYM(debt_limit), gc_debt_limit_get, MRB_ARGS_NONE());
+  mrb_define_class_method_id(mrb, gc, MRB_SYM_E(debt_limit), gc_debt_limit_set, MRB_ARGS_REQ(1));
+}
+
+/* Cleanup macros from mruby-task/gc.c to avoid conflicts */
+#ifdef mrb_stat
+#undef mrb_stat
+#endif
+#ifdef mrb_lstat
+#undef mrb_lstat
+#endif
+#ifdef mrb_fstat
+#undef mrb_fstat
+#endif
+#ifdef lesser
+#undef lesser
+#endif
+#ifdef greater
+#undef greater
+#endif
+#ifdef CASE
+#undef CASE
+#endif
+#ifdef NEXT
+#undef NEXT
+#endif
+#ifdef JUMP
+#undef JUMP
+#endif
+#ifdef CALL
+#undef CALL
+#endif
+#ifdef node_type
+#undef node_type
+#endif
+#ifdef push
+#undef push
+#endif
+#ifdef pop
+#undef pop
+#endif
+#ifdef peek
+#undef peek
+#endif
+
+/* ======== mruby-task: src/task.c ======== */
+/*
+** task.c - Task scheduler
+**
+** See Copyright Notice in mruby.h
+*/
+
 // #include <mruby.h> - in amalgam header
 // #include <mruby/array.h> - in amalgam header
 // #include <mruby/class.h> - in amalgam header
-// #include <mruby/debug.h> - in amalgam header
+// #include <mruby/data.h> - in amalgam header
 // #include <mruby/error.h> - in amalgam header
-// #include <mruby/numeric.h> - in amalgam header
+// #include <mruby/gc.h> - in amalgam header
+// #include <mruby/hash.h> - in amalgam header
 // #include <mruby/proc.h> - in amalgam header
 // #include <mruby/string.h> - in amalgam header
+// #include <mruby/variable.h> - in amalgam header
+// #include <mruby/internal.h> - in amalgam header
+#include <string.h>
+#include <stdint.h>
+#include <stdlib.h>
+// #include "task.h" - in amalgam header
 
-#define fiber_ptr(o) ((struct RFiber*)mrb_ptr(o))
+/* Get task pointer from self with validation */
+#define TASK_GET_PTR_OR_RAISE(var, self) \
+  do { \
+    (var) = (mrb_task*)mrb_data_get_ptr(mrb, (self), &mrb_task_type); \
+    if (!(var)) { \
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid task"); \
+    } \
+  } while (0)
 
-#define FIBER_STACK_INIT_SIZE 64
-#define FIBER_CI_INIT_SIZE 4
-/* copied from vm.c */
-#define CINFO_RESUMED 3
+/* Convert microseconds to tick count */
+#define USEC_TO_TICKS(usec) (((usec) / 1000) / MRB_TICK_UNIT)
 
-static mrb_value
-init_fiber(mrb_state *mrb, struct RFiber *f, const struct RProc *p)
+/* Maximum value for scheduler_lock (uint8_t max) */
+#define MRB_TASK_SCHEDULER_LOCK_MAX 255
+
+/* Detach envs that live on this task's stack before the stack goes away.
+ * An escaped closure keeps its REnv alive after the task is gone; if the
+ * env still points into the freed stack, the next GC marks garbage and
+ * crashes in mrb_gc_mark. mruby does the same for fibers in gc.c's
+ * MRB_TT_FIBER free path; the shared walk and the carrying policy for
+ * each frame's special-variable container live in mrb_env_detach_all()
+ * (vm.c). TRUE because this teardown runs outside a collection, so a
+ * scopeless frame's owner is resolved here, on this side of the C
+ * boundary a preempted nested load stopped at.
+ *
+ * Only called while the VM is alive. A task stays GC-registered for its
+ * whole life, so the GC frees one only while tearing the heap down, and
+ * there detaching would be both pointless (no later marking) and unsafe
+ * (the env's page may already be gone). */
+static void
+task_unshare_envs(mrb_state *mrb, struct mrb_context *c)
+{
+  mrb_env_detach_all(mrb, c, TRUE);
+}
+
+/*
+ * Task data type for GC
+ */
+static void
+mrb_task_free(mrb_state *mrb, void *ptr)
+{
+  mrb_task *t = (mrb_task*)ptr;
+  if (t) {
+    /* Unregister from GC protection (unless it's the main task during shutdown) */
+    if (t != mrb->task.main_task) {
+      mrb_gc_unregister(mrb, t->self);
+    }
+
+    /* Free context resources - always free if allocated */
+    /* Main task never has allocated context (stbase/cibase are NULL) */
+    if (t->c.stbase) {
+      mrb_free(mrb, t->c.stbase);
+    }
+    if (t->c.cibase) {
+      mrb_free(mrb, t->c.cibase);
+    }
+
+    /* Free the task structure itself */
+    mrb_free(mrb, t);
+  }
+}
+
+static const struct mrb_data_type mrb_task_type = {
+  "Task", mrb_task_free,
+};
+
+/*
+ * GC marking function for all tasks
+ * Called from gc.c during root_scan_phase
+ */
+void
+mrb_task_mark_all(mrb_state *mrb)
+{
+  int qi;
+
+  /* The main task is created lazily by Task.current and never queued, so
+     the queue walk below cannot reach it. mrb_gc_register() pins only its
+     wrapper object, while the values inside the mrb_task struct are
+     reachable through this mark alone. It can exist while every queue is
+     empty, so mark it before the early return. */
+  if (mrb->task.main_task) {
+    mrb_gc_mark_value(mrb, mrb->task.main_task->self);
+    mrb_gc_mark_value(mrb, mrb->task.main_task->result);
+    mrb_gc_mark_value(mrb, mrb->task.main_task->name);
+  }
+
+  /* GC can run before mruby-task's gem init (allocations during
+     earlier gem inits trigger it, deterministically so under GC
+     stress). At that point the queues are necessarily empty AND the
+     HAL exclusion may not exist yet (the Windows HAL initializes its
+     CRITICAL_SECTION in mrb_hal_task_init) — return before touching
+     either. Tasks can only be queued after the HAL is initialized,
+     so non-empty queues imply the exclusion is safe to take. */
+  if (mrb->task.queues[0] == NULL && mrb->task.queues[1] == NULL &&
+      mrb->task.queues[2] == NULL && mrb->task.queues[3] == NULL) {
+    return;
+  }
+
+  /* The tick IRQ relinks tasks between queues (sleep wakeups, timeslice
+     rotation). A relink that lands mid-traversal makes this walk skip
+     still-queued tasks; a skipped task's object is swept while its
+     mrb_task stays linked, and the freed chunk's reuse turns the queue
+     links into garbage (observed on RP2350 as ASCII string bytes where
+     next pointers should be). Exclude the scheduler IRQ for the whole
+     walk — same family as the gc.iterating guard in vm.c. */
+  mrb_task_excl_enter(mrb);
+  for (qi = 0; qi < 4; qi++) {
+    mrb_task *t = mrb->task.queues[qi];
+    while (t) {
+      struct mrb_context *c = &t->c;
+      mrb_callinfo *ci;
+      size_t i, e;
+
+      /* Mark task's stack */
+      if (c->stbase) {
+        if (c->ci) {
+          e = (c->ci->stack ? c->ci->stack - c->stbase : 0);
+          e += mrb_ci_nregs(c->ci);
+        }
+        else {
+          e = 0;
+        }
+        if (c->stbase + e > c->stend) e = c->stend - c->stbase;
+        for (i = 0; i < e; i++) {
+          mrb_gc_mark_value(mrb, c->stbase[i]);
+        }
+        /* Clear the dead slots above the live range, matching
+           mark_context_stack() in gc.c. A preempted task whose live range
+           later shrinks (a frame returned) would otherwise leave stale
+           object pointers in those slots; the objects get swept while the
+           pointers survive, and a subsequent mark of the resumed task trips
+           the MRB_TT_FREE assertion in mrb_gc_mark (issue #6870). */
+        size_t stend = c->stend - c->stbase;
+        for (; i < stend; i++) {
+          SET_NIL_VALUE(c->stbase[i]);
+        }
+      }
+
+      /* Mark call stack */
+      if (c->cibase && c->ci) {
+        for (ci = c->cibase; ci <= c->ci; ci++) {
+          if (ci->proc) {
+            mrb_gc_mark(mrb, (struct RBasic*)ci->proc);
+          }
+          {
+            /* the frame's special variables, which mark_context() in gc.c
+               marks for every context this walk does not reach. A task
+               context has no fiber to be marked through, and a write to the
+               entry takes no barrier, so this walk is also its atomic
+               re-scan, like the value stack's above. */
+            struct RBasic *sv = mrb_ci_svar(c, ci);
+            if (sv) mrb_gc_mark(mrb, sv);
+          }
+          if (ci->u.target_class) {
+            mrb_gc_mark(mrb, (struct RBasic*)ci->u.target_class);
+          }
+        }
+      }
+
+      /* Mark fiber */
+      mrb_gc_mark(mrb, (struct RBasic*)c->fib);
+
+      /* Mark task-specific values */
+      mrb_gc_mark_value(mrb, t->self);
+      mrb_gc_mark_value(mrb, t->result);
+      mrb_gc_mark_value(mrb, t->name);
+
+      t = t->next;
+    }
+  }
+  mrb_task_excl_exit(mrb);
+}
+
+/*
+ * Queue operations
+ */
+
+/* Get queue head pointer based on task status */
+static mrb_task**
+q_get_queue(mrb_state *mrb, mrb_task *t)
+{
+  switch (t->status) {
+    case MRB_TASK_STATUS_DORMANT:
+      return &q_dormant_;
+    case MRB_TASK_STATUS_READY:
+    case MRB_TASK_STATUS_RUNNING:
+      return &q_ready_;
+    case MRB_TASK_STATUS_WAITING:
+      return &q_waiting_;
+    case MRB_TASK_STATUS_SUSPENDED:
+      return &q_suspended_;
+    default:
+      return &q_dormant_;
+  }
+}
+
+/* Insert task into queue based on priority (higher priority = lower number = earlier in queue) */
+void
+mrb_task_q_insert(mrb_state *mrb, mrb_task *t)
+{
+  mrb_task **q = q_get_queue(mrb, t);
+  mrb_task *curr = *q;
+  mrb_task *prev = NULL;
+
+  /* Find insertion point - insert before first task with lower priority */
+  while (curr != NULL && curr->priority <= t->priority) {
+    prev = curr;
+    curr = curr->next;
+  }
+
+  /* Insert task */
+  t->next = curr;
+  if (prev == NULL) {
+    *q = t;  /* Insert at head */
+  }
+  else {
+    prev->next = t;  /* Insert after prev */
+  }
+}
+
+/* Delete task from its current queue */
+void
+mrb_task_q_delete(mrb_state *mrb, mrb_task *t)
+{
+  mrb_task **q = q_get_queue(mrb, t);
+  mrb_task *curr = *q;
+  mrb_task *prev = NULL;
+
+  /* Find and remove task */
+  while (curr != NULL) {
+    if (curr == t) {
+      if (prev == NULL) {
+        *q = curr->next;  /* Remove from head */
+      }
+      else {
+        prev->next = curr->next;  /* Remove from middle/end */
+      }
+      t->next = NULL;
+      return;
+    }
+    prev = curr;
+    curr = curr->next;
+  }
+}
+
+/* Cleanup terminated task and move to dormant queue if needed */
+static inline mrb_bool
+task_cleanup_if_stopped(mrb_state *mrb, mrb_task *t)
+{
+  if (t->status == MRB_TASK_STATUS_DORMANT || t->c.status == MRB_TASK_STOPPED) {
+    /* Task is terminated but still in queue - remove it */
+    mrb_task_excl_enter(mrb);
+    mrb_task_q_delete(mrb, t);
+    if (t->status != MRB_TASK_STATUS_DORMANT) {
+      t->status = MRB_TASK_STATUS_DORMANT;
+      mrb_task_q_insert(mrb, t);
+    }
+    mrb_task_excl_exit(mrb);
+    return TRUE;
+  }
+  return FALSE;
+}
+
+/*
+ * Task lifecycle
+ */
+
+/* Allocate new task */
+static mrb_task*
+task_alloc(mrb_state *mrb)
+{
+  mrb_task *t = (mrb_task*)mrb_malloc(mrb, sizeof(mrb_task));
+  memset(t, 0, sizeof(mrb_task));
+  return t;
+}
+
+/* Initialize task context (stack and callinfo) - similar to Fiber */
+static void
+task_init_context(mrb_state *mrb, mrb_task *t, const struct RProc *proc)
 {
   static const struct mrb_context mrb_context_zero = { 0 };
+  struct mrb_context *c = &t->c;
 
-  if (f->cxt) {
-    mrb_raise(mrb, E_RUNTIME_ERROR, "cannot initialize twice");
-  }
-  if (MRB_PROC_CFUNC_P(p)) {
-    mrb_raise(mrb, E_FIBER_ERROR, "tried to create Fiber from C defined method");
-  }
-
-  struct mrb_context *c = (struct mrb_context*)mrb_malloc(mrb, sizeof(struct mrb_context));
   *c = mrb_context_zero;
-  f->cxt = c;
 
-  /* initialize VM stack */
-  size_t slen = FIBER_STACK_INIT_SIZE;
-  if (p->body.irep->nregs > slen) {
-    slen += p->body.irep->nregs;
+  /* Initialize VM stack */
+  size_t slen = TASK_STACK_INIT_SIZE;
+  if (proc->body.irep->nregs > slen) {
+    slen += proc->body.irep->nregs;
   }
-  c->stbase = (mrb_value*)mrb_malloc(mrb, slen*sizeof(mrb_value));
+
+  /* Allocate both buffers atomically: mrb_malloc() raises on OOM via
+   * longjmp, which would leave a half-built context (ci == NULL) on a
+   * task that is still queued — the scheduler then dereferences it.
+   * Allocate with the non-raising variant, and on failure retire the
+   * task coherently BEFORE raising NoMemoryError. */
+  mrb_value *stbase = (mrb_value*)mrb_malloc_simple(mrb, slen * sizeof(mrb_value));
+  mrb_callinfo *cibase = (mrb_callinfo*)mrb_malloc_simple(mrb, TASK_CI_INIT_SIZE * sizeof(mrb_callinfo));
+  if (stbase == NULL || cibase == NULL) {
+    mrb_free(mrb, stbase);
+    mrb_free(mrb, cibase);
+    /* Mark only the CONTEXT as stopped. t->status must keep its
+     * current value: q_get_queue() derives a task's queue from
+     * t->status, so flipping it to DORMANT while the task is still
+     * linked in another queue would make every later q_delete search
+     * the wrong list (task_cleanup_if_stopped would then spin on an
+     * unremovable queue head). The scheduler's existing safety nets
+     * see c->status == MRB_TASK_STOPPED, unlink the task from its
+     * true queue, and transition it to DORMANT coherently. */
+    c->status = MRB_TASK_STOPPED;
+    mrb_exc_raise(mrb, mrb_obj_value(mrb->nomem_err));
+  }
+  c->stbase = stbase;
   c->stend = c->stbase + slen;
 
+  /* Initialize stack values to nil */
   {
     mrb_value *s = c->stbase + 1;
     mrb_value *send = c->stend;
-
     while (s < send) {
       SET_NIL_VALUE(*s);
       s++;
     }
   }
 
-  /* copy receiver from a block */
-  c->stbase[0] = mrb->c->ci->stack[0];
+  /* Set receiver to top self */
+  c->stbase[0] = mrb_top_self(mrb);
 
-  /* initialize callinfo stack */
+  /* Initialize callinfo stack (allocated above) */
   static const mrb_callinfo ci_zero = { 0 };
-  c->cibase = (mrb_callinfo*)mrb_malloc(mrb, FIBER_CI_INIT_SIZE * sizeof(mrb_callinfo));
-  c->ciend = c->cibase + FIBER_CI_INIT_SIZE;
+  c->cibase = cibase;
+  c->ciend = c->cibase + TASK_CI_INIT_SIZE;
   c->ci = c->cibase;
   c->cibase[0] = ci_zero;
 
-  /* adjust return callinfo */
+  /* Setup callinfo */
   mrb_callinfo *ci = c->ci;
-  mrb_vm_ci_target_class_set(ci, MRB_PROC_TARGET_CLASS(p));
-  mrb_vm_ci_proc_set(ci, p);
-  mrb_field_write_barrier(mrb, (struct RBasic*)f, (struct RBasic*)p);
+  mrb_vm_ci_target_class_set(ci, MRB_PROC_TARGET_CLASS(proc));
+  mrb_vm_ci_proc_set(ci, proc);
   ci->stack = c->stbase;
-  ci[1] = ci[0];
-  c->ci++;                      /* push dummy callinfo */
+  ci->pc = proc->body.irep->iseq;  /* Initialize PC to start of bytecode */
 
-  c->fib = f;
-  c->status = MRB_FIBER_CREATED;
+  c->status = MRB_TASK_CREATED;
+}
 
-  return mrb_obj_value(f);
+/*
+ * Scheduler core
+ */
+
+/* Wake up tasks waiting on join for a completed task */
+static void
+wake_up_join_waiters(mrb_state *mrb, mrb_task *completed_task)
+{
+  mrb_task_excl_enter(mrb);
+  mrb_task *curr = q_waiting_;
+  while (curr != NULL) {
+    mrb_task *next = curr->next;
+    if (curr->reason == MRB_TASK_REASON_JOIN && curr->wait.join == completed_task) {
+      mrb_task_q_delete(mrb, curr);
+      curr->status = MRB_TASK_STATUS_READY;
+      curr->reason = MRB_TASK_REASON_NONE;
+      curr->wait.join = NULL;
+      mrb_task_q_insert(mrb, curr);
+      /* If a higher-priority waiter is resumed from task context,
+       * request a context switch after leaving the critical section. */
+      if (mrb->c != mrb->root_c && !switching_) {
+        mrb_task *running = MRB2TASK(mrb);
+        if (curr->priority < running->priority) {
+          switching_ = TRUE;
+        }
+      }
+    }
+    curr = next;
+  }
+  mrb_task_excl_exit(mrb);
+}
+
+/* Change task state with IRQ protection and queue management */
+static void
+task_change_state(mrb_state *mrb, mrb_task *t, uint8_t new_status)
+{
+  mrb_task_excl_enter(mrb);
+  mrb_task_q_delete(mrb, t);
+  t->status = new_status;
+  mrb_task_q_insert(mrb, t);
+  mrb_task_excl_exit(mrb);
+}
+
+typedef struct execute_task_vm_args {
+  mrb_task *t;
+  const struct RProc *proc;
+  const mrb_code *pc;
+} execute_task_vm_args;
+
+static mrb_value
+execute_task_vm(mrb_state *mrb, void *ud)
+{
+  execute_task_vm_args *args = (execute_task_vm_args*)ud;
+
+  mrb->task.exception_as_result = TRUE;
+  args->t->result = mrb_vm_exec(mrb, args->proc, args->pc);
+  if (mrb->exc) {
+    args->t->result = mrb_obj_value(mrb->exc);
+    mrb->exc = NULL;
+  }
+  mrb->task.exception_as_result = FALSE;
+  return args->t->result;
+}
+
+/* Execute a single task - core task execution logic */
+static void
+execute_task(mrb_state *mrb, mrb_task *t)
+{
+  struct mrb_context *prev_c;
+  mrb_callinfo *prev_ci;
+  uint8_t prev_cci;
+
+  /* A task can lose its context without leaving the queues: OOM during
+   * task_init_context unwinds via longjmp before the context is built
+   * (ci == NULL). Retire such a task instead of dereferencing the hole
+   * — checked BEFORE the context switch so the scheduler's own context
+   * stays usable. */
+  if (t->c.ci == NULL || t->c.ci->proc == NULL) {
+    mrb_task_excl_enter(mrb);
+    mrb_task_q_delete(mrb, t);
+    t->status = MRB_TASK_STATUS_DORMANT;
+    t->c.status = MRB_TASK_STOPPED;
+    mrb_task_q_insert(mrb, t);
+    mrb_task_excl_exit(mrb);
+    return;
+  }
+
+  /* Set task as running */
+  t->timeslice = MRB_TIMESLICE_TICK_COUNT;
+  t->status = MRB_TASK_STATUS_RUNNING;
+
+  /* Switch to task context */
+  prev_c = mrb->c;
+  prev_ci = prev_c->ci;
+  prev_cci = prev_c->ci->cci;
+  t->c.prev = mrb->c;
+  mrb->c = &t->c;
+
+  /* Clear switching flag */
+  switching_ = FALSE;
+
+  /* Save proc and PC to locals before calling mrb_vm_exec */
+  const struct RProc *proc = t->c.ci->proc;
+  const mrb_code *pc = t->c.ci->pc;
+
+  /* Set vmexec flag to prevent fiber_terminate from being called */
+  t->c.vmexec = TRUE;
+
+  /* Execute task - PC is saved in ci->pc from previous run.
+     Unhandled task exceptions are converted to the task result by
+     mrb_vm_exec() in task mode, so the scheduler protect frame stays intact. */
+  execute_task_vm_args args = { t, proc, pc };
+  mrb_bool error = FALSE;
+  /* mrb_protect_error() roots its result in the GC arena (+1 entry,
+   * never popped by the caller loop): one slot per execution slice
+   * accumulates forever and pins every slice's result object. The
+   * result is already reachable — and marked — through t->result
+   * (mrb_task_mark_all), so the arena root is redundant here. */
+  int ai = mrb_gc_arena_save(mrb);
+  t->result = mrb_protect_error(mrb, execute_task_vm, &args, &error);
+  mrb_gc_arena_restore(mrb, ai);
+  mrb->task.exception_as_result = FALSE;
+
+  /* Clear vmexec flag */
+  t->c.vmexec = FALSE;
+
+  /* Clear switching flag */
+  switching_ = FALSE;
+
+  /* Restore context */
+  mrb->c = prev_c;
+  t->c.prev = NULL;
+  prev_c->ci = prev_ci;
+  prev_ci->cci = prev_cci;
+
+  /* If an abnormal path inside mrb_vm_exec() bypassed
+     exception_as_result and unwound via MRB_THROW (e.g. a
+     CINFO_SKIP frame), mrb_protect_error caught it and stored the
+     exception object in t->result. Force the task to terminate
+     cleanly so the scheduler keeps running instead of aborting -
+     re-raising into the scheduler would abort in pattern 1, where
+     no outer jmpbuf exists. The exception remains observable via
+     mrb_task_value() / Task#value. */
+  if (error) {
+    t->c.status = MRB_TASK_STOPPED;
+  }
+
+  /* Handle task termination */
+  if (t->c.status == MRB_TASK_STOPPED) {
+    switching_ = FALSE;
+    mrb_task_excl_enter(mrb);
+    mrb_task_q_delete(mrb, t);
+    t->status = MRB_TASK_STATUS_DORMANT;
+    mrb_task_q_insert(mrb, t);
+    mrb_task_excl_exit(mrb);
+
+    /* Wake up tasks waiting on join */
+    wake_up_join_waiters(mrb, t);
+  }
+  else if (t->status == MRB_TASK_STATUS_RUNNING) {
+    /* Task yielded but still running - move to ready queue */
+    t->status = MRB_TASK_STATUS_READY;
+  }
+}
+
+/* Tick handler - called by timer interrupt */
+MRB_API void
+mrb_tick(mrb_state *mrb)
+{
+  mrb_task *t;
+
+  /* Increment global tick counter */
+  tick_++;
+
+  /* Decrease timeslice for running task */
+  t = q_ready_;
+  if (t && t->status == MRB_TASK_STATUS_RUNNING && t->timeslice > 0) {
+    t->timeslice--;
+    if (t->timeslice == 0) {
+      switching_ = TRUE;  /* Trigger context switch */
+    }
+  }
+
+  /* Wake up sleeping tasks whose wakeup time has passed.
+   *
+   * UINT32_MAX is the "no sleepers" sentinel. Without the explicit
+   * check, (int32_t)(UINT32_MAX - tick_) evaluates negative for the
+   * first half of the 32-bit range, so the queue walk fires every
+   * tick with nothing to do. Short-circuiting saves the walk in the
+   * common no-sleepers case -- benefits every HAL, not just
+   * tickless ones. */
+  if (wakeup_tick_ != UINT32_MAX &&
+      (int32_t)(wakeup_tick_ - tick_) <= 0) {
+    mrb_task *curr = q_waiting_;
+    mrb_task *next;
+    uint32_t next_wakeup = UINT32_MAX;
+
+    while (curr != NULL) {
+      next = curr->next;
+
+      uint32_t curr_wakeup = UINT32_MAX;
+      if (curr->reason == MRB_TASK_REASON_SLEEP) {
+        curr_wakeup = curr->wait.wakeup_tick;
+      }
+      else if (curr->reason == MRB_TASK_REASON_QUEUE) {
+        curr_wakeup = curr->wait.queue.wakeup_tick;
+      }
+
+      if (curr_wakeup != UINT32_MAX) {
+        if ((int32_t)(curr_wakeup - tick_) <= 0) {
+          /* Time to wake up. Only clear the queue-specific wait state when the
+           * task was actually waiting on a queue; for a SLEEP waiter the active
+           * union member is wait.wakeup_tick, not wait.queue. */
+          mrb_task_q_delete(mrb, curr);
+          curr->status = MRB_TASK_STATUS_READY;
+          if (curr->reason == MRB_TASK_REASON_QUEUE) {
+            curr->wait.queue.target = NULL;
+            curr->wait.queue.wakeup_tick = UINT32_MAX;
+          }
+          curr->reason = MRB_TASK_REASON_NONE;
+          mrb_task_q_insert(mrb, curr);
+          switching_ = TRUE;
+        }
+        else if (next_wakeup == UINT32_MAX ||
+                 (int32_t)(curr_wakeup - next_wakeup) < 0) {
+          next_wakeup = curr_wakeup;
+        }
+      }
+
+      curr = next;
+    }
+
+    wakeup_tick_ = next_wakeup;
+  }
+}
+
+/* Body of the main scheduler loop. Wrapped by mrb_task_run() under
+   mrb_protect_error so an exception raised from a task body unwinds
+   cleanly without leaving `loop_running` set. */
+static mrb_value
+task_run_body(mrb_state *mrb, void *ud)
+{
+  mrb_task *t;
+  (void)ud;
+
+  while (1) {
+    /* Scheduler servicing point. Runs before the ready-queue read so
+       a task woken here (busy path, task termination, and idle return
+       all pass through this loop top) is picked up in this iteration. */
+    if (mrb->task.scheduler_hook) {
+      mrb->task.scheduler_hook(mrb, mrb->task.scheduler_hook_ud);
+    }
+    t = q_ready_;
+
+    /* No task ready - check if all tasks are done */
+    if (!t) {
+      mrb_task_excl_enter(mrb);
+      mrb_bool exiting = !q_ready_ && !q_waiting_ && !q_suspended_;
+      mrb_task_excl_exit(mrb);
+      if (exiting) {
+        /* All tasks are dormant - scheduler done */
+        break;
+      }
+      /* Task-scheduled GC: every remaining task is waiting for a tick, so this
+         CPU would otherwise idle. Spend it on one unit of GC and loop back to
+         re-check q_ready_ -- if mrb_tick woke a task meanwhile we hand it the
+         CPU immediately, so GC never delays a tick-driven wakeup. Only sleep
+         once there is no GC work left. No-op (returns FALSE) unless
+         GC.scheduler_driven is on. */
+      if (mrb_gc_scheduler_pending(mrb)) {
+        mrb_gc_step(mrb);
+        /* q_ready_ was empty above; if a task is READY now, mrb_tick woke it
+           *during* the step, so the step delayed it. Record the step's wall
+           time as the jitter that task suffered (no-op without MRB_GC_PROFILE).
+           q_ready_ is mutated by the mrb_tick IRQ, so read it under the
+           scheduler-IRQ exclusion to get a defined, non-cached load. */
+        mrb_task_excl_enter(mrb);
+        mrb_bool delayed = (q_ready_ != NULL);
+        mrb_task_excl_exit(mrb);
+        mrb_gc_scheduler_jitter(mrb, delayed);
+        continue;
+      }
+      /* If there are tasks waiting or suspended, idle */
+      mrb_hal_task_idle_cpu(mrb);
+      continue;
+    }
+
+    /* Safety check - don't execute terminated tasks */
+    if (task_cleanup_if_stopped(mrb, t)) {
+      continue;
+    }
+
+    /* Execute task using core logic */
+    execute_task(mrb, t);
+
+    /* Move to end of ready queue if still running (round-robin) */
+    if (t->status == MRB_TASK_STATUS_READY) {
+      task_change_state(mrb, t, MRB_TASK_STATUS_READY);
+    }
+
+    /* Run incremental GC if active */
+    if (mrb->gc.state != MRB_GC_STATE_ROOT) {
+      mrb_incremental_gc(mrb);
+    }
+  }
+  return mrb_nil_value();
+}
+
+/* Main scheduler loop */
+MRB_API mrb_value
+mrb_task_run(mrb_state *mrb)
+{
+  if (mrb->task.loop_running) {
+    return mrb_nil_value();
+  }
+  mrb->task.loop_running = TRUE;
+
+  mrb_bool error = FALSE;
+  mrb_value result = mrb_protect_error(mrb, task_run_body, NULL, &error);
+  mrb->task.loop_running = FALSE;
+  if (error) {
+    mrb_exc_raise(mrb, result);
+  }
+  return result;
+}
+
+MRB_API void
+mrb_task_set_scheduler_hook(mrb_state *mrb, void (*fn)(mrb_state *mrb, void *ud), void *ud)
+{
+  mrb->task.scheduler_hook = fn;
+  mrb->task.scheduler_hook_ud = ud;
+}
+
+/* Single-step task execution for WASM event loop integration */
+MRB_API mrb_value
+mrb_task_run_once(mrb_state *mrb)
+{
+  mrb_task *t;
+
+  /* Scheduler servicing point (see task_run_body) */
+  if (mrb->task.scheduler_hook) {
+    mrb->task.scheduler_hook(mrb, mrb->task.scheduler_hook_ud);
+  }
+  t = q_ready_;
+
+  /* No task ready */
+  if (!t) {
+    /* Task-scheduled GC, single-step variant. Unlike mrb_task_run we cannot
+       drain GC in a loop here: this call must stay non-blocking so the host
+       event loop keeps spinning, so advance the collector by exactly one unit
+       and return. Returning true (progress made) rather than nil tells a host
+       that branches on the result to pump again promptly; nil is reserved for
+       "truly idle", so GC never stalls because the host backed off to a long
+       sleep. Hosts that ignore the result (e.g. a fixed timer) still advance
+       GC one step per tick. No-op unless GC.scheduler_driven is on. */
+    if (mrb_gc_scheduler_pending(mrb)) {
+      mrb_gc_step(mrb);
+      /* q_ready_ is mutated by the mrb_tick IRQ; read it under the
+         scheduler-IRQ exclusion to get a defined, non-cached load
+         (see the matching comment in task_run_body). */
+      mrb_task_excl_enter(mrb);
+      mrb_bool delayed = (q_ready_ != NULL);
+      mrb_task_excl_exit(mrb);
+      mrb_gc_scheduler_jitter(mrb, delayed);
+      return mrb_true_value();
+    }
+    return mrb_nil_value();
+  }
+
+  /* Safety check - don't execute terminated tasks */
+  if (task_cleanup_if_stopped(mrb, t)) {
+    return mrb_true_value();
+  }
+
+  /* Execute task using core logic */
+  execute_task(mrb, t);
+
+  /* Move to end of ready queue if still ready (round-robin) */
+  if (t->status == MRB_TASK_STATUS_READY) {
+    task_change_state(mrb, t, MRB_TASK_STATUS_READY);
+  }
+
+  /* Run incremental GC if active */
+  if (mrb->gc.state != MRB_GC_STATE_ROOT) {
+    mrb_incremental_gc(mrb);
+  }
+
+  if (t->status == MRB_TASK_STATUS_DORMANT) {
+    return t->result;
+  }
+
+  return mrb_true_value();
+}
+
+/*
+ * Sleep operations
+ */
+
+static void
+sleep_us_impl(mrb_state *mrb, uint32_t usec)
+{
+  mrb_task *t;
+
+  /* Check if we're in a task context */
+  if (mrb->c == mrb->root_c) {
+    /* Not in task context - sleep in real wall-clock time using HAL */
+    mrb_hal_task_sleep_us(mrb, usec);
+    /* Clear switching flag - we're in root context, not switching to a task */
+    switching_ = FALSE;
+    return;
+  }
+
+  /* Check for C function boundary - cannot do cooperative context switch */
+  mrb_callinfo *ci;
+  for (ci = mrb->c->ci; ci >= mrb->c->cibase; ci--) {
+    if (ci->cci > 0) {
+      /* Inside C function - fall back to blocking sleep without context switch */
+      mrb_hal_task_sleep_us(mrb, usec);
+      switching_ = FALSE;
+      return;
+    }
+  }
+
+  /* In task context - get current running task */
+  t = MRB2TASK(mrb);
+
+  mrb_task_excl_enter(mrb);
+
+  /* Remove from ready queue */
+  mrb_task_q_delete(mrb, t);
+
+  /* Move to waiting queue */
+  t->status = MRB_TASK_STATUS_WAITING;
+  t->reason = MRB_TASK_REASON_SLEEP;
+  /* Convert microseconds to ticks (tick unit is in milliseconds) */
+  t->wait.wakeup_tick = mrb_task_normalize_wakeup(tick_ + USEC_TO_TICKS(usec));
+
+  /* Update next wakeup time if this task wakes earlier.
+   *
+   * When wakeup_tick_ is UINT32_MAX (no prior sleepers), the
+   * unsigned subtraction wraps to a small positive value and the
+   * int32_t cast stays non-negative, so the update is skipped and
+   * the global stays stale until the next mrb_tick self-heals it.
+   * Handle the sentinel explicitly so tickless HALs that read this
+   * field get a consistent value as soon as the sleeper is
+   * installed. */
+  if (wakeup_tick_ == UINT32_MAX ||
+      (int32_t)(t->wait.wakeup_tick - wakeup_tick_) < 0) {
+    wakeup_tick_ = t->wait.wakeup_tick;
+  }
+  mrb_task_q_insert(mrb, t);
+
+  mrb_task_excl_exit(mrb);
+
+  /* Trigger context switch */
+  switching_ = TRUE;
+}
+
+static void
+sleep_ms_impl(mrb_state *mrb, uint32_t ms)
+{
+  sleep_us_impl(mrb, ms * 1000);
+}
+
+static mrb_value
+mrb_f_sleep(mrb_state *mrb, mrb_value self)
+{
+#ifndef MRB_NO_FLOAT
+  mrb_float sec = 0;
+  mrb_int n = mrb_get_args(mrb, "|f", &sec);
+#else
+  mrb_int sec = 0;
+  mrb_int n = mrb_get_args(mrb, "|i", &sec);
+#endif
+
+  if (n == 0) {
+    /* No argument - suspend indefinitely */
+    if (mrb->c == mrb->root_c) {
+      /* Root context has no task to suspend */
+      return mrb_nil_value();
+    }
+    mrb_callinfo *ci;
+    for (ci = mrb->c->ci; ci >= mrb->c->cibase; ci--) {
+      if (ci->cci > 0) {
+        mrb_raise(mrb, E_RUNTIME_ERROR, "can't sleep across C function boundary");
+      }
+    }
+    mrb_task *t = MRB2TASK(mrb);
+    mrb_task_excl_enter(mrb);
+    mrb_task_q_delete(mrb, t);
+    t->status = MRB_TASK_STATUS_SUSPENDED;
+    mrb_task_q_insert(mrb, t);
+    mrb_task_excl_exit(mrb);
+    switching_ = TRUE;
+    return mrb_nil_value();
+  }
+
+  if (sec < 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "time interval must be positive");
+  }
+
+  /* The wait reaches sleep_ms_impl() as milliseconds, is multiplied to
+     microseconds in a uint32_t there, and is then handed to the HAL as an
+     mrb_int, which a narrow one cannot hold past its own maximum and answers
+     by not sleeping at all. The smaller of those two is the longest wait
+     that can be named: some 71 minutes where mrb_int is 64 bits, some 35
+     where it is 32. A longer one is given that, which is also what keeps the
+     conversion below defined, `sec * 1000` being a signed multiplication
+     that overflows without Float and a product no mrb_int can hold with
+     one. */
+#if MRB_INT_MAX < UINT32_MAX
+  const mrb_int sec_max = MRB_INT_MAX / 1000000;
+#else
+  const mrb_int sec_max = (mrb_int)(UINT32_MAX / 1000000);
+#endif
+  mrb_int ms = sec > sec_max ? sec_max * 1000 : (mrb_int)(sec * 1000);
+  sleep_ms_impl(mrb, (uint32_t)ms);
+
+  /* The seconds waited, which is what the cap leaves of the seconds asked
+     for; casting `sec` itself is the second value a Float too wide for an
+     mrb_int has nowhere to go. */
+  return mrb_fixnum_value(ms / 1000);
+}
+
+static mrb_value
+mrb_f_sleep_ms(mrb_state *mrb, mrb_value self)
+{
+  mrb_int ms;
+
+  mrb_get_args(mrb, "i", &ms);
+
+  if (ms < 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "time interval must be positive");
+  }
+
+  sleep_ms_impl(mrb, (uint32_t)ms);
+
+  return mrb_nil_value();
+}
+
+static mrb_value
+mrb_f_usleep(mrb_state *mrb, mrb_value self)
+{
+  mrb_int usec;
+
+  mrb_get_args(mrb, "i", &usec);
+
+  if (usec < 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "time interval must be positive");
+  }
+
+  sleep_us_impl(mrb, (uint32_t)usec);
+
+  return mrb_fixnum_value(usec);
+}
+
+/* Common task creation logic shared by Task.new and mrb_create_task */
+static mrb_task*
+task_create_common(mrb_state *mrb, const struct RProc *proc,
+                   mrb_value name, uint8_t priority)
+{
+  mrb_task *t = task_alloc(mrb);
+  t->priority = priority;
+  t->status = MRB_TASK_STATUS_READY;
+  t->reason = MRB_TASK_REASON_NONE;
+  t->name = name;
+
+  mrb_value task_obj = mrb_obj_value(mrb_data_object_alloc(mrb, mrb_class_get(mrb, "Task"),
+                                                           t, &mrb_task_type));
+  t->self = task_obj;
+  mrb_gc_register(mrb, task_obj);
+  task_init_context(mrb, t, proc);
+
+  mrb_task_excl_enter(mrb);
+  mrb_task_q_insert(mrb, t);
+  mrb_task_excl_exit(mrb);
+
+  if (q_ready_ && q_ready_->status == MRB_TASK_STATUS_RUNNING) {
+    if (t->priority < q_ready_->priority) {
+      switching_ = TRUE;
+    }
+  }
+
+  return t;
+}
+
+/*
+ * Task class methods
+ */
+
+static mrb_value
+mrb_task_s_new(mrb_state *mrb, mrb_value self)
+{
+  mrb_value blk;
+  mrb_value name_val = mrb_nil_value();
+  mrb_int priority = 128;  /* Default middle priority */
+  mrb_value kw_values[2] = {mrb_undef_value(), mrb_undef_value()};
+  mrb_sym kw_names[2] = {MRB_SYM(name), MRB_SYM(priority)};
+  const mrb_kwargs kwargs = {
+    2, 0, kw_names, kw_values, NULL
+  };
+
+  /* Get block and optional keyword arguments */
+  mrb_get_args(mrb, "&:", &blk, &kwargs);
+
+  if (mrb_nil_p(blk)) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "tried to create task without a block");
+  }
+
+  const struct RProc *proc = mrb_proc_ptr(blk);
+
+  /* Parse keyword arguments */
+  if (!mrb_undef_p(kw_values[0])) {
+    if (!mrb_string_p(kw_values[0])) {
+      mrb_raise(mrb, E_TYPE_ERROR, "name must be a String");
+    }
+    name_val = kw_values[0];
+  }
+  if (!mrb_undef_p(kw_values[1])) {
+    if (!mrb_integer_p(kw_values[1])) {
+      mrb_raise(mrb, E_TYPE_ERROR, "priority must be an Integer");
+    }
+    priority = mrb_integer(kw_values[1]);
+    if (priority < 0 || priority > 255) {
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "priority must be 0-255");
+    }
+  }
+
+  mrb_task *t = task_create_common(mrb, proc, name_val, (uint8_t)priority);
+  return t->self;
+}
+
+static mrb_value
+mrb_task_s_current(mrb_state *mrb, mrb_value self)
+{
+  /* Check if we're in root context */
+  if (mrb->c == mrb->root_c) {
+    /* Return main task wrapper (lazy-allocate if needed) */
+    if (!mrb->task.main_task) {
+      struct RClass *task_class = mrb_class_ptr(self);
+      struct RData *data = mrb_data_object_alloc(mrb, task_class, NULL, &mrb_task_type);
+      mrb_task *t = (mrb_task*)mrb_calloc(mrb, 1, sizeof(mrb_task));
+
+      /* Initialize as main task - special status that's never scheduled */
+      t->priority = 0;
+      t->status = MRB_TASK_STATUS_RUNNING;  /* Always running */
+      t->name = mrb_str_new_cstr(mrb, "main");
+      t->self = mrb_obj_value(data);
+      data->data = t;
+      data->type = &mrb_task_type;
+
+      /* Register for GC protection */
+      mrb_gc_register(mrb, t->self);
+
+      /* Note: t->c is not used - root context is in mrb->root_c */
+      mrb->task.main_task = t;
+    }
+    return mrb->task.main_task->self;
+  }
+
+  /* Use pointer arithmetic to get task from context - O(1) */
+  mrb_task *t = MRB2TASK(mrb);
+  return t->self;
+}
+
+static mrb_value
+mrb_task_s_list(mrb_state *mrb, mrb_value self)
+{
+  mrb_value ary = mrb_ary_new(mrb);
+
+  /* Iterate all queues and collect tasks */
+  for (int i = 0; i < MRB_NUM_TASK_QUEUE; i++) {
+    mrb_task *t = mrb->task.queues[i];
+    while (t != NULL) {
+      mrb_ary_push(mrb, ary, t->self);
+      t = t->next;
+    }
+  }
+
+  return ary;
+}
+
+/*
+ * Run one task iteration - helper for Task.pass from root context
+ * Waits for ready tasks if needed (cooperative yielding)
+ */
+static void
+task_run_one_iteration(mrb_state *mrb)
+{
+  mrb_task *t;
+
+  /* Scheduler servicing point (see task_run_body) */
+  if (mrb->task.scheduler_hook) {
+    mrb->task.scheduler_hook(mrb, mrb->task.scheduler_hook_ud);
+  }
+  t = q_ready_;
+
+  /* No ready task - just return (sleep from root provides delays) */
+  if (!t) {
+    return;
+  }
+
+  /* Skip terminated tasks */
+  if (task_cleanup_if_stopped(mrb, t)) {
+    return;
+  }
+
+  /* Execute ready task */
+  execute_task(mrb, t);
+}
+
+static mrb_value
+mrb_task_s_pass(mrb_state *mrb, mrb_value self)
+{
+  if (mrb->c == mrb->root_c) {
+    /* Called from root context - run one task iteration */
+    task_run_one_iteration(mrb);
+  }
+  else {
+    /* Check for C function boundary - cannot yield from C function */
+    mrb_callinfo *ci;
+    for (ci = mrb->c->ci; ci >= mrb->c->cibase; ci--) {
+      if (ci->cci > 0) {
+        mrb_raise(mrb, E_RUNTIME_ERROR, "can't pass across C function boundary");
+      }
+    }
+
+    /* In task context - trigger context switch */
+    switching_ = TRUE;
+  }
+
+  return mrb_nil_value();
+}
+
+/* Helper to build statistics for a task queue */
+static mrb_value
+mrb_stat_sub(mrb_state *mrb, mrb_task *queue)
+{
+  mrb_value stat = mrb_hash_new(mrb);
+  mrb_value tasks = mrb_ary_new(mrb);
+  mrb_task *curr = queue;
+  int count = 0;
+
+  /* Walk the queue and collect task objects */
+  while (curr) {
+    count++;
+    mrb_ary_push(mrb, tasks, curr->self);
+    curr = curr->next;
+  }
+
+  /* Build statistics hash */
+  mrb_hash_set(mrb, stat, mrb_symbol_value(MRB_SYM(count)), mrb_fixnum_value(count));
+  mrb_hash_set(mrb, stat, mrb_symbol_value(MRB_SYM(tasks)), tasks);
+
+  return stat;
+}
+
+static mrb_value
+mrb_task_s_stat(mrb_state *mrb, mrb_value self)
+{
+  mrb_value data = mrb_hash_new(mrb);
+
+  mrb_task_excl_enter(mrb);
+
+  /* Add global scheduler state */
+  mrb_hash_set(mrb, data, mrb_symbol_value(MRB_SYM(tick)), mrb_fixnum_value(tick_));
+  mrb_hash_set(mrb, data, mrb_symbol_value(MRB_SYM(wakeup_tick)), mrb_fixnum_value(wakeup_tick_));
+
+  /* Add statistics for each queue */
+  mrb_hash_set(mrb, data, mrb_symbol_value(MRB_SYM(dormant)), mrb_stat_sub(mrb, q_dormant_));
+  mrb_hash_set(mrb, data, mrb_symbol_value(MRB_SYM(ready)), mrb_stat_sub(mrb, q_ready_));
+  mrb_hash_set(mrb, data, mrb_symbol_value(MRB_SYM(waiting)), mrb_stat_sub(mrb, q_waiting_));
+  mrb_hash_set(mrb, data, mrb_symbol_value(MRB_SYM(suspended)), mrb_stat_sub(mrb, q_suspended_));
+
+  mrb_task_excl_exit(mrb);
+
+  return data;
+}
+
+static mrb_value
+mrb_task_s_run(mrb_state *mrb, mrb_value self)
+{
+  return mrb_task_run(mrb);
+}
+
+static mrb_value
+mrb_task_s_get(mrb_state *mrb, mrb_value self)
+{
+  mrb_value name;
+
+  mrb_get_args(mrb, "S", &name);
+
+  /* Search all queues for task with matching name */
+  for (int i = 0; i < MRB_NUM_TASK_QUEUE; i++) {
+    mrb_task *t = mrb->task.queues[i];
+    while (t != NULL) {
+      if (mrb_equal(mrb, t->name, name)) {
+        return t->self;
+      }
+      t = t->next;
+    }
+  }
+
+  return mrb_nil_value();
+}
+
+/*
+ * Task instance methods
+ */
+
+MRB_API mrb_value
+mrb_task_status(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+
+  /* Return status as symbol matching original implementation */
+  return mrb_symbol_value(
+    (t->status == MRB_TASK_STATUS_RUNNING)   ? MRB_SYM(RUNNING)   :
+    (t->status == MRB_TASK_STATUS_READY)     ? MRB_SYM(READY)     :
+    (t->status == MRB_TASK_STATUS_WAITING)   ? MRB_SYM(WAITING)   :
+    (t->status == MRB_TASK_STATUS_SUSPENDED) ? MRB_SYM(SUSPENDED) :
+    (t->status == MRB_TASK_STATUS_DORMANT)   ? MRB_SYM(DORMANT)   :
+                                               MRB_SYM(UNKNOWN));
+}
+
+static mrb_value
+mrb_task_inspect(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t;
+  char buf[256];
+  const char *name_str;
+  const char *status_str;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+
+  /* Get status string directly from task status field */
+  switch (t->status) {
+    case MRB_TASK_STATUS_RUNNING:
+      status_str = "RUNNING";
+      break;
+    case MRB_TASK_STATUS_READY:
+      status_str = "READY";
+      break;
+    case MRB_TASK_STATUS_WAITING:
+      status_str = "WAITING";
+      break;
+    case MRB_TASK_STATUS_SUSPENDED:
+      status_str = "SUSPENDED";
+      break;
+    case MRB_TASK_STATUS_DORMANT:
+      status_str = "DORMANT";
+      break;
+    default:
+      status_str = "UNKNOWN";
+      break;
+  }
+
+  /* Get name as C string - avoid mrb_funcall to prevent VM state issues */
+  if (mrb_string_p(t->name)) {
+    name_str = RSTRING_PTR(t->name);
+  }
+  else if (mrb_symbol_p(t->name)) {
+    name_str = mrb_sym_name(mrb, mrb_symbol(t->name));
+  }
+  else {
+    /* Treat nil, undef, or any other type as unnamed */
+    name_str = "(unnamed)";
+  }
+
+  /* Format: #<Task:0x12345678 name:STATUS> */
+  snprintf(buf, sizeof(buf), "#<Task:%p %s:%s>",
+           (void *)t,
+           name_str,
+           status_str);
+
+  return mrb_str_new_cstr(mrb, buf);
+}
+
+static mrb_value
+mrb_task_name(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+
+  /* Return "(noname)" if name is not set */
+  if (mrb_nil_p(t->name)) {
+    return mrb_str_new_lit(mrb, "(noname)");
+  }
+
+  return t->name;
+}
+
+static mrb_value
+mrb_task_set_name(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t;
+  mrb_value name;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+
+  mrb_get_args(mrb, "o", &name);
+  t->name = name;
+
+  return name;
+}
+
+static mrb_value
+mrb_task_priority(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+
+  return mrb_fixnum_value(t->priority);
+}
+
+static mrb_value
+mrb_task_set_priority(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t;
+  mrb_int priority;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+
+  mrb_get_args(mrb, "i", &priority);
+
+  if (priority < 0 || priority > 255) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "priority must be 0-255");
+  }
+
+  mrb_task_excl_enter(mrb);
+  t->priority = (uint8_t)priority;
+
+  /* Re-sort in queue if task is ready */
+  if (t->status == MRB_TASK_STATUS_READY || t->status == MRB_TASK_STATUS_RUNNING) {
+    mrb_task_q_delete(mrb, t);
+    mrb_task_q_insert(mrb, t);
+  }
+  mrb_task_excl_exit(mrb);
+
+  return mrb_fixnum_value(priority);
+}
+
+/*
+ * Forward declarations for internal functions
+ */
+static void suspend_task_internal(mrb_state *mrb, mrb_task *t);
+static void resume_task_internal(mrb_state *mrb, mrb_task *t);
+static void terminate_task_internal(mrb_state *mrb, mrb_task *t);
+
+static mrb_value
+mrb_task_suspend(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+  task_check_scheduler_lock(mrb);
+
+  suspend_task_internal(mrb, t);
+  return self;
+}
+
+static mrb_value
+mrb_task_resume(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+  task_check_scheduler_lock(mrb);
+
+  resume_task_internal(mrb, t);
+  return self;
+}
+
+static mrb_value
+mrb_task_terminate(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+  task_check_scheduler_lock(mrb);
+
+  terminate_task_internal(mrb, t);
+  return self;
+}
+
+static mrb_value
+mrb_task_close(mrb_state *mrb, mrb_value self)
+{
+  mrb_close_task(mrb, self);
+  return mrb_nil_value();
+}
+
+static mrb_value
+mrb_task_join(mrb_state *mrb, mrb_value self)
+{
+  mrb_task *t, *current;
+
+  TASK_GET_PTR_OR_RAISE(t, self);
+
+  /* Get current task using pointer arithmetic */
+  if (mrb->c == mrb->root_c) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "join can only be called from running task");
+  }
+  current = MRB2TASK(mrb);
+
+  /* Can't join self */
+  if (t == current) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "can't join self");
+  }
+
+  /* If task is already dormant, return immediately */
+  if (t->status == MRB_TASK_STATUS_DORMANT) {
+    return t->result;
+  }
+
+  /* Wait for task to complete */
+  mrb_task_excl_enter(mrb);
+  mrb_task_q_delete(mrb, current);
+  current->status = MRB_TASK_STATUS_WAITING;
+  current->reason = MRB_TASK_REASON_JOIN;
+  current->wait.join = t;
+  mrb_task_q_insert(mrb, current);
+  mrb_task_excl_exit(mrb);
+
+  /* Trigger context switch */
+  switching_ = TRUE;
+
+  return t->result;
+}
+
+/*
+ * Synchronous execution
+ */
+
+/* Execute a proc synchronously without context switching
+ *
+ * This function creates a temporary task, executes it to completion,
+ * and returns the result. The scheduler_lock prevents any asynchronous
+ * task operations during execution.
+ */
+MRB_API mrb_value
+mrb_execute_proc_synchronously(mrb_state *mrb, mrb_value proc_val, mrb_int argc, const mrb_value *argv)
+{
+  struct RProc *proc = mrb_proc_ptr(proc_val);
+  int ai = mrb_gc_arena_save(mrb);
+
+  /*
+   * argc/argv are reserved for future use (e.g., passing arguments to
+   * event handlers or callback functions). Currently all callers pass
+   * 0 and NULL.
+   */
+  (void)argc;
+  (void)argv;
+
+  /* 1. Lock scheduler and save context */
+  if (mrb->task.scheduler_lock >= MRB_TASK_SCHEDULER_LOCK_MAX) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "scheduler lock overflow");
+  }
+  mrb->task.scheduler_lock++;
+  struct mrb_context *original_c = mrb->c;
+
+  /* 2. Create a temporary task */
+  mrb_task *t = task_alloc(mrb);
+  t->priority = 0;  /* Highest priority */
+  t->status = MRB_TASK_STATUS_DORMANT;
+  t->reason = MRB_TASK_REASON_NONE;
+  t->name = mrb_str_new_lit(mrb, "(sync)");
+
+  /* Initialize task context */
+  task_init_context(mrb, t, proc);
+
+  /* Create wrapper object (not registered with GC as we'll free it manually) */
+  struct RClass *task_class = mrb_class_get(mrb, "Task");
+  mrb_value task_obj = mrb_obj_value(mrb_data_object_alloc(mrb, task_class, t, &mrb_task_type));
+  t->self = task_obj;
+
+  /* 3. Move task from DORMANT to READY */
+  mrb_task_excl_enter(mrb);
+  t->status = MRB_TASK_STATUS_READY;
+  mrb_task_q_insert(mrb, t);
+  mrb_task_excl_exit(mrb);
+
+  /* 4. Execute the task in a dedicated loop (no context switching) */
+  t->status = MRB_TASK_STATUS_RUNNING;
+  mrb->c = &t->c;
+
+  while (t->c.status != MRB_TASK_STOPPED) {
+    t->result = mrb_vm_exec(mrb, mrb->c->ci->proc, mrb->c->ci->pc);
+  }
+
+  /* If there's an unhandled exception after VM stops, save it as result */
+  if (mrb->exc) {
+    t->result = mrb_obj_value(mrb->exc);
+  }
+
+  /* 5. Get result and clean up */
+  mrb_value result = t->result;
+  if (mrb_obj_ptr(result) == mrb->exc) {
+    mrb->exc = NULL;  /* Clear exception */
+  }
+  /* From here on the task is unlinked, its context is STOPPED and (for an
+   * exception result) mrb->exc is cleared, so nothing the GC walks refers
+   * to the result any more. task_unshare_envs() below allocates and can
+   * therefore run a GC cycle: protect the result before that point, not
+   * after the teardown. */
+  mrb_gc_protect(mrb, result);
+
+  /* 6. Free the temporary task's resources */
+  mrb_task_excl_enter(mrb);
+  mrb_task_q_delete(mrb, t);
+  mrb_task_excl_exit(mrb);
+
+  /* Prevent double-free: clear Data object's type before freeing task */
+  DATA_TYPE(task_obj) = NULL;
+
+  /* Free context resources directly (bypass GC since we own this task) */
+  task_unshare_envs(mrb, &t->c);
+  if (t->c.stbase) {
+    mrb_free(mrb, t->c.stbase);
+    t->c.stbase = NULL;
+  }
+  if (t->c.cibase) {
+    mrb_free(mrb, t->c.cibase);
+    t->c.cibase = NULL;
+  }
+  mrb_free(mrb, t);
+
+  /* 7. Restore context and unlock */
+  mrb->c = original_c;
+  mrb->task.scheduler_lock--;
+
+  mrb_gc_arena_restore(mrb, ai);
+  mrb_gc_protect(mrb, result);
+
+  return result;
+}
+
+/*
+ * Task.tick class method
+ */
+static mrb_value
+mrb_task_s_tick(mrb_state *mrb, mrb_value self)
+{
+  return mrb_int_value(mrb, tick_ * MRB_TICK_UNIT);
+}
+
+/*
+ * Create a task from a proc
+ * This is called from mrc_create_task() in mrc_utils.c
+ */
+MRB_API mrb_value
+mrb_create_task(mrb_state *mrb, struct RProc *proc, mrb_value name, mrb_value priority, mrb_value top_self)
+{
+  task_check_scheduler_lock(mrb);
+
+  /* Validate/default priority */
+  mrb_int prio = 128;  /* Default priority */
+  if (!mrb_nil_p(priority)) {
+    if (!mrb_integer_p(priority)) {
+      mrb_raise(mrb, E_TYPE_ERROR, "priority must be an Integer");
+    }
+    prio = mrb_integer(priority);
+    if (prio < 0 || prio > 255) {
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "priority must be 0-255");
+    }
+  }
+
+  /* Validate/default name */
+  mrb_value name_val = mrb_nil_p(name) ? mrb_str_new_lit(mrb, "(noname)") : name;
+
+  mrb_task *t = task_create_common(mrb, proc, name_val, (uint8_t)prio);
+
+  /* Set top_self if provided */
+  if (!mrb_nil_p(top_self)) {
+    t->c.ci->stack[0] = top_self;
+  }
+
+  return t->self;
+}
+
+/*
+ * Internal: Suspend a task (no validation, no scheduler_lock check)
+ */
+static void
+suspend_task_internal(mrb_state *mrb, mrb_task *t)
+{
+  /*
+   * WAITING task should also be suspended:
+   *   Suspend trigger may occur while the task is sleeping (WAITING).
+   * DORMANT task should also be suspended:
+   *   e.g., IRB in PicoRuby suspends a DORMANT task to use it again.
+   */
+  if (t->status == MRB_TASK_STATUS_SUSPENDED) return;
+
+  /*
+   * Determine if context switch is needed BEFORE changing state.
+   * Context switch is needed when suspending a RUNNING task or
+   * the current ready task.
+   */
+  mrb_bool need_switch = (t == q_ready_ || t->status == MRB_TASK_STATUS_RUNNING);
+
+  task_change_state(mrb, t, MRB_TASK_STATUS_SUSPENDED);
+
+  if (need_switch) {
+    switching_ = TRUE;
+  }
+}
+
+/*
+ * Suspend a task
+ */
+MRB_API void
+mrb_suspend_task(mrb_state *mrb, mrb_value task)
+{
+  task_check_scheduler_lock(mrb);
+
+  mrb_task *t = (mrb_task*)mrb_data_check_get_ptr(mrb, task, &mrb_task_type);
+  if (!t) return;
+
+  suspend_task_internal(mrb, t);
+}
+
+/*
+ * Internal: Resume a task (no validation, no scheduler_lock check)
+ */
+static void
+resume_task_internal(mrb_state *mrb, mrb_task *t)
+{
+  if (t->status != MRB_TASK_STATUS_SUSPENDED) return;
+
+  /* Determine target state based on reason */
+  uint8_t target_status = (t->reason == MRB_TASK_REASON_NONE) ?
+                          MRB_TASK_STATUS_READY : MRB_TASK_STATUS_WAITING;
+
+  task_change_state(mrb, t, target_status);
+
+  /* Trigger context switch if resumed task has higher priority */
+  if (target_status == MRB_TASK_STATUS_READY && q_ready_ &&
+      q_ready_->status == MRB_TASK_STATUS_RUNNING) {
+    if (t->priority < q_ready_->priority) {
+      switching_ = TRUE;
+    }
+  }
+
+  /* Update wakeup_tick if task has sleep reason.
+   *
+   * Two fixes here vs the original:
+   *   - The UINT32_MAX sentinel case (see comments in
+   *     sleep_us_impl).
+   *   - The read-modify-write on wakeup_tick_ races with
+   *     mrb_tick, which also rewrites this field. sleep_us_impl
+   *     already wraps its update in the IRQ pair; we need the
+   *     same here to match the locking discipline. */
+  if (t->reason == MRB_TASK_REASON_SLEEP ||
+      (t->reason == MRB_TASK_REASON_QUEUE &&
+       t->wait.queue.wakeup_tick != UINT32_MAX)) {
+    uint32_t task_wakeup = t->reason == MRB_TASK_REASON_SLEEP ?
+                           t->wait.wakeup_tick : t->wait.queue.wakeup_tick;
+    mrb_task_excl_enter(mrb);
+    if (wakeup_tick_ == UINT32_MAX ||
+        (int32_t)(task_wakeup - wakeup_tick_) < 0) {
+      wakeup_tick_ = task_wakeup;
+    }
+    mrb_task_excl_exit(mrb);
+  }
+}
+
+/*
+ * Resume a task
+ */
+MRB_API void
+mrb_resume_task(mrb_state *mrb, mrb_value task)
+{
+  task_check_scheduler_lock(mrb);
+
+  mrb_task *t = (mrb_task*)mrb_data_check_get_ptr(mrb, task, &mrb_task_type);
+  if (!t) return;
+
+  resume_task_internal(mrb, t);
+}
+
+/*
+ * Internal: Terminate a task (no validation, no scheduler_lock check)
+ */
+static void
+terminate_task_internal(mrb_state *mrb, mrb_task *t)
+{
+  if (t->status == MRB_TASK_STATUS_DORMANT) return;
+
+  mrb_bool was_running = (t->status == MRB_TASK_STATUS_RUNNING);
+
+  mrb_task_excl_enter(mrb);
+  mrb_task_q_delete(mrb, t);
+  t->status = MRB_TASK_STATUS_DORMANT;
+  t->c.status = MRB_TASK_STOPPED;
+  mrb_task_q_insert(mrb, t);
+  mrb_task_excl_exit(mrb);
+
+  wake_up_join_waiters(mrb, t);
+
+  /* If terminating self, trigger context switch */
+  if (was_running) {
+    switching_ = TRUE;
+  }
+}
+
+/*
+ * Terminate a task
+ */
+MRB_API void
+mrb_terminate_task(mrb_state *mrb, mrb_value task)
+{
+  task_check_scheduler_lock(mrb);
+
+  mrb_task *t = (mrb_task*)mrb_data_check_get_ptr(mrb, task, &mrb_task_type);
+  if (!t) return;
+
+  terminate_task_internal(mrb, t);
+}
+
+MRB_API void
+mrb_close_task(mrb_state *mrb, mrb_value task)
+{
+  task_check_scheduler_lock(mrb);
+
+  mrb_task *t = (mrb_task*)mrb_data_check_get_ptr(mrb, task, &mrb_task_type);
+  if (!t) return;
+
+  if (t == mrb->task.main_task ||
+      (mrb->c != mrb->root_c && t == MRB2TASK(mrb))) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "can't close current task");
+  }
+
+  terminate_task_internal(mrb, t);
+  mrb_task_excl_enter(mrb);
+  mrb_task_q_delete(mrb, t);
+  mrb_task_excl_exit(mrb);
+
+  DATA_PTR(task) = NULL;
+  task_unshare_envs(mrb, &t->c);
+  mrb_task_free(mrb, t);
+}
+
+/*
+ * Stop a task (mark as stopped but don't move to dormant)
+ */
+MRB_API mrb_bool
+mrb_stop_task(mrb_state *mrb, mrb_value task)
+{
+  task_check_scheduler_lock(mrb);
+
+  mrb_task *t = (mrb_task*)mrb_data_check_get_ptr(mrb, task, &mrb_task_type);
+  if (!t) return FALSE;
+
+  if (t->c.status == MRB_TASK_STOPPED) {
+    return FALSE;  /* Already stopped */
+  }
+  t->c.status = MRB_TASK_STOPPED;
+  return TRUE;
+}
+
+/*
+ * Get task result value
+ */
+MRB_API mrb_value
+mrb_task_value(mrb_state *mrb, mrb_value task)
+{
+  mrb_task *t = (mrb_task*)mrb_data_check_get_ptr(mrb, task, &mrb_task_type);
+  if (!t) return mrb_nil_value();
+
+  return t->result;
+}
+
+/*
+ * Initialize task context with a new proc
+ */
+MRB_API void
+mrb_task_init_context(mrb_state *mrb, mrb_value task, struct RProc *proc)
+{
+  task_check_scheduler_lock(mrb);
+
+  mrb_task *t = (mrb_task*)mrb_data_check_get_ptr(mrb, task, &mrb_task_type);
+  if (!t) return;
+
+  struct mrb_context *c = &t->c;
+
+  /* Cleanup existing context if any */
+  task_unshare_envs(mrb, c);
+  if (c->stbase) {
+    mrb_free(mrb, c->stbase);
+    c->stbase = NULL;
+  }
+  if (c->cibase) {
+    mrb_free(mrb, c->cibase);
+    c->cibase = NULL;
+  }
+
+  /* Re-initialize context */
+  task_init_context(mrb, t, proc);
+}
+
+/*
+ * Reset task context to initial state
+ */
+MRB_API void
+mrb_task_reset_context(mrb_state *mrb, mrb_value task)
+{
+  task_check_scheduler_lock(mrb);
+
+  mrb_task *t = (mrb_task*)mrb_data_check_get_ptr(mrb, task, &mrb_task_type);
+  if (!t) return;
+
+  struct mrb_context *c = &t->c;
+  c->ci = c->cibase;
+  c->status = MRB_TASK_CREATED;
+  if (c->ci) {
+    mrb_vm_ci_target_class_set(c->ci, mrb->object_class);
+    /* the special variables of the previous run die with it: the next
+       body starts with `$~` unset, as a fresh task's does */
+    mrb_ci_svar_set(mrb, c, c->ci, NULL);
+  }
+}
+
+/*
+ * Set proc for task
+ */
+/* Body of the stack growth in mrb_task_proc_set(): mrb->c already points at
+   the task's context, and the caller's is kept so MRB_ENSURE can put it back
+   whether the extend returns or raises. */
+struct task_stack_grow_ctx {
+  mrb_int need;
+  struct mrb_context *prev_c;
+};
+
+static mrb_value
+task_stack_grow_body(mrb_state *mrb, void *data)
+{
+  struct task_stack_grow_ctx *ctx = (struct task_stack_grow_ctx*)data;
+  mrb_stack_extend(mrb, ctx->need);
+  return mrb_nil_value();
+}
+
+MRB_API void
+mrb_task_proc_set(mrb_state *mrb, mrb_value task, struct RProc *proc)
+{
+  task_check_scheduler_lock(mrb);
+
+  mrb_task *t = (mrb_task*)mrb_data_check_get_ptr(mrb, task, &mrb_task_type);
+  if (!t) return;
+
+  struct mrb_context *c = &t->c;
+
+  /* Follow the alias chain to the actual target proc, just like
+   * mrb_proc_arity() and mrb_proc_eql() do. body.irep holds an mrb_sym
+   * on an alias proc and a C function on a cfunc proc, so reading it
+   * there is invalid. Furthermore, CI_PROC_SET refuses alias procs.
+   * Thus, resolve the alias before sizing and installing the proc. */
+  const struct RProc *rp = proc;
+  while (rp && MRB_PROC_ALIAS_P(rp)) {
+    rp = rp->upper;
+  }
+  const mrb_irep *irep = (rp && !MRB_PROC_CFUNC_P(rp)) ? rp->body.irep : NULL;
+
+  /* Grow the task's stack to fit the proc being set. The proc is installed
+   * on the task's current frame, so the room that matters is above
+   * ci->stack, not the total capacity: a task preempted mid-call-chain
+   * holds its frame at an offset. The check is stack_extend()'s own guard
+   * with an exact fit allowed, so a proc the frame already holds does not
+   * touch the allocator. mrb_stack_extend() works on mrb->c, so point
+   * mrb->c at the task context across the call, and put it back through
+   * MRB_ENSURE: the extend allocates, and an allocation that fails raises,
+   * which would otherwise leave mrb->c on the task's context for whatever
+   * runs next. */
+  if (irep && c->stbase && c->ci) {
+    mrb_int need = (mrb_int)irep->nregs;
+    if (!c->ci->stack || c->ci->stack + need > c->stend) {
+      struct task_stack_grow_ctx ctx = { need, mrb->c };
+      mrb_value result;
+      mrb->c = c;
+      MRB_ENSURE(mrb, result, task_stack_grow_body, &ctx) {
+        mrb->c = ctx.prev_c;
+      }
+      /* With no jmpbuf in the caller MRB_ENSURE cannot re-raise: a failed
+       * extend leaves mrb->exc set and control here. Keep the old proc
+       * rather than install one the stack cannot hold. */
+      if (mrb->exc) return;
+    }
+  }
+
+  /* Handle environment resize if needed. Widening is only valid for an
+   * env still backed by the task's stack. A heap env owns exactly
+   * MRB_ENV_LEN slots. */
+  if (irep && t->c.cibase && t->c.cibase->u.env) {
+    struct REnv *e = mrb_vm_ci_env(t->c.cibase);
+    if (e && MRB_ENV_ONSTACK_P(e) && MRB_ENV_LEN(e) < irep->nlocals) {
+      MRB_ENV_SET_LEN(e, irep->nlocals);
+    }
+  }
+
+  if (t->c.ci) {
+    mrb_vm_ci_proc_set(t->c.ci, rp);
+  }
+}
+
+/*
+ * Initialization
+ */
+
+void
+mrb_mruby_task_gem_init(mrb_state *mrb)
+{
+  struct RClass *task_class;
+
+  /* Initialize HAL (timer and interrupts) */
+  mrb_hal_task_init(mrb);
+
+  /* Initialize main task to NULL and scheduler_lock to 0 */
+  mrb->task.main_task = NULL;
+  mrb->task.scheduler_lock = 0;
+  mrb->task.irq_nesting = 0;
+  mrb->task.loop_running = FALSE;
+  mrb->task.exception_as_result = FALSE;
+
+  task_class = mrb_define_class_id(mrb, MRB_SYM(Task), mrb->object_class);
+  MRB_SET_INSTANCE_TT(task_class, MRB_TT_DATA);
+
+  /* Task::Error - base error class for task synchronization errors */
+  mrb_define_class_under_id(mrb, task_class, MRB_SYM(Error), mrb->eStandardError_class);
+
+  /* Task::Queue */
+  mrb_init_task_queue(mrb, task_class);
+
+  /* GC.scheduler_driven family */
+  mrb_init_task_gc(mrb);
+
+  /* Class methods */
+  mrb_define_class_method_id(mrb, task_class, MRB_SYM(new),     mrb_task_s_new,     MRB_ARGS_KEY(2,0)|MRB_ARGS_BLOCK());
+  mrb_define_class_method_id(mrb, task_class, MRB_SYM(current), mrb_task_s_current, MRB_ARGS_NONE());
+  mrb_define_class_method_id(mrb, task_class, MRB_SYM(list),    mrb_task_s_list,    MRB_ARGS_NONE());
+  mrb_define_class_method_id(mrb, task_class, MRB_SYM(pass),    mrb_task_s_pass,    MRB_ARGS_NONE());
+  mrb_define_class_method_id(mrb, task_class, MRB_SYM(stat),    mrb_task_s_stat,    MRB_ARGS_NONE());
+  mrb_define_class_method_id(mrb, task_class, MRB_SYM(get),     mrb_task_s_get,     MRB_ARGS_REQ(1));
+  mrb_define_class_method_id(mrb, task_class, MRB_SYM(run),     mrb_task_s_run,     MRB_ARGS_NONE());
+  mrb_define_class_method_id(mrb, task_class, MRB_SYM(tick),    mrb_task_s_tick,    MRB_ARGS_NONE());
+
+  /* Instance methods */
+  mrb_define_method_id(mrb, task_class, MRB_SYM(status),      mrb_task_status,       MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, task_class, MRB_SYM(inspect),     mrb_task_inspect,      MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, task_class, MRB_SYM(name),        mrb_task_name,         MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, task_class, MRB_SYM_E(name),      mrb_task_set_name,     MRB_ARGS_REQ(1));
+  mrb_define_method_id(mrb, task_class, MRB_SYM(priority),    mrb_task_priority,     MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, task_class, MRB_SYM_E(priority),  mrb_task_set_priority, MRB_ARGS_REQ(1));
+  mrb_define_method_id(mrb, task_class, MRB_SYM(suspend),     mrb_task_suspend,      MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, task_class, MRB_SYM(resume),      mrb_task_resume,       MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, task_class, MRB_SYM(terminate),   mrb_task_terminate,    MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, task_class, MRB_SYM(close),       mrb_task_close,        MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, task_class, MRB_SYM(join),        mrb_task_join,         MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, task_class, MRB_SYM(value),       mrb_task_value,        MRB_ARGS_NONE());
+
+  /* Kernel methods (module functions like CRuby)
+   * Note: sleep and usleep override mruby-sleep's implementation to be task-aware
+   * (cooperative sleep within tasks, blocking sleep otherwise)
+   */
+  mrb_define_module_function_id(mrb, mrb->kernel_module, MRB_SYM(sleep),    mrb_f_sleep,    MRB_ARGS_OPT(1));
+  mrb_define_module_function_id(mrb, mrb->kernel_module, MRB_SYM(usleep),   mrb_f_usleep,   MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, mrb->kernel_module, MRB_SYM(sleep_ms), mrb_f_sleep_ms, MRB_ARGS_REQ(1));
+}
+
+void
+mrb_mruby_task_gem_final(mrb_state *mrb)
+{
+  /* Clear main task pointer - GC will handle freeing the object */
+  if (mrb->task.main_task) {
+    mrb_gc_unregister(mrb, mrb->task.main_task->self);
+    mrb->task.main_task = NULL;
+  }
+
+  mrb_hal_task_final(mrb);
+}
+
+/* Cleanup macros from mruby-task/task.c to avoid conflicts */
+#ifdef mrb_stat
+#undef mrb_stat
+#endif
+#ifdef mrb_lstat
+#undef mrb_lstat
+#endif
+#ifdef mrb_fstat
+#undef mrb_fstat
+#endif
+#ifdef lesser
+#undef lesser
+#endif
+#ifdef greater
+#undef greater
+#endif
+#ifdef CASE
+#undef CASE
+#endif
+#ifdef NEXT
+#undef NEXT
+#endif
+#ifdef JUMP
+#undef JUMP
+#endif
+#ifdef CALL
+#undef CALL
+#endif
+#ifdef node_type
+#undef node_type
+#endif
+#ifdef push
+#undef push
+#endif
+#ifdef pop
+#undef pop
+#endif
+#ifdef peek
+#undef peek
+#endif
+
+/* ======== mruby-task: src/task_queue.c ======== */
+/*
+** task_queue.c - Task::Queue implementation
+*/
+
+// #include <mruby.h> - in amalgam header
+// #include <mruby/array.h> - in amalgam header
+// #include <mruby/class.h> - in amalgam header
+// #include <mruby/data.h> - in amalgam header
+// #include <mruby/error.h> - in amalgam header
+// #include <mruby/variable.h> - in amalgam header
+// #include "task.h" - in amalgam header
+
+typedef struct mrb_task_queue {
+  uint8_t closed;
+} mrb_task_queue;
+
+static void
+mrb_task_queue_free(mrb_state *mrb, void *ptr)
+{
+  mrb_free(mrb, ptr);
+}
+
+static const struct mrb_data_type mrb_task_queue_type = {
+  "Task::Queue", mrb_task_queue_free,
+};
+
+static mrb_value wait_retry_;
+static mrb_value wait_timeout_;
+static struct RClass *task_error_class_;
+
+/* Wake the highest-priority task waiting on this queue */
+static void
+queue_wake_one_waiter(mrb_state *mrb, mrb_task_queue *q)
+{
+  mrb_task_excl_enter(mrb);
+  mrb_task *curr = q_waiting_;
+  while (curr) {
+    mrb_task *next = curr->next;
+    if (curr->reason == MRB_TASK_REASON_QUEUE && curr->wait.queue.target == q) {
+      mrb_task_q_delete(mrb, curr);
+      curr->status = MRB_TASK_STATUS_READY;
+      curr->reason = MRB_TASK_REASON_NONE;
+      curr->wait.queue.target = NULL;
+      curr->wait.queue.wakeup_tick = UINT32_MAX;
+      mrb_task_q_insert(mrb, curr);
+      switching_ = TRUE;
+      break;
+    }
+    curr = next;
+  }
+  mrb_task_excl_exit(mrb);
+}
+
+/* Wake all tasks waiting on this queue (used by close) */
+static void
+queue_wake_all_waiters(mrb_state *mrb, mrb_task_queue *q)
+{
+  mrb_bool woke_any = FALSE;
+  mrb_task_excl_enter(mrb);
+  mrb_task *curr = q_waiting_;
+  while (curr) {
+    mrb_task *next = curr->next;
+    if (curr->reason == MRB_TASK_REASON_QUEUE && curr->wait.queue.target == q) {
+      mrb_task_q_delete(mrb, curr);
+      curr->status = MRB_TASK_STATUS_READY;
+      curr->reason = MRB_TASK_REASON_NONE;
+      curr->wait.queue.target = NULL;
+      curr->wait.queue.wakeup_tick = UINT32_MAX;
+      mrb_task_q_insert(mrb, curr);
+      woke_any = TRUE;
+    }
+    curr = next;
+  }
+  if (woke_any) {
+    switching_ = TRUE;
+  }
+  mrb_task_excl_exit(mrb);
+}
+
+static mrb_value
+queue_initialize(mrb_state *mrb, mrb_value self)
+{
+  mrb_task_queue *q = (mrb_task_queue*)mrb_malloc(mrb, sizeof(mrb_task_queue));
+  q->closed = 0;
+  mrb_data_init(self, q, &mrb_task_queue_type);
+  mrb_iv_set(mrb, self, MRB_IVSYM(items), mrb_ary_new(mrb));
+  return self;
+}
+
+/*
+ * Report validation and closure as results so C callbacks can use this API
+ * without relying on exception handling.
+ */
+MRB_API mrb_task_queue_push_result
+mrb_task_queue_push(mrb_state *mrb, mrb_value self, mrb_value obj)
+{
+  if (!mrb_data_p(self) || DATA_TYPE(self) != &mrb_task_queue_type ||
+      DATA_PTR(self) == NULL) {
+    return MRB_TASK_QUEUE_PUSH_INVALID;
+  }
+  mrb_task_queue *q = (mrb_task_queue*)DATA_PTR(self);
+  if (q->closed) return MRB_TASK_QUEUE_PUSH_CLOSED;
+
+  mrb_value items = mrb_iv_get(mrb, self, MRB_IVSYM(items));
+  mrb_assert(mrb_array_p(items));
+  mrb_ary_push(mrb, items, obj);
+  queue_wake_one_waiter(mrb, q);
+  return MRB_TASK_QUEUE_PUSH_OK;
+}
+
+static mrb_value
+queue_push(mrb_state *mrb, mrb_value self)
+{
+  mrb_value obj;
+  mrb_get_args(mrb, "o", &obj);
+  switch (mrb_task_queue_push(mrb, self, obj)) {
+    case MRB_TASK_QUEUE_PUSH_OK:
+      break;
+    case MRB_TASK_QUEUE_PUSH_CLOSED:
+      mrb_raise(mrb, task_error_class_, "queue closed");
+      break;
+    case MRB_TASK_QUEUE_PUSH_INVALID:
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid queue");
+      break;
+  }
+  return self;
+}
+
+/*
+ * __deadline: convert a millisecond timeout into an absolute tick deadline.
+ *
+ * The conversion (ceil to ticks, range check, sentinel normalization) is done
+ * once in C and the result is passed back to __pop_try on every retry. Working
+ * in C tick space keeps the comparison wrap-safe (see queue_pop_try) and avoids
+ * the 32-bit wrap-around of Task.tick that a Ruby-side remaining-time
+ * subtraction would suffer. timeout_ms is already validated as a non-negative
+ * Integer by Queue#pop; the checks here are the defensive C-level backstop.
+ */
+static mrb_value
+queue_deadline(mrb_state *mrb, mrb_value self)
+{
+  mrb_int timeout_ms;
+  mrb_get_args(mrb, "i", &timeout_ms);
+  if (timeout_ms < 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "timeout_ms must be non-negative");
+  }
+
+  uint64_t ticks = ((uint64_t)timeout_ms + MRB_TICK_UNIT - 1) / MRB_TICK_UNIT;
+  if (INT32_MAX < ticks) {
+    mrb_raise(mrb, E_RANGE_ERROR, "timeout_ms is too large");
+  }
+
+  uint32_t deadline = mrb_task_normalize_wakeup(tick_ + (uint32_t)ticks);
+  return mrb_int_value(mrb, (mrb_int)deadline);
+}
+
+/*
+ * __pop_try: try to pop one item. Called as __pop_try(non_block, deadline)
+ * where deadline is an absolute tick (from __deadline) or nil for no timeout.
+ * Returns:
+ *   - the item if available
+ *   - nil if closed and empty
+ *   - raises Task::Error if non_block and empty
+ *   - Task::Queue::WAIT_TIMEOUT sentinel when the deadline has passed
+ *   - Task::Queue::WAIT_RETRY sentinel if the current task was put to WAITING
+ *
+ * Ruby-level pop loops on WAIT_RETRY and maps WAIT_TIMEOUT to nil.
+ */
+static mrb_value
+queue_pop_try(mrb_state *mrb, mrb_value self)
+{
+  mrb_bool non_block = FALSE;
+  mrb_value deadline_value = mrb_nil_value();
+  mrb_get_args(mrb, "|bo", &non_block, &deadline_value);
+
+  mrb_task_queue *q = (mrb_task_queue*)mrb_data_get_ptr(mrb, self, &mrb_task_queue_type);
+  if (!q) mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid queue");
+
+  mrb_value items = mrb_iv_get(mrb, self, MRB_IVSYM(items));
+
+  /* Item available - return it.
+   *
+   * The item is put on the arena while the array still holds it. Taking it
+   * out first would leave it owned by this C local alone, which the GC does
+   * not scan, and mrb_gc_protect() can collect before it protects: it grows
+   * the arena through mrb_realloc(), whose failure path runs a full GC
+   * (GHSA-f3mm-x76x-jmcv). */
+  if (RARRAY_LEN(items) > 0) {
+    mrb_value item = RARRAY_PTR(items)[0];
+    mrb_gc_protect(mrb, item);
+    mrb_ary_shift(mrb, items);
+    if (RARRAY_LEN(items) == 0) {
+      mrb_ary_clear(mrb, items);
+    }
+    return item;
+  }
+
+  /* Closed and empty */
+  if (q->closed) {
+    return mrb_nil_value();
+  }
+
+  /* Non-blocking and empty */
+  if (non_block) {
+    mrb_raise(mrb, task_error_class_, "queue empty");
+  }
+
+  /* Deadline already reached (covers timeout_ms: 0) - give up without parking.
+   * The comparison is wrap-safe: deadline and tick_ are both uint32 tick counts
+   * and (int32_t)(deadline - tick_) stays correct across the tick wrap. */
+  mrb_bool has_deadline = !mrb_nil_p(deadline_value);
+  uint32_t deadline = 0;
+  if (has_deadline) {
+    deadline = (uint32_t)mrb_integer(deadline_value);
+    if ((int32_t)(deadline - tick_) <= 0) {
+      return wait_timeout_;
+    }
+  }
+
+  /* Blocking pop only works inside a task */
+  if (mrb->c == mrb->root_c) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "blocking pop can only be called from within a task");
+  }
+
+  /* Blocking pop requires the scheduler to be running */
+  task_check_scheduler_lock(mrb);
+
+  /* Guard against yielding from inside a C function boundary */
+  mrb_callinfo *ci;
+  for (ci = mrb->c->ci; ci >= mrb->c->cibase; ci--) {
+    if (ci->cci > 0) {
+      mrb_raise(mrb, E_RUNTIME_ERROR, "blocking pop cannot be called from within a C function boundary");
+    }
+  }
+
+  /* Move current task to WAITING */
+  mrb_task *current = MRB2TASK(mrb);
+  mrb_task_excl_enter(mrb);
+  mrb_task_q_delete(mrb, current);
+  current->status = MRB_TASK_STATUS_WAITING;
+  current->reason = MRB_TASK_REASON_QUEUE;
+  current->wait.queue.target = q;
+  current->wait.queue.wakeup_tick = has_deadline ? deadline : UINT32_MAX;
+  if (has_deadline &&
+      (wakeup_tick_ == UINT32_MAX ||
+       (int32_t)(deadline - wakeup_tick_) < 0)) {
+    wakeup_tick_ = deadline;
+  }
+  mrb_task_q_insert(mrb, current);
+  mrb_task_excl_exit(mrb);
+  switching_ = TRUE;
+
+  /* Return sentinel; the Ruby pop loop will retry after wakeup */
+  return wait_retry_;
+}
+
+static mrb_value
+queue_size(mrb_state *mrb, mrb_value self)
+{
+  mrb_value items = mrb_iv_get(mrb, self, MRB_IVSYM(items));
+  return mrb_int_value(mrb, RARRAY_LEN(items));
+}
+
+static mrb_value
+queue_empty_p(mrb_state *mrb, mrb_value self)
+{
+  mrb_value items = mrb_iv_get(mrb, self, MRB_IVSYM(items));
+  return mrb_bool_value(RARRAY_LEN(items) == 0);
+}
+
+static mrb_value
+queue_clear(mrb_state *mrb, mrb_value self)
+{
+  mrb_value items = mrb_iv_get(mrb, self, MRB_IVSYM(items));
+  mrb_ary_clear(mrb, items);
+  return self;
+}
+
+static mrb_value
+queue_close(mrb_state *mrb, mrb_value self)
+{
+  mrb_task_queue *q = (mrb_task_queue*)mrb_data_get_ptr(mrb, self, &mrb_task_queue_type);
+  if (!q) mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid queue");
+  if (!q->closed) {
+    q->closed = 1;
+    queue_wake_all_waiters(mrb, q);
+  }
+  return self;
+}
+
+static mrb_value
+queue_closed_p(mrb_state *mrb, mrb_value self)
+{
+  mrb_task_queue *q = (mrb_task_queue*)mrb_data_get_ptr(mrb, self, &mrb_task_queue_type);
+  if (!q) mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid queue");
+  return mrb_bool_value(q->closed);
+}
+
+static mrb_value
+queue_num_waiting(mrb_state *mrb, mrb_value self)
+{
+  mrb_task_queue *q = (mrb_task_queue*)mrb_data_get_ptr(mrb, self, &mrb_task_queue_type);
+  if (!q) mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid queue");
+  uint32_t count = 0;
+  mrb_task_excl_enter(mrb);
+  mrb_task *curr = q_waiting_;
+  while (curr) {
+    if (curr->reason == MRB_TASK_REASON_QUEUE && curr->wait.queue.target == q) {
+      count++;
+    }
+    curr = curr->next;
+  }
+  mrb_task_excl_exit(mrb);
+  return mrb_int_value(mrb, (mrb_int)count);
+}
+
+void
+mrb_init_task_queue(mrb_state *mrb, struct RClass *task_class)
+{
+  struct RClass *queue_class;
+
+  queue_class = mrb_define_class_under_id(mrb, task_class, MRB_SYM(Queue), mrb->object_class);
+  MRB_SET_INSTANCE_TT(queue_class, MRB_TT_DATA);
+
+  task_error_class_ = mrb_class_get_under_id(mrb, task_class, MRB_SYM(Error));
+
+  /* Allocate and store WAIT_RETRY sentinel (rooted by the class constant table) */
+  wait_retry_ = mrb_obj_new(mrb, mrb->object_class, 0, NULL);
+  wait_timeout_ = mrb_obj_new(mrb, mrb->object_class, 0, NULL);
+  mrb_define_const_id(mrb, queue_class, MRB_SYM(WAIT_RETRY), wait_retry_);
+  mrb_define_const_id(mrb, queue_class, MRB_SYM(WAIT_TIMEOUT), wait_timeout_);
+
+  mrb_define_method_id(mrb, queue_class, MRB_SYM(initialize),  queue_initialize,  MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, queue_class, MRB_SYM(__push),      queue_push,        MRB_ARGS_REQ(1));
+  mrb_define_method_id(mrb, queue_class, MRB_SYM(__pop_try),   queue_pop_try,     MRB_ARGS_OPT(2));
+  mrb_define_method_id(mrb, queue_class, MRB_SYM(__deadline),  queue_deadline,    MRB_ARGS_REQ(1));
+  mrb_define_method_id(mrb, queue_class, MRB_SYM(size),        queue_size,        MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, queue_class, MRB_SYM(length),      queue_size,        MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, queue_class, MRB_SYM_Q(empty),     queue_empty_p,     MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, queue_class, MRB_SYM(clear),       queue_clear,       MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, queue_class, MRB_SYM(close),       queue_close,       MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, queue_class, MRB_SYM_Q(closed),    queue_closed_p,    MRB_ARGS_NONE());
+  mrb_define_method_id(mrb, queue_class, MRB_SYM(num_waiting), queue_num_waiting, MRB_ARGS_NONE());
+}
+
+/* ======== mruby-task: gem_init.c ======== */
+/*
+ * This file is loading the irep
+ * Ruby GEM code.
+ *
+ * This file was generated by mruby/lib/mruby/gem.rb.
+ *
+ * IMPORTANT:
+ *   This file was generated!
+ *   All manual changes will get lost.
+ */
+#include <stdlib.h>
+// #include <mruby.h> - in amalgam header
+// #include <mruby/irep.h> - in amalgam header
+// #include <mruby/debug.h> - in amalgam header
+// #include <mruby/proc.h> - in amalgam header
+// #include <mruby/presym.h> - in amalgam header
+
+#define mrb_BRACED(...) {__VA_ARGS__}
+#define mrb_DEFINE_SYMS_VAR(name, len, syms, qualifier) \
+  static qualifier mrb_sym name[len] = mrb_BRACED syms
+
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_task_proc_syms_3, 1, (MRB_SYM(__push), ), const);
+static const mrb_code gem_mrblib_mruby_task_proc_iseq_3[12] = {
+0x39,0x04,0x00,0x00,0x01,0x04,0x01,0x2f,0x03,0x00,0x01,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_task_proc_lv_3, 2, (MRB_SYM(obj), ), const);
+static const mrb_irep gem_mrblib_mruby_task_proc_irep_3 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_task_proc_iseq_3,
+  NULL,gem_mrblib_mruby_task_proc_syms_3,NULL,
+  gem_mrblib_mruby_task_proc_lv_3,
+  NULL,					/* debug_info */
+  12,0,1,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_task_proc_pool_4[3] = {
+{IREP_TT_STR|(41<<2), {"\x74\x69\x6d\x65\x6f\x75\x74\x20\x63\x61\x6e\x6e\x6f\x74\x20\x62\x65\x20\x63\x6f\x6d\x62\x69\x6e\x65\x64\x20\x77\x69\x74\x68\x20\x6e\x6f\x6e\x5f\x62\x6c\x6f\x63\x6b"}},
+{IREP_TT_STR|(29<<2), {"\x74\x69\x6d\x65\x6f\x75\x74\x5f\x6d\x73\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x61\x6e\x20\x49\x6e\x74\x65\x67\x65\x72"}},
+{IREP_TT_STR|(31<<2), {"\x74\x69\x6d\x65\x6f\x75\x74\x5f\x6d\x73\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x6e\x6f\x6e\x2d\x6e\x65\x67\x61\x74\x69\x76\x65"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_task_proc_syms_4, 11, (MRB_SYM(timeout_ms), MRB_SYM(ArgumentError), MRB_SYM(raise), MRB_SYM(Integer), MRB_OPSYM(eqq), MRB_SYM(TypeError), MRB_SYM(__deadline), MRB_SYM(__pop_try), MRB_SYM(WAIT_TIMEOUT), MRB_SYM_Q(equal), MRB_SYM(WAIT_RETRY), ), const);
+static const mrb_code gem_mrblib_mruby_task_proc_iseq_4[174] = {
+0x39,0x00,0x20,0x04,0x26,0x00,0x03,0x26,0x00,0x02,0x14,0x01,0x3a,0x04,0x00,0x27,0x04,0x00,0x05,0x11,
+0x04,0x26,0x00,0x03,0x3c,0x04,0x00,0x3b,0x01,0x07,0x04,0x29,0x07,0x00,0x3e,0x01,0x07,0x01,0x28,0x07,
+0x00,0x0a,0x1d,0x08,0x01,0x5c,0x09,0x00,0x2f,0x07,0x02,0x02,0x1d,0x07,0x03,0x01,0x08,0x04,0x32,0x07,
+0x04,0x01,0x27,0x07,0x00,0x0a,0x1d,0x08,0x05,0x5c,0x09,0x01,0x2f,0x07,0x02,0x02,0x01,0x07,0x04,0x06,
+0x08,0x4e,0x07,0x28,0x07,0x00,0x0a,0x1d,0x08,0x01,0x5c,0x09,0x02,0x2f,0x07,0x02,0x02,0x01,0x07,0x04,
+0x29,0x07,0x00,0x03,0x26,0x00,0x05,0x11,0x07,0x26,0x00,0x07,0x01,0x08,0x04,0x2f,0x07,0x06,0x01,0x01,
+0x05,0x07,0x00,0x01,0x08,0x01,0x01,0x09,0x05,0x2f,0x07,0x07,0x02,0x01,0x06,0x07,0x01,0x07,0x06,0x1d,
+0x08,0x08,0x32,0x07,0x09,0x01,0x28,0x07,0x00,0x04,0x11,0x07,0x3e,0x07,0x01,0x07,0x06,0x1d,0x08,0x0a,
+0x32,0x07,0x09,0x01,0x27,0x07,0x00,0x02,0x3e,0x06,0x26,0xff,0xcd,0x40,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_task_proc_lv_4, 6, (MRB_SYM(non_block), MRB_OPSYM(pow), MRB_SYM(timeout_ms), MRB_SYM(deadline), MRB_SYM(v), ), const);
+static const mrb_irep gem_mrblib_mruby_task_proc_irep_4 = {
+  7,11,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_task_proc_iseq_4,
+  gem_mrblib_mruby_task_proc_pool_4,gem_mrblib_mruby_task_proc_syms_4,NULL,
+  gem_mrblib_mruby_task_proc_lv_4,
+  NULL,					/* debug_info */
+  174,3,11,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_task_proc_reps_2[2] = {
+  &gem_mrblib_mruby_task_proc_irep_3,
+  &gem_mrblib_mruby_task_proc_irep_4,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_task_proc_syms_2, 6, (MRB_SYM(push), MRB_SYM(enq), MRB_OPSYM(lshift), MRB_SYM(pop), MRB_SYM(deq), MRB_SYM(shift), ), const);
+static const mrb_code gem_mrblib_mruby_task_proc_iseq_2[21] = {
+0x6b,0x01,0x00,0x00,0x6d,0x01,0x00,0x6d,0x02,0x00,0x6b,0x01,0x03,0x01,0x6d,0x04,0x03,0x6d,0x05,0x03,
+0x40,};
+static const mrb_irep gem_mrblib_mruby_task_proc_irep_2 = {
+  1,2,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_task_proc_iseq_2,
+  NULL,gem_mrblib_mruby_task_proc_syms_2,gem_mrblib_mruby_task_proc_reps_2,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  21,0,6,2,0
+};
+static const mrb_irep *gem_mrblib_mruby_task_proc_reps_1[1] = {
+  &gem_mrblib_mruby_task_proc_irep_2,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_task_proc_syms_1, 1, (MRB_SYM(Queue), ), const);
+static const mrb_code gem_mrblib_mruby_task_proc_iseq_1[12] = {
+0x11,0x01,0x11,0x02,0x67,0x01,0x00,0x69,0x01,0x00,0x3d,0x01,};
+static const mrb_irep gem_mrblib_mruby_task_proc_irep_1 = {
+  1,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_task_proc_iseq_1,
+  NULL,gem_mrblib_mruby_task_proc_syms_1,gem_mrblib_mruby_task_proc_reps_1,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  12,0,1,1,0
+};
+static const mrb_irep *gem_mrblib_mruby_task_proc_reps_0[1] = {
+  &gem_mrblib_mruby_task_proc_irep_1,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_task_proc_syms_0, 1, (MRB_SYM(Task), ), const);
+static const mrb_code gem_mrblib_mruby_task_proc_iseq_0[13] = {
+0x11,0x01,0x11,0x02,0x67,0x01,0x00,0x69,0x01,0x00,0x3d,0x01,0x76,};
+static const mrb_irep gem_mrblib_mruby_task_proc_irep_0 = {
+  1,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_task_proc_iseq_0,
+  NULL,gem_mrblib_mruby_task_proc_syms_0,gem_mrblib_mruby_task_proc_reps_0,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  13,0,1,1,0
+};
+static
+const struct RProc gem_mrblib_mruby_task_proc[] = {{
+NULL,MRB_TT_PROC,MRB_GC_RED,MRB_OBJ_IS_FROZEN,0,{&gem_mrblib_mruby_task_proc_irep_0},NULL,{NULL},
+}};
+static void
+gem_mrblib_mruby_task_proc_init_syms(mrb_state *mrb)
+{
+}
+void mrb_mruby_task_gem_init(mrb_state *mrb);
+void mrb_mruby_task_gem_final(mrb_state *mrb);
+
+void GENERATED_TMP_mrb_mruby_task_gem_init(mrb_state *mrb) {
+  gem_mrblib_mruby_task_proc_init_syms(mrb);
+  mrb_mruby_task_gem_init(mrb);
+  mrb_load_proc(mrb, gem_mrblib_mruby_task_proc);
+}
+
+void GENERATED_TMP_mrb_mruby_task_gem_final(mrb_state *mrb) {
+  mrb_mruby_task_gem_final(mrb);
+}
+
+/* Cleanup macros from mruby-task to avoid conflicts */
+#ifdef mrb_stat
+#undef mrb_stat
+#endif
+#ifdef mrb_lstat
+#undef mrb_lstat
+#endif
+#ifdef mrb_fstat
+#undef mrb_fstat
+#endif
+#ifdef lesser
+#undef lesser
+#endif
+#ifdef greater
+#undef greater
+#endif
+#ifdef CASE
+#undef CASE
+#endif
+#ifdef NEXT
+#undef NEXT
+#endif
+#ifdef JUMP
+#undef JUMP
+#endif
+#ifdef CALL
+#undef CALL
+#endif
+#ifdef node_type
+#undef node_type
+#endif
+#ifdef push
+#undef push
+#endif
+#ifdef pop
+#undef pop
+#endif
+#ifdef peek
+#undef peek
+#endif
+
+/* ======== mruby-array-ext: src/array.c ======== */
+// #include <mruby.h> - in amalgam header
+#include <string.h>
+// #include <mruby/value.h> - in amalgam header
+// #include <mruby/array.h> - in amalgam header
+// #include <mruby/range.h> - in amalgam header
+// #include <mruby/hash.h> - in amalgam header
+// #include <mruby/data.h> - in amalgam header
+// #include <mruby/class.h> - in amalgam header
+// #include <mruby/numeric.h> - in amalgam header
+// #include <mruby/internal.h> - in amalgam header
+// #include <mruby/khash.h> - in amalgam header
+// #include <mruby/error.h> - in amalgam header
+
+/* khash set for temporary array operations */
+static inline khint_t
+ary_set_hash_func(mrb_state *mrb, mrb_value key)
+{
+  return (khint_t)mrb_obj_hash_code(mrb, key);
+}
+
+/* The one definition of "the same element" for the operations written against
+   ary_memb below. The khash callback and the walk both come through here, so
+   the two kinds of path cannot drift apart the way they did when one compared
+   with `==` and the other with `eql?`. */
+static inline mrb_bool
+ary_elem_eql(mrb_state *mrb, mrb_value a, mrb_value b)
+{
+  return mrb_eql(mrb, a, b);
+}
+
+static inline mrb_bool
+ary_set_equal_func(mrb_state *mrb, mrb_value a, mrb_value b)
+{
+  return ary_elem_eql(mrb, a, b);
+}
+
+KHASH_DECLARE(ary_set, mrb_value, char, 0)
+KHASH_DEFINE(ary_set, mrb_value, char, 0, ary_set_hash_func, ary_set_equal_func)
+
+typedef khash_t(ary_set) ary_set_t;
+
+/* Combination state structure for repeated_combination optimization */
+struct mrb_combination_state {
+  mrb_int *indices;
+  mrb_int n, k; /* nPk, nCk */
+  int mode;
+};
+
+static void
+mrb_combination_state_free(mrb_state *mrb, void *ptr)
+{
+  struct mrb_combination_state *state = (struct mrb_combination_state*)ptr;
+  if (state) {
+    if (state->indices) {
+      mrb_free(mrb, state->indices);
+    }
+    mrb_free(mrb, state);
+  }
+}
+
+static struct mrb_data_type mrb_combination_state_type = {
+  "CombinationState", mrb_combination_state_free
+};
+
+/*
+ *  call-seq:
+ *     ary.assoc(obj)   -> new_ary  or  nil
+ *
+ *  Searches through an array whose elements are also arrays
+ *  comparing _obj_ with the first element of each contained array
+ *  using obj.==.
+ *  Returns the first contained array that matches (that
+ *  is, the first associated array),
+ *  or `nil` if no match is found.
+ *  See also `Array#rassoc`.
+ *
+ *     s1 = [ "colors", "red", "blue", "green" ]
+ *     s2 = [ "letters", "a", "b", "c" ]
+ *     s3 = "foo"
+ *     a  = [ s1, s2, s3 ]
+ *     a.assoc("letters")  #=> [ "letters", "a", "b", "c" ]
+ *     a.assoc("foo")      #=> nil
+ */
+
+static mrb_value
+ary_assoc(mrb_state *mrb, mrb_value ary)
+{
+  mrb_value k = mrb_get_arg1(mrb);
+
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 0; i < RARRAY_LEN(ary); i++) {
+    mrb_value v = mrb_check_array_type(mrb, RARRAY_PTR(ary)[i]);
+    mrb_gc_protect(mrb, v); // v may be removed from ary by mrb_equal()
+    if (!mrb_nil_p(v) && RARRAY_LEN(v) > 0 &&
+        mrb_equal(mrb, RARRAY_PTR(v)[0], k))
+      return v;
+    mrb_gc_arena_restore(mrb, ai);
+  }
+  return mrb_nil_value();
 }
 
 /*
  *  call-seq:
- *     Fiber.new{...} -> obj
+ *     ary.rassoc(obj) -> new_ary or nil
  *
- *  Creates a fiber, whose execution is suspended until it is explicitly
- *  resumed using `Fiber#resume` method.
- *  The code running inside the fiber can give up control by calling
- *  `Fiber.yield` in which case it yields control back to caller
- *  (the caller of the `Fiber#resume`).
+ *  Searches through the array whose elements are also arrays. Compares
+ *  _obj_ with the second element of each contained array using
+ *  `==`. Returns the first contained array that matches. See
+ *  also `Array#assoc`.
  *
- *  Upon yielding or termination the Fiber returns the value of the last
- *  executed expression
- *
- *  For instance:
- *
- *    fiber = Fiber.new do
- *      Fiber.yield 1
- *      2
- *    end
- *
- *    puts fiber.resume
- *    puts fiber.resume
- *    puts fiber.resume
- *
- *  <em>produces</em>
- *
- *    1
- *    2
- *    resuming dead fiber (FiberError)
- *
- *  The `Fiber#resume` method accepts an arbitrary number of
- *  parameters, if it is the first call to `resume` then they
- *  will be passed as block arguments. Otherwise they will be the return
- *  value of the call to `Fiber.yield`
- *
- *  Example:
- *
- *    fiber = Fiber.new do |first|
- *      second = Fiber.yield first + 2
- *    end
- *
- *    puts fiber.resume 10
- *    puts fiber.resume 14
- *    puts fiber.resume 18
- *
- *  <em>produces</em>
- *
- *    12
- *    14
- *    resuming dead fiber (FiberError)
- *
+ *     a = [ [ 1, "one"], [2, "two"], [3, "three"], ["ii", "two"] ]
+ *     a.rassoc("two")    #=> [2, "two"]
+ *     a.rassoc("four")   #=> nil
  */
+
 static mrb_value
-fiber_init(mrb_state *mrb, mrb_value self)
+ary_rassoc(mrb_state *mrb, mrb_value ary)
 {
-  mrb_value blk;
-  mrb_get_args(mrb, "&!", &blk);
-  return init_fiber(mrb, fiber_ptr(self), mrb_proc_ptr(blk));
-}
+  mrb_value value = mrb_get_arg1(mrb);
 
-static struct mrb_context*
-fiber_check(mrb_state *mrb, mrb_value fib)
-{
-  struct RFiber *f = fiber_ptr(fib);
-
-  mrb_assert(f->tt == MRB_TT_FIBER);
-  if (!f->cxt) {
-    mrb_raise(mrb, E_FIBER_ERROR, "uninitialized Fiber");
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 0; i < RARRAY_LEN(ary); i++) {
+    mrb_value v = RARRAY_PTR(ary)[i];
+    mrb_gc_protect(mrb, v); // v may be removed from ary by mrb_equal()
+    if (mrb_array_p(v) &&
+        RARRAY_LEN(v) > 1 &&
+        mrb_equal(mrb, RARRAY_PTR(v)[1], value))
+      return v;
+    mrb_gc_arena_restore(mrb, ai);
   }
-  return f->cxt;
+  return mrb_nil_value();
 }
+
+/*
+ *  call-seq:
+ *     ary.at(index)   ->   obj  or nil
+ *
+ *  Returns the element at _index_. A
+ *  negative index counts from the end of `self`.  Returns `nil`
+ *  if the index is out of range. See also `Array#[]`.
+ *
+ *     a = [ "a", "b", "c", "d", "e" ]
+ *     a.at(0)     #=> "a"
+ *     a.at(-1)    #=> "e"
+ */
 
 static mrb_value
-fiber_result(mrb_state *mrb, const mrb_value *a, mrb_int len)
+ary_at(mrb_state *mrb, mrb_value ary)
 {
-  if (len == 0) return mrb_nil_value();
-  if (len == 1) return a[0];
-  return mrb_ary_new_from_values(mrb, len, a);
+  mrb_int pos = mrb_as_int(mrb,  mrb_get_arg1(mrb));
+
+  return mrb_ary_entry(ary, pos);
 }
 
-/* mark return from context modifying method */
-#define MARK_CONTEXT_MODIFY(c) (c)->ci->u.keep_context = NULL
-
-static void
-fiber_check_cfunc(mrb_state *mrb, struct mrb_context *c)
+/* Helper function for values_at - returns element at index n */
+static mrb_value
+ary_ref(mrb_state *mrb, mrb_value ary, mrb_int n)
 {
-  mrb_callinfo *ci;
+  return mrb_ary_entry(ary, n);
+}
 
-  for (ci = c->ci; ci >= c->cibase; ci--) {
-    if (ci->cci > 0) {
-      mrb_raise(mrb, E_FIBER_ERROR, "can't cross C function boundary");
+/*
+ *  call-seq:
+ *     ary.values_at(selector, ...)  -> new_ary
+ *
+ *  Returns an array containing the elements in `self` corresponding to the
+ *  given `selector`(s). The selectors may be either integer indices or ranges.
+ *
+ *     a = %w{ a b c d e f }
+ *     a.values_at(1, 3, 5)          # => ["b", "d", "f"]
+ *     a.values_at(1, 3, 5, 7)       # => ["b", "d", "f", nil]
+ *     a.values_at(-1, -2, -2, -7)   # => ["f", "e", "e", nil]
+ *     a.values_at(4..6, 3...6)      # => ["e", "f", nil, "d", "e", "f"]
+ */
+
+static mrb_value
+ary_values_at(mrb_state *mrb, mrb_value self)
+{
+  mrb_int argc = mrb_get_argc(mrb);
+  const mrb_value *argv = mrb_get_argv(mrb);
+
+  return mrb_get_values_at(mrb, self, RARRAY_LEN(self), argc, argv, ary_ref);
+}
+
+mrb_value mrb_ary_delete_at(mrb_state *mrb, mrb_value self);
+
+/*
+ *  call-seq:
+ *     ary.slice!(index)         -> obj or nil
+ *     ary.slice!(start, length) -> new_ary or nil
+ *     ary.slice!(range)         -> new_ary or nil
+ *
+ *  Deletes the element(s) given by an `index` (optionally up to `length`
+ *  elements) or by a `range`.
+ *
+ *  Returns the deleted object (or objects), or `nil` if the `index` is out of
+ *  range.
+ *
+ *     a = [ "a", "b", "c" ]
+ *     a.slice!(1)     #=> "b"
+ *     a               #=> ["a", "c"]
+ *     a.slice!(-1)    #=> "c"
+ *     a               #=> ["a"]
+ *     a.slice!(100)   #=> nil
+ *     a               #=> ["a"]
+ */
+
+static mrb_value
+ary_slice_bang(mrb_state *mrb, mrb_value self)
+{
+  struct RArray *a = mrb_ary_ptr(self);
+  mrb_int i, len;
+
+  mrb_ary_modify(mrb, a);
+
+  if (mrb_get_argc(mrb) == 1) {
+    mrb_value index = mrb_get_arg1(mrb);
+
+    if (mrb_type(index) == MRB_TT_RANGE) {
+      if (mrb_range_beg_len(mrb, index, &i, &len, ARY_LEN(a), TRUE) != MRB_RANGE_OK) {
+        return mrb_nil_value();
+      }
+    }
+    else {
+      return mrb_ary_delete_at(mrb, self);
     }
   }
+  else {
+    mrb_get_args(mrb, "ii", &i, &len);
+  }
+
+  mrb_int alen = ARY_LEN(a);
+  if (i < 0) i += alen;
+  if (i < 0 || alen < i) return mrb_nil_value();
+  if (len < 0) return mrb_nil_value();
+  if (alen == i) return mrb_ary_new(mrb);
+  if (len > alen - i) len = alen - i;
+
+  mrb_value ary = mrb_ary_new_from_values(mrb, len, ARY_PTR(a) + i);
+
+  /* refresh pointer after mrb_ary_new_from_values */
+  a = mrb_ary_ptr(self);
+
+  for (int j = i; j < alen - len; j++) {
+    ARY_PTR(a)[j] = ARY_PTR(a)[j+len];
+  }
+
+  mrb_ary_resize(mrb, self, alen - len);
+  return ary;
+}
+
+/*
+ * call-seq:
+ *    ary.compact!    -> ary  or  nil
+ *
+ * Removes `nil` elements from the array.
+ * Returns `nil` if no changes were made, otherwise returns
+ * *ary*.
+ *
+ *    [ "a", nil, "b", nil, "c" ].compact! #=> [ "a", "b", "c" ]
+ *    [ "a", "b", "c" ].compact!           #=> nil
+ */
+static mrb_value
+ary_compact_bang(mrb_state *mrb, mrb_value self)
+{
+  struct RArray *a = mrb_ary_ptr(self);
+  mrb_int i, j = 0;
+  mrb_int len = ARY_LEN(a);
+
+  mrb_ary_modify(mrb, a);
+  /* a is still valid here, as mrb_ary_modify only modifies the RArray struct, not reallocates it */
+  /* Hoist pointer retrieval outside loop to avoid repeated conditionals */
+  mrb_value *ptr = RARRAY_PTR(self);
+  for (i = 0; i < len; i++) {
+    if (!mrb_nil_p(ptr[i])) {
+      if (i != j) ptr[j] = ptr[i];
+      j++;
+    }
+  }
+  if (i == j) return mrb_nil_value();
+  ARY_SET_LEN(RARRAY(self), j);
+  return self;
+}
+
+/*
+ * call-seq:
+ *    ary.compact     -> new_ary
+ *
+ * Returns a copy of `self` with all `nil` elements removed.
+ *
+ *   [ "a", nil, "b", nil, "c", nil ].compact
+ *                      #=> [ "a", "b", "c" ]
+ */
+
+static mrb_value
+ary_compact(mrb_state *mrb, mrb_value self)
+{
+  mrb_value ary = mrb_ary_dup(mrb, self);
+  ary_compact_bang(mrb, ary);
+  return ary;
+}
+
+
+/*
+ *  call-seq:
+ *     ary.rotate(count=1)    -> new_ary
+ *
+ *  Returns a new array by rotating `self` so that the element at `count` is
+ *  the first element of the new array.
+ *
+ *  If `count` is negative then it rotates in the opposite direction, starting
+ *  from the end of `self` where +-1+ is the last element.
+ *
+ *     a = [ "a", "b", "c", "d" ]
+ *     a.rotate         #=> ["b", "c", "d", "a"]
+ *     a                #=> ["a", "b", "c", "d"]
+ *     a.rotate(2)      #=> ["c", "d", "a", "b"]
+ *     a.rotate(-3)     #=> ["b", "c", "d", "a"]
+ */
+static mrb_value
+ary_rotate(mrb_state *mrb, mrb_value self)
+{
+  mrb_int count=1;
+  mrb_get_args(mrb, "|i", &count);
+
+  mrb_value ary = mrb_ary_new(mrb);
+  mrb_int len = RARRAY_LEN(self);
+  mrb_int idx;
+
+  if (len <= 0) return ary;
+  if (count < 0) {
+    idx = len - (~count % len) - 1;
+  }
+  else {
+    idx = count % len;
+  }
+  /* Hoist pointer retrieval outside loop */
+  mrb_value *ptr = RARRAY_PTR(self);
+  for (mrb_int i = 0; i<len; i++) {
+    mrb_ary_push(mrb, ary, ptr[idx++]);
+    if (idx == len) idx = 0;
+  }
+  return ary;
+}
+
+/* Helper function to reverse array elements in-place between beg and end indices */
+static void
+rev(mrb_value *p, mrb_int beg, mrb_int end)
+{
+  for (mrb_int i=beg,j=end-1; i<j; i++,j--) {
+    mrb_value v = p[i];
+    p[i] = p[j];
+    p[j] = v;
+  }
+}
+
+/*
+ *  call-seq:
+ *     ary.rotate!(count=1)   -> ary
+ *
+ *  Rotates `self` in place so that the element at `count` comes first, and
+ *  returns `self`.
+ *
+ *  If `count` is negative then it rotates in the opposite direction, starting
+ *  from the end of the array where `-1` is the last element.
+ *
+ *     a = [ "a", "b", "c", "d" ]
+ *     a.rotate!        #=> ["b", "c", "d", "a"]
+ *     a                #=> ["b", "c", "d", "a"]
+ *     a.rotate!(2)     #=> ["d", "a", "b", "c"]
+ *     a.rotate!(-3)    #=> ["a", "b", "c", "d"]
+ */
+static mrb_value
+ary_rotate_bang(mrb_state *mrb, mrb_value self)
+{
+  mrb_int count=1;
+  mrb_get_args(mrb, "|i", &count);
+
+  struct RArray *a = mrb_ary_ptr(self);
+  mrb_int len = ARY_LEN(a);
+  mrb_int idx;
+
+  mrb_ary_modify(mrb, a);
+  mrb_value *p = ARY_PTR(a);
+  if (len == 0 || count == 0) return self;
+  if (count == 1) {
+    mrb_value v = p[0];
+    for (mrb_int i=1; i<len; i++) {
+      p[i-1] = p[i];
+    }
+    p[len-1] = v;
+    return self;
+  }
+  if (count < 0) {
+    idx = len - (~count % len) - 1;
+  }
+  else {
+    idx = count % len;
+  }
+  /* e.g. [1,2,3,4,5].rotate!(2) -> [3,4,5,1,2] */
+  /* first, reverse the whole array */
+  /* [1,2,3,4,5] -> [5,4,3,2,1] */
+  rev(p, 0, len);
+  /* then, re-reverse part before idx */
+  /* [5,4,3,2,1] -> [3,4,5,2,1] */
+  /*        ^idx     ~~~~~      */
+  rev(p, 0, len-idx);
+  /* finally, re-reverse part after idx */
+  /* [3,4,5,2,1] -> [3,4,5,1,2] */
+  /*        ^idx           ~~~  */
+  rev(p, len-idx, len);
+  return self;
+}
+
+/* Above this many deciding elements the khash set repays building it; at and
+   below, the linear walk wins and allocates nothing. Driving the deciding
+   length directly against a build that always walks and one that always
+   builds the set, the walk stops winning at 6 elements for `uniq`, 4 for `|`
+   and 8 for `&`, and the set is ahead from 8, 6 and 12; 8 takes the whole of
+   the set's win without giving any operation's small sizes away. */
+#define SET_OP_HASH_THRESHOLD 8
+
+/* Helper functions for temporary khash sets */
+static void
+ary_init_temp_set(mrb_state *mrb, ary_set_t *set, mrb_int capacity)
+{
+  kh_init_data(ary_set, mrb, set, (khint_t)(capacity > 0 ? capacity : 8));
 }
 
 static void
-fiber_check_cfunc_recursive(mrb_state *mrb, struct mrb_context *c)
+ary_populate_temp_set(mrb_state *mrb, ary_set_t *set, mrb_value ary)
 {
-  for (;; c = c->prev) {
-    fiber_check_cfunc(mrb, c);
-    if (c == mrb->root_c || !c->prev) {
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 0; i < RARRAY_LEN(ary); i++) {
+    mrb_value p = RARRAY_PTR(ary)[i];
+    mrb_gc_protect(mrb, p); // p may be removed from ary by kh_put(ary_set, ...)
+    kh_put(ary_set, mrb, set, p);
+    mrb_gc_arena_restore(mrb, ai);
+  }
+}
+
+static void
+ary_destroy_temp_set(mrb_state *mrb, ary_set_t *set)
+{
+  if (set) {
+    kh_destroy_data(ary_set, mrb, set);
+  }
+}
+
+
+static mrb_int
+ary_get_array_args(mrb_state *mrb, mrb_int argc, const mrb_value **argv_ptr)
+{
+  mrb_int total_len = 0;
+  const mrb_value *argv = *argv_ptr;
+  mrb_value *converted_argv = (mrb_value *)mrb_alloca(mrb, sizeof(mrb_value) * argc);
+
+  for (mrb_int i = 0; i < argc; i++) {
+    mrb_value other = mrb_check_array_type(mrb, argv[i]);
+    if (mrb_nil_p(other)) {
+      mrb_raise(mrb, E_TYPE_ERROR, "can't convert passed argument to Array");
+    }
+    converted_argv[i] = other;
+    total_len += RARRAY_LEN(other);
+  }
+  *argv_ptr = converted_argv;
+  return total_len;
+}
+
+/* Remembers elements and answers questions about them, hiding which of two
+   strategies did the remembering. A khash set when there are enough elements
+   to repay building one, a linear scan of an array the caller can already
+   see when there are not.
+
+   Choosing between those two is what makes this file fast and is worth
+   keeping. Writing the surrounding operation twice, once per strategy, is
+   what made it wrong: the two copies compared elements with different
+   functions until #7352, and `Array#intersection` narrowed by the union of
+   its arguments on one side and by each argument on the other until #7368.
+   A caller states its algorithm once, against one of three questions, and
+   never learns which strategy replied:
+
+     ary_memb_has()    is this value one of the elements I hold?
+     ary_memb_take()   the same, but each distinct element is handed out at
+                       most once; asking spends it
+     ary_memb_first()  is this the first time the caller meets this value? */
+typedef struct ary_memb {
+  mrb_bool use_set;
+  ary_set_t set;
+  mrb_int total_len;
+  const mrb_value *arys;  /* shared copies under the set, the caller's own
+                             arrays under the walk */
+  mrb_int n_arys;
+} ary_memb;
+
+static void
+ary_memb_init(mrb_state *mrb, ary_memb *m, const mrb_value *arys, mrb_int n_arys,
+              mrb_int total_len, mrb_bool use_set)
+{
+  m->use_set = use_set;
+  m->n_arys = n_arys;
+  m->total_len = total_len;
+  m->arys = arys;
+
+  if (!use_set) {
+    /* The walk reads the caller's arrays in place. It allocates nothing, which
+       is most of why it is worth choosing at all. */
+    return;
+  }
+
+  if (n_arys > 0) {
+    /* Shared copies hold the keys while kh_get()/kh_put() runs `hash`, which
+       is Ruby code and free to empty the caller's arrays. The copies are
+       hidden from ObjectSpace.each_object as well (a class pointer of NULL,
+       see os_each_object_cb), so that `hash` cannot reach a copy, empty it
+       and have GC free the keys it was the only thing pinning: a
+       use-after-free the next set probe would read (GHSA-xp9g-4qj8-x3c4).
+       Every key the set can hold is an element of one of these arrays, so
+       copying all of them pins all of them. */
+    mrb_value *copies = (mrb_value *)mrb_alloca(mrb, sizeof(mrb_value) * n_arys);
+    for (mrb_int i = 0; i < n_arys; i++) {
+      mrb_value copy = mrb_ary_make_shared_copy(mrb, arys[i]);
+      /* make_shared_copy returns a frozen argument unchanged: that is the
+         caller's own object, never hidden, and a frozen array cannot be
+         emptied from Ruby anyway. Only a fresh copy we own is hidden. */
+      if (mrb_basic_ptr(copy) != mrb_basic_ptr(arys[i])) {
+        mrb_basic_ptr(copy)->c = NULL;
+      }
+      copies[i] = copy;
+    }
+    m->arys = copies;
+  }
+  ary_init_temp_set(mrb, &m->set, total_len);
+}
+
+/* Filling is separate from init because `hash` can raise, and the set has to
+   already be under an ensure when it does. A no-op for the walk. */
+static inline void
+ary_memb_fill(mrb_state *mrb, ary_memb *m)
+{
+  if (!m->use_set) return;
+  for (mrb_int i = 0; i < m->n_arys; i++) {
+    ary_populate_temp_set(mrb, &m->set, m->arys[i]);
+  }
+}
+
+static void
+ary_memb_destroy(mrb_state *mrb, ary_memb *m)
+{
+  if (m->use_set) {
+    ary_destroy_temp_set(mrb, &m->set);
+  }
+}
+
+static inline mrb_bool
+ary_memb_has(mrb_state *mrb, ary_memb *m, mrb_value v)
+{
+  if (m->use_set) {
+    return !kh_is_end(&m->set, kh_get(ary_set, mrb, &m->set, v));
+  }
+  for (mrb_int i = 0; i < m->n_arys; i++) {
+    mrb_value ary = m->arys[i];
+    for (mrb_int j = 0; j < RARRAY_LEN(ary); j++) {
+      if (ary_elem_eql(mrb, v, RARRAY_PTR(ary)[j])) {
+        return TRUE;
+      }
+    }
+  }
+  return FALSE;
+}
+
+/* Narrows take() to one of the init arrays. Arguments are selected in order,
+   each at most once: the set forgets the previous argument's elements and
+   holds this one's, the walk just reads the array named by `sel` when asked.
+   Replaces ary_memb_fill() for a caller that takes; fill() answers for all
+   the arrays at once and select() for one at a time. */
+static void
+ary_memb_select(mrb_state *mrb, ary_memb *m, mrb_int sel)
+{
+  if (!m->use_set) return;
+  if (sel > 0) {
+    kh_clear(ary_set, mrb, &m->set);
+  }
+  ary_populate_temp_set(mrb, &m->set, m->arys[sel]);
+}
+
+/* Membership in the selected array, spending each distinct element as it is
+   taken so that a duplicate no longer finds it. The set spends by deleting
+   the key. The walk cannot cross an element off an array it only reads, so
+   it consults the caller's record of what was already taken, the first
+   `kept_len` slots of `kept`; a caller whose source holds no duplicates
+   passes 0 and skips that scan. */
+static inline mrb_bool
+ary_memb_take(mrb_state *mrb, ary_memb *m, mrb_int sel, mrb_value v,
+              mrb_value kept, mrb_int kept_len)
+{
+  if (m->use_set) {
+    khiter_t k = kh_get(ary_set, mrb, &m->set, v);
+    if (kh_is_end(&m->set, k)) return FALSE;
+    kh_del(ary_set, mrb, &m->set, k);
+    return TRUE;
+  }
+  mrb_value ary = m->arys[sel];
+  mrb_bool found = FALSE;
+  for (mrb_int i = 0; i < RARRAY_LEN(ary); i++) {
+    if (ary_elem_eql(mrb, v, RARRAY_PTR(ary)[i])) {
+      found = TRUE;
       break;
     }
   }
+  if (!found) return FALSE;
+  for (mrb_int i = 0; i < kept_len && i < RARRAY_LEN(kept); i++) {
+    if (ary_elem_eql(mrb, v, RARRAY_PTR(kept)[i])) return FALSE;
+  }
+  return TRUE;
+}
+
+/* Is this the first time the caller meets this value? The set remembers every
+   value it is asked about. The walk remembers nothing and reads the caller's
+   record of what it kept, the first `kept_len` slots of `kept`; bounding the
+   scan by the caller's own count is what lets `uniq!` ask about the array it
+   is still compacting. A caller of first() never calls fill(): the record
+   starts empty and grows one answer at a time. */
+static inline mrb_bool
+ary_memb_first(mrb_state *mrb, ary_memb *m, mrb_value v,
+               mrb_value kept, mrb_int kept_len)
+{
+  if (m->use_set) {
+    khiter_t k = kh_get(ary_set, mrb, &m->set, v);
+    if (!kh_is_end(&m->set, k)) return FALSE;
+    kh_put(ary_set, mrb, &m->set, v);
+    return TRUE;
+  }
+  for (mrb_int i = 0; i < kept_len && i < RARRAY_LEN(kept); i++) {
+    if (ary_elem_eql(mrb, v, RARRAY_PTR(kept)[i])) return FALSE;
+  }
+  return TRUE;
+}
+
+/* Runs `body` with the set destroyed even if it raises. The walk owns nothing
+   to destroy, so it calls straight through rather than paying for the setjmp
+   that mrb_protect_error() sets up; the walk is picked exactly when the work
+   is too small to absorb that. */
+#define ARY_MEMB_RUN(mrb, result_var, body, ctx, memb)  \
+  do {                                                  \
+    if ((memb)->use_set) {                              \
+      MRB_ENSURE(mrb, result_var, body, ctx) {          \
+        ary_memb_destroy(mrb, memb);                    \
+      }                                                 \
+    }                                                   \
+    else {                                              \
+      (result_var) = body(mrb, ctx);                    \
+    }                                                   \
+  } while (0)
+
+struct ary_subtract_ctx {
+  ary_memb *memb;
+  mrb_value self;
+  mrb_value result;
+};
+
+static mrb_value
+ary_subtract_body(mrb_state *mrb, void *data)
+{
+  struct ary_subtract_ctx *ctx = (struct ary_subtract_ctx *)data;
+
+  ary_memb_fill(mrb, ctx->memb);
+
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 0; i < RARRAY_LEN(ctx->self); i++) {
+    mrb_value p = RARRAY_PTR(ctx->self)[i];
+    mrb_gc_protect(mrb, p); // p may be removed from self by ary_memb_has()
+    if (!ary_memb_has(mrb, ctx->memb, p)) {  /* held by none of the arguments */
+      mrb_ary_push(mrb, ctx->result, p);
+    }
+    mrb_gc_arena_restore(mrb, ai);
+  }
+
+  return ctx->result;
+}
+
+static mrb_value
+ary_subtract_internal(mrb_state *mrb, mrb_value self, mrb_int argc, const mrb_value *argv)
+{
+  if (argc == 0) {
+    return mrb_ary_dup(mrb, self);
+  }
+
+  mrb_int total_len = ary_get_array_args(mrb, argc, &argv);
+
+  mrb_value result = mrb_ary_new(mrb);
+  /* an element's #hash, #eql? and #== must not reach the result being filled */
+  mrb_ary_ptr(result)->c = NULL; /* hide from ObjectSpace.each_object */
+
+  /* Both sides have to be worth a set: it costs O(total_len) to build and is
+     then asked RARRAY_LEN(self) questions. A short receiver cannot repay a
+     long set, one lookup into a thousand entries losing to one linear scan of
+     them, so, as CRuby does, either side being small picks the walk. */
+  ary_memb memb;
+  ary_memb_init(mrb, &memb, argv, argc, total_len,
+                total_len > SET_OP_HASH_THRESHOLD &&
+                RARRAY_LEN(self) > SET_OP_HASH_THRESHOLD);
+
+  struct ary_subtract_ctx ctx = { &memb, self, result };
+  ARY_MEMB_RUN(mrb, result, ary_subtract_body, &ctx, &memb);
+  mrb_ary_ptr(result)->c = mrb->array_class;
+
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     ary - other_ary   -> new_ary
+ *
+ *  Returns a new array that is a copy of the original array, with any items
+ *  that also appear in `other_ary` removed.
+ *
+ *     [ 1, 1, 2, 2, 3, 3, 4, 5 ] - [ 1, 2, 4 ]  #=> [ 3, 3, 5 ]
+ */
+
+static mrb_value
+ary_sub(mrb_state *mrb, mrb_value self)
+{
+  mrb_value other;
+  mrb_get_args(mrb, "A", &other);
+  return ary_subtract_internal(mrb, self, 1, &other);
+}
+
+/*
+ *  call-seq:
+ *     ary.difference(other_ary, ...)   -> new_ary
+ *
+ *  Returns a new array that is a copy of the original array, removing all
+ *  occurrences of any item that also appear in any of the `other_ary`s.
+ *  The order is preserved from the original array.
+ *
+ *    [1, 2, 3, 4, 5].difference([2, 4], [1, 5])  #=> [3]
+ */
+static mrb_value
+ary_difference(mrb_state *mrb, mrb_value self)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+  mrb_get_args(mrb, "*", &argv, &argc);
+  return ary_subtract_internal(mrb, self, argc, argv);
+}
+
+struct ary_union_ctx {
+  ary_memb *memb;
+  mrb_value self;
+  mrb_value result;
+  const mrb_value *argv;
+  mrb_int argc;
+};
+
+static void
+ary_union_add(mrb_state *mrb, ary_memb *memb, mrb_value src, mrb_value result)
+{
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 0; i < RARRAY_LEN(src); i++) {
+    mrb_value elem = RARRAY_PTR(src)[i];
+    mrb_gc_protect(mrb, elem); // elem may be removed from src by ary_memb_first()
+    if (ary_memb_first(mrb, memb, elem, result, RARRAY_LEN(result))) {
+      mrb_ary_push(mrb, result, elem);
+    }
+    mrb_gc_arena_restore(mrb, ai);
+  }
+}
+
+static mrb_value
+ary_union_body(mrb_state *mrb, void *data)
+{
+  struct ary_union_ctx *ctx = (struct ary_union_ctx *)data;
+
+  ary_union_add(mrb, ctx->memb, ctx->self, ctx->result);
+  for (mrb_int i = 0; i < ctx->argc; i++) {
+    ary_union_add(mrb, ctx->memb, ctx->argv[i], ctx->result);
+  }
+
+  return ctx->result;
+}
+
+static mrb_value
+ary_union_internal(mrb_state *mrb, mrb_value self, mrb_int argc, const mrb_value *argv)
+{
+  mrb_int total_len = ary_get_array_args(mrb, argc, &argv) + RARRAY_LEN(self);
+
+  mrb_value result = mrb_ary_new(mrb);
+  /* an element's #hash, #eql? and #== must not reach the result being filled */
+  mrb_ary_ptr(result)->c = NULL; /* hide from ObjectSpace.each_object */
+
+  /* The record of what has been kept is the result itself; the sources are
+     walked in place, each element kept in encounter order the first time it
+     is met. The set's keys are the elements of the receiver and the
+     arguments, so those are what the membership object is handed to pin:
+     under the hash path its hidden copies keep every key alive while `hash`
+     runs, where relying on the Ruby-visible result to do it let `hash` reach
+     the result through ObjectSpace, empty it and free the keys
+     (GHSA-xp9g-4qj8-x3c4). The copies pin only; the walk reads self and the
+     arguments straight from the context. */
+  mrb_value *sources = (mrb_value *)mrb_alloca(mrb, sizeof(mrb_value) * (argc + 1));
+  sources[0] = self;
+  for (mrb_int i = 0; i < argc; i++) {
+    sources[i + 1] = argv[i];
+  }
+
+  ary_memb memb;
+  ary_memb_init(mrb, &memb, sources, argc + 1, total_len,
+                total_len > SET_OP_HASH_THRESHOLD);
+
+  struct ary_union_ctx ctx = { &memb, self, result, argv, argc };
+  ARY_MEMB_RUN(mrb, result, ary_union_body, &ctx, &memb);
+  mrb_ary_ptr(result)->c = mrb->array_class;
+
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     ary | other_ary     -> new_ary
+ *
+ *  Set Union---Returns a new array by joining this array with
+ *  `other_ary`, removing duplicates.
+ *
+ *     [ "a", "b", "c" ] | [ "c", "d", "a" ]
+ *           #=> [ "a", "b", "c", "d" ]
+ */
+
+static mrb_value
+ary_union(mrb_state *mrb, mrb_value self)
+{
+  mrb_value other;
+  mrb_get_args(mrb, "A", &other);
+  return ary_union_internal(mrb, self, 1, &other);
+}
+
+/*
+ *  call-seq:
+ *    ary.union(other_ary,...)  -> new_ary
+ *
+ *  Set Union---Returns a new array by joining this array with
+ *  `other_ary`s, removing duplicates.
+ *
+ *    ["a", "b", "c"].union(["c", "d", "a"], ["a", "c", "e"])
+ *           #=> ["a", "b", "c", "d", "e"]
+ */
+static mrb_value
+ary_union_multi(mrb_state *mrb, mrb_value self)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+  mrb_get_args(mrb, "*", &argv, &argc);
+  return ary_union_internal(mrb, self, argc, argv);
+}
+
+struct ary_intersection_ctx {
+  ary_memb *memb;
+  mrb_value self;
+  mrb_value result;
+};
+
+static mrb_value
+ary_intersection_body(mrb_state *mrb, void *data)
+{
+  struct ary_intersection_ctx *ctx = (struct ary_intersection_ctx *)data;
+  ary_memb *memb = ctx->memb;
+
+  /* An element belongs in the result only if every argument holds it, so the
+     arguments have to narrow the result one at a time. Asking one membership
+     question over all of them instead answers `self & (a | b | ...)`, which
+     let an element missing from one argument survive because another
+     argument carried it. */
+  for (mrb_int j = 0; j < memb->n_arys; j++) {
+    ary_memb_select(mrb, memb, j);
+
+    /* The first argument selects out of `self` into the still empty result;
+       every later one narrows that result in place, the write position never
+       running ahead of the read position. take() gives up an element the
+       first time it is taken, so a duplicate in `self` no longer finds it and
+       the result keeps one of each; from the second argument on the source is
+       the result itself, already duplicate-free, so its record of taken
+       elements stays empty. */
+    mrb_value src = j > 0 ? ctx->result : ctx->self;
+
+    mrb_int write_pos = 0;
+    int ai = mrb_gc_arena_save(mrb);
+    for (mrb_int i = 0; i < RARRAY_LEN(src); i++) {
+      mrb_value p = RARRAY_PTR(src)[i];
+      mrb_gc_protect(mrb, p); // p may be removed from src by ary_memb_take()
+      if (ary_memb_take(mrb, memb, j, p, ctx->result, j == 0 ? write_pos : 0)) {
+        if (j == 0) {
+          mrb_ary_push(mrb, ctx->result, p);
+        }
+        else if (write_pos < RARRAY_LEN(ctx->result)) {
+          /* take() ran `hash` or `eql?`, Ruby code that can reach the result and
+             shrink, share or freeze it, so the slot is checked and the
+             buffer made ours after the call, as uniq! does. */
+          mrb_ary_modify(mrb, mrb_ary_ptr(ctx->result));
+          RARRAY_PTR(ctx->result)[write_pos] = p;
+        }
+        write_pos++;
+      }
+      mrb_gc_arena_restore(mrb, ai);
+    }
+    if (j > 0) {
+      mrb_ary_resize(mrb, ctx->result, write_pos);
+    }
+
+    if (write_pos == 0) break;
+  }
+
+  return ctx->result;
+}
+
+static mrb_value
+ary_intersection_internal(mrb_state *mrb, mrb_value self, mrb_int argc, const mrb_value *argv)
+{
+  if (argc == 0) {
+    /* Nothing to narrow by, so every element of the receiver survives, which
+       CRuby answers with a copy of it. Duplicates are kept: what collapses
+       them is an argument selecting each one the first time it is taken. */
+    return mrb_ary_new_from_values(mrb, RARRAY_LEN(self), RARRAY_PTR(self));
+  }
+
+  mrb_int total_len = ary_get_array_args(mrb, argc, &argv);
+
+  mrb_value result = mrb_ary_new(mrb);
+  /* an element's #hash, #eql? and #== must not reach the result being filled */
+  mrb_ary_ptr(result)->c = NULL; /* hide from ObjectSpace.each_object */
+
+  ary_memb memb;
+  ary_memb_init(mrb, &memb, argv, argc, total_len,
+                total_len > SET_OP_HASH_THRESHOLD);
+
+  struct ary_intersection_ctx ctx = { &memb, self, result };
+  ARY_MEMB_RUN(mrb, result, ary_intersection_body, &ctx, &memb);
+  mrb_ary_ptr(result)->c = mrb->array_class;
+
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     ary & other_ary      -> new_ary
+ *
+ *  Set Intersection---Returns a new array
+ *  containing elements common to the two arrays, with no duplicates.
+ *
+ *     [ 1, 1, 3, 5 ] & [ 1, 2, 3 ]   #=> [ 1, 3 ]
+ */
+
+static mrb_value
+ary_intersection(mrb_state *mrb, mrb_value self)
+{
+  mrb_value other;
+  mrb_get_args(mrb, "A", &other);
+  return ary_intersection_internal(mrb, self, 1, &other);
+}
+
+/*
+ *  call-seq:
+ *    ary.intersection(other_ary,...)  -> new_ary
+ *
+ *  Set Intersection---Returns a new array containing elements common to
+ *  this array and `other_ary`s, removing duplicates. The order is
+ *  preserved from the original array.
+ *
+ *    [1, 2, 3].intersection([3, 4, 1], [1, 3, 5])  #=> [1, 3]
+ */
+static mrb_value
+ary_intersection_multi(mrb_state *mrb, mrb_value self)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+  mrb_get_args(mrb, "*", &argv, &argc);
+  return ary_intersection_internal(mrb, self, argc, argv);
+}
+
+/*
+ *  call-seq:
+ *    ary.intersect?(other_ary)   -> true or false
+ *
+ *  Returns `true` if the array and `other_ary` have at least one element in
+ *  common, otherwise returns `false`.
+ *
+ *     a = [ 1, 2, 3 ]
+ *     b = [ 3, 4, 5 ]
+ *     c = [ 5, 6, 7 ]
+ *     a.intersect?(b)   #=> true
+ *     a.intersect?(c)   #=> false
+ */
+
+struct ary_intersect_p_ctx {
+  ary_memb *memb;
+  mrb_value longer_ary;
+  mrb_bool *found;
+};
+
+static mrb_value
+ary_intersect_p_body(mrb_state *mrb, void *data)
+{
+  struct ary_intersect_p_ctx *ctx = (struct ary_intersect_p_ctx *)data;
+
+  ary_memb_fill(mrb, ctx->memb);
+
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 0; i < RARRAY_LEN(ctx->longer_ary); i++) {
+    mrb_value p = RARRAY_PTR(ctx->longer_ary)[i];
+    mrb_gc_protect(mrb, p); // p may be removed from longer_ary by ary_memb_has()
+    mrb_bool hit = ary_memb_has(mrb, ctx->memb, p);
+    mrb_gc_arena_restore(mrb, ai);
+    if (hit) {
+      *ctx->found = TRUE;
+      break;
+    }
+  }
+
+  return mrb_nil_value();
+}
+
+static mrb_value
+ary_intersect_p(mrb_state *mrb, mrb_value self)
+{
+  mrb_value other;
+  mrb_get_args(mrb, "A", &other);
+
+  mrb_value shorter_ary, longer_ary;
+  if (RARRAY_LEN(self) > RARRAY_LEN(other)) {
+    shorter_ary = other;
+    longer_ary = self;
+  }
+  else {
+    shorter_ary = self;
+    longer_ary = other;
+  }
+
+  if (RARRAY_LEN(shorter_ary) == 0 || RARRAY_LEN(longer_ary) == 0) {
+    return mrb_false_value();
+  }
+
+  /* The shorter side is the one that would become the set, so it is the one
+     that has to be long enough to be worth building. */
+  ary_memb memb;
+  ary_memb_init(mrb, &memb, &shorter_ary, 1, RARRAY_LEN(shorter_ary),
+                RARRAY_LEN(shorter_ary) > SET_OP_HASH_THRESHOLD);
+
+  mrb_bool found = FALSE;
+  struct ary_intersect_p_ctx ctx = { &memb, longer_ary, &found };
+  mrb_value result;
+  ARY_MEMB_RUN(mrb, result, ary_intersect_p_body, &ctx, &memb);
+
+  return found ? mrb_true_value() : mrb_false_value();
+}
+
+/*
+ *  Internal helper for Array#fill that handles all the complex
+ *  argument parsing logic including ranges, negative indices, etc.
+ *  Returns normalized [start, length] array for use by ary_fill_exec.
+ */
+
+static mrb_value
+ary_fill_parse_arg(mrb_state *mrb, mrb_value self)
+{
+  mrb_value arg0 = mrb_nil_value(), arg1 = mrb_nil_value(), arg2 = mrb_nil_value();
+  mrb_value block = mrb_nil_value();
+  mrb_int argc = mrb_get_args(mrb, "|ooo&", &arg0, &arg1, &arg2, &block);
+
+  struct RArray *ary = mrb_ary_ptr(self);
+  mrb_int ary_len = ARY_LEN(ary);
+  mrb_int start = 0, length = 0;
+
+  if (!mrb_nil_p(block)) {
+    if (argc == 0 || (argc >= 1 && mrb_nil_p(arg0))) {
+      /* fill { |index| block } */
+      start = 0;
+      length = ary_len;
+    }
+    else if (argc >= 1 && mrb_range_p(arg0)) {
+      /* fill(range) { |index| block } */
+      mrb_int range_beg, range_end;
+
+      if (mrb_range_beg_len(mrb, arg0, &range_beg, &range_end, ary_len, 1)) {
+        start = range_beg;
+        length = range_end;
+      }
+    }
+    else if (argc >= 1 && !mrb_nil_p(arg0)) {
+      /* fill(start [, length]) { |index| block } */
+      start = mrb_int(mrb, arg0);
+      if (start < 0) start += ary_len;
+      if (start < 0) start = 0;
+
+      if (argc == 1 || mrb_nil_p(arg1)) {
+        length = ary_len - start;
+      }
+      else {
+        length = mrb_int(mrb, arg1);
+        if (length < 0) length = 0;
+      }
+    }
+  }
+  else {
+    if (argc >= 1 && !mrb_nil_p(arg0)) {
+      if (argc == 1 || (argc >= 2 && mrb_nil_p(arg1) && mrb_nil_p(arg2))) {
+        /* fill(obj) */
+        start = 0;
+        length = ary_len;
+      }
+      else if (argc >= 2 && mrb_range_p(arg1)) {
+        /* fill(obj, range) */
+        mrb_int range_beg, range_end;
+
+        if (mrb_range_beg_len(mrb, arg1, &range_beg, &range_end, ary_len, 1)) {
+          start = range_beg;
+          length = range_end;
+        }
+      }
+      else if (argc >= 2 && !mrb_nil_p(arg1)) {
+        /* fill(obj, start [, length]) */
+        start = mrb_int(mrb, arg1);
+        if (start < 0) start += ary_len;
+        if (start < 0) start = 0;
+
+        if (argc == 2 || mrb_nil_p(arg2)) {
+          length = ary_len - start;
+        }
+        else {
+          length = mrb_int(mrb, arg2);
+          if (length < 0) length = 0;
+        }
+      }
+    }
+  }
+
+  /* Return [start, length] array */
+  mrb_value result = mrb_ary_new_capa(mrb, 2);
+  mrb_ary_push(mrb, result, mrb_fixnum_value(start));
+  mrb_ary_push(mrb, result, mrb_fixnum_value(length));
+  return result;
+}
+
+/*
+ *  Internal helper that fills a specific range of the array
+ *  with the given object. Handles array extension if necessary.
+ *  Used by Ruby-level Array#fill method.
+ */
+
+static mrb_value
+ary_fill_exec(mrb_state *mrb, mrb_value self)
+{
+  mrb_value obj;
+  mrb_int start, length;
+
+  mrb_get_args(mrb, "iio", &start, &length, &obj);
+
+  if (start < 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "negative start index");
+  }
+  if (length < 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "negative length");
+  }
+
+  struct RArray *ary = mrb_ary_ptr(self);
+  mrb_int ary_len = ARY_LEN(ary);
+
+  mrb_int end;
+  if (mrb_int_add_overflow(start, length, &end)) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "array size too big");
+  }
+
+  /* Extend array if necessary */
+  if (end > ary_len) {
+    mrb_ary_resize(mrb, self, end);
+    ary = mrb_ary_ptr(self);  /* refresh pointer after resize */
+  }
+
+  /* Ensure we don't go beyond array bounds */
+  if (start >= ARY_LEN(ary) || length <= 0) {
+    /* Nothing to fill, so this returns ahead of the mrb_ary_modify() below
+       that turns a frozen receiver away. The fill is a destructive call
+       whatever the run comes to, so it is asked here. */
+    mrb_check_frozen(mrb, ary);
+    return self;
+  }
+  if (end > ARY_LEN(ary)) {
+    length = ARY_LEN(ary) - start;
+  }
+
+  /* Fill the array */
+  mrb_ary_modify(mrb, ary);
+  mrb_value *ptr = ARY_PTR(ary) + start;
+  for (mrb_int i = 0; i < length; i++) {
+    ptr[i] = obj;
+  }
+
+  return self;
+}
+
+/*
+ *  Internal helper for Array#uniq! without blocks.
+ *  Modifies array in-place, returns nil if no changes.
+ */
+struct ary_uniq_bang_ctx {
+  ary_memb *memb;
+  mrb_value self;
+  mrb_int *write_pos;
+};
+
+static mrb_value
+ary_uniq_bang_body(mrb_state *mrb, void *data)
+{
+  struct ary_uniq_bang_ctx *ctx = (struct ary_uniq_bang_ctx *)data;
+  mrb_value self = ctx->self;
+  /* Under the set this is the shared copy, not `self`: the set keeps each
+     element it is asked about as a key, and only the copy keeps a key alive.
+     An element that `hash` put into `self` after the copy was taken would
+     become a key nothing pins (GHSA-6vh7-2mq3-mhc5). Under the walk it is
+     `self`; the walk keeps no keys. */
+  mrb_value src = ctx->memb->arys[0];
+
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int read_pos = 0; read_pos < RARRAY_LEN(src); read_pos++) {
+    mrb_value elem = RARRAY_PTR(src)[read_pos];
+    mrb_gc_protect(mrb, elem); // elem may be removed from self by ary_memb_first()
+    if (ary_memb_first(mrb, ctx->memb, elem, self, *ctx->write_pos)) {
+      if (*ctx->write_pos != read_pos && *ctx->write_pos < RARRAY_LEN(self)) {
+        mrb_ary_modify(mrb, mrb_ary_ptr(self));
+        RARRAY_PTR(self)[*ctx->write_pos] = elem;
+      }
+      (*ctx->write_pos)++;
+    }
+    /* Every turn protects `elem`, so every turn has to give the slot back:
+       an element already seen took the other branch and left its slot behind,
+       which filled a fixed arena after a hundred duplicates and raised where
+       the answer was in reach. */
+    mrb_gc_arena_restore(mrb, ai);
+  }
+
+  return mrb_nil_value();
+}
+
+static mrb_value
+ary_uniq_bang(mrb_state *mrb, mrb_value self)
+{
+  mrb_int len = RARRAY_LEN(self);
+
+  if (len <= 1) {
+    /* No room for a duplicate, so this returns without reaching the
+       mrb_ary_modify() below that turns a frozen receiver away. The call is
+       destructive at any length, so it is asked here. */
+    mrb_check_frozen(mrb, mrb_ary_ptr(self));
+    return mrb_nil_value();
+  }
+
+  mrb_ary_modify(mrb, mrb_ary_ptr(self));
+
+  /* The kept prefix of `self` is the record of first occurrences, so the
+     membership object holds `self` itself: under the set as a shared copy
+     that keeps every element alive while `hash` runs and that the body reads
+     from, under the walk as the array whose prefix first() reads. */
+  ary_memb memb;
+  ary_memb_init(mrb, &memb, &self, 1, len, len > SET_OP_HASH_THRESHOLD);
+
+  mrb_int write_pos = 0;
+  struct ary_uniq_bang_ctx ctx = { &memb, self, &write_pos };
+  mrb_value discard;
+  ARY_MEMB_RUN(mrb, discard, ary_uniq_bang_body, &ctx, &memb);
+  (void)discard;
+
+  if (write_pos == len) {
+    return mrb_nil_value();
+  }
+
+  mrb_ary_resize(mrb, self, write_pos);
+  return self;
+}
+
+/*
+ *  Internal helper for Array#uniq without blocks.
+ *  Uses hash-based deduplication for large arrays,
+ *  linear search for small arrays.
+ */
+static mrb_value
+ary_uniq(mrb_state *mrb, mrb_value self)
+{
+  mrb_value ary = mrb_ary_dup(mrb, self);
+  /* an element's #hash and #eql? must not reach the copy being narrowed */
+  mrb_ary_ptr(ary)->c = NULL; /* hide from ObjectSpace.each_object */
+  ary_uniq_bang(mrb, ary);
+  mrb_ary_ptr(ary)->c = mrb->array_class;
+  return ary;
+}
+
+/* Internal helper for flatten operations using iterative stack-based approach */
+static mrb_value
+flatten_internal(mrb_state *mrb, mrb_value self, mrb_int level, mrb_bool *modified)
+{
+  *modified = FALSE;
+  mrb_value result = mrb_ary_new(mrb);
+  mrb_value stack = mrb_ary_new(mrb);
+  mrb_ary_push(mrb, stack, self);
+  mrb_ary_push(mrb, stack, mrb_fixnum_value(0)); // index
+  mrb_ary_push(mrb, stack, mrb_fixnum_value(1)); // depth
+
+  while (RARRAY_LEN(stack) > 0) {
+    mrb_int depth = mrb_fixnum(mrb_ary_pop(mrb, stack));
+    mrb_int idx = mrb_fixnum(mrb_ary_pop(mrb, stack));
+    mrb_value ary = mrb_ary_pop(mrb, stack);
+
+    while (idx < RARRAY_LEN(ary)) {
+      mrb_value e = mrb_ary_entry(ary, idx);
+      idx++;
+
+      if (mrb_array_p(e) && (level < 0 || depth <= level)) {
+        *modified = TRUE;
+        // Push current state back
+        mrb_ary_push(mrb, stack, ary);
+        mrb_ary_push(mrb, stack, mrb_fixnum_value(idx));
+        mrb_ary_push(mrb, stack, mrb_fixnum_value(depth));
+
+        // Push new array to process
+        ary = e;
+        idx = 0;
+        depth++;
+      }
+      else {
+        mrb_ary_push(mrb, result, e);
+      }
+    }
+  }
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     ary.flatten -> new_ary
+ *     ary.flatten(level) -> new_ary
+ *
+ *  Returns a new array that is a one-dimensional flattening of this
+ *  array (recursively). That is, for every element that is an array,
+ *  extract its elements into the new array. If the optional
+ *  `level` argument determines the level of recursion to flatten.
+ *
+ *    s = [ 1, 2, 3 ]           #=> [1, 2, 3]
+ *    t = [ 4, 5, 6, [7, 8] ]   #=> [4, 5, 6, [7, 8]]
+ *    a = [ s, t, 9, 10 ]       #=> [[1, 2, 3], [4, 5, 6, [7, 8]], 9, 10]
+ *    a.flatten                 #=> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+ *    a = [ 1, 2, [3, [4, 5] ] ]
+ *    a.flatten(1)              #=> [1, 2, 3, [4, 5]]
+ */
+static mrb_value
+ary_flatten(mrb_state *mrb, mrb_value self)
+{
+  mrb_int level = -1;
+  mrb_get_args(mrb, "|i", &level);
+  mrb_bool modified; // dummy
+  return flatten_internal(mrb, self, level, &modified);
+}
+
+/*
+ *  Internal helper for index normalization and bounds checking.
+ *  Returns normalized index if in bounds, nil if out of bounds.
+ *  Used by Ruby-level array methods.
+ */
+
+static mrb_value
+ary_normalize_index(mrb_state *mrb, mrb_value self)
+{
+  mrb_value index_val;
+  mrb_get_args(mrb, "o", &index_val);
+
+  mrb_int index = mrb_as_int(mrb, index_val);
+  struct RArray *ary = mrb_ary_ptr(self);
+  mrb_int len = ARY_LEN(ary);
+
+  // Handle negative indices
+  if (index < 0) {
+    index += len;
+  }
+
+  // Check bounds
+  if (index >= 0 && index < len) {
+    return mrb_fixnum_value(index);
+  }
+  else {
+    return mrb_nil_value();
+  }
+}
+
+/*
+ *  Internal helper for Array#fetch without blocks.
+ *  Returns the element at index, or default if out of bounds.
+ *  Raises IndexError if out of bounds and default equals none.
+ */
+
+static mrb_value
+ary_fetch(mrb_state *mrb, mrb_value self)
+{
+  mrb_value index_val, default_val, none;
+  mrb_get_args(mrb, "ooo", &index_val, &default_val, &none);
+
+  // Convert index to integer
+  mrb_int index = mrb_as_int(mrb, index_val);
+  mrb_int original_index = index;  // Keep original for error message
+
+  struct RArray *ary = mrb_ary_ptr(self);
+  mrb_int len = ARY_LEN(ary);
+
+  // Handle negative indices
+  if (index < 0) {
+    index += len;
+  }
+
+  // Check bounds
+  if (index < 0 || index >= len) {
+    // Check if default is the NONE sentinel (means no default provided)
+    if (mrb_obj_equal(mrb, default_val, none)) {
+      // No default provided - raise IndexError
+      mrb_raisef(mrb, E_INDEX_ERROR,
+                 "index %i outside of array bounds: %i...%i",
+                 original_index, -len, len);
+    }
+    return default_val;
+  }
+
+  // Return element at index
+  return ARY_PTR(ary)[index];
+}
+
+/*
+ *  call-seq:
+ *     ary.flatten!        -> ary or nil
+ *     ary.flatten!(level) -> array or nil
+ *
+ *  Flattens `self` in place.  Returns `nil` if no modifications were made
+ *  (i.e., *ary* contains no subarrays.) If the optional `level` argument
+ *  determines the level of recursion to flatten.
+ *
+ *    a = [ 1, 2, [3, [4, 5] ] ]
+ *    a.flatten!   #=> [1, 2, 3, 4, 5]
+ *    a.flatten!   #=> nil
+ *    a            #=> [1, 2, 3, 4, 5]
+ *    a = [ 1, 2, [3, [4, 5] ] ]
+ *    a.flatten!(1) #=> [1, 2, 3, [4, 5]]
+ */
+static mrb_value
+ary_flatten_bang(mrb_state *mrb, mrb_value self)
+{
+  mrb_int level = -1;
+  mrb_get_args(mrb, "|i", &level);
+
+  mrb_ary_modify(mrb, mrb_ary_ptr(self));
+  mrb_bool modified;
+  mrb_value result = flatten_internal(mrb, self, level, &modified);
+
+  if (!modified) {
+    return mrb_nil_value();
+  }
+  mrb_ary_replace(mrb, self, result);
+  return self;
+}
+
+/*
+ *  call-seq:
+ *     ary.insert(index, obj...)    -> ary
+ *
+ *  Inserts the given values before the element with the given index.
+ *
+ *  Negative indices count backwards from the end of the array, where -1
+ *  is the last element. If a negative index is used, the elements are
+ *  inserted after that element.
+ *
+ *  If the index is greater than the length of the array, the array is
+ *  extended with nil elements.
+ *
+ *     a = %w{ a b c d }
+ *     a.insert(2, 99)         #=> ["a", "b", 99, "c", "d"]
+ *     a.insert(-2, 1, 2, 3)   #=> ["a", "b", 99, "c", 1, 2, 3, "d"]
+ */
+static mrb_value
+ary_insert(mrb_state *mrb, mrb_value self)
+{
+  mrb_int idx;
+  const mrb_value *argv;
+  mrb_int argc;
+
+  mrb_get_args(mrb, "i*", &idx, &argv, &argc);
+
+  if (argc == 0) {
+    /* Inserting nothing is still an insert, and this returns ahead of the
+       mrb_ary_modify() below that a frozen receiver would have met. */
+    mrb_check_frozen(mrb, mrb_ary_ptr(self));
+    return self;
+  }
+
+  mrb_int len = RARRAY_LEN(self);
+
+  if (idx < 0) {
+    idx += len + 1;
+    if (idx < 0) {
+       mrb_raisef(mrb, E_INDEX_ERROR, "index %i outside of array bounds", idx - (len + 1));
+    }
+  }
+
+  mrb_ary_modify(mrb, mrb_ary_ptr(self));
+
+  mrb_int new_len;
+  if (mrb_int_add_overflow(idx > len ? idx : len, argc, &new_len)) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "array size too big");
+  }
+  mrb_ary_resize(mrb, self, new_len);
+
+  if (idx < len) {
+    memmove(RARRAY_PTR(self) + idx + argc, RARRAY_PTR(self) + idx, (len - idx) * sizeof(mrb_value));
+  }
+
+  for (mrb_int i = 0; i < argc; i++) {
+    mrb_ary_set(mrb, self, idx + i, argv[i]);
+  }
+
+  return self;
+}
+
+struct ary_product_generator {
+  mrb_int total;
+  mrb_int cursor;
+};
+
+static struct mrb_data_type ary_product_generator_type = { "ary_product_generator", mrb_free };
+
+/*
+ *  Internal helper for Array#product to construct a group array.
+ *  Takes the base array (self), the array of other arrays (arys),
+ *  the current iteration index (current_i), and the desired length
+ *  of the group array (group_len).
+ */
+static mrb_value
+ary_product_fetch(mrb_state *mrb, mrb_value self_ary, mrb_value arys_ary, mrb_int n)
+{
+  mrb_int j = RARRAY_LEN(arys_ary); // Corresponds to 'size' in Ruby
+  mrb_value group = mrb_ary_new_capa(mrb, j + 1 /* self_ary */);
+
+  while (j-- > 0) {
+    mrb_value a = RARRAY_PTR(arys_ary)[j]; // arys[j]
+    mrb_check_type(mrb, a, MRB_TT_ARRAY);
+    mrb_int b = RARRAY_LEN(a);             // a.size
+    if (b <= 0) {
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "cannot compute product with an empty array");
+    }
+    mrb_ary_set(mrb, group, j + 1, RARRAY_PTR(a)[n % b]);
+    n /= b;
+  }
+  if (n >= RARRAY_LEN(self_ary)) {
+    mrb_raise(mrb, E_INDEX_ERROR, "index out of range");
+  }
+  mrb_ary_set(mrb, group, 0, RARRAY_PTR(self_ary)[n]);
+
+  return group;
+}
+
+static mrb_value
+ary_product_generate(mrb_state *mrb, mrb_value self)
+{
+  mrb_value arys_ary, block;
+  mrb_get_args(mrb, "A&", &arys_ary, &block);
+
+  mrb_int total = RARRAY_LEN(self);
+  for (mrb_int i = 0; i < RARRAY_LEN(arys_ary); i++) {
+    mrb_value a = RARRAY_PTR(arys_ary)[i];
+    mrb_check_type(mrb, a, MRB_TT_ARRAY);
+    mrb_int n = RARRAY_LEN(a);
+    if (n == 0) {
+      total = 0;
+      break;
+    }
+    if (mrb_int_mul_overflow(total, n, &total)) {
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "result too big");
+    }
+  }
+
+  if (mrb_nil_p(block)) {
+    mrb_value result = mrb_ary_new_capa(mrb, total);
+    for (mrb_int i = 0; i < total; i++) {
+      mrb_value group = ary_product_fetch(mrb, self, arys_ary, i);
+      mrb_ary_push(mrb, result, group);
+    }
+    return result;
+  }
+  else if (total > 0) {
+    struct RData *d;
+    struct ary_product_generator *g;
+    Data_Make_Struct(mrb, mrb->object_class, struct ary_product_generator,
+                     &ary_product_generator_type, g, d);
+    g->total = total;
+    g->cursor = 0;
+    return mrb_obj_value(d);
+  }
+  else {
+    return mrb_nil_value();
+  }
+}
+
+static mrb_value
+ary_product_next(mrb_state *mrb, mrb_value self)
+{
+  mrb_value arys;
+  struct ary_product_generator *g;
+  mrb_get_args(mrb, "Ad", &arys, &g, &ary_product_generator_type);
+
+  if (g->cursor >= g->total) {
+    return mrb_nil_value();
+  }
+
+  return ary_product_fetch(mrb, self, arys, g->cursor++);
+}
+
+/*
+ *  call-seq:
+ *     ary.deconstruct -> ary
+ *
+ *  Returns the array itself for pattern matching.
+ *
+ *  This method is used by pattern matching to deconstruct arrays.
+ *  It simply returns the array itself, allowing pattern matching
+ *  to work with array elements.
+ *
+ *     a = [1, 2, 3]
+ *     a.deconstruct   #=> [1, 2, 3]
+ *
+ *  Pattern matching usage:
+ *     case [1, 2, 3]
+ *     in [x, y, z]
+ *       # x=1, y=2, z=3
+ *     end
+ */
+static mrb_value
+ary_deconstruct(mrb_state *mrb, mrb_value ary)
+{
+  return ary;
+}
+
+enum {
+  comb_finished             = 0,
+  comb_repeated_permutation = 1,
+  comb_repeated_combination = 2,
+  comb_permutation          = 3,
+  comb_combination          = 4
+};
+
+/*
+ *  Internal method to initialize combination state.
+ *  Returns opaque state object for use by __combination_next.
+ */
+static mrb_value
+ary_combination_init(mrb_state *mrb, mrb_value self)
+{
+  mrb_int k;
+  mrb_sym mode_sym;
+
+  mrb_get_args(mrb, "ni", &mode_sym, &k);
+#if MRB_INT_MAX > SIZE_MAX
+  if (k > SIZE_MAX) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "number too large");
+  }
+#endif
+
+  if (k < 1 || RARRAY_LEN(self) < 1) {
+    return mrb_nil_value();
+  }
+
+  int mode;
+  switch (mode_sym) {
+  case MRB_SYM(repeated_permutation):
+    mode = comb_repeated_permutation;
+    break;
+  case MRB_SYM(repeated_combination):
+    mode = comb_repeated_combination;
+    break;
+  case MRB_SYM(permutation):
+    if (k > RARRAY_LEN(self)) {
+      return mrb_nil_value();
+    }
+    mode = comb_permutation;
+    break;
+  case MRB_SYM(combination):
+    if (k > RARRAY_LEN(self)) {
+      return mrb_nil_value();
+    }
+    mode = comb_combination;
+    break;
+  default:
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "wrong mode");
+  }
+
+  struct RData *d;
+  struct mrb_combination_state *state;
+  Data_Make_Struct(mrb, mrb->object_class, struct mrb_combination_state,
+                   &mrb_combination_state_type, state, d);
+
+  state->k = k;
+  state->n = RARRAY_LEN(self);
+  state->mode = mode;
+  state->indices = (mrb_int*)mrb_calloc(mrb, k, sizeof(mrb_int));
+
+  if (mode == comb_permutation || mode == comb_combination) {
+    for (mrb_int i = 0; i < k; i++) {
+      state->indices[i] = i;
+    }
+  }
+
+  return mrb_obj_value(d);
 }
 
 static void
-fiber_switch_context(mrb_state *mrb, struct mrb_context *c)
+adjust_next_permutation_index(struct mrb_combination_state *state, mrb_int i)
 {
-  if (mrb->c->fib) {
-    mrb_write_barrier(mrb, (struct RBasic*)mrb->c->fib);
+  for (mrb_int j = i - 1; j >= 0; j--) {
+    if (state->indices[i] == state->indices[j]) {
+      state->indices[i]++;
+      j = i;
+    }
   }
-  c->status = MRB_FIBER_RUNNING;
-  mrb->c = c;
 }
 
 /*
- * Argument mesg is limited to a string literal or "static const" string.
- * Also, it must be called as `return fiber_error(...)`.
+ *  Internal method to get next combination as index array.
+ *  Returns array of indices or nil when iteration is complete.
  */
 static mrb_value
-fiber_error(mrb_state *mrb, const char *mesg)
+ary_combination_next(mrb_state *mrb, mrb_value self)
 {
-  mrb_value str = mrb_str_new_static(mrb, mesg, strlen(mesg));
-  mrb_value exc = mrb_exc_new_str(mrb, E_FIBER_ERROR, str);
+  struct mrb_combination_state *state;
+  mrb_get_args(mrb, "d", &state, &mrb_combination_state_type);
 
-  if (mrb->jmp) {
-    mrb_exc_raise(mrb, exc);
+  /* Check if iteration is complete */
+  if (state->mode == comb_finished) return mrb_nil_value();
+
+  /* Validate array hasn't been modified during iteration */
+  if (RARRAY_LEN(self) != state->n) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "array modified during iteration");
   }
 
-  mrb->exc = mrb_obj_ptr(exc);
-
-  return exc;
-}
-
-/* This function must be called as `return fiber_switch(...)` */
-static mrb_value
-fiber_switch(mrb_state *mrb, mrb_value self, mrb_int len, const mrb_value *a, mrb_bool resume, mrb_bool vmexec)
-{
-  struct mrb_context *c = fiber_check(mrb, self);
-  struct mrb_context *old_c = mrb->c;
-  mrb_value value;
-
-  if (resume && c == mrb->c) {
-    return fiber_error(mrb, "attempt to resume the current fiber");
-  }
-
-  enum mrb_fiber_state status = c->status;
-  switch (status) {
-  case MRB_FIBER_TRANSFERRED:
-    if (resume) {
-      return fiber_error(mrb, "resuming transferred fiber");
+  /* Validate current indices are still in bounds */
+  for (mrb_int i = 0; i < state->k; i++) {
+    if (state->indices[i] >= state->n) {
+      state->mode = comb_finished;
+      mrb_free(mrb, state->indices);
+      state->indices = NULL;
+      return mrb_nil_value();
     }
-    break;
-  case MRB_FIBER_RUNNING:
-  case MRB_FIBER_RESUMED:
-    return fiber_error(mrb, "double resume");
-    break;
-  case MRB_FIBER_TERMINATED:
-    return fiber_error(mrb, "resuming dead fiber");
-    break;
-  default:
-    break;
   }
-  fiber_check_cfunc(mrb, c);
-  if (resume) {
-    old_c->status = MRB_FIBER_RESUMED;
-    c->prev = mrb->c;
-  }
-  else {
-    old_c->status = MRB_FIBER_TRANSFERRED;
-    // c->prev = mrb->root_c;
-    c->prev = NULL;
-  }
-  fiber_switch_context(mrb, c);
-  if (status == MRB_FIBER_CREATED) {
-    if (!c->ci->proc) {
-      return fiber_error(mrb, "double resume (current)");
-    }
-    if (vmexec) {
-      c->ci--;                    /* pop dummy callinfo */
-    }
-    if (len >= 15) {
-      mrb_stack_extend(mrb, 3);   /* for receiver, args and (optional) block */
-      c->stbase[1] = mrb_ary_new_from_values(mrb, len, a);
-      len = 15;
-    }
-    else {
-      mrb_stack_extend(mrb, len+2); /* for receiver and (optional) block */
 
-      mrb_value *b = c->stbase+1;
-      mrb_value *e = b + len;
+  /* Build current combination */
+  mrb_value result = mrb_ary_new_capa(mrb, state->k);
+  const mrb_value *p = RARRAY_PTR(self);
+  for (mrb_int i = 0; i < state->k; i++) {
+    mrb_ary_push(mrb, result, p[state->indices[i]]);
+  }
 
-      while (b<e) {
-        *b++ = *a++;
+  switch (state->mode) {
+  case comb_repeated_permutation:
+  case comb_repeated_combination:
+    for (mrb_int i = state->k - 1; i >= 0; i--) {
+      state->indices[i]++;
+      if (state->indices[i] < state->n) {
+        /* Reset dependent indices */
+        mrb_int reset = (state->mode == comb_repeated_permutation) ? 0 : state->indices[i];
+        for (i++; i < state->k; i++) {
+          state->indices[i] = reset;
+        }
+        return result;
       }
     }
-    c->cibase->n = (uint8_t)len;
-    struct REnv *env = MRB_PROC_ENV(c->cibase->proc);
-    if (env && env->stack) {
-      value = env->stack[0];
+    break;
+  case comb_permutation:
+    for (mrb_int i = state->k - 1; i >= 0; i--) {
+      state->indices[i]++;
+
+      // adjust so that it does not overlap with the leading index
+      adjust_next_permutation_index(state, i);
+
+      if (state->indices[i] < state->n) {
+        // adjust all trailing indexes to complete the function
+        for (i++; i < state->k; i++) {
+          state->indices[i] = 0;
+          adjust_next_permutation_index(state, i);
+        }
+        return result;
+      }
     }
-    else {
-      value = mrb_top_self(mrb);
+    break;
+  case comb_combination:
+    for (mrb_int i = state->k - 1; i >= 0; i--) {
+      state->indices[i]++;
+
+      if (state->indices[i] <= state->n - state->k + i) {
+        // replace each overflowed indices with an index incremented by 1 from the previous one
+        for (i++; i < state->k; i++) {
+          state->indices[i] = state->indices[i - 1] + 1;
+        }
+        return result;
+      }
     }
-    c->stbase[0] = value;
+    break;
+  default: // it probably won’t happen, but just in case
+    result = mrb_nil_value();
+    break;
   }
-  else {
-    value = fiber_result(mrb, a, len);
-    if (vmexec) {
-      if (c->ci > c->cibase) c->ci--; /* pop dummy callinfo */
-      c->ci[1].stack[0] = value;
+
+  state->mode = comb_finished;
+  mrb_free(mrb, state->indices);
+  state->indices = NULL;
+  return result;
+}
+
+/* ---------------------------*/
+
+/* `Enumerable#max` and `#min` reach an element through a call to `each`, a
+   block call and a `__svalue` send, then compare it with a `<=>` send. An
+   Array is walked in place instead, and `mrb_cmp()` answers for an Integer, a
+   Float and a String without a send at all, as `Array#sort` already does. */
+static mrb_int
+ary_cmp_ordered(mrb_state *mrb, mrb_value a, mrb_value b)
+{
+  mrb_int cmp = mrb_cmp(mrb, a, b);
+  if (cmp == -2) {
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "comparison of %T with %T failed", a, b);
+  }
+  return cmp;
+}
+
+/* `<=>` can run Ruby, which can grow the array, shrink it or drop the element
+   held as the answer so far, so the length and the element are read afresh
+   each time round and the answer is kept in the arena. */
+static mrb_value
+ary_max_min(mrb_state *mrb, mrb_value self, mrb_int want)
+{
+  if (RARRAY_LEN(self) == 0) return mrb_nil_value();
+
+  mrb_value result = RARRAY_PTR(self)[0];
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 1; i < RARRAY_LEN(self); i++) {
+    mrb_value val = RARRAY_PTR(self)[i];
+    if (ary_cmp_ordered(mrb, val, result) == want) result = val;
+    mrb_gc_arena_restore(mrb, ai);
+    mrb_gc_protect(mrb, result);
+  }
+  return result;
+}
+
+static mrb_value
+ary_max(mrb_state *mrb, mrb_value self)
+{
+  return ary_max_min(mrb, self, 1);
+}
+
+static mrb_value
+ary_min(mrb_state *mrb, mrb_value self)
+{
+  return ary_max_min(mrb, self, -1);
+}
+
+/*
+ *  call-seq:
+ *     array.include?(obj) -> true or false
+ *     array.member?(obj)  -> true or false
+ *
+ *  Returns `true` if the array holds an element equal to `obj`.
+ *
+ *  This is an optimized version of `Enumerable#include?` for arrays: the walk
+ *  is made in C, and the pair is compared with `mrb_equal()`, which is what
+ *  `Array#index` and `#delete` search with and what `a == b` reaches through
+ *  `OP_EQ`.
+ *
+ *     [1, 2, 3].include?(2)   #=> true
+ *     [1, 2, 3].include?(4)   #=> false
+ *
+ *  ISO 15.3.2.2.10, 15.3.2.2.15
+ */
+static mrb_value
+ary_include(mrb_state *mrb, mrb_value self)
+{
+  mrb_value obj = mrb_get_arg1(mrb);
+
+  /* `==` may run Ruby that grows or shrinks the array under us, so the length
+     and the pointer are read afresh each turn.
+
+     Nothing accumulates in the GC arena over the walk, which is why there is
+     no arena restore in it, as there is none in `Array#index`: what a call
+     leaves behind is its return value, and this walk returns at the first one
+     that is true. The answers it walks past are false, which is immediate. */
+  for (mrb_int i = 0; i < RARRAY_LEN(self); i++) {
+    if (mrb_equal(mrb, RARRAY_PTR(self)[i], obj)) {
+      return mrb_true_value();
     }
   }
-
-  if (vmexec) {
-    int cci = old_c->ci->cci;
-    c->vmexec = TRUE;
-    value = mrb_vm_exec(mrb, c->ci->proc, c->ci->pc);
-    mrb->c = old_c;
-    old_c->ci->cci = cci; /* restore values as they may have changed in Fiber.yield */
-  }
-  else {
-    MARK_CONTEXT_MODIFY(c);
-  }
-  return value;
+  return mrb_false_value();
 }
 
-/*
- *  call-seq:
- *     fiber.resume(args, ...) -> obj
- *
- *  Resumes the fiber from the point at which the last `Fiber.yield`
- *  was called, or starts running it if it is the first call to
- *  `resume`. Arguments passed to resume will be the value of
- *  the `Fiber.yield` expression or will be passed as block
- *  parameters to the fiber's block if this is the first `resume`.
- *
- *  Alternatively, when resume is called it evaluates to the arguments passed
- *  to the next `Fiber.yield` statement inside the fiber's block
- *  or to the block value if it runs to completion without any
- *  `Fiber.yield`
- */
-static mrb_value
-fiber_resume(mrb_state *mrb, mrb_value self)
+static const mrb_mt_entry array_ext_rom_entries[] = {
+  MRB_MT_ENTRY(ary_assoc,              MRB_SYM(assoc),              MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_at,                 MRB_SYM(at),                 MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_rassoc,             MRB_SYM(rassoc),             MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_values_at,          MRB_SYM(values_at),          MRB_ARGS_ANY()),
+  MRB_MT_ENTRY(ary_slice_bang,         MRB_SYM_B(slice),            MRB_ARGS_ARG(1,1)),
+  MRB_MT_ENTRY(ary_compact,            MRB_SYM(compact),            MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(ary_compact_bang,       MRB_SYM_B(compact),          MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(ary_rotate,             MRB_SYM(rotate),             MRB_ARGS_OPT(1)),
+  MRB_MT_ENTRY(ary_rotate_bang,        MRB_SYM_B(rotate),           MRB_ARGS_OPT(1)),
+  MRB_MT_ENTRY(ary_sub,                MRB_OPSYM(sub),              MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_difference,         MRB_SYM(difference),         MRB_ARGS_ANY()),
+  MRB_MT_ENTRY(ary_union,              MRB_OPSYM(or),               MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_union_multi,        MRB_SYM(union),              MRB_ARGS_ANY()),
+  MRB_MT_ENTRY(ary_intersection,       MRB_OPSYM(and),              MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_intersection_multi, MRB_SYM(intersection),       MRB_ARGS_ANY()),
+  MRB_MT_ENTRY(ary_intersect_p,        MRB_SYM_Q(intersect),        MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_fill_parse_arg,     MRB_SYM(__fill_parse_arg),   MRB_ARGS_ARG(0,4)),
+  MRB_MT_ENTRY(ary_fill_exec,          MRB_SYM(__fill_exec),        MRB_ARGS_REQ(3)),
+  MRB_MT_ENTRY(ary_uniq,               MRB_SYM(__uniq),             MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(ary_uniq_bang,          MRB_SYM_B(__uniq),           MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(ary_flatten,            MRB_SYM(flatten),            MRB_ARGS_OPT(1)),
+  MRB_MT_ENTRY(ary_flatten_bang,       MRB_SYM_B(flatten),          MRB_ARGS_OPT(1)),
+  MRB_MT_ENTRY(ary_normalize_index,    MRB_SYM(__normalize_index),  MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_fetch,              MRB_SYM(__fetch),            MRB_ARGS_REQ(3)),
+  MRB_MT_ENTRY(ary_insert,             MRB_SYM(insert),             MRB_ARGS_ARG(1,-1)),
+  MRB_MT_ENTRY(ary_deconstruct,        MRB_SYM(deconstruct),        MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(ary_product_generate,   MRB_SYM(__product_generate), MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_product_next,       MRB_SYM(__product_next),     MRB_ARGS_REQ(2)),
+  MRB_MT_ENTRY(ary_combination_init,   MRB_SYM(__combination_init), MRB_ARGS_REQ(2)),
+  MRB_MT_ENTRY(ary_combination_next,   MRB_SYM(__combination_next), MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_max,                MRB_SYM(__max),              MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(ary_min,                MRB_SYM(__min),              MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(ary_include,            MRB_SYM_Q(include),          MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(ary_include,            MRB_SYM_Q(member),           MRB_ARGS_REQ(1)),
+};
+
+void
+mrb_mruby_array_ext_gem_init(mrb_state* mrb)
 {
-  const mrb_value *a;
-  mrb_int len;
-  mrb_bool vmexec = FALSE;
+  struct RClass * a = mrb->array_class;
 
-  mrb_get_args(mrb, "*!", &a, &len);
-  if (mrb->c->ci->cci > 0) {
-    vmexec = TRUE;
-  }
-  return fiber_switch(mrb, self, len, a, TRUE, vmexec);
-}
-
-MRB_API mrb_value
-mrb_fiber_resume(mrb_state *mrb, mrb_value fib, mrb_int len, const mrb_value *a)
-{
-  return fiber_switch(mrb, fib, len, a, TRUE, TRUE);
-}
-
-/*
- *  call-seq:
- *     fiber.alive? -> true or false
- *
- *  Returns true if the fiber can still be resumed. After finishing
- *  execution of the fiber block this method will always return false.
- */
-MRB_API mrb_value
-mrb_fiber_alive_p(mrb_state *mrb, mrb_value self)
-{
-  struct mrb_context *c = fiber_check(mrb, self);
-  return mrb_bool_value(c->status != MRB_FIBER_TERMINATED);
-}
-#define fiber_alive_p mrb_fiber_alive_p
-
-static mrb_value
-fiber_eq(mrb_state *mrb, mrb_value self)
-{
-  mrb_value other = mrb_get_arg1(mrb);
-
-  if (!mrb_fiber_p(other)) {
-    return mrb_false_value();
-  }
-  return mrb_bool_value(fiber_ptr(self) == fiber_ptr(other));
-}
-
-/*
- *  call-seq:
- *      fiber.to_s      ->   string
- *      fiber.inspect   ->   string
- *
- *  Returns fiber object information as a string.
- *
- *  If the file information cannot be obtained, it is replaced with `(unknown):0`.
- *  Also, if the fiber is terminated, it will be replaced in the same way (mruby limitation).
- */
-static mrb_value
-fiber_to_s(mrb_state *mrb, mrb_value self)
-{
-  fiber_check(mrb, self);
-  const struct RFiber *f = fiber_ptr(self);
-
-  /* Cache status to avoid redundant lookups */
-  enum mrb_fiber_state status = f->cxt->status;
-
-  /* Pre-allocate buffer - 150 bytes handles typical fiber strings */
-  mrb_value s = mrb_str_buf_new(mrb, 150);
-
-  mrb_str_cat_lit(mrb, s, "#<");
-  mrb_value cname = mrb_class_path(mrb, mrb_class_real(mrb_class(mrb, self)));
-  if (mrb_nil_p(cname)) {
-    mrb_str_cat_lit(mrb, s, "Fiber:");
-  }
-  else {
-    mrb_str_cat_str(mrb, s, cname);
-    mrb_str_cat_lit(mrb, s, ":");
-  }
-  mrb_str_cat_str(mrb, s, mrb_ptr_to_str(mrb, mrb_ptr(self)));
-
-  const char *file;
-  int32_t line;
-  const struct RProc *p;
-  if (status != MRB_FIBER_TERMINATED &&
-      !MRB_PROC_CFUNC_P(p = f->cxt->cibase->proc) && !MRB_PROC_ALIAS_P(p) &&
-      mrb_debug_get_position(mrb, p->body.irep, 0, &line, &file)) {
-    mrb_str_cat_lit(mrb, s, " ");
-    mrb_str_cat_cstr(mrb, s, file);
-    mrb_str_cat_lit(mrb, s, ":");
-    char buf[16];
-    mrb_str_cat_cstr(mrb, s, mrb_int_to_cstr(buf, sizeof(buf), line, 10));
-  }
-
-  const char *st;
-  switch (status) {
-  case MRB_FIBER_CREATED:       st = "created"; break;
-  case MRB_FIBER_RUNNING:       st = "resumed"; break;
-  case MRB_FIBER_RESUMED:       st = "suspended by resuming"; break;
-  case MRB_FIBER_SUSPENDED:     st = "suspended"; break;
-  case MRB_FIBER_TRANSFERRED:   st = "suspended"; break;
-  case MRB_FIBER_TERMINATED:    st = "terminated"; break;
-  default:                      st = "UNKNOWN STATUS (BUG)"; break;
-  }
-  mrb_str_cat_lit(mrb, s, " (");
-  mrb_str_cat_cstr(mrb, s, st);
-  mrb_str_cat_lit(mrb, s, ")>");
-
-  return s;
-}
-
-/*
- *  call-seq:
- *     fiber.transfer(args, ...) -> obj
- *
- *  Transfers control to receiver fiber of the method call.
- *  Unlike `resume` the receiver wouldn't be pushed to call
- * stack of fibers. Instead it will switch to the call stack of
- * transferring fiber.
- *  When resuming a fiber that was transferred to another fiber it would
- * cause double resume error. Though when the fiber is re-transferred
- * and `Fiber.yield` is called, the fiber would be resumable.
- */
-static mrb_value
-fiber_transfer(mrb_state *mrb, mrb_value self)
-{
-  struct mrb_context *c = fiber_check(mrb, self);
-  const mrb_value* a;
-  mrb_int len;
-
-  fiber_check_cfunc_recursive(mrb, mrb->c);
-  mrb_get_args(mrb, "*!", &a, &len);
-
-  if (c->status == MRB_FIBER_RESUMED) {
-    mrb_raise(mrb, E_FIBER_ERROR, "attempt to transfer to a resuming fiber");
-  }
-
-  if (c == mrb->root_c) {
-    mrb->c->status = MRB_FIBER_TRANSFERRED;
-    fiber_switch_context(mrb, c);
-    MARK_CONTEXT_MODIFY(c);
-    return fiber_result(mrb, a, len);
-  }
-
-  if (c == mrb->c) {
-    return fiber_result(mrb, a, len);
-  }
-
-  return fiber_switch(mrb, self, len, a, FALSE, FALSE);
-}
-
-MRB_API mrb_value
-mrb_fiber_yield(mrb_state *mrb, mrb_int len, const mrb_value *a)
-{
-  struct mrb_context *c = mrb->c;
-
-  if (!c->prev) {
-    return fiber_error(mrb, "attempt to yield on a not resumed fiber");
-  }
-  if (c == mrb->root_c) {
-    return fiber_error(mrb, "can't yield from root fiber");
-  }
-  if (c->prev->status == MRB_FIBER_TRANSFERRED) {
-    return fiber_error(mrb, "attempt to yield on a not resumed fiber");
-  }
-
-  fiber_check_cfunc(mrb, c);
-  c->status = MRB_FIBER_SUSPENDED;
-  fiber_switch_context(mrb, c->prev);
-  c->prev = NULL;
-  if (c->vmexec) {
-    c->vmexec = FALSE;
-    mrb->c->ci->cci = CINFO_RESUMED;
-  }
-  MARK_CONTEXT_MODIFY(mrb->c);
-  return fiber_result(mrb, a, len);
-}
-
-/*
- *  call-seq:
- *     Fiber.yield(args, ...) -> obj
- *
- *  Yields control back to the context that resumed the fiber, passing
- *  along any arguments that were passed to it. The fiber will resume
- *  processing at this point when `resume` is called next.
- *  Any arguments passed to the next `resume` will be the
- *
- *  mruby limitation: Fiber resume/yield cannot cross C function boundary.
- *  thus you cannot yield from #initialize which is called by mrb_funcall().
- *
- *  This method cannot be called from C using `mrb_funcall()`.
- *  Use `mrb_fiber_yield()` function instead.
- */
-static mrb_value
-fiber_yield(mrb_state *mrb, mrb_value self)
-{
-  const mrb_value *a;
-  mrb_int len;
-
-  mrb_get_args(mrb, "*!", &a, &len);
-  return mrb_fiber_yield(mrb, len, a);
-}
-
-/*
- *  call-seq:
- *     Fiber.current() -> fiber
- *
- *  Returns the current fiber. If you are not running in the context of
- *  a fiber this method will return the root fiber.
- */
-static mrb_value
-fiber_current(mrb_state *mrb, mrb_value self)
-{
-  if (!mrb->c->fib) {
-    struct RFiber *f = MRB_OBJ_ALLOC(mrb, MRB_TT_FIBER, mrb_class_ptr(self));
-
-    f->cxt = mrb->c;
-    mrb->c->fib = f;
-  }
-  return mrb_obj_value(mrb->c->fib);
-}
-
-MRB_API mrb_value
-mrb_fiber_new(mrb_state *mrb, const struct RProc *p)
-{
-  struct RClass *c = mrb_class_get_id(mrb, MRB_SYM(Fiber));
-  if (MRB_INSTANCE_TT(c) != MRB_TT_FIBER) {
-    mrb_raise(mrb, E_TYPE_ERROR, "wrong Fiber class");
-  }
-
-  struct RFiber *f = MRB_OBJ_ALLOC(mrb, MRB_TT_FIBER, c);
-  return init_fiber(mrb, f, p);
+  MRB_MT_INIT_ROM(mrb, a, array_ext_rom_entries);
 }
 
 void
-mrb_mruby_fiber_gem_init(mrb_state* mrb)
+mrb_mruby_array_ext_gem_final(mrb_state* mrb)
 {
-  struct RClass *c = mrb_define_class_id(mrb, MRB_SYM(Fiber), mrb->object_class);
-  MRB_SET_INSTANCE_TT(c, MRB_TT_FIBER);
+}
 
-  mrb_define_method_id(mrb, c, MRB_SYM(initialize), fiber_init,     MRB_ARGS_NONE()|MRB_ARGS_BLOCK());
-  mrb_define_method_id(mrb, c, MRB_SYM(resume),     fiber_resume,   MRB_ARGS_ANY());
-  mrb_define_method_id(mrb, c, MRB_SYM(transfer),   fiber_transfer, MRB_ARGS_ANY());
-  mrb_define_method_id(mrb, c, MRB_SYM_Q(alive),    fiber_alive_p,  MRB_ARGS_NONE());
-  mrb_define_method_id(mrb, c, MRB_OPSYM(eq),       fiber_eq,       MRB_ARGS_REQ(1));
-  mrb_define_method_id(mrb, c, MRB_SYM(to_s),       fiber_to_s,     MRB_ARGS_NONE());
-  mrb_define_alias_id(mrb, c, MRB_SYM(inspect), MRB_SYM(to_s));
+/* ======== mruby-array-ext: gem_init.c ======== */
+/*
+ * This file is loading the irep
+ * Ruby GEM code.
+ *
+ * This file was generated by mruby/lib/mruby/gem.rb.
+ *
+ * IMPORTANT:
+ *   This file was generated!
+ *   All manual changes will get lost.
+ */
+#include <stdlib.h>
+// #include <mruby.h> - in amalgam header
+// #include <mruby/irep.h> - in amalgam header
+// #include <mruby/debug.h> - in amalgam header
+// #include <mruby/proc.h> - in amalgam header
+// #include <mruby/presym.h> - in amalgam header
 
-  mrb_define_class_method_id(mrb, c, MRB_SYM(yield), fiber_yield, MRB_ARGS_ANY());
-  mrb_define_class_method_id(mrb, c, MRB_SYM(current), fiber_current, MRB_ARGS_NONE());
+#define mrb_BRACED(...) {__VA_ARGS__}
+#define mrb_DEFINE_SYMS_VAR(name, len, syms, qualifier) \
+  static qualifier mrb_sym name[len] = mrb_BRACED syms
 
-  mrb_define_class_id(mrb, MRB_SYM(FiberError), E_STANDARD_ERROR);
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_27, 3, (MRB_SYM(call), MRB_SYM_Q(key), MRB_OPSYM(lshift), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_27[62] = {
+0x39,0x04,0x00,0x00,0x21,0x04,0x02,0x00,0x01,0x05,0x01,0x32,0x04,0x00,0x01,0x01,0x03,0x04,0x21,0x04,
+0x03,0x00,0x01,0x05,0x03,0x32,0x04,0x01,0x01,0x28,0x04,0x00,0x05,0x11,0x04,0x26,0x00,0x16,0x21,0x04,
+0x03,0x00,0x01,0x05,0x03,0x13,0x06,0x25,0x04,0x21,0x04,0x04,0x00,0x01,0x05,0x01,0x32,0x04,0x02,0x01,
+0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_27, 3, (MRB_SYM(val), MRB_SYM(key), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_27 = {
+  4,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_27,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_27,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_27,
+  NULL,					/* debug_info */
+  62,0,3,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_array_ext_proc_reps_2[1] = {
+  &gem_mrblib_mruby_array_ext_proc_irep_27,
+};
+static const mrb_irep_pool gem_mrblib_mruby_array_ext_proc_pool_2[1] = {
+{IREP_TT_STR|(20<<2), {"\x63\x61\x6e\x27\x74\x20\x6d\x6f\x64\x69\x66\x79\x20\x66\x72\x6f\x7a\x65\x6e\x20"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_2, 8, (MRB_SYM_Q(frozen), MRB_SYM(FrozenError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(each), MRB_SYM(size), MRB_SYM(replace), MRB_SYM_B(__uniq), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_2[84] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x30,0x05,0x00,0x28,0x05,0x00,0x0f,0x1d,0x06,0x01,0x5c,0x07,0x00,
+0x30,0x08,0x02,0x5d,0x07,0x2f,0x05,0x03,0x02,0x01,0x05,0x02,0x28,0x05,0x00,0x2b,0x5e,0x03,0x00,0x52,
+0x04,0x00,0x62,0x06,0x00,0x31,0x05,0x04,0x00,0x01,0x05,0x04,0x33,0x05,0x05,0x30,0x06,0x05,0x4d,0x05,
+0x28,0x05,0x00,0x05,0x11,0x05,0x26,0x00,0x07,0x01,0x06,0x04,0x2f,0x05,0x06,0x01,0x26,0x00,0x03,0x30,
+0x05,0x07,0x3d,0x05,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_2, 4, (MRB_SYM(block), MRB_SYM(hash), MRB_SYM(result), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_2 = {
+  5,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_2,
+  gem_mrblib_mruby_array_ext_proc_pool_2,gem_mrblib_mruby_array_ext_proc_syms_2,gem_mrblib_mruby_array_ext_proc_reps_2,
+  gem_mrblib_mruby_array_ext_proc_lv_2,
+  NULL,					/* debug_info */
+  84,1,8,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_3, 3, (MRB_SYM(dup), MRB_SYM_B(uniq), MRB_SYM(__uniq), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_3[41] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x04,0x02,0x28,0x04,0x00,0x16,0x30,0x04,0x00,0x01,0x03,0x04,
+0x01,0x04,0x03,0x01,0x05,0x02,0x34,0x04,0x01,0x00,0x01,0x04,0x03,0x26,0x00,0x03,0x30,0x04,0x02,0x3d,
+0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_3, 3, (MRB_SYM(block), MRB_SYM(ary), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_3 = {
+  4,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_3,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_3,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_3,
+  NULL,					/* debug_info */
+  41,0,3,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_4, 5, (MRB_SYM(reverse_each), MRB_SYM(to_enum), MRB_SYM(size), MRB_OPSYM(aref), MRB_SYM(call), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_4[66] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x04,0x02,0x27,0x04,0x00,0x09,0x10,0x05,0x00,0x2f,0x04,0x01,
+0x01,0x3d,0x04,0x30,0x04,0x02,0x48,0x04,0x01,0x01,0x03,0x04,0x01,0x04,0x03,0x06,0x05,0x51,0x04,0x28,
+0x04,0x00,0x16,0x00,0x01,0x04,0x02,0x01,0x06,0x03,0x2f,0x05,0x03,0x01,0x32,0x04,0x04,0x01,0x4a,0x03,
+0x04,0x01,0x26,0xff,0xdf,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_4, 3, (MRB_SYM(block), MRB_SYM(i), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_4 = {
+  4,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_4,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_4,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_4,
+  NULL,					/* debug_info */
+  66,0,5,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_5, 5, (MRB_SYM(NONE), MRB_SYM(__normalize_index), MRB_OPSYM(aref), MRB_SYM(call), MRB_SYM(__fetch), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_5[78] = {
+0x39,0x04,0x20,0x01,0x26,0x00,0x03,0x26,0x00,0x03,0x1d,0x02,0x00,0x01,0x04,0x03,0x01,0x06,0x04,0x28,
+0x06,0x00,0x28,0x01,0x07,0x01,0x2f,0x06,0x01,0x01,0x01,0x05,0x06,0x01,0x06,0x05,0x28,0x06,0x00,0x0a,
+0x01,0x07,0x05,0x2f,0x06,0x02,0x01,0x26,0x00,0x0a,0x01,0x06,0x04,0x01,0x07,0x01,0x32,0x06,0x03,0x01,
+0x26,0x00,0x0d,0x01,0x07,0x01,0x01,0x08,0x02,0x1d,0x09,0x00,0x2f,0x06,0x04,0x03,0x3d,0x06,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_5, 5, (MRB_SYM(n), MRB_SYM(ifnone), MRB_SYM(block), MRB_SYM(normalized_index), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_5 = {
+  6,11,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_5,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_5,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_5,
+  NULL,					/* debug_info */
+  78,0,5,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_array_ext_proc_pool_6[2] = {
+{IREP_TT_STR|(50<<2), {"\x77\x72\x6f\x6e\x67\x20\x6e\x75\x6d\x62\x65\x72\x20\x6f\x66\x20\x61\x72\x67\x75\x6d\x65\x6e\x74\x73\x20\x28\x67\x69\x76\x65\x6e\x20\x30\x2c\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x31\x2e\x2e\x33\x29"}},
+{IREP_TT_STR|(20<<2), {"\x63\x61\x6e\x27\x74\x20\x6d\x6f\x64\x69\x66\x79\x20\x66\x72\x6f\x7a\x65\x6e\x20"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_6, 11, (MRB_SYM_Q(nil), MRB_OPSYM(not), MRB_SYM(ArgumentError), MRB_SYM(raise), MRB_SYM(__fill_parse_arg), MRB_SYM_Q(frozen), MRB_SYM(FrozenError), MRB_SYM(class), MRB_SYM(call), MRB_OPSYM(aset), MRB_SYM(__fill_exec), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_6[190] = {
+0x39,0x00,0x60,0x01,0x26,0x00,0x09,0x26,0x00,0x08,0x26,0x00,0x07,0x26,0x00,0x06,0x11,0x01,0x11,0x02,
+0x11,0x03,0x01,0x05,0x04,0x01,0x09,0x01,0x33,0x09,0x00,0x28,0x09,0x00,0x06,0x01,0x09,0x02,0x33,0x09,
+0x00,0x28,0x09,0x00,0x06,0x01,0x09,0x03,0x33,0x09,0x00,0x28,0x09,0x00,0x06,0x01,0x09,0x05,0x33,0x09,
+0x01,0x28,0x09,0x00,0x0a,0x1d,0x0a,0x02,0x5c,0x0b,0x00,0x2f,0x09,0x03,0x02,0x01,0x0a,0x01,0x01,0x0b,
+0x02,0x01,0x0c,0x03,0x01,0x0d,0x05,0x31,0x09,0x04,0x03,0x57,0x06,0x09,0x00,0x57,0x07,0x09,0x01,0x01,
+0x09,0x05,0x28,0x09,0x00,0x46,0x30,0x09,0x05,0x28,0x09,0x00,0x0f,0x1d,0x0a,0x06,0x5c,0x0b,0x01,0x30,
+0x0c,0x07,0x5d,0x0b,0x2f,0x09,0x03,0x02,0x01,0x08,0x06,0x01,0x09,0x08,0x01,0x0a,0x06,0x01,0x0b,0x07,
+0x45,0x0a,0x4e,0x09,0x28,0x09,0x00,0x19,0x00,0x01,0x0a,0x08,0x01,0x0b,0x05,0x01,0x0c,0x08,0x32,0x0b,
+0x08,0x01,0x2f,0x09,0x09,0x02,0x49,0x08,0x09,0x01,0x26,0xff,0xd6,0x26,0x00,0x0d,0x01,0x0a,0x06,0x01,
+0x0b,0x07,0x01,0x0c,0x01,0x2f,0x09,0x0a,0x03,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_6, 8, (MRB_SYM(arg0), MRB_SYM(arg1), MRB_SYM(arg2), MRB_SYM(block), MRB_SYM(start), MRB_SYM(length), MRB_SYM(i), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_6 = {
+  9,14,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_6,
+  gem_mrblib_mruby_array_ext_proc_pool_6,gem_mrblib_mruby_array_ext_proc_syms_6,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_6,
+  NULL,					/* debug_info */
+  190,2,11,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_7, 7, (MRB_SYM(delete_if), MRB_SYM(to_enum), MRB_SYM(size), MRB_OPSYM(aref), MRB_SYM(call), MRB_OPSYM(lshift), MRB_SYM(replace), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_7[97] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x07,0x02,0x27,0x07,0x00,0x09,0x10,0x08,0x00,0x2f,0x07,0x01,
+0x01,0x3d,0x07,0x52,0x03,0x00,0x06,0x04,0x30,0x07,0x02,0x01,0x05,0x07,0x01,0x07,0x04,0x01,0x08,0x05,
+0x4e,0x07,0x28,0x07,0x00,0x2a,0x00,0x01,0x08,0x04,0x2f,0x07,0x03,0x01,0x01,0x06,0x07,0x01,0x07,0x02,
+0x01,0x08,0x06,0x32,0x07,0x04,0x01,0x27,0x07,0x00,0x0a,0x01,0x07,0x03,0x01,0x08,0x06,0x32,0x07,0x05,
+0x01,0x49,0x04,0x07,0x01,0x26,0xff,0xca,0x01,0x08,0x03,0x2f,0x07,0x06,0x01,0x3d,0x07,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_7, 6, (MRB_SYM(block), MRB_SYM(result), MRB_SYM(idx), MRB_SYM(len), MRB_SYM(elem), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_7 = {
+  7,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_7,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_7,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_7,
+  NULL,					/* debug_info */
+  97,0,7,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_array_ext_proc_pool_8[1] = {
+{IREP_TT_STR|(20<<2), {"\x63\x61\x6e\x27\x74\x20\x6d\x6f\x64\x69\x66\x79\x20\x66\x72\x6f\x7a\x65\x6e\x20"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_8, 11, (MRB_SYM_B(reject), MRB_SYM(to_enum), MRB_SYM_Q(frozen), MRB_SYM(FrozenError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(size), MRB_OPSYM(aref), MRB_SYM(call), MRB_OPSYM(lshift), MRB_SYM(replace), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_8[135] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x07,0x02,0x27,0x07,0x00,0x09,0x10,0x08,0x00,0x2f,0x07,0x01,
+0x01,0x3d,0x07,0x30,0x07,0x02,0x28,0x07,0x00,0x0f,0x1d,0x08,0x03,0x5c,0x09,0x00,0x30,0x0a,0x04,0x5d,
+0x09,0x2f,0x07,0x05,0x02,0x52,0x03,0x00,0x06,0x04,0x30,0x07,0x06,0x01,0x05,0x07,0x01,0x07,0x04,0x01,
+0x08,0x05,0x4e,0x07,0x28,0x07,0x00,0x2a,0x00,0x01,0x08,0x04,0x2f,0x07,0x07,0x01,0x01,0x06,0x07,0x01,
+0x07,0x02,0x01,0x08,0x06,0x32,0x07,0x08,0x01,0x27,0x07,0x00,0x0a,0x01,0x07,0x03,0x01,0x08,0x06,0x32,
+0x07,0x09,0x01,0x49,0x04,0x07,0x01,0x26,0xff,0xca,0x01,0x07,0x05,0x01,0x08,0x03,0x33,0x08,0x06,0x4d,
+0x07,0x28,0x07,0x00,0x01,0x40,0x01,0x08,0x03,0x2f,0x07,0x0a,0x01,0x3d,0x07,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_8, 6, (MRB_SYM(block), MRB_SYM(result), MRB_SYM(idx), MRB_SYM(len), MRB_SYM(elem), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_8 = {
+  7,12,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_8,
+  gem_mrblib_mruby_array_ext_proc_pool_8,gem_mrblib_mruby_array_ext_proc_syms_8,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_8,
+  NULL,					/* debug_info */
+  135,1,11,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_9, 4, (MRB_SYM(bsearch), MRB_SYM(to_enum), MRB_SYM(bsearch_index), MRB_OPSYM(aref), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_9[51] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x04,0x02,0x27,0x04,0x00,0x09,0x10,0x05,0x00,0x2f,0x04,0x01,
+0x01,0x3d,0x04,0x01,0x05,0x02,0x31,0x04,0x02,0x00,0x01,0x03,0x04,0x28,0x04,0x00,0x0a,0x01,0x05,0x03,
+0x2f,0x04,0x03,0x01,0x26,0x00,0x02,0x11,0x04,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_9, 3, (MRB_SYM(block), MRB_SYM(idx), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_9 = {
+  4,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_9,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_9,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_9,
+  NULL,					/* debug_info */
+  51,0,4,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_array_ext_proc_pool_10[1] = {
+{IREP_TT_STR|(58<<2), {"\x69\x6e\x76\x61\x6c\x69\x64\x20\x62\x6c\x6f\x63\x6b\x20\x72\x65\x73\x75\x6c\x74\x20\x28\x6d\x75\x73\x74\x20\x62\x65\x20\x6e\x75\x6d\x65\x72\x69\x63\x2c\x20\x74\x72\x75\x65\x2c\x20\x66\x61\x6c\x73\x65\x20\x6f\x72\x20\x6e\x69\x6c\x29"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_10, 10, (MRB_SYM(bsearch_index), MRB_SYM(to_enum), MRB_SYM(size), MRB_SYM(truncate), MRB_OPSYM(aref), MRB_SYM(call), MRB_OPSYM(eqq), MRB_SYM(Numeric), MRB_SYM(TypeError), MRB_SYM(raise), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_10[247] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x09,0x02,0x27,0x09,0x00,0x09,0x10,0x0a,0x00,0x2f,0x09,0x01,
+0x01,0x3d,0x09,0x06,0x03,0x30,0x09,0x02,0x01,0x04,0x09,0x14,0x05,0x01,0x09,0x03,0x01,0x0a,0x04,0x4e,
+0x09,0x28,0x09,0x00,0xb9,0x00,0x01,0x09,0x03,0x01,0x0a,0x04,0x45,0x09,0x08,0x0a,0x4c,0x09,0x33,0x09,
+0x03,0x01,0x06,0x09,0x01,0x09,0x02,0x01,0x0b,0x06,0x2f,0x0a,0x04,0x01,0x32,0x09,0x05,0x01,0x01,0x07,
+0x09,0x01,0x09,0x07,0x06,0x0a,0x01,0x0b,0x09,0x32,0x0a,0x06,0x01,0x27,0x0a,0x00,0x03,0x26,0x00,0x05,
+0x3e,0x06,0x26,0x00,0x64,0x1d,0x0a,0x07,0x01,0x0b,0x09,0x32,0x0a,0x06,0x01,0x27,0x0a,0x00,0x03,0x26,
+0x00,0x0d,0x01,0x0a,0x07,0x06,0x0b,0x4e,0x0a,0x01,0x08,0x0a,0x26,0x00,0x46,0x13,0x0a,0x01,0x0b,0x09,
+0x32,0x0a,0x06,0x01,0x27,0x0a,0x00,0x03,0x26,0x00,0x07,0x13,0x08,0x13,0x05,0x26,0x00,0x2f,0x14,0x0a,
+0x01,0x0b,0x09,0x32,0x0a,0x06,0x01,0x27,0x0a,0x00,0x10,0x11,0x0a,0x01,0x0b,0x09,0x32,0x0a,0x06,0x01,
+0x27,0x0a,0x00,0x03,0x26,0x00,0x05,0x14,0x08,0x26,0x00,0x0d,0x1d,0x0b,0x08,0x5c,0x0c,0x00,0x2f,0x0a,
+0x09,0x02,0x26,0x00,0x00,0x01,0x09,0x08,0x28,0x09,0x00,0x06,0x01,0x04,0x06,0x26,0x00,0x09,0x01,0x09,
+0x06,0x46,0x09,0x01,0x01,0x03,0x09,0x26,0xff,0x3b,0x01,0x09,0x05,0x28,0x09,0x00,0x06,0x01,0x09,0x03,
+0x26,0x00,0x02,0x11,0x09,0x3d,0x09,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_10, 8, (MRB_SYM(block), MRB_SYM(low), MRB_SYM(high), MRB_SYM(satisfied), MRB_SYM(mid), MRB_SYM(res), MRB_SYM(in_lower_half), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_10 = {
+  9,14,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_10,
+  gem_mrblib_mruby_array_ext_proc_pool_10,gem_mrblib_mruby_array_ext_proc_syms_10,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_10,
+  NULL,					/* debug_info */
+  247,1,10,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_11, 7, (MRB_SYM(keep_if), MRB_SYM(to_enum), MRB_SYM(size), MRB_OPSYM(aref), MRB_SYM(call), MRB_OPSYM(lshift), MRB_SYM(replace), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_11[97] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x07,0x02,0x27,0x07,0x00,0x09,0x10,0x08,0x00,0x2f,0x07,0x01,
+0x01,0x3d,0x07,0x52,0x03,0x00,0x06,0x04,0x30,0x07,0x02,0x01,0x05,0x07,0x01,0x07,0x04,0x01,0x08,0x05,
+0x4e,0x07,0x28,0x07,0x00,0x2a,0x00,0x01,0x08,0x04,0x2f,0x07,0x03,0x01,0x01,0x06,0x07,0x01,0x07,0x02,
+0x01,0x08,0x06,0x32,0x07,0x04,0x01,0x28,0x07,0x00,0x0a,0x01,0x07,0x03,0x01,0x08,0x06,0x32,0x07,0x05,
+0x01,0x49,0x04,0x07,0x01,0x26,0xff,0xca,0x01,0x08,0x03,0x2f,0x07,0x06,0x01,0x3d,0x07,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_11, 6, (MRB_SYM(block), MRB_SYM(result), MRB_SYM(idx), MRB_SYM(len), MRB_SYM(elem), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_11 = {
+  7,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_11,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_11,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_11,
+  NULL,					/* debug_info */
+  97,0,7,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_array_ext_proc_pool_12[1] = {
+{IREP_TT_STR|(20<<2), {"\x63\x61\x6e\x27\x74\x20\x6d\x6f\x64\x69\x66\x79\x20\x66\x72\x6f\x7a\x65\x6e\x20"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_12, 11, (MRB_SYM_B(select), MRB_SYM(to_enum), MRB_SYM_Q(frozen), MRB_SYM(FrozenError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(size), MRB_OPSYM(aref), MRB_SYM(call), MRB_OPSYM(lshift), MRB_SYM(replace), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_12[135] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x07,0x02,0x27,0x07,0x00,0x09,0x10,0x08,0x00,0x2f,0x07,0x01,
+0x01,0x3d,0x07,0x30,0x07,0x02,0x28,0x07,0x00,0x0f,0x1d,0x08,0x03,0x5c,0x09,0x00,0x30,0x0a,0x04,0x5d,
+0x09,0x2f,0x07,0x05,0x02,0x52,0x03,0x00,0x06,0x04,0x30,0x07,0x06,0x01,0x05,0x07,0x01,0x07,0x04,0x01,
+0x08,0x05,0x4e,0x07,0x28,0x07,0x00,0x2a,0x00,0x01,0x08,0x04,0x2f,0x07,0x07,0x01,0x01,0x06,0x07,0x01,
+0x07,0x02,0x01,0x08,0x06,0x32,0x07,0x08,0x01,0x28,0x07,0x00,0x0a,0x01,0x07,0x03,0x01,0x08,0x06,0x32,
+0x07,0x09,0x01,0x49,0x04,0x07,0x01,0x26,0xff,0xca,0x01,0x07,0x05,0x01,0x08,0x03,0x33,0x08,0x06,0x4d,
+0x07,0x28,0x07,0x00,0x01,0x40,0x01,0x08,0x03,0x2f,0x07,0x0a,0x01,0x3d,0x07,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_12, 6, (MRB_SYM(block), MRB_SYM(result), MRB_SYM(idx), MRB_SYM(len), MRB_SYM(elem), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_12 = {
+  7,12,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_12,
+  gem_mrblib_mruby_array_ext_proc_pool_12,gem_mrblib_mruby_array_ext_proc_syms_12,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_12,
+  NULL,					/* debug_info */
+  135,1,11,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_13, 5, (MRB_SYM(Integer), MRB_SYM(__ensure), MRB_OPSYM(aref), MRB_SYM(size), MRB_SYM(dig), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_13[70] = {
+0x39,0x04,0x10,0x00,0x1d,0x05,0x00,0x01,0x06,0x01,0x32,0x05,0x01,0x01,0x01,0x01,0x05,0x01,0x06,0x01,
+0x2f,0x05,0x02,0x01,0x01,0x04,0x05,0x01,0x05,0x02,0x33,0x05,0x03,0x06,0x06,0x50,0x05,0x28,0x05,0x00,
+0x18,0x01,0x05,0x04,0x01,0x06,0x05,0x29,0x06,0x00,0x0b,0x11,0x06,0x01,0x07,0x02,0x54,0x06,0x32,0x05,
+0x04,0x0f,0x26,0x00,0x03,0x01,0x05,0x04,0x3d,0x05,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_13, 4, (MRB_SYM(idx), MRB_SYM(args), MRB_SYM(n), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_13 = {
+  5,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_13,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_13,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_13,
+  NULL,					/* debug_info */
+  70,0,5,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_14, 3, (MRB_SYM(size), MRB_SYM(permutation), MRB_SYM(__combination), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_14[34] = {
+0x39,0x00,0x20,0x01,0x26,0x00,0x03,0x26,0x00,0x06,0x30,0x04,0x00,0x01,0x01,0x04,0x01,0x03,0x02,0x10,
+0x05,0x01,0x01,0x06,0x01,0x01,0x07,0x03,0x31,0x04,0x02,0x02,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_14, 3, (MRB_SYM(n), MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_14 = {
+  4,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_14,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_14,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_14,
+  NULL,					/* debug_info */
+  34,0,3,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_15, 2, (MRB_SYM(combination), MRB_SYM(__combination), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_15[22] = {
+0x39,0x04,0x00,0x01,0x01,0x03,0x02,0x10,0x05,0x00,0x01,0x06,0x01,0x01,0x07,0x03,0x31,0x04,0x01,0x02,
+0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_15, 3, (MRB_SYM(n), MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_15 = {
+  4,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_15,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_15,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_15,
+  NULL,					/* debug_info */
+  22,0,2,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_array_ext_proc_pool_378[1] = {
+{IREP_TT_STR|(20<<2), {"\x65\x6c\x65\x6d\x65\x6e\x74\x20\x73\x69\x7a\x65\x20\x64\x69\x66\x66\x65\x72\x73"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_378, 6, (MRB_SYM(Array), MRB_OPSYM(eqq), MRB_SYM(TypeError), MRB_SYM(raise), MRB_SYM(size), MRB_SYM(IndexError), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_378[76] = {
+0x39,0x04,0x00,0x00,0x1d,0x03,0x00,0x01,0x04,0x01,0x32,0x03,0x01,0x01,0x27,0x03,0x00,0x07,0x1d,0x04,
+0x02,0x2f,0x03,0x03,0x01,0x21,0x03,0x02,0x00,0x27,0x03,0x00,0x0a,0x01,0x03,0x01,0x33,0x03,0x04,0x22,
+0x03,0x02,0x00,0x21,0x03,0x02,0x00,0x01,0x04,0x01,0x33,0x04,0x04,0x4d,0x03,0x28,0x03,0x00,0x05,0x11,
+0x03,0x26,0x00,0x0a,0x1d,0x04,0x05,0x5c,0x05,0x00,0x2f,0x03,0x03,0x02,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_378, 2, (MRB_SYM(row), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_378 = {
+  3,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_378,
+  gem_mrblib_mruby_array_ext_proc_pool_378,gem_mrblib_mruby_array_ext_proc_syms_378,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_378,
+  NULL,					/* debug_info */
+  76,1,6,0,0
+};
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_382[15] = {
+0x39,0x04,0x00,0x00,0x01,0x03,0x01,0x21,0x04,0x01,0x00,0x23,0x03,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_382, 2, (MRB_SYM(row), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_382 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_382,
+  NULL,NULL,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_382,
+  NULL,					/* debug_info */
+  15,0,0,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_array_ext_proc_reps_379[1] = {
+  &gem_mrblib_mruby_array_ext_proc_irep_382,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_379, 1, (MRB_SYM(map), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_379[13] = {
+0x39,0x04,0x00,0x00,0x62,0x04,0x00,0x31,0x03,0x00,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_379, 2, (MRB_SYM(column_index), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_379 = {
+  3,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_379,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_379,gem_mrblib_mruby_array_ext_proc_reps_379,
+  gem_mrblib_mruby_array_ext_proc_lv_379,
+  NULL,					/* debug_info */
+  13,0,1,1,0
+};
+static const mrb_irep *gem_mrblib_mruby_array_ext_proc_reps_16[2] = {
+  &gem_mrblib_mruby_array_ext_proc_irep_378,
+  &gem_mrblib_mruby_array_ext_proc_irep_379,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_16, 4, (MRB_SYM_Q(empty), MRB_SYM(each), MRB_SYM(Array), MRB_SYM(new), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_16[40] = {
+0x39,0x00,0x00,0x00,0x30,0x03,0x00,0x28,0x03,0x00,0x05,0x52,0x03,0x00,0x3d,0x03,0x11,0x02,0x62,0x04,
+0x00,0x31,0x03,0x01,0x00,0x1d,0x03,0x02,0x01,0x04,0x02,0x62,0x05,0x01,0x34,0x03,0x03,0x01,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_16, 2, (MRB_SYM(column_count), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_16 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_16,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_16,gem_mrblib_mruby_array_ext_proc_reps_16,
+  gem_mrblib_mruby_array_ext_proc_lv_16,
+  NULL,					/* debug_info */
+  40,0,4,2,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_array_ext_proc_pool_408[3] = {
+{IREP_TT_STR|(19<<2), {"\x77\x72\x6f\x6e\x67\x20\x65\x6c\x65\x6d\x65\x6e\x74\x20\x74\x79\x70\x65\x20"}},
+{IREP_TT_STR|(36<<2), {"\x77\x72\x6f\x6e\x67\x20\x61\x72\x72\x61\x79\x20\x6c\x65\x6e\x67\x74\x68\x20\x28\x65\x78\x70\x65\x63\x74\x65\x64\x20\x32\x2c\x20\x77\x61\x73\x20"}},
+{IREP_TT_STR|(1<<2), {"\x29"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_408, 8, (MRB_SYM(call), MRB_SYM(Array), MRB_OPSYM(eqq), MRB_SYM(TypeError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(length), MRB_SYM(ArgumentError), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_408[116] = {
+0x39,0x04,0x00,0x00,0x21,0x03,0x02,0x00,0x28,0x03,0x00,0x0e,0x21,0x03,0x02,0x00,0x01,0x04,0x01,0x32,
+0x03,0x00,0x01,0x01,0x01,0x03,0x1d,0x03,0x01,0x01,0x04,0x01,0x32,0x03,0x02,0x01,0x27,0x03,0x00,0x12,
+0x1d,0x04,0x03,0x5c,0x05,0x00,0x01,0x06,0x01,0x33,0x06,0x04,0x5d,0x05,0x2f,0x03,0x05,0x02,0x01,0x03,
+0x01,0x33,0x03,0x06,0x08,0x04,0x4d,0x03,0x27,0x03,0x00,0x17,0x1d,0x04,0x07,0x5c,0x05,0x01,0x01,0x06,
+0x01,0x33,0x06,0x06,0x5d,0x05,0x5c,0x06,0x02,0x5d,0x05,0x2f,0x03,0x05,0x02,0x21,0x04,0x03,0x00,0x24,
+0x05,0x01,0x01,0x06,0x01,0x07,0x07,0x23,0x06,0x01,0x03,0x06,0x25,0x04,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_408, 2, (MRB_SYM(v), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_408 = {
+  3,9,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_408,
+  gem_mrblib_mruby_array_ext_proc_pool_408,gem_mrblib_mruby_array_ext_proc_syms_408,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_408,
+  NULL,					/* debug_info */
+  116,3,8,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_array_ext_proc_reps_17[1] = {
+  &gem_mrblib_mruby_array_ext_proc_irep_408,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_17, 1, (MRB_SYM(each), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_17[19] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x5e,0x03,0x00,0x62,0x05,0x00,0x31,0x04,0x00,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_17, 3, (MRB_SYM(blk), MRB_SYM(h), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_17 = {
+  4,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_17,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_17,gem_mrblib_mruby_array_ext_proc_reps_17,
+  gem_mrblib_mruby_array_ext_proc_lv_17,
+  NULL,					/* debug_info */
+  19,0,1,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_434, 1, (MRB_SYM(fetch), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_434[17] = {
+0x39,0x04,0x00,0x00,0x01,0x04,0x01,0x21,0x05,0x03,0x00,0x31,0x03,0x00,0x01,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_434, 2, (MRB_SYM(i), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_434 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_434,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_434,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_434,
+  NULL,					/* debug_info */
+  17,0,1,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_435, 2, (MRB_SYM(NONE), MRB_SYM(__fetch), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_435[19] = {
+0x39,0x04,0x00,0x00,0x01,0x04,0x01,0x1d,0x05,0x00,0x1d,0x06,0x00,0x2f,0x03,0x01,0x03,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_435, 2, (MRB_SYM(i), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_435 = {
+  3,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_435,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_435,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_435,
+  NULL,					/* debug_info */
+  19,0,2,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_array_ext_proc_reps_18[2] = {
+  &gem_mrblib_mruby_array_ext_proc_irep_434,
+  &gem_mrblib_mruby_array_ext_proc_irep_435,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_18, 1, (MRB_SYM(map), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_18[39] = {
+0x39,0x00,0x10,0x01,0x01,0x03,0x02,0x01,0x04,0x03,0x28,0x04,0x00,0x0d,0x01,0x04,0x01,0x62,0x05,0x00,
+0x34,0x04,0x00,0x00,0x26,0x00,0x0a,0x01,0x04,0x01,0x62,0x05,0x01,0x34,0x04,0x00,0x00,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_18, 3, (MRB_SYM(idx), MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_18 = {
+  4,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_18,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_18,gem_mrblib_mruby_array_ext_proc_reps_18,
+  gem_mrblib_mruby_array_ext_proc_lv_18,
+  NULL,					/* debug_info */
+  39,0,1,2,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_19, 2, (MRB_SYM(__product_generate), MRB_SYM(__product_next), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_19[68] = {
+0x39,0x00,0x10,0x01,0x01,0x03,0x02,0x01,0x07,0x01,0x01,0x08,0x03,0x31,0x06,0x00,0x01,0x01,0x04,0x06,
+0x01,0x06,0x03,0x27,0x06,0x00,0x02,0x3d,0x04,0x01,0x06,0x04,0x28,0x06,0x00,0x1f,0x01,0x07,0x01,0x01,
+0x08,0x04,0x2f,0x06,0x01,0x02,0x01,0x05,0x06,0x28,0x06,0x00,0x0e,0x00,0x01,0x07,0x05,0x44,0x06,0x04,
+0x00,0x36,0x06,0x01,0x26,0xff,0xe1,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_19, 5, (MRB_SYM(arys), MRB_SYM(block), MRB_SYM(gen), MRB_SYM(group), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_19 = {
+  6,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_19,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_19,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_19,
+  NULL,					/* debug_info */
+  68,0,2,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_20, 2, (MRB_SYM(repeated_combination), MRB_SYM(__combination), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_20[22] = {
+0x39,0x04,0x00,0x01,0x01,0x03,0x02,0x10,0x05,0x00,0x01,0x06,0x01,0x01,0x07,0x03,0x31,0x04,0x01,0x02,
+0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_20, 3, (MRB_SYM(n), MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_20 = {
+  4,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_20,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_20,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_20,
+  NULL,					/* debug_info */
+  22,0,2,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_21, 2, (MRB_SYM(repeated_permutation), MRB_SYM(__combination), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_21[22] = {
+0x39,0x04,0x00,0x01,0x01,0x03,0x02,0x10,0x05,0x00,0x01,0x06,0x01,0x01,0x07,0x03,0x31,0x04,0x01,0x02,
+0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_21, 3, (MRB_SYM(n), MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_21 = {
+  4,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_21,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_21,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_21,
+  NULL,					/* debug_info */
+  22,0,2,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_22, 8, (MRB_SYM(Integer), MRB_SYM(__ensure), MRB_SYM(to_enum), MRB_OPSYM(eqq), MRB_SYM(size), MRB_OPSYM(aref), MRB_SYM(__combination_init), MRB_SYM(__combination_next), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_22[178] = {
+0x39,0x08,0x00,0x01,0x01,0x04,0x03,0x1d,0x08,0x00,0x01,0x09,0x02,0x32,0x08,0x01,0x01,0x01,0x02,0x08,
+0x01,0x08,0x04,0x27,0x08,0x00,0x0c,0x01,0x09,0x01,0x01,0x0a,0x02,0x2f,0x08,0x02,0x02,0x3d,0x08,0x01,
+0x08,0x02,0x06,0x09,0x01,0x0a,0x08,0x32,0x09,0x03,0x01,0x27,0x09,0x00,0x03,0x26,0x00,0x0d,0x52,0x0a,
+0x00,0x44,0x09,0x10,0x00,0x36,0x09,0x01,0x26,0x00,0x6a,0x07,0x09,0x01,0x0a,0x08,0x32,0x09,0x03,0x01,
+0x27,0x09,0x00,0x03,0x26,0x00,0x2a,0x06,0x05,0x01,0x09,0x05,0x30,0x0a,0x04,0x4e,0x09,0x28,0x09,0x00,
+0x19,0x00,0x01,0x0b,0x05,0x2f,0x0a,0x05,0x01,0x52,0x0a,0x01,0x44,0x09,0x10,0x00,0x36,0x09,0x01,0x49,
+0x05,0x09,0x01,0x26,0xff,0xdb,0x26,0x00,0x30,0x01,0x0a,0x01,0x01,0x0b,0x02,0x2f,0x09,0x06,0x02,0x01,
+0x06,0x09,0x28,0x09,0x00,0x1c,0x01,0x0a,0x06,0x2f,0x09,0x07,0x01,0x01,0x07,0x09,0x28,0x09,0x00,0x0e,
+0x00,0x01,0x0a,0x07,0x44,0x09,0x10,0x00,0x36,0x09,0x01,0x26,0xff,0xe4,0x26,0x00,0x00,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_22, 7, (MRB_SYM(mode), MRB_SYM(k), MRB_SYM(block), MRB_SYM(i), MRB_SYM(state), MRB_SYM(tmp), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_22 = {
+  8,13,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_22,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_22,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_22,
+  NULL,					/* debug_info */
+  178,0,8,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_23, 1, (MRB_SYM(__max), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_23[28] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x03,0x02,0x28,0x03,0x00,0x09,0x01,0x04,0x01,0x37,0x03,0x00,
+0x26,0x00,0x03,0x30,0x03,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_23, 2, (MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_23 = {
+  3,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_23,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_23,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_23,
+  NULL,					/* debug_info */
+  28,0,1,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_24, 1, (MRB_SYM(__min), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_24[28] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x03,0x02,0x28,0x03,0x00,0x09,0x01,0x04,0x01,0x37,0x03,0x00,
+0x26,0x00,0x03,0x30,0x03,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_24, 2, (MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_24 = {
+  3,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_24,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_24,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_24,
+  NULL,					/* debug_info */
+  28,0,1,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_25, 5, (MRB_SYM(find), MRB_SYM(to_enum), MRB_SYM(size), MRB_OPSYM(aref), MRB_SYM(call), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_25[103] = {
+0x39,0x00,0x20,0x01,0x26,0x00,0x03,0x26,0x00,0x02,0x11,0x01,0x01,0x03,0x02,0x01,0x07,0x03,0x27,0x07,
+0x00,0x0c,0x10,0x08,0x00,0x01,0x09,0x01,0x2f,0x07,0x01,0x02,0x3d,0x07,0x06,0x04,0x30,0x07,0x02,0x01,
+0x05,0x07,0x01,0x07,0x04,0x01,0x08,0x05,0x4e,0x07,0x28,0x07,0x00,0x22,0x00,0x01,0x08,0x04,0x2f,0x07,
+0x03,0x01,0x01,0x06,0x07,0x01,0x07,0x03,0x01,0x08,0x06,0x32,0x07,0x04,0x01,0x28,0x07,0x00,0x02,0x3e,
+0x06,0x49,0x04,0x07,0x01,0x26,0xff,0xd2,0x01,0x07,0x01,0x01,0x08,0x07,0x29,0x08,0x00,0x03,0x33,0x07,
+0x04,0x3d,0x07,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_25, 6, (MRB_SYM(ifnone), MRB_SYM(block), MRB_SYM(idx), MRB_SYM(len), MRB_SYM(elem), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_25 = {
+  7,11,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_25,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_25,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_25,
+  NULL,					/* debug_info */
+  103,0,5,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_26, 5, (MRB_SYM(rfind), MRB_SYM(to_enum), MRB_SYM(size), MRB_OPSYM(aref), MRB_SYM(call), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_26[103] = {
+0x39,0x00,0x20,0x01,0x26,0x00,0x03,0x26,0x00,0x02,0x11,0x01,0x01,0x03,0x02,0x01,0x06,0x03,0x27,0x06,
+0x00,0x0c,0x10,0x07,0x00,0x01,0x08,0x01,0x2f,0x06,0x01,0x02,0x3d,0x06,0x30,0x06,0x02,0x48,0x06,0x01,
+0x01,0x04,0x06,0x01,0x06,0x04,0x06,0x07,0x51,0x06,0x28,0x06,0x00,0x22,0x00,0x01,0x07,0x04,0x2f,0x06,
+0x03,0x01,0x01,0x05,0x06,0x01,0x06,0x03,0x01,0x07,0x05,0x32,0x06,0x04,0x01,0x28,0x06,0x00,0x02,0x3e,
+0x05,0x4a,0x04,0x06,0x01,0x26,0xff,0xd3,0x01,0x06,0x01,0x01,0x07,0x06,0x29,0x07,0x00,0x03,0x33,0x06,
+0x04,0x3d,0x06,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_lv_26, 5, (MRB_SYM(ifnone), MRB_SYM(block), MRB_SYM(idx), MRB_SYM(elem), ), const);
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_26 = {
+  6,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_26,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_26,NULL,
+  gem_mrblib_mruby_array_ext_proc_lv_26,
+  NULL,					/* debug_info */
+  103,0,5,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_array_ext_proc_reps_1[25] = {
+  &gem_mrblib_mruby_array_ext_proc_irep_2,
+  &gem_mrblib_mruby_array_ext_proc_irep_3,
+  &gem_mrblib_mruby_array_ext_proc_irep_4,
+  &gem_mrblib_mruby_array_ext_proc_irep_5,
+  &gem_mrblib_mruby_array_ext_proc_irep_6,
+  &gem_mrblib_mruby_array_ext_proc_irep_7,
+  &gem_mrblib_mruby_array_ext_proc_irep_8,
+  &gem_mrblib_mruby_array_ext_proc_irep_9,
+  &gem_mrblib_mruby_array_ext_proc_irep_10,
+  &gem_mrblib_mruby_array_ext_proc_irep_11,
+  &gem_mrblib_mruby_array_ext_proc_irep_12,
+  &gem_mrblib_mruby_array_ext_proc_irep_13,
+  &gem_mrblib_mruby_array_ext_proc_irep_14,
+  &gem_mrblib_mruby_array_ext_proc_irep_15,
+  &gem_mrblib_mruby_array_ext_proc_irep_16,
+  &gem_mrblib_mruby_array_ext_proc_irep_17,
+  &gem_mrblib_mruby_array_ext_proc_irep_18,
+  &gem_mrblib_mruby_array_ext_proc_irep_19,
+  &gem_mrblib_mruby_array_ext_proc_irep_20,
+  &gem_mrblib_mruby_array_ext_proc_irep_21,
+  &gem_mrblib_mruby_array_ext_proc_irep_22,
+  &gem_mrblib_mruby_array_ext_proc_irep_23,
+  &gem_mrblib_mruby_array_ext_proc_irep_24,
+  &gem_mrblib_mruby_array_ext_proc_irep_25,
+  &gem_mrblib_mruby_array_ext_proc_irep_26,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_1, 30, (MRB_SYM_B(uniq), MRB_SYM(uniq), MRB_SYM(reverse_each), MRB_SYM(fetch), MRB_SYM(fill), MRB_SYM(delete_if), MRB_SYM_B(reject), MRB_SYM(bsearch), MRB_SYM(bsearch_index), MRB_SYM(keep_if), MRB_SYM_B(select), MRB_SYM(dig), MRB_SYM(permutation), MRB_SYM(combination), MRB_SYM(transpose), MRB_SYM(to_h), MRB_SYM(append), MRB_SYM(push), MRB_SYM(prepend), MRB_SYM(unshift), MRB_SYM_B(filter), MRB_SYM(fetch_values), MRB_SYM(product), MRB_SYM(repeated_combination), MRB_SYM(repeated_permutation), MRB_SYM(__combination), MRB_SYM(max), MRB_SYM(min), MRB_SYM(find), MRB_SYM(rfind), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_1[111] = {
+0x6b,0x01,0x00,0x00,0x6b,0x01,0x01,0x01,0x6b,0x01,0x02,0x02,0x6b,0x01,0x03,0x03,0x6b,0x01,0x04,0x04,
+0x6b,0x01,0x05,0x05,0x6b,0x01,0x06,0x06,0x6b,0x01,0x07,0x07,0x6b,0x01,0x08,0x08,0x6b,0x01,0x09,0x09,
+0x6b,0x01,0x0a,0x0a,0x6b,0x01,0x0b,0x0b,0x6b,0x01,0x0c,0x0c,0x6b,0x01,0x0d,0x0d,0x6b,0x01,0x0e,0x0e,
+0x6b,0x01,0x0f,0x0f,0x6d,0x10,0x11,0x6d,0x12,0x13,0x6d,0x14,0x0a,0x6b,0x01,0x15,0x10,0x6b,0x01,0x16,
+0x11,0x6b,0x01,0x17,0x12,0x6b,0x01,0x18,0x13,0x6b,0x01,0x19,0x14,0x6b,0x01,0x1a,0x15,0x6b,0x01,0x1b,
+0x16,0x6b,0x01,0x1c,0x17,0x6b,0x01,0x1d,0x18,0x3d,0x01,};
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_1 = {
+  1,2,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_1,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_1,gem_mrblib_mruby_array_ext_proc_reps_1,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  111,0,30,25,0
+};
+static const mrb_irep *gem_mrblib_mruby_array_ext_proc_reps_0[1] = {
+  &gem_mrblib_mruby_array_ext_proc_irep_1,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_array_ext_proc_syms_0, 1, (MRB_SYM(Array), ), const);
+static const mrb_code gem_mrblib_mruby_array_ext_proc_iseq_0[13] = {
+0x11,0x01,0x11,0x02,0x67,0x01,0x00,0x69,0x01,0x00,0x3d,0x01,0x76,};
+static const mrb_irep gem_mrblib_mruby_array_ext_proc_irep_0 = {
+  1,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_array_ext_proc_iseq_0,
+  NULL,gem_mrblib_mruby_array_ext_proc_syms_0,gem_mrblib_mruby_array_ext_proc_reps_0,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  13,0,1,1,0
+};
+static
+const struct RProc gem_mrblib_mruby_array_ext_proc[] = {{
+NULL,MRB_TT_PROC,MRB_GC_RED,MRB_OBJ_IS_FROZEN,0,{&gem_mrblib_mruby_array_ext_proc_irep_0},NULL,{NULL},
+}};
+static void
+gem_mrblib_mruby_array_ext_proc_init_syms(mrb_state *mrb)
+{
+}
+void mrb_mruby_array_ext_gem_init(mrb_state *mrb);
+void mrb_mruby_array_ext_gem_final(mrb_state *mrb);
+
+void GENERATED_TMP_mrb_mruby_array_ext_gem_init(mrb_state *mrb) {
+  gem_mrblib_mruby_array_ext_proc_init_syms(mrb);
+  mrb_mruby_array_ext_gem_init(mrb);
+  mrb_load_proc(mrb, gem_mrblib_mruby_array_ext_proc);
+}
+
+void GENERATED_TMP_mrb_mruby_array_ext_gem_final(mrb_state *mrb) {
+  mrb_mruby_array_ext_gem_final(mrb);
+}
+
+/* Cleanup macros from mruby-array-ext to avoid conflicts */
+#ifdef mrb_stat
+#undef mrb_stat
+#endif
+#ifdef mrb_lstat
+#undef mrb_lstat
+#endif
+#ifdef mrb_fstat
+#undef mrb_fstat
+#endif
+#ifdef lesser
+#undef lesser
+#endif
+#ifdef greater
+#undef greater
+#endif
+#ifdef CASE
+#undef CASE
+#endif
+#ifdef NEXT
+#undef NEXT
+#endif
+#ifdef JUMP
+#undef JUMP
+#endif
+#ifdef CALL
+#undef CALL
+#endif
+#ifdef node_type
+#undef node_type
+#endif
+#ifdef push
+#undef push
+#endif
+#ifdef pop
+#undef pop
+#endif
+#ifdef peek
+#undef peek
+#endif
+
+/* ======== mruby-hash-ext: src/hash_ext.c ======== */
+/*
+** hash.c - Hash class
+**
+** See Copyright Notice in mruby.h
+*/
+
+// #include <mruby.h> - in amalgam header
+// #include <mruby/array.h> - in amalgam header
+// #include <mruby/hash.h> - in amalgam header
+// #include <mruby/class.h> - in amalgam header
+// #include <mruby/internal.h> - in amalgam header
+
+/*
+ * call-seq:
+ *   hsh.values_at(key, ...)   -> array
+ *
+ * Return an array containing the values associated with the given keys.
+ * Also see `Hash.select`.
+ *
+ *   h = { "cat" => "feline", "dog" => "canine", "cow" => "bovine" }
+ *   h.values_at("cow", "cat")  #=> ["bovine", "feline"]
+ */
+
+static mrb_value
+hash_values_at(mrb_state *mrb, mrb_value hash)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+
+  mrb_get_args(mrb, "*", &argv, &argc);
+  mrb_value result = mrb_ary_new_capa(mrb, argc);
+  if (argc == 0) return result;
+
+  /* a key's #hash and #eql? must not reach the result being filled */
+  mrb_ary_ptr(result)->c = NULL; /* hide from ObjectSpace.each_object */
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 0; i < argc; i++) {
+    mrb_ary_push(mrb, result, mrb_hash_get(mrb, hash, argv[i]));
+    mrb_gc_arena_restore(mrb, ai);
+  }
+  mrb_ary_ptr(result)->c = mrb->array_class;
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     hsh.slice(*keys) -> a_hash
+ *
+ *  Returns a hash containing only the given keys and their values.
+ *
+ *     h = { a: 100, b: 200, c: 300 }
+ *     h.slice(:a)           #=> {:a=>100}
+ *     h.slice(:b, :c, :d)   #=> {:b=>200, :c=>300}
+ */
+static mrb_value
+hash_slice(mrb_state *mrb, mrb_value hash)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+
+  mrb_get_args(mrb, "*", &argv, &argc);
+  mrb_value result = mrb_hash_new_capa(mrb, argc);
+  if (argc == 0) return result; /* empty hash */
+  /* a key's #hash and #eql? must not reach the result being filled */
+  mrb_hash_ptr(result)->c = NULL; /* hide from ObjectSpace.each_object */
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 0; i < argc; i++) {
+    mrb_value key = argv[i];
+    mrb_value val;
+
+    val = mrb_hash_fetch(mrb, hash, key, mrb_undef_value());
+    if (!mrb_undef_p(val)) {
+      /* On the arena for the set: it asks the key for its hash code, and Ruby
+         there can delete the pair out of `hash`, after which the value is held
+         by this frame alone, which the GC does not scan. */
+      mrb_gc_protect(mrb, val);
+      mrb_hash_set(mrb, result, key, val);
+    }
+    mrb_gc_arena_restore(mrb, ai);
+  }
+  mrb_hash_ptr(result)->c = mrb->hash_class;
+  return result;
+}
+
+struct slice_bang_i_arg {
+  mrb_value keep_keys;
+  mrb_value keys_to_remove;
+};
+
+/*
+ * Iterator for `slice!`.
+ *
+ * Iterates over a hash, identifying keys that are not present in the `keep_keys`
+ * hash. Keys identified for removal are appended to the `keys_to_remove` array.
+ *
+ * @param mrb   The mruby state.
+ * @param key   The key of the current hash entry.
+ * @param val   The value of the current hash entry (unused).
+ * @param data  A pointer to a `slice_bang_i_arg` struct, which contains
+ *              `keep_keys` and `keys_to_remove`.
+ * @return      Always returns `0` to ensure the iteration continues over all
+ *              hash entries.
+ */
+static int
+slice_bang_i(mrb_state *mrb, mrb_value key, mrb_value val, void *data)
+{
+  struct slice_bang_i_arg *args = (struct slice_bang_i_arg *)data;
+  int ai = mrb_gc_arena_save(mrb);
+  /* On the arena for the lookup: it asks the key for its hash code and its
+     eql?, and Ruby there can delete this pair from the hash being walked. The
+     push then allocates, so the key has to stay reachable until the array
+     holds it, and this frame is all that holds it in between. */
+  mrb_gc_protect(mrb, key);
+  if (!mrb_hash_key_p(mrb, args->keep_keys, key)) {
+    mrb_ary_push(mrb, args->keys_to_remove, key);
+  }
+  mrb_gc_arena_restore(mrb, ai);
+  return 0; /* Continue iteration */
+}
+
+/*
+ *  call-seq:
+ *     hsh.slice!(*keys) -> a_hash
+ *
+ *  Deletes keys from hsh that are not in `keys`.
+ *  Returns a new hash containing the deleted key-value pairs.
+ *
+ *     h = { a: 1, b: 2, c: 3, d: 4 }
+ *     h.slice!(:a, :c) #=> { b: 2, d: 4 }
+ *     h                #=> { a: 1, c: 3 }
+ */
+static mrb_value
+hash_slice_bang(mrb_state *mrb, mrb_value self)
+{
+  struct slice_bang_i_arg args;
+  const mrb_value *argv;
+  mrb_int argc;
+
+  mrb_get_args(mrb, "*", &argv, &argc);
+
+  /* A key's #hash and #eql? run Ruby, which must not reach what is built
+     here: the record of the keys to keep or to remove, or the result. */
+  args.keep_keys = mrb_hash_new_capa(mrb, argc);
+  mrb_hash_ptr(args.keep_keys)->c = NULL; /* hide from ObjectSpace.each_object */
+  for (mrb_int i = 0; i < argc; i++) {
+    mrb_hash_set(mrb, args.keep_keys, argv[i], mrb_true_value());
+  }
+
+  args.keys_to_remove = mrb_ary_new(mrb);
+  mrb_ary_ptr(args.keys_to_remove)->c = NULL;
+  mrb_hash_foreach(mrb, mrb_hash_ptr(self), slice_bang_i, &args);
+
+  mrb_int len = RARRAY_LEN(args.keys_to_remove);
+  mrb_value removed_hash = mrb_hash_new_capa(mrb, len);
+  mrb_hash_ptr(removed_hash)->c = NULL;
+  int ai = mrb_gc_arena_save(mrb);
+  for (mrb_int i = 0; i < len; i++) {
+    mrb_value key = mrb_ary_ref(mrb, args.keys_to_remove, i);
+    mrb_value val = mrb_hash_delete_key(mrb, self, key);
+    /* the delete has taken the pair out of `self`, so this frame is what holds
+       the value while the set asks the key for its hash code */
+    mrb_gc_protect(mrb, val);
+    mrb_hash_set(mrb, removed_hash, key, val);
+    mrb_gc_arena_restore(mrb, ai);
+  }
+  mrb_hash_ptr(removed_hash)->c = mrb->hash_class;
+
+  return removed_hash;
+}
+
+/*
+ *  call-seq:
+ *     hsh.except(*keys) -> a_hash
+ *
+ *  Returns a hash excluding the given keys and their values.
+ *
+ *     h = { a: 100, b: 200, c: 300 }
+ *     h.except(:a)          #=> {:b=>200, :c=>300}
+ *     h.except(:b, :c, :d)  #=> {:a=>100}
+ */
+static mrb_value
+hash_except(mrb_state *mrb, mrb_value hash)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+
+  mrb_get_args(mrb, "*", &argv, &argc);
+  /* build a plain Hash instead of a dup: as in CRuby, the receiver's class
+     and default value do not carry over to the result */
+  mrb_value result = mrb_hash_new_capa(mrb, mrb_hash_size(mrb, hash));
+  /* a key's #hash and #eql? must not reach the result being filled */
+  mrb_hash_ptr(result)->c = NULL; /* hide from ObjectSpace.each_object */
+  mrb_hash_merge(mrb, result, hash);
+  for (mrb_int i = 0; i < argc; i++) {
+    mrb_hash_delete_key(mrb, result, argv[i]);
+  }
+  mrb_hash_ptr(result)->c = mrb->hash_class;
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     Hash[ key, value, ... ] -> new_hash
+ *     Hash[ [ [key, value], ... ] ] -> new_hash
+ *     Hash[ object ] -> new_hash
+ *
+ *  Creates a new hash populated with the given objects.
+ *
+ *  Similar to the literal `{ _key_ => _value_, ... }`. In the first
+ *  form, keys and values occur in pairs, so there must be an even number of
+ *  arguments.
+ *
+ *  The second and third form take a single argument which is either an array
+ *  of key-value pairs or an object convertible to a hash.
+ *
+ *     Hash["a", 100, "b", 200] #=> {"a"=>100, "b"=>200}
+ *     Hash[ [ ["a", 100], ["b", 200] ] ] #=> {"a"=>100, "b"=>200}
+ *     Hash["a" => 100, "b" => 200] #=> {"a"=>100, "b"=>200}
+ */
+static mrb_value
+hash_s_create(mrb_state *mrb, mrb_value klass)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+  mrb_value hash;
+
+  mrb_get_args(mrb, "*", &argv, &argc);
+
+  if (argc == 1) {
+    mrb_value obj = argv[0];
+
+    /* Case 1: Hash argument - copy constructor */
+    if (mrb_hash_p(obj)) {
+      hash = mrb_hash_new(mrb);
+      mrb_hash_ptr(hash)->c = NULL; /* hide from ObjectSpace.each_object */
+      mrb_hash_merge(mrb, hash, obj);
+      /* the class is set here, a subclass's included */
+      mrb_obj_ptr(hash)->c = mrb_class_ptr(klass);
+      return hash;
+    }
+
+    /* Case 2: Array argument with nested arrays */
+    if (mrb_array_p(obj)) {
+      mrb_int ary_len = RARRAY_LEN(obj);
+      hash = mrb_hash_new_capa(mrb, ary_len);
+      mrb_hash_ptr(hash)->c = NULL; /* hide from ObjectSpace.each_object */
+      int ai = mrb_gc_arena_save(mrb);
+
+      for (mrb_int i = 0; i < ary_len; i++) {
+        mrb_value elem = mrb_ary_ref(mrb, obj, i);
+        mrb_value key = mrb_nil_value(), val = mrb_nil_value();
+
+        if (!mrb_array_p(elem)) {
+          mrb_raisef(mrb, E_ARGUMENT_ERROR,
+                     "wrong element type %C (expected array)", mrb_obj_class(mrb, elem));
+        }
+
+        mrb_int elem_len = RARRAY_LEN(elem);
+
+        switch (elem_len) {
+        case 2:
+          key = mrb_ary_ref(mrb, elem, 0);
+          val = mrb_ary_ref(mrb, elem, 1);
+          break;
+        case 1:
+          key = mrb_ary_ref(mrb, elem, 0);
+          val = mrb_nil_value();
+          break;
+        case 0:
+        default:
+          mrb_raisef(mrb, E_ARGUMENT_ERROR,
+                     "invalid number of elements (%i for 1..2)", elem_len);
+        }
+
+        /* On the arena for the set: it asks the key for its eql?, and Ruby
+           there can empty `obj`, after which the pair is held by this frame
+           alone, which the GC does not scan. */
+        mrb_gc_protect(mrb, key);
+        mrb_gc_protect(mrb, val);
+        mrb_hash_set(mrb, hash, key, val);
+        mrb_gc_arena_restore(mrb, ai);
+      }
+      /* the class is set here, a subclass's included */
+      mrb_obj_ptr(hash)->c = mrb_class_ptr(klass);
+      return hash;
+    }
+  }
+
+  /* Case 3: Multiple arguments as key-value pairs */
+  if (argc % 2 != 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "odd number of arguments for Hash");
+  }
+
+  hash = mrb_hash_new_capa(mrb, argc / 2);
+  /* a key's #hash and #eql? must not reach the hash being filled */
+  mrb_hash_ptr(hash)->c = NULL; /* hide from ObjectSpace.each_object */
+  for (mrb_int i = 0; i < argc; i += 2) {
+    mrb_hash_set(mrb, hash, argv[i], argv[i + 1]);
+  }
+
+  /* the class is set here, a subclass's included */
+  mrb_obj_ptr(hash)->c = mrb_class_ptr(klass);
+
+  return hash;
+}
+
+/* Data structure for hash_key search */
+struct key_search {
+  mrb_value target;
+  mrb_value result;
+  mrb_bool found;
+};
+
+/*
+ * Iterator for `key`.
+ *
+ * This function is designed to be used with `mrb_hash_foreach`. It iterates
+ * over hash entries to find a key that corresponds to a specific target value.
+ *
+ * When a match is found, it stores the key, sets a flag, and stops the
+ * iteration.
+ *
+ * @param mrb    The mruby state.
+ * @param key    The key of the current hash entry.
+ * @param val    The value of the current hash entry.
+ * @param data   A pointer to a `key_search` struct, which contains the
+ *               target value and holds the result.
+ * @return       Returns `1` to stop the iteration once a match is found,
+ *               otherwise returns `0` to continue.
+ */
+static int
+hash_key_i(mrb_state *mrb, mrb_value key, mrb_value val, void *data)
+{
+  struct key_search *search = (struct key_search*)data;
+  int ai = mrb_gc_arena_save(mrb);
+  /* On the arena for the comparison: the `==` below runs Ruby, and it can
+     delete this pair from the hash being walked, after which the key is held
+     by this frame alone, which the GC does not scan. A match leaves it on the
+     arena, since what carries it from here is the answer in C. */
+  mrb_gc_protect(mrb, key);
+  if (mrb_equal(mrb, val, search->target)) {
+    search->result = key;
+    search->found = TRUE;
+    return 1; /* Stop iteration */
+  }
+  mrb_gc_arena_restore(mrb, ai);
+  return 0; /* Continue iteration */
+}
+
+/*
+ *  call-seq:
+ *     hsh.key(value)    -> key
+ *
+ *  Returns the key of an occurrence of a given value. If the value is
+ *  not found, returns `nil`.
+ *
+ *     h = { "a" => 100, "b" => 200, "c" => 300, "d" => 300 }
+ *     h.key(200)   #=> "b"
+ *     h.key(300)   #=> "c" or "d"
+ *     h.key(999)   #=> nil
+ */
+static mrb_value
+hash_key(mrb_state *mrb, mrb_value hash)
+{
+  mrb_value val;
+  struct key_search search;
+
+  mrb_get_args(mrb, "o", &val);
+
+  search.target = val;
+  search.result = mrb_nil_value();
+  search.found = FALSE;
+
+  mrb_hash_foreach(mrb, mrb_hash_ptr(hash), hash_key_i, &search);
+
+  return search.found ? search.result : mrb_nil_value();
+}
+
+/*
+ *  call-seq:
+ *     hsh.__merge(*others) -> hsh
+ *
+ *  Merges multiple hashes into hsh. This is an internal method
+ *  used by merge! for non-block cases.
+ *
+ *  Raises ArgumentError if no arguments given.
+ *  Raises TypeError if any argument is not a Hash.
+ *
+ *     h = { a: 1, b: 2 }
+ *     h.__merge({ c: 3 }, { d: 4 })  #=> { a: 1, b: 2, c: 3, d: 4 }
+ */
+static mrb_value
+hash_merge(mrb_state *mrb, mrb_value hash)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+
+  mrb_get_args(mrb, "*", &argv, &argc);
+
+  /* Validate arguments */
+  if (argc == 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "wrong number of arguments (given 0, expected 1+)");
+  }
+
+  /* Merge multiple hashes in C */
+  for (mrb_int i = 0; i < argc; i++) {
+    if (!mrb_hash_p(argv[i])) {
+      mrb_raisef(mrb, E_TYPE_ERROR, "no implicit conversion of %C into Hash",
+                 mrb_obj_class(mrb, argv[i]));
+    }
+    mrb_hash_merge(mrb, hash, argv[i]);
+  }
+
+  return hash;
+}
+
+static const mrb_mt_entry hash_ext_rom_entries[] = {
+  MRB_MT_ENTRY(hash_values_at, MRB_SYM(values_at), MRB_ARGS_ANY()),
+  MRB_MT_ENTRY(hash_slice,     MRB_SYM(slice), MRB_ARGS_ANY()),
+  MRB_MT_ENTRY(hash_slice_bang, MRB_SYM_B(slice), MRB_ARGS_ANY()),
+  MRB_MT_ENTRY(hash_except,    MRB_SYM(except), MRB_ARGS_ANY()),
+  MRB_MT_ENTRY(hash_key,       MRB_SYM(key), MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(hash_merge,     MRB_SYM(__merge), MRB_ARGS_ANY()),
+};
+
+void
+mrb_mruby_hash_ext_gem_init(mrb_state *mrb)
+{
+  struct RClass *h;
+
+  h = mrb->hash_class;
+  MRB_MT_INIT_ROM(mrb, h, hash_ext_rom_entries);
+  mrb_define_class_method_id(mrb, h, MRB_OPSYM(aref), hash_s_create, MRB_ARGS_ANY());
 }
 
 void
-mrb_mruby_fiber_gem_final(mrb_state* mrb)
+mrb_mruby_hash_ext_gem_final(mrb_state *mrb)
 {
 }
 
-/* ======== mruby-fiber: gem_init.c ======== */
+/* ======== mruby-hash-ext: gem_init.c ======== */
+/*
+ * This file is loading the irep
+ * Ruby GEM code.
+ *
+ * This file was generated by mruby/lib/mruby/gem.rb.
+ *
+ * IMPORTANT:
+ *   This file was generated!
+ *   All manual changes will get lost.
+ */
+#include <stdlib.h>
+// #include <mruby.h> - in amalgam header
+// #include <mruby/irep.h> - in amalgam header
+// #include <mruby/debug.h> - in amalgam header
+// #include <mruby/proc.h> - in amalgam header
+// #include <mruby/presym.h> - in amalgam header
+
+#define mrb_BRACED(...) {__VA_ARGS__}
+#define mrb_DEFINE_SYMS_VAR(name, len, syms, qualifier) \
+  static qualifier mrb_sym name[len] = mrb_BRACED syms
+
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_22, 3, (MRB_SYM_Q(has_key), MRB_OPSYM(aref), MRB_SYM(call), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_22[66] = {
+0x39,0x04,0x00,0x00,0x12,0x04,0x01,0x05,0x01,0x01,0x07,0x01,0x2f,0x06,0x00,0x01,0x28,0x06,0x00,0x1e,
+0x21,0x06,0x03,0x00,0x01,0x07,0x01,0x01,0x09,0x01,0x2f,0x08,0x01,0x01,0x21,0x09,0x06,0x00,0x01,0x0a,
+0x01,0x23,0x09,0x32,0x06,0x02,0x03,0x26,0x00,0x09,0x21,0x06,0x06,0x00,0x01,0x07,0x01,0x23,0x06,0x01,
+0x03,0x06,0x25,0x04,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_22, 2, (MRB_SYM(k), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_22 = {
+  3,12,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_22,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_22,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_22,
+  NULL,					/* debug_info */
+  66,0,3,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_2[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_22,
+};
+static const mrb_irep_pool gem_mrblib_mruby_hash_ext_proc_pool_2[3] = {
+{IREP_TT_STR|(20<<2), {"\x63\x61\x6e\x27\x74\x20\x6d\x6f\x64\x69\x66\x79\x20\x66\x72\x6f\x7a\x65\x6e\x20"}},
+{IREP_TT_STR|(15<<2), {"\x48\x61\x73\x68\x20\x72\x65\x71\x75\x69\x72\x65\x64\x20\x28"}},
+{IREP_TT_STR|(7<<2), {"\x20\x67\x69\x76\x65\x6e\x29"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_2, 10, (MRB_SYM(size), MRB_SYM(__merge), MRB_SYM_Q(frozen), MRB_SYM(FrozenError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(Hash), MRB_OPSYM(eqq), MRB_SYM(TypeError), MRB_SYM(each_key), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_2[139] = {
+0x39,0x00,0x10,0x01,0x01,0x03,0x02,0x06,0x04,0x01,0x07,0x01,0x33,0x07,0x00,0x01,0x05,0x07,0x01,0x07,
+0x03,0x27,0x07,0x00,0x0d,0x11,0x08,0x01,0x09,0x01,0x54,0x08,0x2f,0x07,0x01,0x0f,0x3d,0x07,0x30,0x07,
+0x02,0x28,0x07,0x00,0x0f,0x1d,0x08,0x03,0x5c,0x09,0x00,0x30,0x0a,0x04,0x5d,0x09,0x2f,0x07,0x05,0x02,
+0x01,0x07,0x04,0x01,0x08,0x05,0x4e,0x07,0x28,0x07,0x00,0x42,0x00,0x01,0x07,0x01,0x01,0x08,0x04,0x23,
+0x07,0x01,0x06,0x07,0x49,0x04,0x07,0x01,0x1d,0x07,0x06,0x01,0x08,0x06,0x32,0x07,0x07,0x01,0x27,0x07,
+0x00,0x17,0x1d,0x08,0x08,0x5c,0x09,0x01,0x01,0x0a,0x06,0x33,0x0a,0x04,0x5d,0x09,0x5c,0x0a,0x02,0x5d,
+0x09,0x2f,0x07,0x05,0x02,0x01,0x07,0x06,0x62,0x08,0x00,0x34,0x07,0x09,0x00,0x26,0xff,0xb2,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_2, 6, (MRB_SYM(others), MRB_SYM(block), MRB_SYM(i), MRB_SYM(len), MRB_SYM(other), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_2 = {
+  7,12,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_2,
+  gem_mrblib_mruby_hash_ext_proc_pool_2,gem_mrblib_mruby_hash_ext_proc_syms_2,gem_mrblib_mruby_hash_ext_proc_reps_2,
+  gem_mrblib_mruby_hash_ext_proc_lv_2,
+  NULL,					/* debug_info */
+  139,3,10,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_3, 1, (MRB_SYM(__compact), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_3[9] = {
+0x39,0x00,0x00,0x00,0x30,0x02,0x00,0x3d,0x02,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_3, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_3 = {
+  2,4,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_3,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_3,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_3,
+  NULL,					/* debug_info */
+  9,0,1,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_4, 2, (MRB_SYM(dup), MRB_SYM(__compact), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_4[18] = {
+0x39,0x00,0x00,0x00,0x30,0x03,0x00,0x01,0x02,0x03,0x01,0x03,0x02,0x33,0x03,0x01,0x3d,0x02,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_4, 2, (MRB_SYM(h), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_4 = {
+  3,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_4,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_4,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_4,
+  NULL,					/* debug_info */
+  18,0,2,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_hash_ext_proc_pool_5[1] = {
+{IREP_TT_STR|(15<<2), {"\x4b\x65\x79\x20\x6e\x6f\x74\x20\x66\x6f\x75\x6e\x64\x3a\x20"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_5, 9, (MRB_SYM(NONE), MRB_SYM_Q(key), MRB_OPSYM(aref), MRB_SYM(call), MRB_SYM_Q(equal), MRB_OPSYM(not), MRB_SYM(KeyError), MRB_SYM(inspect), MRB_SYM(raise), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_5[100] = {
+0x39,0x04,0x20,0x01,0x26,0x00,0x03,0x26,0x00,0x03,0x1d,0x02,0x00,0x01,0x04,0x03,0x01,0x06,0x01,0x2f,
+0x05,0x01,0x01,0x28,0x05,0x00,0x0a,0x01,0x06,0x01,0x2f,0x05,0x02,0x01,0x26,0x00,0x3d,0x01,0x05,0x04,
+0x28,0x05,0x00,0x0d,0x01,0x05,0x04,0x01,0x06,0x01,0x32,0x05,0x03,0x01,0x26,0x00,0x29,0x1d,0x05,0x00,
+0x01,0x06,0x02,0x32,0x05,0x04,0x01,0x33,0x05,0x05,0x28,0x05,0x00,0x06,0x01,0x05,0x02,0x26,0x00,0x12,
+0x1d,0x06,0x06,0x5c,0x07,0x00,0x01,0x08,0x01,0x33,0x08,0x07,0x5d,0x07,0x2f,0x05,0x08,0x02,0x3d,0x05,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_5, 4, (MRB_SYM(key), MRB_SYM(none), MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_5 = {
+  5,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_5,
+  gem_mrblib_mruby_hash_ext_proc_pool_5,gem_mrblib_mruby_hash_ext_proc_syms_5,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_5,
+  NULL,					/* debug_info */
+  100,1,9,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_103, 2, (MRB_SYM(call), MRB_SYM(delete), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_103[36] = {
+0x39,0x08,0x00,0x00,0x21,0x04,0x02,0x00,0x01,0x05,0x01,0x01,0x06,0x02,0x32,0x04,0x00,0x02,0x28,0x04,
+0x00,0x0a,0x01,0x05,0x01,0x2f,0x04,0x01,0x01,0x26,0x00,0x02,0x11,0x04,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_103, 3, (MRB_SYM(k), MRB_SYM(v), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_103 = {
+  4,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_103,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_103,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_103,
+  NULL,					/* debug_info */
+  36,0,2,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_6[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_103,
+};
+static const mrb_irep_pool gem_mrblib_mruby_hash_ext_proc_pool_6[1] = {
+{IREP_TT_STR|(20<<2), {"\x63\x61\x6e\x27\x74\x20\x6d\x6f\x64\x69\x66\x79\x20\x66\x72\x6f\x7a\x65\x6e\x20"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_6, 7, (MRB_SYM(delete_if), MRB_SYM(to_enum), MRB_SYM_Q(frozen), MRB_SYM(FrozenError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(each), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_6[53] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x03,0x02,0x27,0x03,0x00,0x09,0x10,0x04,0x00,0x2f,0x03,0x01,
+0x01,0x3d,0x03,0x30,0x03,0x02,0x28,0x03,0x00,0x0f,0x1d,0x04,0x03,0x5c,0x05,0x00,0x30,0x06,0x04,0x5d,
+0x05,0x2f,0x03,0x05,0x02,0x62,0x04,0x00,0x31,0x03,0x06,0x00,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_6, 2, (MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_6 = {
+  3,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_6,
+  gem_mrblib_mruby_hash_ext_proc_pool_6,gem_mrblib_mruby_hash_ext_proc_syms_6,gem_mrblib_mruby_hash_ext_proc_reps_6,
+  gem_mrblib_mruby_hash_ext_proc_lv_6,
+  NULL,					/* debug_info */
+  53,1,7,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_7, 2, (MRB_SYM(to_a), MRB_SYM(flatten), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_7[24] = {
+0x39,0x00,0x20,0x00,0x26,0x00,0x03,0x26,0x00,0x02,0x07,0x01,0x30,0x03,0x00,0x01,0x04,0x01,0x32,0x03,
+0x01,0x01,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_7, 2, (MRB_SYM(level), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_7 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_7,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_7,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_7,
+  NULL,					/* debug_info */
+  24,0,2,0,0
+};
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_144[21] = {
+0x39,0x08,0x00,0x00,0x21,0x05,0x02,0x00,0x01,0x06,0x02,0x01,0x07,0x01,0x01,0x04,0x07,0x25,0x05,0x3d,
+0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_144, 3, (MRB_SYM(k), MRB_SYM(v), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_144 = {
+  4,9,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_144,
+  NULL,NULL,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_144,
+  NULL,					/* debug_info */
+  21,0,0,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_8[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_144,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_8, 3, (MRB_SYM(class), MRB_SYM(new), MRB_SYM(each), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_8[22] = {
+0x39,0x00,0x00,0x00,0x30,0x03,0x00,0x33,0x03,0x01,0x01,0x02,0x03,0x62,0x04,0x00,0x31,0x03,0x02,0x00,
+0x3d,0x02,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_8, 2, (MRB_SYM(h), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_8 = {
+  3,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_8,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_8,gem_mrblib_mruby_hash_ext_proc_reps_8,
+  gem_mrblib_mruby_hash_ext_proc_lv_8,
+  NULL,					/* debug_info */
+  22,0,3,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_165, 2, (MRB_SYM(call), MRB_SYM(delete), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_165[39] = {
+0x39,0x08,0x00,0x00,0x21,0x04,0x02,0x00,0x01,0x05,0x01,0x01,0x06,0x02,0x52,0x05,0x02,0x32,0x04,0x00,
+0x01,0x28,0x04,0x00,0x05,0x11,0x04,0x26,0x00,0x07,0x01,0x05,0x01,0x2f,0x04,0x01,0x01,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_165, 3, (MRB_SYM(k), MRB_SYM(v), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_165 = {
+  4,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_165,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_165,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_165,
+  NULL,					/* debug_info */
+  39,0,2,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_9[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_165,
+};
+static const mrb_irep_pool gem_mrblib_mruby_hash_ext_proc_pool_9[1] = {
+{IREP_TT_STR|(20<<2), {"\x63\x61\x6e\x27\x74\x20\x6d\x6f\x64\x69\x66\x79\x20\x66\x72\x6f\x7a\x65\x6e\x20"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_9, 7, (MRB_SYM(keep_if), MRB_SYM(to_enum), MRB_SYM_Q(frozen), MRB_SYM(FrozenError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(each), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_9[53] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x03,0x02,0x27,0x03,0x00,0x09,0x10,0x04,0x00,0x2f,0x03,0x01,
+0x01,0x3d,0x03,0x30,0x03,0x02,0x28,0x03,0x00,0x0f,0x1d,0x04,0x03,0x5c,0x05,0x00,0x30,0x06,0x04,0x5d,
+0x05,0x2f,0x03,0x05,0x02,0x62,0x04,0x00,0x31,0x03,0x06,0x00,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_9, 2, (MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_9 = {
+  3,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_9,
+  gem_mrblib_mruby_hash_ext_proc_pool_9,gem_mrblib_mruby_hash_ext_proc_syms_9,gem_mrblib_mruby_hash_ext_proc_reps_9,
+  gem_mrblib_mruby_hash_ext_proc_lv_9,
+  NULL,					/* debug_info */
+  53,1,7,1,0
+};
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_10[5] = {
+0x39,0x00,0x00,0x00,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_10, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_10 = {
+  2,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_10,
+  NULL,NULL,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_10,
+  NULL,					/* debug_info */
+  5,0,0,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_206, 1, (MRB_SYM_Q(key), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_206[35] = {
+0x39,0x08,0x00,0x00,0x21,0x04,0x01,0x00,0x01,0x05,0x01,0x32,0x04,0x00,0x01,0x28,0x04,0x00,0x0e,0x21,
+0x04,0x01,0x00,0x01,0x05,0x01,0x23,0x04,0x01,0x05,0x02,0x4d,0x04,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_206, 3, (MRB_SYM(key), MRB_SYM(val), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_206 = {
+  4,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_206,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_206,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_206,
+  NULL,					/* debug_info */
+  35,0,1,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_11[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_206,
+};
+static const mrb_irep_pool gem_mrblib_mruby_hash_ext_proc_pool_11[2] = {
+{IREP_TT_STR|(14<<2), {"\x63\x61\x6e\x27\x74\x20\x63\x6f\x6e\x76\x65\x72\x74\x20"}},
+{IREP_TT_STR|(8<<2), {"\x20\x74\x6f\x20\x48\x61\x73\x68"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_11, 7, (MRB_SYM(Hash), MRB_OPSYM(eqq), MRB_SYM(TypeError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(size), MRB_SYM_Q(all), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_11[65] = {
+0x39,0x04,0x00,0x00,0x1d,0x03,0x00,0x01,0x04,0x01,0x32,0x03,0x01,0x01,0x27,0x03,0x00,0x17,0x1d,0x04,
+0x02,0x5c,0x05,0x00,0x01,0x06,0x01,0x33,0x06,0x03,0x5d,0x05,0x5c,0x06,0x01,0x5d,0x05,0x2f,0x03,0x04,
+0x02,0x30,0x03,0x05,0x01,0x04,0x01,0x33,0x04,0x05,0x4e,0x03,0x28,0x03,0x00,0x07,0x62,0x04,0x00,0x31,
+0x03,0x06,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_11, 2, (MRB_SYM(hash), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_11 = {
+  3,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_11,
+  gem_mrblib_mruby_hash_ext_proc_pool_11,gem_mrblib_mruby_hash_ext_proc_syms_11,gem_mrblib_mruby_hash_ext_proc_reps_11,
+  gem_mrblib_mruby_hash_ext_proc_lv_11,
+  NULL,					/* debug_info */
+  65,2,7,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_227, 1, (MRB_SYM_Q(key), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_227[35] = {
+0x39,0x08,0x00,0x00,0x21,0x04,0x01,0x00,0x01,0x05,0x01,0x32,0x04,0x00,0x01,0x28,0x04,0x00,0x0e,0x21,
+0x04,0x01,0x00,0x01,0x05,0x01,0x23,0x04,0x01,0x05,0x02,0x4d,0x04,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_227, 3, (MRB_SYM(key), MRB_SYM(val), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_227 = {
+  4,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_227,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_227,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_227,
+  NULL,					/* debug_info */
+  35,0,1,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_12[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_227,
+};
+static const mrb_irep_pool gem_mrblib_mruby_hash_ext_proc_pool_12[2] = {
+{IREP_TT_STR|(14<<2), {"\x63\x61\x6e\x27\x74\x20\x63\x6f\x6e\x76\x65\x72\x74\x20"}},
+{IREP_TT_STR|(8<<2), {"\x20\x74\x6f\x20\x48\x61\x73\x68"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_12, 7, (MRB_SYM(Hash), MRB_OPSYM(eqq), MRB_SYM(TypeError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(size), MRB_SYM_Q(all), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_12[65] = {
+0x39,0x04,0x00,0x00,0x1d,0x03,0x00,0x01,0x04,0x01,0x32,0x03,0x01,0x01,0x27,0x03,0x00,0x17,0x1d,0x04,
+0x02,0x5c,0x05,0x00,0x01,0x06,0x01,0x33,0x06,0x03,0x5d,0x05,0x5c,0x06,0x01,0x5d,0x05,0x2f,0x03,0x04,
+0x02,0x30,0x03,0x05,0x01,0x04,0x01,0x33,0x04,0x05,0x4f,0x03,0x28,0x03,0x00,0x07,0x62,0x04,0x00,0x31,
+0x03,0x06,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_12, 2, (MRB_SYM(hash), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_12 = {
+  3,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_12,
+  gem_mrblib_mruby_hash_ext_proc_pool_12,gem_mrblib_mruby_hash_ext_proc_syms_12,gem_mrblib_mruby_hash_ext_proc_reps_12,
+  gem_mrblib_mruby_hash_ext_proc_lv_12,
+  NULL,					/* debug_info */
+  65,2,7,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_248, 2, (MRB_SYM_Q(key), MRB_OPSYM(aref), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_248[29] = {
+0x39,0x08,0x00,0x00,0x01,0x05,0x01,0x2f,0x04,0x00,0x01,0x28,0x04,0x00,0x0c,0x01,0x05,0x01,0x2f,0x04,
+0x01,0x01,0x01,0x05,0x02,0x4d,0x04,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_248, 3, (MRB_SYM(key), MRB_SYM(val), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_248 = {
+  4,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_248,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_248,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_248,
+  NULL,					/* debug_info */
+  29,0,2,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_13[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_248,
+};
+static const mrb_irep_pool gem_mrblib_mruby_hash_ext_proc_pool_13[2] = {
+{IREP_TT_STR|(14<<2), {"\x63\x61\x6e\x27\x74\x20\x63\x6f\x6e\x76\x65\x72\x74\x20"}},
+{IREP_TT_STR|(8<<2), {"\x20\x74\x6f\x20\x48\x61\x73\x68"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_13, 7, (MRB_SYM(Hash), MRB_OPSYM(eqq), MRB_SYM(TypeError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(size), MRB_SYM_Q(all), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_13[68] = {
+0x39,0x04,0x00,0x00,0x1d,0x03,0x00,0x01,0x04,0x01,0x32,0x03,0x01,0x01,0x27,0x03,0x00,0x17,0x1d,0x04,
+0x02,0x5c,0x05,0x00,0x01,0x06,0x01,0x33,0x06,0x03,0x5d,0x05,0x5c,0x06,0x01,0x5d,0x05,0x2f,0x03,0x04,
+0x02,0x30,0x03,0x05,0x01,0x04,0x01,0x33,0x04,0x05,0x50,0x03,0x28,0x03,0x00,0x0a,0x01,0x03,0x01,0x62,
+0x04,0x00,0x34,0x03,0x06,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_13, 2, (MRB_SYM(hash), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_13 = {
+  3,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_13,
+  gem_mrblib_mruby_hash_ext_proc_pool_13,gem_mrblib_mruby_hash_ext_proc_syms_13,gem_mrblib_mruby_hash_ext_proc_reps_13,
+  gem_mrblib_mruby_hash_ext_proc_lv_13,
+  NULL,					/* debug_info */
+  68,2,7,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_269, 2, (MRB_SYM_Q(key), MRB_OPSYM(aref), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_269[29] = {
+0x39,0x08,0x00,0x00,0x01,0x05,0x01,0x2f,0x04,0x00,0x01,0x28,0x04,0x00,0x0c,0x01,0x05,0x01,0x2f,0x04,
+0x01,0x01,0x01,0x05,0x02,0x4d,0x04,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_269, 3, (MRB_SYM(key), MRB_SYM(val), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_269 = {
+  4,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_269,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_269,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_269,
+  NULL,					/* debug_info */
+  29,0,2,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_14[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_269,
+};
+static const mrb_irep_pool gem_mrblib_mruby_hash_ext_proc_pool_14[2] = {
+{IREP_TT_STR|(14<<2), {"\x63\x61\x6e\x27\x74\x20\x63\x6f\x6e\x76\x65\x72\x74\x20"}},
+{IREP_TT_STR|(8<<2), {"\x20\x74\x6f\x20\x48\x61\x73\x68"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_14, 7, (MRB_SYM(Hash), MRB_OPSYM(eqq), MRB_SYM(TypeError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(size), MRB_SYM_Q(all), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_14[68] = {
+0x39,0x04,0x00,0x00,0x1d,0x03,0x00,0x01,0x04,0x01,0x32,0x03,0x01,0x01,0x27,0x03,0x00,0x17,0x1d,0x04,
+0x02,0x5c,0x05,0x00,0x01,0x06,0x01,0x33,0x06,0x03,0x5d,0x05,0x5c,0x06,0x01,0x5d,0x05,0x2f,0x03,0x04,
+0x02,0x30,0x03,0x05,0x01,0x04,0x01,0x33,0x04,0x05,0x51,0x03,0x28,0x03,0x00,0x0a,0x01,0x03,0x01,0x62,
+0x04,0x00,0x34,0x03,0x06,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_14, 2, (MRB_SYM(hash), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_14 = {
+  3,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_14,
+  gem_mrblib_mruby_hash_ext_proc_pool_14,gem_mrblib_mruby_hash_ext_proc_syms_14,gem_mrblib_mruby_hash_ext_proc_reps_14,
+  gem_mrblib_mruby_hash_ext_proc_lv_14,
+  NULL,					/* debug_info */
+  68,2,7,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_15, 3, (MRB_OPSYM(aref), MRB_SYM(size), MRB_SYM(dig), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_15[57] = {
+0x39,0x04,0x10,0x00,0x01,0x06,0x01,0x2f,0x05,0x00,0x01,0x01,0x04,0x05,0x01,0x05,0x02,0x33,0x05,0x01,
+0x06,0x06,0x50,0x05,0x28,0x05,0x00,0x18,0x01,0x05,0x04,0x01,0x06,0x05,0x29,0x06,0x00,0x0b,0x11,0x06,
+0x01,0x07,0x02,0x54,0x06,0x32,0x05,0x02,0x0f,0x26,0x00,0x03,0x01,0x05,0x04,0x3d,0x05,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_15, 4, (MRB_SYM(idx), MRB_SYM(args), MRB_SYM(n), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_15 = {
+  5,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_15,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_15,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_15,
+  NULL,					/* debug_info */
+  57,0,3,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_310, 2, (MRB_SYM(call), MRB_OPSYM(aref), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_310[39] = {
+0x39,0x04,0x00,0x00,0x21,0x04,0x02,0x00,0x01,0x05,0x01,0x32,0x04,0x00,0x01,0x01,0x03,0x04,0x21,0x05,
+0x03,0x00,0x01,0x06,0x03,0x01,0x08,0x01,0x2f,0x07,0x01,0x01,0x01,0x04,0x07,0x25,0x05,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_310, 3, (MRB_SYM(k), MRB_SYM(new_key), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_310 = {
+  4,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_310,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_310,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_310,
+  NULL,					/* debug_info */
+  39,0,2,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_16[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_310,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_16, 4, (MRB_SYM(transform_keys), MRB_SYM(to_enum), MRB_SYM(keys), MRB_SYM(each), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_16[38] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x04,0x02,0x27,0x04,0x00,0x09,0x10,0x05,0x00,0x2f,0x04,0x01,
+0x01,0x3d,0x04,0x5e,0x03,0x00,0x30,0x04,0x02,0x62,0x05,0x00,0x34,0x04,0x03,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_16, 3, (MRB_SYM(block), MRB_SYM(hash), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_16 = {
+  4,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_16,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_16,gem_mrblib_mruby_hash_ext_proc_reps_16,
+  gem_mrblib_mruby_hash_ext_proc_lv_16,
+  NULL,					/* debug_info */
+  38,0,4,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_17, 4, (MRB_SYM_B(transform_keys), MRB_SYM(to_enum), MRB_SYM(transform_keys), MRB_SYM(replace), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_17[41] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x04,0x02,0x27,0x04,0x00,0x09,0x10,0x05,0x00,0x2f,0x04,0x01,
+0x01,0x3d,0x04,0x01,0x05,0x02,0x31,0x04,0x02,0x00,0x01,0x03,0x04,0x01,0x05,0x03,0x2f,0x04,0x03,0x01,
+0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_17, 3, (MRB_SYM(block), MRB_SYM(hash), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_17 = {
+  4,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_17,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_17,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_17,
+  NULL,					/* debug_info */
+  41,0,4,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_351, 1, (MRB_OPSYM(aref), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_351[32] = {
+0x39,0x04,0x00,0x00,0x21,0x04,0x03,0x00,0x01,0x05,0x01,0x01,0x08,0x01,0x2f,0x07,0x00,0x01,0x44,0x06,
+0x00,0x01,0x36,0x06,0x01,0x01,0x03,0x06,0x25,0x04,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_351, 2, (MRB_SYM(k), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_351 = {
+  3,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_351,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_351,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_351,
+  NULL,					/* debug_info */
+  32,0,1,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_18[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_351,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_18, 5, (MRB_SYM_Q(block_given), MRB_SYM(transform_values), MRB_SYM(to_enum), MRB_SYM(keys), MRB_SYM(each), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_18[38] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x30,0x04,0x00,0x27,0x04,0x00,0x09,0x10,0x05,0x01,0x2f,0x04,0x02,
+0x01,0x3d,0x04,0x5e,0x03,0x00,0x30,0x04,0x03,0x62,0x05,0x00,0x34,0x04,0x04,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_18, 3, (MRB_SYM(b), MRB_SYM(hash), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_18 = {
+  4,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_18,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_18,gem_mrblib_mruby_hash_ext_proc_reps_18,
+  gem_mrblib_mruby_hash_ext_proc_lv_18,
+  NULL,					/* debug_info */
+  38,0,5,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_372, 1, (MRB_OPSYM(aref), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_372[30] = {
+0x39,0x04,0x00,0x00,0x12,0x04,0x01,0x05,0x01,0x01,0x08,0x01,0x2f,0x07,0x00,0x01,0x44,0x06,0x00,0x01,
+0x36,0x06,0x01,0x01,0x03,0x06,0x25,0x04,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_372, 2, (MRB_SYM(k), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_372 = {
+  3,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_372,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_372,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_372,
+  NULL,					/* debug_info */
+  30,0,1,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_19[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_372,
+};
+static const mrb_irep_pool gem_mrblib_mruby_hash_ext_proc_pool_19[1] = {
+{IREP_TT_STR|(20<<2), {"\x63\x61\x6e\x27\x74\x20\x6d\x6f\x64\x69\x66\x79\x20\x66\x72\x6f\x7a\x65\x6e\x20"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_19, 9, (MRB_SYM_Q(block_given), MRB_SYM_B(transform_values), MRB_SYM(to_enum), MRB_SYM_Q(frozen), MRB_SYM(FrozenError), MRB_SYM(class), MRB_SYM(raise), MRB_SYM(keys), MRB_SYM(each), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_19[56] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x30,0x03,0x00,0x27,0x03,0x00,0x09,0x10,0x04,0x01,0x2f,0x03,0x02,
+0x01,0x3d,0x03,0x30,0x03,0x03,0x28,0x03,0x00,0x0f,0x1d,0x04,0x04,0x5c,0x05,0x00,0x30,0x06,0x05,0x5d,
+0x05,0x2f,0x03,0x06,0x02,0x30,0x03,0x07,0x62,0x04,0x00,0x34,0x03,0x08,0x00,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_19, 2, (MRB_SYM(b), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_19 = {
+  3,8,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_19,
+  gem_mrblib_mruby_hash_ext_proc_pool_19,gem_mrblib_mruby_hash_ext_proc_syms_19,gem_mrblib_mruby_hash_ext_proc_reps_19,
+  gem_mrblib_mruby_hash_ext_proc_lv_19,
+  NULL,					/* debug_info */
+  56,1,9,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_393, 1, (MRB_OPSYM(aref), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_393[13] = {
+0x39,0x04,0x00,0x00,0x01,0x04,0x01,0x2f,0x03,0x00,0x01,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_393, 2, (MRB_SYM(x), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_393 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_393,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_393,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_393,
+  NULL,					/* debug_info */
+  13,0,1,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_20[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_393,
+};
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_20[9] = {
+0x39,0x00,0x00,0x00,0x61,0x02,0x00,0x3d,0x02,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_20, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_20 = {
+  2,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_20,
+  NULL,NULL,gem_mrblib_mruby_hash_ext_proc_reps_20,
+  gem_mrblib_mruby_hash_ext_proc_lv_20,
+  NULL,					/* debug_info */
+  9,0,0,1,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_414, 1, (MRB_SYM(fetch), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_414[17] = {
+0x39,0x04,0x00,0x00,0x01,0x04,0x01,0x21,0x05,0x03,0x00,0x31,0x03,0x00,0x01,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_414, 2, (MRB_SYM(k), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_414 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_414,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_414,NULL,
+  gem_mrblib_mruby_hash_ext_proc_lv_414,
+  NULL,					/* debug_info */
+  17,0,1,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_21[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_414,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_21, 1, (MRB_SYM(map), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_21[19] = {
+0x39,0x00,0x10,0x01,0x01,0x03,0x02,0x01,0x04,0x01,0x62,0x05,0x00,0x34,0x04,0x00,0x00,0x3d,0x04,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_lv_21, 3, (MRB_SYM(keys), MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_21 = {
+  4,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_21,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_21,gem_mrblib_mruby_hash_ext_proc_reps_21,
+  gem_mrblib_mruby_hash_ext_proc_lv_21,
+  NULL,					/* debug_info */
+  19,0,1,1,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_1[20] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_2,
+  &gem_mrblib_mruby_hash_ext_proc_irep_3,
+  &gem_mrblib_mruby_hash_ext_proc_irep_4,
+  &gem_mrblib_mruby_hash_ext_proc_irep_5,
+  &gem_mrblib_mruby_hash_ext_proc_irep_6,
+  &gem_mrblib_mruby_hash_ext_proc_irep_7,
+  &gem_mrblib_mruby_hash_ext_proc_irep_8,
+  &gem_mrblib_mruby_hash_ext_proc_irep_9,
+  &gem_mrblib_mruby_hash_ext_proc_irep_10,
+  &gem_mrblib_mruby_hash_ext_proc_irep_11,
+  &gem_mrblib_mruby_hash_ext_proc_irep_12,
+  &gem_mrblib_mruby_hash_ext_proc_irep_13,
+  &gem_mrblib_mruby_hash_ext_proc_irep_14,
+  &gem_mrblib_mruby_hash_ext_proc_irep_15,
+  &gem_mrblib_mruby_hash_ext_proc_irep_16,
+  &gem_mrblib_mruby_hash_ext_proc_irep_17,
+  &gem_mrblib_mruby_hash_ext_proc_irep_18,
+  &gem_mrblib_mruby_hash_ext_proc_irep_19,
+  &gem_mrblib_mruby_hash_ext_proc_irep_20,
+  &gem_mrblib_mruby_hash_ext_proc_irep_21,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_1, 27, (MRB_SYM(each_pair), MRB_SYM(each), MRB_SYM_B(merge), MRB_SYM(update), MRB_SYM_B(compact), MRB_SYM(compact), MRB_SYM(fetch), MRB_SYM(delete_if), MRB_SYM(flatten), MRB_SYM(invert), MRB_SYM(keep_if), MRB_SYM(to_h), MRB_OPSYM(lt), MRB_OPSYM(le), MRB_OPSYM(gt), MRB_OPSYM(ge), MRB_SYM(dig), MRB_SYM(transform_keys), MRB_SYM_B(transform_keys), MRB_SYM(transform_values), MRB_SYM_B(transform_values), MRB_SYM(to_proc), MRB_SYM(fetch_values), MRB_SYM(filter), MRB_SYM(select), MRB_SYM_B(filter), MRB_SYM_B(select), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_1[93] = {
+0x6d,0x00,0x01,0x6b,0x01,0x02,0x00,0x6d,0x03,0x02,0x6b,0x01,0x04,0x01,0x6b,0x01,0x05,0x02,0x6b,0x01,
+0x06,0x03,0x6b,0x01,0x07,0x04,0x6b,0x01,0x08,0x05,0x6b,0x01,0x09,0x06,0x6b,0x01,0x0a,0x07,0x6b,0x01,
+0x0b,0x08,0x6b,0x01,0x0c,0x09,0x6b,0x01,0x0d,0x0a,0x6b,0x01,0x0e,0x0b,0x6b,0x01,0x0f,0x0c,0x6b,0x01,
+0x10,0x0d,0x6b,0x01,0x11,0x0e,0x6b,0x01,0x12,0x0f,0x6b,0x01,0x13,0x10,0x6b,0x01,0x14,0x11,0x6b,0x01,
+0x15,0x12,0x6b,0x01,0x16,0x13,0x6d,0x17,0x18,0x6d,0x19,0x1a,0x40,};
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_1 = {
+  1,2,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_1,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_1,gem_mrblib_mruby_hash_ext_proc_reps_1,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  93,0,27,20,0
+};
+static const mrb_irep *gem_mrblib_mruby_hash_ext_proc_reps_0[1] = {
+  &gem_mrblib_mruby_hash_ext_proc_irep_1,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_hash_ext_proc_syms_0, 1, (MRB_SYM(Hash), ), const);
+static const mrb_code gem_mrblib_mruby_hash_ext_proc_iseq_0[13] = {
+0x11,0x01,0x11,0x02,0x67,0x01,0x00,0x69,0x01,0x00,0x3d,0x01,0x76,};
+static const mrb_irep gem_mrblib_mruby_hash_ext_proc_irep_0 = {
+  1,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_hash_ext_proc_iseq_0,
+  NULL,gem_mrblib_mruby_hash_ext_proc_syms_0,gem_mrblib_mruby_hash_ext_proc_reps_0,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  13,0,1,1,0
+};
+static
+const struct RProc gem_mrblib_mruby_hash_ext_proc[] = {{
+NULL,MRB_TT_PROC,MRB_GC_RED,MRB_OBJ_IS_FROZEN,0,{&gem_mrblib_mruby_hash_ext_proc_irep_0},NULL,{NULL},
+}};
+static void
+gem_mrblib_mruby_hash_ext_proc_init_syms(mrb_state *mrb)
+{
+}
+void mrb_mruby_hash_ext_gem_init(mrb_state *mrb);
+void mrb_mruby_hash_ext_gem_final(mrb_state *mrb);
+
+void GENERATED_TMP_mrb_mruby_hash_ext_gem_init(mrb_state *mrb) {
+  gem_mrblib_mruby_hash_ext_proc_init_syms(mrb);
+  mrb_mruby_hash_ext_gem_init(mrb);
+  mrb_load_proc(mrb, gem_mrblib_mruby_hash_ext_proc);
+}
+
+void GENERATED_TMP_mrb_mruby_hash_ext_gem_final(mrb_state *mrb) {
+  mrb_mruby_hash_ext_gem_final(mrb);
+}
+
+/* Cleanup macros from mruby-hash-ext to avoid conflicts */
+#ifdef mrb_stat
+#undef mrb_stat
+#endif
+#ifdef mrb_lstat
+#undef mrb_lstat
+#endif
+#ifdef mrb_fstat
+#undef mrb_fstat
+#endif
+#ifdef lesser
+#undef lesser
+#endif
+#ifdef greater
+#undef greater
+#endif
+#ifdef CASE
+#undef CASE
+#endif
+#ifdef NEXT
+#undef NEXT
+#endif
+#ifdef JUMP
+#undef JUMP
+#endif
+#ifdef CALL
+#undef CALL
+#endif
+#ifdef node_type
+#undef node_type
+#endif
+#ifdef push
+#undef push
+#endif
+#ifdef pop
+#undef pop
+#endif
+#ifdef peek
+#undef peek
+#endif
+
+/* ======== mruby-math: src/math.c ======== */
+/*
+** math.c - Math module
+**
+** See Copyright Notice in mruby.h
+*/
+
+// #include <mruby.h> - in amalgam header
+
+#ifdef MRB_NO_FLOAT
+# error Math conflicts with 'MRB_NO_FLOAT' configuration
+#endif
+
+// #include <mruby/array.h> - in amalgam header
+
+static void
+domain_error(mrb_state *mrb, const char *func)
+{
+  struct RClass *math = mrb_module_get_id(mrb, MRB_SYM(Math));
+  struct RClass *domainerror = mrb_class_get_under_id(mrb, math, MRB_SYM(DomainError));
+  mrb_raisef(mrb, domainerror, "Numerical argument is out of domain - %s", func);
+}
+
+/* math functions not provided by Microsoft Visual C++ 2012 or older */
+#if defined _MSC_VER && _MSC_VER <= 1700
+
+double
+asinh(double x)
+{
+  double xa, ya, y;
+
+  /* Basic formula loses precision for x < 0, but asinh is an odd function */
+  xa = fabs(x);
+  if (xa > 3.16227E+18) {
+    /* Prevent x*x from overflowing; basic formula reduces to log(2*x) */
+    ya = log(xa) + 0.69314718055994530942;
+  }
+  else {
+    /* Basic formula for asinh */
+    ya = log(xa + sqrt(xa*xa + 1.0));
+  }
+
+  y = _copysign(ya, x);
+  return y;
+}
+
+double
+acosh(double x)
+{
+  double y;
+
+  if (x > 3.16227E+18) {
+    /* Prevent x*x from overflowing; basic formula reduces to log(2*x) */
+    y = log(x) + 0.69314718055994530942;
+  }
+  else {
+    /* Basic formula for acosh */
+    y = log(x + sqrt(x*x - 1.0));
+  }
+
+  return y;
+}
+
+double
+atanh(double x)
+{
+  double y;
+
+  if (fabs(x) < 1E-2) {
+    /* The sums 1+x and 1-x lose precision for small x.  Use the polynomial
+       instead. */
+    double x2 = x * x;
+    y = x*(1.0 + x2*(1.0/3.0 + x2*(1.0/5.0 + x2*(1.0/7.0))));
+  }
+  else {
+    /* Basic formula for atanh */
+    y = 0.5 * (log1p(x) - log1p(-x));
+  }
+
+  return y;
+}
+
+double
+cbrt(double x)
+{
+  double xa, ya, y;
+
+  /* pow(x, y) is undefined for x < 0 and y not an integer, but cbrt is an
+     odd function */
+  xa = fabs(x);
+  ya = pow(xa, 1.0/3.0);
+  y = _copysign(ya, x);
+  return y;
+}
+
+/* Declaration of complementary Error function */
+double erfc(double x);
+
+/*
+** Implementations of error functions
+** credits to http://www.digitalmars.com/archives/cplusplus/3634.html
+*/
+
+/* Implementation of Error function */
+double
+erf(double x)
+{
+  static const double two_sqrtpi = 1.128379167095512574;
+  double sum  = x;
+  double term = x;
+  double xsqr = x*x;
+  int j= 1;
+  if (fabs(x) > 2.2) {
+    return 1.0 - erfc(x);
+  }
+  do {
+    term *= xsqr/j;
+    sum  -= term/(2*j+1);
+    j++;
+    term *= xsqr/j;
+    sum  += term/(2*j+1);
+    j++;
+    if (sum == 0) break;
+  } while (fabs(term/sum) > DBL_EPSILON);
+  return two_sqrtpi*sum;
+}
+
+/* Implementation of complementary Error function */
+double
+erfc(double x)
+{
+  static const double one_sqrtpi = 0.564189583547756287;
+  double a = 1;
+  double b = x;
+  double c = x;
+  double d = x*x+0.5;
+  double q1;
+  double q2 = b/d;
+  double n = 1.0;
+
+  if (fabs(x) < 2.2) {
+    return erfc(x);
+  }
+  if (x < 0.0) { /*signbit(x)*/
+    return 2.0 - erfc(-x);
+  }
+  do {
+    double t = a*n+b*x;
+    a  = b;
+    b  = t;
+    t  = c*n+d*x;
+    c  = d;
+    d  = t;
+    n += 0.5;
+    q1 = q2;
+    q2 = b/d;
+  } while (fabs(q1-q2)/q2 > DBL_EPSILON);
+  return one_sqrtpi*exp(-x*x)*q2;
+}
+
+#endif
+
+#if defined __FreeBSD__ && !defined __FreeBSD_version
+#include <osreldate.h> /* for __FreeBSD_version */
+#endif
+
+#if (defined _MSC_VER && _MSC_VER < 1800) || defined __ANDROID__ || (defined __FreeBSD__  &&  __FreeBSD_version < 803000)
+
+double
+log2(double x)
+{
+    return log10(x)/log10(2.0);
+}
+
+#endif
+
+#define get_float_arg(mrb) mrb_as_float((mrb), mrb_get_arg1(mrb))
+
+/*
+  TRIGONOMETRIC FUNCTIONS
+*/
+
+/*
+ *  call-seq:
+ *     Math.sin(x)    -> float
+ *
+ *  Computes the sine of *x* (expressed in radians). Returns
+ *  -1..1.
+ */
+static mrb_value
+math_sin(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = sin(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.cos(x)    -> float
+ *
+ *  Computes the cosine of *x* (expressed in radians). Returns
+ *  -1..1.
+ */
+static mrb_value
+math_cos(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = cos(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.tan(x)    -> float
+ *
+ *  Returns the tangent of *x* (expressed in radians).
+ */
+static mrb_value
+math_tan(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = tan(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/*
+  INVERSE TRIGONOMETRIC FUNCTIONS
+*/
+
+/*
+ *  call-seq:
+ *     Math.asin(x)    -> float
+ *
+ *  Computes the arc sine of *x*.
+ *  @return computed value between `-(PI/2)` and `(PI/2)`.
+ */
+static mrb_value
+math_asin(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = get_float_arg(mrb);
+
+  if (x < -1.0 || x > 1.0) {
+    domain_error(mrb, "asin");
+  }
+  x = asin(x);
+
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.acos(x)    -> float
+ *
+ *  Computes the arc cosine of *x*. Returns 0..PI.
+ */
+static mrb_value
+math_acos(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = get_float_arg(mrb);
+
+  if (x < -1.0 || x > 1.0) {
+    domain_error(mrb, "acos");
+  }
+  x = acos(x);
+
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.atan(x)    -> float
+ *
+ *  Computes the arc tangent of *x*. Returns `-(PI/2) .. (PI/2)`.
+ */
+static mrb_value
+math_atan(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = atan(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.atan2(y, x)  -> float
+ *
+ *  Computes the arc tangent given *y* and *x*. Returns
+ *  -PI..PI.
+ *
+ *    Math.atan2(-0.0, -1.0) #=> -3.141592653589793
+ *    Math.atan2(-1.0, -1.0) #=> -2.356194490192345
+ *    Math.atan2(-1.0, 0.0)  #=> -1.5707963267948966
+ *    Math.atan2(-1.0, 1.0)  #=> -0.7853981633974483
+ *    Math.atan2(-0.0, 1.0)  #=> -0.0
+ *    Math.atan2(0.0, 1.0)   #=> 0.0
+ *    Math.atan2(1.0, 1.0)   #=> 0.7853981633974483
+ *    Math.atan2(1.0, 0.0)   #=> 1.5707963267948966
+ *    Math.atan2(1.0, -1.0)  #=> 2.356194490192345
+ *    Math.atan2(0.0, -1.0)  #=> 3.141592653589793
+ *
+ */
+static mrb_value
+math_atan2(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x, y;
+
+  mrb_get_args(mrb, "ff", &x, &y);
+  x = atan2(x, y);
+
+  return mrb_float_value(mrb, x);
+}
+
+/*
+  HYPERBOLIC TRIG FUNCTIONS
+*/
+/*
+ *  call-seq:
+ *     Math.sinh(x)    -> float
+ *
+ *  Computes the hyperbolic sine of *x* (expressed in
+ *  radians).
+ */
+static mrb_value
+math_sinh(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = sinh(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.cosh(x)    -> float
+ *
+ *  Computes the hyperbolic cosine of *x* (expressed in radians).
+ */
+static mrb_value
+math_cosh(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = cosh(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.tanh()    -> float
+ *
+ *  Computes the hyperbolic tangent of *x* (expressed in
+ *  radians).
+ */
+static mrb_value
+math_tanh(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = tanh(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+
+/*
+  INVERSE HYPERBOLIC TRIG FUNCTIONS
+*/
+
+/*
+ *  call-seq:
+ *     Math.asinh(x)    -> float
+ *
+ *  Computes the inverse hyperbolic sine of *x*.
+ */
+static mrb_value
+math_asinh(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = asinh(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.acosh(x)    -> float
+ *
+ *  Computes the inverse hyperbolic cosine of *x*.
+ */
+static mrb_value
+math_acosh(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = get_float_arg(mrb);
+
+  if (x < 1.0) {
+    domain_error(mrb, "acosh");
+  }
+  x = acosh(x);
+
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.atanh(x)    -> float
+ *
+ *  Computes the inverse hyperbolic tangent of *x*.
+ */
+static mrb_value
+math_atanh(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = get_float_arg(mrb);
+
+  if (x < -1.0 || x > 1.0) {
+    domain_error(mrb, "atanh");
+  }
+  x = atanh(x);
+
+  return mrb_float_value(mrb, x);
+}
+
+/*
+  EXPONENTIALS AND LOGARITHMS
+*/
+
+/*
+ *  call-seq:
+ *     Math.exp(x)    -> float
+ *
+ *  Returns e**x.
+ *
+ *    Math.exp(0)       #=> 1.0
+ *    Math.exp(1)       #=> 2.718281828459045
+ *    Math.exp(1.5)     #=> 4.4816890703380645
+ *
+ */
+static mrb_value
+math_exp(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = exp(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.expm1(x)    -> float
+ *
+ *  Returns exp(x) - 1.
+ */
+static mrb_value
+math_expm1(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = expm1(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.log1p(x)    -> float
+ *
+ *  Returns log(1 + x).
+ */
+static mrb_value
+math_log1p(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = get_float_arg(mrb);
+  if (x < -1.0) {
+    domain_error(mrb, "log1p");
+  }
+  x = log1p(x);
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.log(numeric)    -> float
+ *     Math.log(num,base)   -> float
+ *
+ *  Returns the natural logarithm of *numeric*.
+ *  If additional second argument is given, it will be the base
+ *  of logarithm.
+ *
+ *    Math.log(1)          #=> 0.0
+ *    Math.log(Math::E)    #=> 1.0
+ *    Math.log(Math::E**3) #=> 3.0
+ *    Math.log(12,3)       #=> 2.2618595071429146
+ *
+ */
+static mrb_value
+math_log(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x, base;
+  mrb_int argc = mrb_get_args(mrb, "f|f", &x, &base);
+
+  if (x < 0.0) {
+    domain_error(mrb, "log");
+  }
+  x = log(x);
+  if (argc == 2) {
+    if (base < 0.0) {
+      domain_error(mrb, "log");
+    }
+    x /= log(base);
+  }
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.log2(numeric)    -> float
+ *
+ *  Returns the base 2 logarithm of *numeric*.
+ *
+ *    Math.log2(1)      #=> 0.0
+ *    Math.log2(2)      #=> 1.0
+ *    Math.log2(32768)  #=> 15.0
+ *    Math.log2(65536)  #=> 16.0
+ *
+ */
+static mrb_value
+math_log2(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = get_float_arg(mrb);
+
+  if (x < 0.0) {
+    domain_error(mrb, "log2");
+  }
+  x = log2(x);
+
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.log10(numeric)    -> float
+ *
+ *  Returns the base 10 logarithm of *numeric*.
+ *
+ *    Math.log10(1)       #=> 0.0
+ *    Math.log10(10)      #=> 1.0
+ *    Math.log10(10**100) #=> 100.0
+ *
+ */
+static mrb_value
+math_log10(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = get_float_arg(mrb);
+
+  if (x < 0.0) {
+    domain_error(mrb, "log10");
+  }
+  x = log10(x);
+
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.sqrt(numeric)    -> float
+ *
+ *  Returns the square root of *numeric*.
+ *
+ */
+static mrb_value
+math_sqrt(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = get_float_arg(mrb);
+
+  if (x < 0.0) {
+    domain_error(mrb, "sqrt");
+  }
+  x = sqrt(x);
+
+  return mrb_float_value(mrb, x);
+}
+
+
+/*
+ *  call-seq:
+ *     Math.cbrt(numeric)    -> float
+ *
+ *  Returns the cube root of *numeric*.
+ *
+ *    -9.upto(9) {|x|
+ *      p [x, Math.cbrt(x), Math.cbrt(x)**3]
+ *    }
+ *    #=>
+ *    [-9, -2.0800838230519, -9.0]
+ *    [-8, -2.0, -8.0]
+ *    [-7, -1.91293118277239, -7.0]
+ *    [-6, -1.81712059283214, -6.0]
+ *    [-5, -1.7099759466767, -5.0]
+ *    [-4, -1.5874010519682, -4.0]
+ *    [-3, -1.44224957030741, -3.0]
+ *    [-2, -1.25992104989487, -2.0]
+ *    [-1, -1.0, -1.0]
+ *    [0, 0.0, 0.0]
+ *    [1, 1.0, 1.0]
+ *    [2, 1.25992104989487, 2.0]
+ *    [3, 1.44224957030741, 3.0]
+ *    [4, 1.5874010519682, 4.0]
+ *    [5, 1.7099759466767, 5.0]
+ *    [6, 1.81712059283214, 6.0]
+ *    [7, 1.91293118277239, 7.0]
+ *    [8, 2.0, 8.0]
+ *    [9, 2.0800838230519, 9.0]
+ *
+ */
+static mrb_value
+math_cbrt(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = cbrt(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+
+/*
+ *  call-seq:
+ *     Math.frexp(numeric)    -> [ fraction, exponent ]
+ *
+ *  Returns a two-element array containing the normalized fraction (a
+ *  `Float`) and exponent (a `Integer`) of
+ *  *numeric*.
+ *
+ *     fraction, exponent = Math.frexp(1234)   #=> [0.6025390625, 11]
+ *     fraction * 2**exponent                  #=> 1234.0
+ */
+static mrb_value
+math_frexp(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = get_float_arg(mrb);
+  int exp;
+
+  x = frexp(x, &exp);
+
+  return mrb_assoc_new(mrb, mrb_float_value(mrb, x), mrb_fixnum_value(exp));
+}
+
+/*
+ *  call-seq:
+ *     Math.ldexp(flt, int) -> float
+ *
+ *  Returns the value of *flt**(2***int*).
+ *
+ *     fraction, exponent = Math.frexp(1234)
+ *     Math.ldexp(fraction, exponent)   #=> 1234.0
+ */
+static mrb_value
+math_ldexp(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x;
+  mrb_int   i;
+
+  mrb_get_args(mrb, "fi", &x, &i);
+  x = ldexp(x, (int)i);
+
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ *  call-seq:
+ *     Math.hypot(x, y)    -> float
+ *
+ *  Returns sqrt(x**2 + y**2), the hypotenuse of a right-angled triangle
+ *  with sides *x* and *y*.
+ *
+ *     Math.hypot(3, 4)   #=> 5.0
+ */
+static mrb_value
+math_hypot(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x, y;
+
+  mrb_get_args(mrb, "ff", &x, &y);
+  x = hypot(x, y);
+
+  return mrb_float_value(mrb, x);
+}
+
+/*
+ * call-seq:
+ *    Math.erf(x)  -> float
+ *
+ *  Calculates the error function of x.
+ */
+static mrb_value
+math_erf(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = erf(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+
+/*
+ * call-seq:
+ *    Math.erfc(x)  -> float
+ *
+ *  Calculates the complementary error function of x.
+ */
+static mrb_value
+math_erfc(mrb_state *mrb, mrb_value obj)
+{
+  mrb_float x = erfc(get_float_arg(mrb));
+  return mrb_float_value(mrb, x);
+}
+
+/* ------------------------------------------------------------------------*/
+void
+mrb_mruby_math_gem_init(mrb_state* mrb)
+{
+  struct RClass *math = mrb_define_module_id(mrb, MRB_SYM(Math));
+
+  mrb_define_class_under_id(mrb, math, MRB_SYM(DomainError), E_STANDARD_ERROR);
+
+#ifdef M_PI
+  mrb_define_const_id(mrb, math, MRB_SYM(PI), mrb_float_value(mrb, M_PI));
+#else
+  mrb_define_const_id(mrb, math, MRB_SYM(PI), mrb_float_value(mrb, atan(1.0)*4.0));
+#endif
+
+#ifdef M_E
+  mrb_define_const_id(mrb, math, MRB_SYM(E), mrb_float_value(mrb, M_E));
+#else
+  mrb_define_const_id(mrb, math, MRB_SYM(E), mrb_float_value(mrb, exp(1.0)));
+#endif
+
+  mrb_define_module_function_id(mrb, math, MRB_SYM(sin), math_sin, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(cos), math_cos, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(tan), math_tan, MRB_ARGS_REQ(1));
+
+  mrb_define_module_function_id(mrb, math, MRB_SYM(asin), math_asin, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(acos), math_acos, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(atan), math_atan, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(atan2), math_atan2, MRB_ARGS_REQ(2));
+
+  mrb_define_module_function_id(mrb, math, MRB_SYM(sinh), math_sinh, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(cosh), math_cosh, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(tanh), math_tanh, MRB_ARGS_REQ(1));
+
+  mrb_define_module_function_id(mrb, math, MRB_SYM(asinh), math_asinh, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(acosh), math_acosh, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(atanh), math_atanh, MRB_ARGS_REQ(1));
+
+  mrb_define_module_function_id(mrb, math, MRB_SYM(exp), math_exp, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(expm1), math_expm1, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(log1p), math_log1p, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(log), math_log, MRB_ARGS_REQ(1)|MRB_ARGS_OPT(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(log2), math_log2, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(log10), math_log10, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(sqrt), math_sqrt, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(cbrt), math_cbrt, MRB_ARGS_REQ(1));
+
+  mrb_define_module_function_id(mrb, math, MRB_SYM(frexp), math_frexp, MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(ldexp), math_ldexp, MRB_ARGS_REQ(2));
+
+  mrb_define_module_function_id(mrb, math, MRB_SYM(hypot), math_hypot, MRB_ARGS_REQ(2));
+
+  mrb_define_module_function_id(mrb, math, MRB_SYM(erf),  math_erf,  MRB_ARGS_REQ(1));
+  mrb_define_module_function_id(mrb, math, MRB_SYM(erfc), math_erfc, MRB_ARGS_REQ(1));
+}
+
+void
+mrb_mruby_math_gem_final(mrb_state* mrb)
+{
+}
+
+/* ======== mruby-math: gem_init.c ======== */
 /*
  * This file is loading the irep
  * Ruby GEM code.
@@ -44911,18 +51834,2946 @@ mrb_mruby_fiber_gem_final(mrb_state* mrb)
  *   All manual changes will get lost.
  */
 // #include <mruby.h> - in amalgam header
-void mrb_mruby_fiber_gem_init(mrb_state *mrb);
-void mrb_mruby_fiber_gem_final(mrb_state *mrb);
+void mrb_mruby_math_gem_init(mrb_state *mrb);
+void mrb_mruby_math_gem_final(mrb_state *mrb);
 
-void GENERATED_TMP_mrb_mruby_fiber_gem_init(mrb_state *mrb) {
-  mrb_mruby_fiber_gem_init(mrb);
+void GENERATED_TMP_mrb_mruby_math_gem_init(mrb_state *mrb) {
+  mrb_mruby_math_gem_init(mrb);
 }
 
-void GENERATED_TMP_mrb_mruby_fiber_gem_final(mrb_state *mrb) {
-  mrb_mruby_fiber_gem_final(mrb);
+void GENERATED_TMP_mrb_mruby_math_gem_final(mrb_state *mrb) {
+  mrb_mruby_math_gem_final(mrb);
 }
 
-/* Cleanup macros from mruby-fiber to avoid conflicts */
+/* Cleanup macros from mruby-math to avoid conflicts */
+#ifdef mrb_stat
+#undef mrb_stat
+#endif
+#ifdef mrb_lstat
+#undef mrb_lstat
+#endif
+#ifdef mrb_fstat
+#undef mrb_fstat
+#endif
+#ifdef lesser
+#undef lesser
+#endif
+#ifdef greater
+#undef greater
+#endif
+#ifdef CASE
+#undef CASE
+#endif
+#ifdef NEXT
+#undef NEXT
+#endif
+#ifdef JUMP
+#undef JUMP
+#endif
+#ifdef CALL
+#undef CALL
+#endif
+#ifdef node_type
+#undef node_type
+#endif
+#ifdef push
+#undef push
+#endif
+#ifdef pop
+#undef pop
+#endif
+#ifdef peek
+#undef peek
+#endif
+
+/* ======== mruby-numeric-ext: src/numeric_ext.c ======== */
+// #include <mruby.h> - in amalgam header
+// #include <mruby/numeric.h> - in amalgam header
+// #include <mruby/array.h> - in amalgam header
+// #include <mruby/string.h> - in amalgam header
+// #include <mruby/class.h> - in amalgam header
+// #include <mruby/internal.h> - in amalgam header
+
+#ifndef MRB_NO_FLOAT
+static mrb_value flo_remainder(mrb_state *mrb, mrb_value self);
+#endif
+
+/*
+ *  call-seq:
+ *     int.bit_length -> integer
+ *
+ *  Returns the number of bits of the absolute value of self in binary representation.
+ *  For zero, returns 0. For negative integers, behaves as (~self).bit_length
+ *  (e.g., (-1).bit_length => 0, (-2).bit_length => 1).
+ */
+static mrb_value
+int_bit_length(mrb_state *mrb, mrb_value self)
+{
+#ifdef MRB_USE_BIGINT
+  if (mrb_bigint_p(self)) {
+    mrb_int sign = mrb_bint_sign(mrb, self);
+    if (sign == 0) return mrb_fixnum_value(0);
+    mrb_value v = self;
+    if (sign < 0) v = mrb_bint_rev(mrb, self); /* ~self = -self-1 */
+    if (mrb_bigint_p(v)) {
+      mrb_value s = mrb_bint_to_s(mrb, v, 2);
+      return mrb_int_value(mrb, (mrb_int)RSTRING_LEN(s));
+    }
+    self = v;
+  }
+#endif
+  mrb_int x = mrb_integer(self);
+  if (x == 0) return mrb_fixnum_value(0);
+
+  /* for negative fixnums, use ~x */
+  mrb_uint ux = (mrb_uint)(x < 0 ? ~x : x);
+  mrb_int bits = 0;
+  while (ux) {
+    bits++;
+    ux >>= 1;
+  }
+  return mrb_int_value(mrb, bits);
+}
+
+/*
+ *  call-seq:
+ *     num.remainder(numeric)  ->  real
+ *
+ *  `x.remainder(y)` means `x-y*(x/y).truncate`.
+ *
+ *  See Numeric#divmod.
+ */
+static mrb_value
+int_remainder(mrb_state *mrb, mrb_value x)
+{
+  mrb_value y = mrb_get_arg1(mrb);
+  mrb_int a, b;
+
+#ifdef MRB_USE_BIGINT
+  if (mrb_bigint_p(x)) {
+    if (mrb_integer_p(y) || mrb_bigint_p(y)) {
+      return mrb_bint_rem(mrb, x, y);
+    }
+#ifdef MRB_NO_FLOAT
+    mrb_raise(mrb, E_TYPE_ERROR, "non integer remainder");
+#else
+    return flo_remainder(mrb, mrb_float_value(mrb, mrb_as_float(mrb, x)));
+#endif
+  }
+#endif
+  a = mrb_integer(x);
+  if (mrb_integer_p(y)) {
+    b = mrb_integer(y);
+    if (b == 0) mrb_int_zerodiv(mrb);
+    if (a == MRB_INT_MIN && b == -1) return mrb_fixnum_value(0);
+    return mrb_int_value(mrb, a % b);
+  }
+#ifdef MRB_NO_FLOAT
+  mrb_raise(mrb, E_TYPE_ERROR, "non integer remainder");
+#else
+  return flo_remainder(mrb, mrb_float_value(mrb, mrb_as_float(mrb, x)));
+#endif
+}
+
+mrb_value mrb_int_pow(mrb_state *mrb, mrb_value x, mrb_value y);
+
+static mrb_int
+mrb_int_gcd(mrb_int x, mrb_int y)
+{
+  /* Negate via unsigned so MRB_INT_MIN doesn't overflow.
+     The cast back at the end produces MRB_INT_MIN only when the
+     true result is 2^63 (gcd of MRB_INT_MIN with itself or 0);
+     callers detect that case from the negative return value. */
+  mrb_uint ux = (x < 0) ? -(mrb_uint)x : (mrb_uint)x;
+  mrb_uint uy = (y < 0) ? -(mrb_uint)y : (mrb_uint)y;
+
+  while (uy != 0) {
+    mrb_uint temp = uy;
+    uy = ux % uy;
+    ux = temp;
+  }
+
+  return (mrb_int)ux;
+}
+
+/*
+ * call-seq:
+ *     int.gcd(other_int)  ->  integer
+ *
+ * Returns the greatest common divisor of the two integers.
+ * The result is always positive.
+ */
+static mrb_value
+int_gcd(mrb_state *mrb, mrb_value x)
+{
+  mrb_value y = mrb_get_arg1(mrb);
+
+#ifdef MRB_USE_BIGINT
+  if (mrb_bigint_p(x) || mrb_bigint_p(y)) {
+    if (!mrb_integer_p(y) && !mrb_bigint_p(y)) {
+      mrb_raisef(mrb, E_TYPE_ERROR, "can't convert %Y into Integer", y);
+    }
+    if (!mrb_bigint_p(x)) x = mrb_bint_new_int(mrb, mrb_integer(x));
+    if (!mrb_bigint_p(y)) y = mrb_bint_new_int(mrb, mrb_integer(y));
+    return mrb_bint_gcd(mrb, x, y);
+  }
+#endif
+
+  if (!mrb_integer_p(y)) {
+    mrb_raisef(mrb, E_TYPE_ERROR, "can't convert %Y into Integer", y);
+  }
+  mrb_int g = mrb_int_gcd(mrb_integer(x), mrb_integer(y));
+  /* g < 0 only when the mathematical result is 2^63 (= |MRB_INT_MIN|),
+     which does not fit in mrb_int. */
+  if (g < 0) mrb_int_overflow(mrb, "gcd");
+  return mrb_int_value(mrb, g);
+}
+
+/*
+ * call-seq:
+ *     int.lcm(other_int)  ->  integer
+ *
+ * Returns the least common multiple of the two integers.
+ * The result is always positive.
+ */
+static mrb_value
+int_lcm(mrb_state *mrb, mrb_value x)
+{
+  mrb_value y = mrb_get_arg1(mrb);
+  mrb_int a, b, gcd_val;
+
+#ifdef MRB_USE_BIGINT
+  if (mrb_bigint_p(x) || mrb_bigint_p(y)) {
+    if (!mrb_integer_p(y) && !mrb_bigint_p(y)) {
+      mrb_raisef(mrb, E_TYPE_ERROR, "can't convert %Y into Integer", y);
+    }
+    if (!mrb_bigint_p(x)) x = mrb_bint_new_int(mrb, mrb_integer(x));
+    if (!mrb_bigint_p(y)) y = mrb_bint_new_int(mrb, mrb_integer(y));
+    return mrb_bint_lcm(mrb, x, y);
+  }
+#endif
+
+  if (!mrb_integer_p(y)) {
+    mrb_raisef(mrb, E_TYPE_ERROR, "can't convert %Y into Integer", y);
+  }
+
+  a = mrb_integer(x);
+  b = mrb_integer(y);
+
+  if (a == 0 || b == 0) return mrb_int_value(mrb, 0);
+
+  /* Negation of MRB_INT_MIN is UB and the lcm with any non-zero
+     operand would not fit in mrb_int anyway. */
+  if (a == MRB_INT_MIN || b == MRB_INT_MIN) mrb_int_overflow(mrb, "lcm");
+
+  gcd_val = mrb_int_gcd(a, b);
+  if (a < 0) a = -a;
+  if (b < 0) b = -b;
+
+  mrb_int lcm_val;
+  if (mrb_int_mul_overflow(a / gcd_val, b, &lcm_val)) {
+    mrb_int_overflow(mrb, "lcm");
+  }
+  return mrb_int_value(mrb, lcm_val);
+}
+
+/*
+ * call-seq:
+ *    integer.pow(numeric)           ->  numeric
+ *    integer.pow(integer, integer)  ->  integer
+ *
+ * Returns (modular) exponentiation as:
+ *
+ *   a.pow(b)     #=> same as a**b
+ *   a.pow(b, m)  #=> same as (a**b) % m, but avoids huge temporary values
+ */
+static mrb_value
+int_powm(mrb_state *mrb, mrb_value x)
+{
+  mrb_value m, e;
+  mrb_int exp, mod, result = 1;
+  mrb_bool neg_mod = FALSE;
+
+  if (mrb_get_argc(mrb) == 1) {
+    return mrb_int_pow(mrb, x, mrb_get_arg1(mrb));
+  }
+  mrb_get_args(mrb, "oo", &e, &m);
+  if (!mrb_integer_p(e) && !mrb_bigint_p(e)) {
+    mrb_raise(mrb, E_TYPE_ERROR, "int.pow(n,m): 2nd argument not allowed unless 1st argument is an integer");
+  }
+#ifdef MRB_USE_BIGINT
+  if (mrb_bigint_p(x)) {
+    return mrb_bint_powm(mrb, x, e, m);
+  }
+  if (mrb_bigint_p(e) || mrb_bigint_p(m)) {
+    return mrb_bint_powm(mrb, mrb_bint_new_int(mrb, mrb_integer(x)), e, m);
+  }
+#endif
+  exp = mrb_integer(e);
+  if (exp < 0) mrb_raise(mrb, E_ARGUMENT_ERROR, "int.pow(n,m): n must be positive");
+  if (!mrb_integer_p(m)) mrb_raise(mrb, E_TYPE_ERROR, "int.pow(n,m): m must be integer");
+  mod = mrb_integer(m);
+  if (mod == 0) mrb_int_zerodiv(mrb);
+  if (mod < 0) {
+    neg_mod = TRUE;
+    mod = -mod;
+  }
+  if (mod == 1) return mrb_fixnum_value(0);
+
+  /* Early return for zero base with positive exponent */
+  mrb_int base = mrb_integer(x);
+  if (base == 0 && exp > 0) {
+    return mrb_fixnum_value(0);
+  }
+
+  for (;;) {
+    mrb_int tmp;
+    if (exp & 1) {
+      if (mrb_int_mul_overflow(result, base, &tmp)) {
+        result %= mod; base %= mod;
+        if (mrb_int_mul_overflow(result, base, &tmp)) {
+#ifdef MRB_USE_BIGINT
+          return mrb_bint_powm(mrb, mrb_bint_new_int(mrb, mrb_integer(x)), e, m);
+#else
+          mrb_int_overflow(mrb, "pow");
+#endif
+        }
+      }
+      result = tmp % mod;
+    }
+    exp >>= 1;
+    if (exp == 0) break;
+    if (mrb_int_mul_overflow(base, base, &tmp)) {
+      base %= mod;
+      if (mrb_int_mul_overflow(base, base, &tmp)) {
+#ifdef MRB_USE_BIGINT
+        return mrb_bint_powm(mrb, mrb_bint_new_int(mrb, mrb_integer(x)), e, m);
+#else
+        mrb_int_overflow(mrb, "pow");
+#endif
+      }
+    }
+    base = tmp % mod;
+  }
+
+  /* A negative base leaves a negative result (C's % keeps the sign of the
+     dividend): bring it into [0, mod) */
+  if (result < 0) result += mod;
+
+  /* Apply signed modulo adjustment for negative modulus */
+  /* Ruby: result + m for non-zero result when m is negative */
+  if (neg_mod && result != 0) {
+    result = result - mod;  /* result - |m| = result + m (since m is negative) */
+  }
+  return mrb_int_value(mrb, result);
+}
+
+/*
+ *  call-seq:
+ *    digits(base = 10) -> array_of_integers
+ *
+ *  Returns an array of integers representing the `base`-radix
+ *  digits of `self`;
+ *  the first element of the array represents the least significant digit:
+ *
+ *    12345.digits      # => [5, 4, 3, 2, 1]
+ *    12345.digits(7)   # => [4, 6, 6, 0, 5]
+ *    12345.digits(100) # => [45, 23, 1]
+ *
+ *  Raises an exception if `self` is negative or `base` is less than 2.
+ *
+ */
+
+static mrb_value
+int_digits(mrb_state *mrb, mrb_value self)
+{
+  mrb_int base = 10;
+
+  mrb_get_args(mrb, "|i", &base);
+  if (base < 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "negative radix");
+  }
+  else if (base < 2) {
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "invalid radix %i", base);
+  }
+#ifdef MRB_USE_BIGINT
+  if (mrb_bigint_p(self)) {
+    mrb_value x = self;
+    mrb_value zero = mrb_fixnum_value(0);
+    mrb_value bv = mrb_int_value(mrb, base);
+    if (mrb_bint_cmp(mrb, x, zero) < 0) {
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "number should be positive");
+    }
+    mrb_value digits = mrb_ary_new(mrb);
+
+    while (mrb_bint_cmp(mrb, x, zero) == 0) {
+      mrb_ary_push(mrb, digits, zero);
+      return digits;
+    }
+
+    while (mrb_bint_cmp(mrb, x, zero) > 0) {
+      mrb_ary_push(mrb, digits, mrb_bint_mod(mrb, x, bv));
+      x = mrb_bint_div(mrb, x, bv);
+      if (!mrb_bigint_p(x)) {
+        mrb_int n = mrb_integer(x);
+        while (n > 0) {
+          mrb_int q = n % base;
+          mrb_ary_push(mrb, digits, mrb_int_value(mrb, q));
+          n /= base;
+        }
+        break;
+      }
+    }
+    return digits;
+  }
+#endif
+  mrb_int n = mrb_integer(self);
+  if (n < 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "number should be positive");
+  }
+
+  mrb_value digits = mrb_ary_new(mrb);
+
+  if (n == 0) {
+    mrb_ary_push(mrb, digits, mrb_fixnum_value(0));
+    return digits;
+  }
+
+  while (n > 0) {
+    mrb_int q = n % base;
+    mrb_ary_push(mrb, digits, mrb_int_value(mrb, q));
+    n /= base;
+  }
+  return digits;
+}
+
+/*
+ *  call-seq:
+ *     int.size -> int
+ *
+ * Returns the number of bytes in the machine representation of int
+ * (machine dependent).
+ *
+ *   1.size               #=> 8
+ *   -1.size              #=> 8
+ *   2147483647.size      #=> 8
+ *   (256**10 - 1).size   #=> 12
+ *   (256**20 - 1).size   #=> 20
+ *   (256**40 - 1).size   #=> 40
+ */
+
+static mrb_value
+int_size(mrb_state *mrb, mrb_value self)
+{
+  size_t size = sizeof(mrb_int);
+#ifdef MRB_USE_BIGINT
+  if (mrb_bigint_p(self)) {
+    size = mrb_bint_memsize(self);
+  }
+#endif
+  return mrb_fixnum_value((mrb_int)size);
+}
+
+/*
+ *  call-seq:
+ *    int.even? -> true or false
+ *
+ *  Returns `true` if `int` is an even number.
+ */
+static mrb_value
+int_even(mrb_state *mrb, mrb_value self)
+{
+#ifdef MRB_USE_BIGINT
+  if (mrb_bigint_p(self)) {
+    mrb_value and1 = mrb_bint_and(mrb, self, mrb_fixnum_value(1));
+    if (mrb_integer(and1) == 0) return mrb_true_value();
+    return mrb_false_value();
+  }
+#endif
+  return mrb_bool_value(mrb_integer(self) % 2 == 0);
+}
+
+/*
+ *  call-seq:
+ *    int.odd? -> true or false
+ *
+ *  Returns `true` if `int` is an odd number.
+ */
+static mrb_value
+int_odd(mrb_state *mrb, mrb_value self)
+{
+  mrb_value even = int_even(mrb, self);
+  mrb_bool odd = !mrb_test(even);
+  return mrb_bool_value(odd);
+}
+
+#ifndef MRB_NO_FLOAT
+/*
+ *  call-seq:
+ *     num.remainder(numeric)  ->  real
+ *
+ *  `x.remainder(y)` means `x-y*(x/y).truncate`.
+ *
+ *  See Numeric#divmod.
+ */
+static mrb_value
+flo_remainder(mrb_state *mrb, mrb_value self)
+{
+  mrb_float a, b;
+
+  a = mrb_float(self);
+  mrb_get_args(mrb, "f", &b);
+  if (b == 0) mrb_int_zerodiv(mrb);
+  if (isinf(b)) return mrb_float_value(mrb, a);
+  return mrb_float_value(mrb, a-b*trunc(a/b));
+}
+#endif
+
+/*
+ * Integer square root implementation using the Babylonian method.
+ * This is an efficient integer-only algorithm to find the largest
+ * integer `x` such that `x*x <= n`.
+ */
+static mrb_int
+isqrt(mrb_int n)
+{
+  mrb_assert(n >= 0);
+  if (n < 2) return n;
+
+  mrb_int x = n;
+  mrb_int y = (x + 1) / 2;
+
+  // Babylonian method (integer version)
+  while (y < x) {
+    x = y;
+    y = (x + n / x) / 2;
+  }
+
+  return x;
+}
+
+/*
+ *  call-seq:
+ *    Integer.sqrt(n) -> integer
+ *
+ *  Returns the integer square root of the non-negative integer `n`,
+ *  which is the largest integer `i` such that `i*i <= n`.
+ *
+ *    Integer.sqrt(0)    # => 0
+ *    Integer.sqrt(1)    # => 1
+ *    Integer.sqrt(24)   # => 4
+ *    Integer.sqrt(25)   # => 5
+ *    Integer.sqrt(10**40) # => 10**20
+ */
+static mrb_value
+int_sqrt(mrb_state *mrb, mrb_value self)
+{
+  mrb_value arg = mrb_get_arg1(mrb);
+
+  if (mrb_integer_p(arg)) {
+    mrb_int n = mrb_integer(arg);
+    if (n < 0) {
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "non-negative integer required");
+    }
+    return mrb_int_value(mrb, isqrt(n));
+  }
+#ifdef MRB_USE_BIGINT
+  else if (mrb_bigint_p(arg)) {
+    return mrb_bint_sqrt(mrb, arg);
+  }
+#endif
+  else {
+    mrb_raise(mrb, E_TYPE_ERROR, "expected Integer");
+  }
+}
+
+static const mrb_mt_entry integer_ext_rom_entries[] = {
+  MRB_MT_ENTRY(int_remainder,  MRB_SYM(remainder), MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(int_powm,       MRB_SYM(pow), MRB_ARGS_ARG(1,1)),
+  MRB_MT_ENTRY(int_digits,     MRB_SYM(digits), MRB_ARGS_OPT(1)),
+  MRB_MT_ENTRY(int_size,       MRB_SYM(size),    MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(int_bit_length, MRB_SYM(bit_length), MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(int_odd,        MRB_SYM_Q(odd),   MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(int_even,       MRB_SYM_Q(even),  MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(int_gcd,        MRB_SYM(gcd), MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(int_lcm,        MRB_SYM(lcm), MRB_ARGS_REQ(1)),
+};
+
+
+void
+mrb_mruby_numeric_ext_gem_init(mrb_state* mrb)
+{
+  struct RClass *ic = mrb->integer_class;
+
+  mrb_define_alias_id(mrb, ic, MRB_SYM(modulo), MRB_OPSYM(mod));
+  MRB_MT_INIT_ROM(mrb, ic, integer_ext_rom_entries);
+  mrb_define_class_method_id(mrb, ic, MRB_SYM(sqrt), int_sqrt, MRB_ARGS_REQ(1));
+
+#ifndef MRB_NO_FLOAT
+  struct RClass *fc = mrb->float_class;
+
+  mrb_define_alias_id(mrb, fc, MRB_SYM(modulo), MRB_OPSYM(mod));
+  mrb_define_method_id(mrb, fc, MRB_SYM(remainder), flo_remainder, MRB_ARGS_REQ(1));
+
+  mrb_define_const_id(mrb, fc, MRB_SYM(RADIX),        mrb_fixnum_value(MRB_FLT_RADIX));
+  mrb_define_const_id(mrb, fc, MRB_SYM(MANT_DIG),     mrb_fixnum_value(MRB_FLT_MANT_DIG));
+  mrb_define_const_id(mrb, fc, MRB_SYM(EPSILON),      mrb_float_value(mrb, MRB_FLT_EPSILON));
+  mrb_define_const_id(mrb, fc, MRB_SYM(DIG),          mrb_fixnum_value(MRB_FLT_DIG));
+  mrb_define_const_id(mrb, fc, MRB_SYM(MIN_EXP),      mrb_fixnum_value(MRB_FLT_MIN_EXP));
+  mrb_define_const_id(mrb, fc, MRB_SYM(MIN),          mrb_float_value(mrb, MRB_FLT_MIN));
+  mrb_define_const_id(mrb, fc, MRB_SYM(MIN_10_EXP),   mrb_fixnum_value(MRB_FLT_MIN_10_EXP));
+  mrb_define_const_id(mrb, fc, MRB_SYM(MAX_EXP),      mrb_fixnum_value(MRB_FLT_MAX_EXP));
+  mrb_define_const_id(mrb, fc, MRB_SYM(MAX),          mrb_float_value(mrb, MRB_FLT_MAX));
+  mrb_define_const_id(mrb, fc, MRB_SYM(MAX_10_EXP),   mrb_fixnum_value(MRB_FLT_MAX_10_EXP));
+#endif /* MRB_NO_FLOAT */
+}
+
+void
+mrb_mruby_numeric_ext_gem_final(mrb_state* mrb)
+{
+}
+
+/* ======== mruby-numeric-ext: gem_init.c ======== */
+/*
+ * This file is loading the irep
+ * Ruby GEM code.
+ *
+ * This file was generated by mruby/lib/mruby/gem.rb.
+ *
+ * IMPORTANT:
+ *   This file was generated!
+ *   All manual changes will get lost.
+ */
+#include <stdlib.h>
+// #include <mruby.h> - in amalgam header
+// #include <mruby/irep.h> - in amalgam header
+// #include <mruby/debug.h> - in amalgam header
+// #include <mruby/proc.h> - in amalgam header
+// #include <mruby/presym.h> - in amalgam header
+
+#define mrb_BRACED(...) {__VA_ARGS__}
+#define mrb_DEFINE_SYMS_VAR(name, len, syms, qualifier) \
+  static qualifier mrb_sym name[len] = mrb_BRACED syms
+
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_3, 1, (MRB_OPSYM(eq), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_3[12] = {
+0x39,0x00,0x00,0x00,0x06,0x03,0x2f,0x02,0x00,0x01,0x3d,0x02,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_3, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_3 = {
+  2,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_3,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_3,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_3,
+  NULL,					/* debug_info */
+  12,0,1,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_4, 1, (MRB_OPSYM(eq), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_4[23] = {
+0x39,0x00,0x00,0x00,0x06,0x03,0x2f,0x02,0x00,0x01,0x28,0x02,0x00,0x05,0x11,0x02,0x26,0x00,0x02,0x12,
+0x02,0x3d,0x02,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_4, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_4 = {
+  2,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_4,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_4,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_4,
+  NULL,					/* debug_info */
+  23,0,1,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_5, 1, (MRB_OPSYM(gt), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_5[12] = {
+0x39,0x00,0x00,0x00,0x06,0x03,0x2f,0x02,0x00,0x01,0x3d,0x02,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_5, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_5 = {
+  2,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_5,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_5,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_5,
+  NULL,					/* debug_info */
+  12,0,1,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_6, 1, (MRB_OPSYM(lt), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_6[12] = {
+0x39,0x00,0x00,0x00,0x06,0x03,0x2f,0x02,0x00,0x01,0x3d,0x02,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_6, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_6 = {
+  2,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_6,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_6,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_6,
+  NULL,					/* debug_info */
+  12,0,1,0,0
+};
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_7[5] = {
+0x39,0x00,0x00,0x00,0x42,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_7, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_7 = {
+  2,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_7,
+  NULL,NULL,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_7,
+  NULL,					/* debug_info */
+  5,0,0,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_numeric_ext_proc_reps_1[5] = {
+  &gem_mrblib_mruby_numeric_ext_proc_irep_3,
+  &gem_mrblib_mruby_numeric_ext_proc_irep_4,
+  &gem_mrblib_mruby_numeric_ext_proc_irep_5,
+  &gem_mrblib_mruby_numeric_ext_proc_irep_6,
+  &gem_mrblib_mruby_numeric_ext_proc_irep_7,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_1, 5, (MRB_SYM_Q(zero), MRB_SYM_Q(nonzero), MRB_SYM_Q(positive), MRB_SYM_Q(negative), MRB_SYM_Q(integer), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_1[22] = {
+0x6b,0x01,0x00,0x00,0x6b,0x01,0x01,0x01,0x6b,0x01,0x02,0x02,0x6b,0x01,0x03,0x03,0x6b,0x01,0x04,0x04,
+0x3d,0x01,};
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_1 = {
+  1,2,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_1,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_1,gem_mrblib_mruby_numeric_ext_proc_reps_1,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  22,0,5,5,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_30, 1, (MRB_OPSYM(and), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_30[18] = {
+0x39,0x04,0x00,0x00,0x01,0x04,0x01,0x2f,0x03,0x00,0x01,0x01,0x04,0x01,0x4d,0x03,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_30, 2, (MRB_SYM(mask), ), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_30 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_30,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_30,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_30,
+  NULL,					/* debug_info */
+  18,0,1,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_31, 2, (MRB_OPSYM(and), MRB_OPSYM(neq), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_31[19] = {
+0x39,0x04,0x00,0x00,0x01,0x04,0x01,0x2f,0x03,0x00,0x01,0x06,0x04,0x32,0x03,0x01,0x01,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_31, 2, (MRB_SYM(mask), ), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_31 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_31,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_31,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_31,
+  NULL,					/* debug_info */
+  19,0,2,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_32, 1, (MRB_OPSYM(and), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_32[17] = {
+0x39,0x04,0x00,0x00,0x01,0x04,0x01,0x2f,0x03,0x00,0x01,0x06,0x04,0x4d,0x03,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_32, 2, (MRB_SYM(mask), ), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_32 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_32,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_32,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_32,
+  NULL,					/* debug_info */
+  17,0,1,0,0
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_33, 2, (MRB_OPSYM(minus), MRB_SYM(div), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_33[19] = {
+0x39,0x04,0x00,0x00,0x01,0x04,0x01,0x33,0x04,0x00,0x2f,0x03,0x01,0x01,0x33,0x03,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_33, 2, (MRB_SYM(other), ), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_33 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_33,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_33,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_33,
+  NULL,					/* debug_info */
+  19,0,2,0,0
+};
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_34[5] = {
+0x39,0x00,0x00,0x00,0x41,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_lv_34, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_34 = {
+  2,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_34,
+  NULL,NULL,NULL,
+  gem_mrblib_mruby_numeric_ext_proc_lv_34,
+  NULL,					/* debug_info */
+  5,0,0,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_numeric_ext_proc_reps_2[5] = {
+  &gem_mrblib_mruby_numeric_ext_proc_irep_30,
+  &gem_mrblib_mruby_numeric_ext_proc_irep_31,
+  &gem_mrblib_mruby_numeric_ext_proc_irep_32,
+  &gem_mrblib_mruby_numeric_ext_proc_irep_33,
+  &gem_mrblib_mruby_numeric_ext_proc_irep_34,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_2, 5, (MRB_SYM_Q(allbits), MRB_SYM_Q(anybits), MRB_SYM_Q(nobits), MRB_SYM(ceildiv), MRB_SYM_Q(integer), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_2[22] = {
+0x6b,0x01,0x00,0x00,0x6b,0x01,0x01,0x01,0x6b,0x01,0x02,0x02,0x6b,0x01,0x03,0x03,0x6b,0x01,0x04,0x04,
+0x3d,0x01,};
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_2 = {
+  1,2,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_2,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_2,gem_mrblib_mruby_numeric_ext_proc_reps_2,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  22,0,5,5,0
+};
+static const mrb_irep *gem_mrblib_mruby_numeric_ext_proc_reps_0[2] = {
+  &gem_mrblib_mruby_numeric_ext_proc_irep_1,
+  &gem_mrblib_mruby_numeric_ext_proc_irep_2,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_numeric_ext_proc_syms_0, 2, (MRB_SYM(Numeric), MRB_SYM(Integer), ), const);
+static const mrb_code gem_mrblib_mruby_numeric_ext_proc_iseq_0[23] = {
+0x11,0x01,0x11,0x02,0x67,0x01,0x00,0x69,0x01,0x00,0x11,0x01,0x11,0x02,0x67,0x01,0x01,0x69,0x01,0x01,
+0x3d,0x01,0x76,};
+static const mrb_irep gem_mrblib_mruby_numeric_ext_proc_irep_0 = {
+  1,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_numeric_ext_proc_iseq_0,
+  NULL,gem_mrblib_mruby_numeric_ext_proc_syms_0,gem_mrblib_mruby_numeric_ext_proc_reps_0,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  23,0,2,2,0
+};
+static
+const struct RProc gem_mrblib_mruby_numeric_ext_proc[] = {{
+NULL,MRB_TT_PROC,MRB_GC_RED,MRB_OBJ_IS_FROZEN,0,{&gem_mrblib_mruby_numeric_ext_proc_irep_0},NULL,{NULL},
+}};
+static void
+gem_mrblib_mruby_numeric_ext_proc_init_syms(mrb_state *mrb)
+{
+}
+void mrb_mruby_numeric_ext_gem_init(mrb_state *mrb);
+void mrb_mruby_numeric_ext_gem_final(mrb_state *mrb);
+
+void GENERATED_TMP_mrb_mruby_numeric_ext_gem_init(mrb_state *mrb) {
+  gem_mrblib_mruby_numeric_ext_proc_init_syms(mrb);
+  mrb_mruby_numeric_ext_gem_init(mrb);
+  mrb_load_proc(mrb, gem_mrblib_mruby_numeric_ext_proc);
+}
+
+void GENERATED_TMP_mrb_mruby_numeric_ext_gem_final(mrb_state *mrb) {
+  mrb_mruby_numeric_ext_gem_final(mrb);
+}
+
+/* Cleanup macros from mruby-numeric-ext to avoid conflicts */
+#ifdef mrb_stat
+#undef mrb_stat
+#endif
+#ifdef mrb_lstat
+#undef mrb_lstat
+#endif
+#ifdef mrb_fstat
+#undef mrb_fstat
+#endif
+#ifdef lesser
+#undef lesser
+#endif
+#ifdef greater
+#undef greater
+#endif
+#ifdef CASE
+#undef CASE
+#endif
+#ifdef NEXT
+#undef NEXT
+#endif
+#ifdef JUMP
+#undef JUMP
+#endif
+#ifdef CALL
+#undef CALL
+#endif
+#ifdef node_type
+#undef node_type
+#endif
+#ifdef push
+#undef push
+#endif
+#ifdef pop
+#undef pop
+#endif
+#ifdef peek
+#undef peek
+#endif
+
+/* ======== mruby-object-ext: src/object.c ======== */
+// #include <mruby.h> - in amalgam header
+// #include <mruby/array.h> - in amalgam header
+// #include <mruby/class.h> - in amalgam header
+// #include <mruby/hash.h> - in amalgam header
+// #include <mruby/proc.h> - in amalgam header
+// #include <mruby/internal.h> - in amalgam header
+
+/*
+ *  call-seq:
+ *     nil.to_a    -> []
+ *
+ *  Always returns an empty array.
+ */
+
+static mrb_value
+nil_to_a(mrb_state *mrb, mrb_value obj)
+{
+  return mrb_ary_new(mrb);
+}
+
+#ifndef MRB_NO_FLOAT
+/*
+ *  call-seq:
+ *     nil.to_f    -> 0.0
+ *
+ *  Always returns zero.
+ */
+
+static mrb_value
+nil_to_f(mrb_state *mrb, mrb_value obj)
+{
+  return mrb_float_value(mrb, 0.0);
+}
+#endif
+
+/*
+ *  call-seq:
+ *     nil.to_h    -> {}
+ *
+ *  Always returns an empty hash.
+ */
+
+static mrb_value
+nil_to_h(mrb_state *mrb, mrb_value obj)
+{
+  return mrb_hash_new(mrb);
+}
+
+/*
+ *  call-seq:
+ *     nil.to_i    -> 0
+ *
+ *  Always returns zero.
+ */
+
+static mrb_value
+nil_to_i(mrb_state *mrb, mrb_value obj)
+{
+  return mrb_fixnum_value(0);
+}
+
+/*
+ *  Document-method: Kernel#itself
+ *
+ *  call-seq:
+ *     obj.itself -> an_object
+ *
+ *  Returns *obj*.
+ *
+ *      string = 'my string' #=> "my string"
+ *      string.itself.object_id == string.object_id #=> true
+ *
+ */
+
+/*
+ *  call-seq:
+ *     obj.instance_exec(arg...) {|var...| block }                       -> obj
+ *
+ *  Executes the given block within the context of the receiver
+ *  (_obj_). In order to set the context, the variable `self` is set
+ *  to _obj_ while the code is executing, giving the code access to
+ *  _obj_'s instance variables.  Arguments are passed as block parameters.
+ *
+ *     class KlassWithSecret
+ *       def initialize
+ *         @secret = 99
+ *       end
+ *     end
+ *     k = KlassWithSecret.new
+ *     k.instance_exec(5) {|x| @secret+x }   #=> 104
+ */
+
+static mrb_value
+obj_instance_exec(mrb_state *mrb, mrb_value self)
+{
+  return mrb_object_exec(mrb, self, mrb_singleton_class_ptr(mrb, self));
+}
+
+static const mrb_mt_entry nil_ext_rom_entries[] = {
+  MRB_MT_ENTRY(nil_to_a, MRB_SYM(to_a), MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(nil_to_h, MRB_SYM(to_h), MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(nil_to_i, MRB_SYM(to_i), MRB_ARGS_NONE()),
+#ifndef MRB_NO_FLOAT
+  MRB_MT_ENTRY(nil_to_f, MRB_SYM(to_f), MRB_ARGS_NONE()),
+#endif
+};
+
+static const mrb_mt_entry bob_ext_rom_entries[] = {
+  MRB_MT_ENTRY(obj_instance_exec, MRB_SYM(instance_exec), MRB_ARGS_ANY()|MRB_ARGS_BLOCK()),
+};
+
+void
+mrb_mruby_object_ext_gem_init(mrb_state* mrb)
+{
+  struct RClass * n = mrb->nil_class;
+
+  MRB_MT_INIT_ROM(mrb, n, nil_ext_rom_entries);
+
+  mrb_define_method_id(mrb, mrb->kernel_module, MRB_SYM(itself), mrb_obj_itself, MRB_ARGS_NONE());
+
+  MRB_MT_INIT_ROM(mrb, mrb_class_get_id(mrb, MRB_SYM(BasicObject)), bob_ext_rom_entries);
+}
+
+void
+mrb_mruby_object_ext_gem_final(mrb_state* mrb)
+{
+}
+
+/* ======== mruby-object-ext: gem_init.c ======== */
+/*
+ * This file is loading the irep
+ * Ruby GEM code.
+ *
+ * This file was generated by mruby/lib/mruby/gem.rb.
+ *
+ * IMPORTANT:
+ *   This file was generated!
+ *   All manual changes will get lost.
+ */
+#include <stdlib.h>
+// #include <mruby.h> - in amalgam header
+// #include <mruby/irep.h> - in amalgam header
+// #include <mruby/debug.h> - in amalgam header
+// #include <mruby/proc.h> - in amalgam header
+// #include <mruby/presym.h> - in amalgam header
+
+#define mrb_BRACED(...) {__VA_ARGS__}
+#define mrb_DEFINE_SYMS_VAR(name, len, syms, qualifier) \
+  static qualifier mrb_sym name[len] = mrb_BRACED syms
+
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_object_ext_proc_syms_2, 3, (MRB_SYM(yield_self), MRB_SYM(to_enum), MRB_SYM(call), ), const);
+static const mrb_code gem_mrblib_mruby_object_ext_proc_iseq_2[34] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x01,0x03,0x02,0x27,0x03,0x00,0x09,0x10,0x04,0x00,0x2f,0x03,0x01,
+0x01,0x3d,0x03,0x01,0x03,0x02,0x12,0x04,0x32,0x03,0x02,0x01,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_object_ext_proc_lv_2, 2, (MRB_SYM(block), ), const);
+static const mrb_irep gem_mrblib_mruby_object_ext_proc_irep_2 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_object_ext_proc_iseq_2,
+  NULL,gem_mrblib_mruby_object_ext_proc_syms_2,NULL,
+  gem_mrblib_mruby_object_ext_proc_lv_2,
+  NULL,					/* debug_info */
+  34,0,3,0,0
+};
+static const mrb_code gem_mrblib_mruby_object_ext_proc_iseq_3[14] = {
+0x39,0x00,0x00,0x00,0x12,0x03,0x44,0x02,0x00,0x00,0x36,0x02,0x01,0x3f,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_object_ext_proc_lv_3, 1, (0), const);
+static const mrb_irep gem_mrblib_mruby_object_ext_proc_irep_3 = {
+  2,5,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_object_ext_proc_iseq_3,
+  NULL,NULL,NULL,
+  gem_mrblib_mruby_object_ext_proc_lv_3,
+  NULL,					/* debug_info */
+  14,0,0,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_object_ext_proc_reps_1[2] = {
+  &gem_mrblib_mruby_object_ext_proc_irep_2,
+  &gem_mrblib_mruby_object_ext_proc_irep_3,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_object_ext_proc_syms_1, 3, (MRB_SYM(yield_self), MRB_SYM(then), MRB_SYM(tap), ), const);
+static const mrb_code gem_mrblib_mruby_object_ext_proc_iseq_1[13] = {
+0x6b,0x01,0x00,0x00,0x6d,0x01,0x00,0x6b,0x01,0x02,0x01,0x3d,0x01,};
+static const mrb_irep gem_mrblib_mruby_object_ext_proc_irep_1 = {
+  1,2,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_object_ext_proc_iseq_1,
+  NULL,gem_mrblib_mruby_object_ext_proc_syms_1,gem_mrblib_mruby_object_ext_proc_reps_1,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  13,0,3,2,0
+};
+static const mrb_irep *gem_mrblib_mruby_object_ext_proc_reps_0[1] = {
+  &gem_mrblib_mruby_object_ext_proc_irep_1,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_object_ext_proc_syms_0, 1, (MRB_SYM(Kernel), ), const);
+static const mrb_code gem_mrblib_mruby_object_ext_proc_iseq_0[11] = {
+0x11,0x01,0x68,0x01,0x00,0x69,0x01,0x00,0x3d,0x01,0x76,};
+static const mrb_irep gem_mrblib_mruby_object_ext_proc_irep_0 = {
+  1,2,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_object_ext_proc_iseq_0,
+  NULL,gem_mrblib_mruby_object_ext_proc_syms_0,gem_mrblib_mruby_object_ext_proc_reps_0,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  11,0,1,1,0
+};
+static
+const struct RProc gem_mrblib_mruby_object_ext_proc[] = {{
+NULL,MRB_TT_PROC,MRB_GC_RED,MRB_OBJ_IS_FROZEN,0,{&gem_mrblib_mruby_object_ext_proc_irep_0},NULL,{NULL},
+}};
+static void
+gem_mrblib_mruby_object_ext_proc_init_syms(mrb_state *mrb)
+{
+}
+void mrb_mruby_object_ext_gem_init(mrb_state *mrb);
+void mrb_mruby_object_ext_gem_final(mrb_state *mrb);
+
+void GENERATED_TMP_mrb_mruby_object_ext_gem_init(mrb_state *mrb) {
+  gem_mrblib_mruby_object_ext_proc_init_syms(mrb);
+  mrb_mruby_object_ext_gem_init(mrb);
+  mrb_load_proc(mrb, gem_mrblib_mruby_object_ext_proc);
+}
+
+void GENERATED_TMP_mrb_mruby_object_ext_gem_final(mrb_state *mrb) {
+  mrb_mruby_object_ext_gem_final(mrb);
+}
+
+/* Cleanup macros from mruby-object-ext to avoid conflicts */
+#ifdef mrb_stat
+#undef mrb_stat
+#endif
+#ifdef mrb_lstat
+#undef mrb_lstat
+#endif
+#ifdef mrb_fstat
+#undef mrb_fstat
+#endif
+#ifdef lesser
+#undef lesser
+#endif
+#ifdef greater
+#undef greater
+#endif
+#ifdef CASE
+#undef CASE
+#endif
+#ifdef NEXT
+#undef NEXT
+#endif
+#ifdef JUMP
+#undef JUMP
+#endif
+#ifdef CALL
+#undef CALL
+#endif
+#ifdef node_type
+#undef node_type
+#endif
+#ifdef push
+#undef push
+#endif
+#ifdef pop
+#undef pop
+#endif
+#ifdef peek
+#undef peek
+#endif
+
+/* ======== mruby-range-ext: src/range.c ======== */
+// #include <mruby.h> - in amalgam header
+// #include <mruby/range.h> - in amalgam header
+// #include <mruby/class.h> - in amalgam header
+// #include <mruby/internal.h> - in amalgam header
+
+static mrb_bool
+r_less(mrb_state *mrb, mrb_value a, mrb_value b, mrb_bool excl)
+{
+  switch (mrb_cmp(mrb, a, b)) {
+  case -2:                      /* failure */
+  case 1:
+    return FALSE;
+  case 0:
+    return !excl;
+  case -1:
+  default:                      /* just in case */
+    return TRUE;
+  }
+}
+
+/*
+ *  call-seq:
+ *     rng.cover?(obj)   -> true or false
+ *     rng.cover?(range) -> true or false
+ *
+ *  Returns true if the given argument is within self, false otherwise.
+ *
+ *  With non-range argument object, evaluates with <= and <.
+ *
+ *  For range self with included end value (exclude_end? == false),
+ *  evaluates thus:
+ *
+ *    self.begin <= object <= self.end
+ *
+ *     ("a".."z").cover?("c")    #=> true
+ *     ("a".."z").cover?("5")    #=> false
+ *     ("a".."z").cover?("cc")   #=> true
+ */
+static mrb_value
+range_cover(mrb_state *mrb, mrb_value range)
+{
+  struct RRange *r = mrb_range_ptr(mrb, range);
+  mrb_value val = mrb_get_arg1(mrb);
+  mrb_value beg = RANGE_BEG(r);
+  mrb_value end = RANGE_END(r);
+
+  if (mrb_nil_p(beg) && mrb_nil_p(end)) return mrb_true_value();
+
+  if (mrb_range_p(val)) {
+    struct RRange *r2 = mrb_range_ptr(mrb, val);
+    mrb_value beg2 = RANGE_BEG(r2);
+    mrb_value end2 = RANGE_END(r2);
+
+    /* range.cover?(nil..nil) => true */
+    if (mrb_nil_p(beg2) && mrb_nil_p(end2)) return mrb_true_value();
+
+    /* (a..b).cover?(c..d) */
+    if (mrb_nil_p(end)) {       /* a.. */
+      /* (a..).cover?(c..) => true */
+      if (mrb_nil_p(end2)) return mrb_bool_value(mrb_cmp(mrb, beg, beg2) != -2);
+      /* (a..).cover?(c..d) where d<a => false */
+      if (r_less(mrb, end2, beg, RANGE_EXCL(r2))) return mrb_false_value();
+      return mrb_true_value();
+    }
+    else if (mrb_nil_p(beg)) {  /* ..b */
+      /* (..b).cover?(..d) => true */
+      if (mrb_nil_p(beg2)) return mrb_bool_value(mrb_cmp(mrb, end, end2) != -2);
+      /* (..b).cover?(c..d) where b<c => false */
+      if (r_less(mrb, end, beg2, RANGE_EXCL(r))) return mrb_false_value();
+      return mrb_true_value();
+    }
+    else {                      /* a..b */
+      /* (a..b).cover?(c..) => (c<b) */
+      if (mrb_nil_p(end2))
+        return mrb_bool_value(r_less(mrb, beg2, end, RANGE_EXCL(r)));
+      /* (a..b).cover?(..d) => (a<d) */
+      if (mrb_nil_p(beg2))
+        return mrb_bool_value(r_less(mrb, beg, end2, RANGE_EXCL(r2)));
+      /* (a..b).cover?(c..d) where (b<c) => false */
+      if (r_less(mrb, end, beg2, RANGE_EXCL(r))) return mrb_false_value();
+      /* (a..b).cover?(c..d) where (d<a) => false */
+      if (r_less(mrb, end2, beg, RANGE_EXCL(r2))) return mrb_false_value();
+      return mrb_true_value();
+    }
+  }
+
+  if (mrb_nil_p(beg) || r_less(mrb, beg, val, FALSE)) {
+    if (mrb_nil_p(end)) {
+      return mrb_true_value();
+    }
+    if (r_less(mrb, val, end, RANGE_EXCL(r)))
+      return mrb_true_value();
+  }
+  return mrb_false_value();
+}
+
+/*
+ *  call-seq:
+ *     rng.size                   -> num
+ *
+ *  Returns the number of elements in the range. Both the begin and the end of
+ *  the Range must be Numeric, otherwise nil is returned.
+ *
+ *    (10..20).size    #=> 11
+ *    ('a'..'z').size  #=> nil
+ */
+
+#ifndef MRB_NO_FLOAT
+static mrb_value
+range_size(mrb_state *mrb, mrb_value range)
+{
+  struct RRange *r = mrb_range_ptr(mrb, range);
+  mrb_value beg = RANGE_BEG(r);
+  mrb_value end = RANGE_END(r);
+
+  if (mrb_float_p(beg)) {
+    mrb_raise(mrb, E_TYPE_ERROR, "can't iterate from Float");
+  }
+  if (mrb_nil_p(beg)) {
+    mrb_raise(mrb, E_TYPE_ERROR, "can't iterate from nil");
+  }
+  if (mrb_integer_p(beg) && mrb_nil_p(end)) {
+    return mrb_float_value(mrb, INFINITY);
+  }
+
+  mrb_bool excl = RANGE_EXCL(r);
+  mrb_float beg_f, end_f;
+  mrb_bool num_p = TRUE;
+
+  if (mrb_integer_p(beg)) {
+    beg_f = (mrb_float)mrb_integer(beg);
+  }
+  else if (mrb_float_p(beg)) {
+    beg_f = mrb_float(beg);
+  }
+  else {
+    num_p = FALSE;
+  }
+  if (mrb_integer_p(end)) {
+    end_f = (mrb_float)mrb_integer(end);
+  }
+  else if (mrb_float_p(end)) {
+    end_f = mrb_float(end);
+  }
+  else {
+    num_p = FALSE;
+  }
+  if (num_p) {
+    mrb_float n = end_f - beg_f;
+    mrb_float err = (fabs(beg_f) + fabs(end_f) + fabs(end_f-beg_f)) * MRB_FLOAT_EPSILON;
+
+    if (err>0.5) err=0.5;
+    if (excl) {
+      if (n<=0) return mrb_fixnum_value(0);
+      if (n<1)
+        n = 0;
+      else
+        n = floor(n - err);
+    }
+    else {
+      if (n<0) return mrb_fixnum_value(0);
+      n = floor(n + err);
+    }
+    if (isinf(n+1))
+      return mrb_float_value(mrb, INFINITY);
+    return mrb_fixnum_value((mrb_int)n+1);
+  }
+  return mrb_nil_value();
+}
+#else
+static mrb_value
+range_size(mrb_state *mrb, mrb_value range)
+{
+  struct RRange *r = mrb_range_ptr(mrb, range);
+
+  mrb_value beg = RANGE_BEG(r);
+  mrb_value end = RANGE_END(r);
+  if (mrb_nil_p(beg)) {
+    mrb_raise(mrb, E_TYPE_ERROR, "can't iterate from nil");
+  }
+  if (mrb_integer_p(beg) && mrb_nil_p(end)) {
+    return mrb_nil_value();
+  }
+
+  mrb_int excl = RANGE_EXCL(r) ? 0 : 1;
+  if (mrb_integer_p(beg) && mrb_integer_p(end)) {
+    mrb_int a = mrb_integer(beg);
+    mrb_int b = mrb_integer(end);
+    mrb_int c = b - a + excl;
+
+    return mrb_int_value(mrb, c);
+  }
+  return mrb_nil_value();
+}
+#endif /* MRB_NO_FLOAT */
+
+/*
+ * Internal helper method to check if a range would be empty given
+ * the specified begin, end, and exclude_end parameters.
+ * Returns true if the range would be empty, false otherwise.
+ * Used internally by overlap? and other range methods.
+ */
+
+static mrb_value
+range_empty_p(mrb_state *mrb, mrb_value range)
+{
+  mrb_value b, e;
+  mrb_bool excl;
+
+  mrb_get_args(mrb, "oob", &b, &e, &excl);
+  if (mrb_nil_p(b) || mrb_nil_p(e))
+    return mrb_false_value();
+
+  mrb_int comp = mrb_cmp(mrb, b, e);
+  return mrb_bool_value(comp == -2 || comp > 0 || (comp == 0 && excl));
+}
+
+static const mrb_mt_entry range_ext_rom_entries[] = {
+  MRB_MT_ENTRY(range_cover,   MRB_SYM_Q(cover), MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(range_size,    MRB_SYM(size),          MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(range_empty_p, MRB_SYM_Q(__empty_range), MRB_ARGS_REQ(3)),
+};
+
+void
+mrb_mruby_range_ext_gem_init(mrb_state* mrb)
+{
+  struct RClass *s = mrb->range_class;
+
+  MRB_MT_INIT_ROM(mrb, s, range_ext_rom_entries);
+}
+
+void
+mrb_mruby_range_ext_gem_final(mrb_state* mrb)
+{
+}
+
+/* ======== mruby-range-ext: gem_init.c ======== */
+/*
+ * This file is loading the irep
+ * Ruby GEM code.
+ *
+ * This file was generated by mruby/lib/mruby/gem.rb.
+ *
+ * IMPORTANT:
+ *   This file was generated!
+ *   All manual changes will get lost.
+ */
+#include <stdlib.h>
+// #include <mruby.h> - in amalgam header
+// #include <mruby/irep.h> - in amalgam header
+// #include <mruby/debug.h> - in amalgam header
+// #include <mruby/proc.h> - in amalgam header
+// #include <mruby/presym.h> - in amalgam header
+
+#define mrb_BRACED(...) {__VA_ARGS__}
+#define mrb_DEFINE_SYMS_VAR(name, len, syms, qualifier) \
+  static qualifier mrb_sym name[len] = mrb_BRACED syms
+
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_syms_7, 1, (MRB_SYM(push), ), const);
+static const mrb_code gem_mrblib_mruby_range_ext_proc_iseq_7[44] = {
+0x39,0x04,0x00,0x00,0x21,0x03,0x04,0x00,0x06,0x04,0x4f,0x03,0x28,0x03,0x00,0x04,0x11,0x03,0x43,0x03,
+0x21,0x03,0x05,0x00,0x01,0x04,0x01,0x32,0x03,0x00,0x01,0x21,0x03,0x04,0x00,0x48,0x03,0x01,0x22,0x03,
+0x04,0x00,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_lv_7, 2, (MRB_SYM(i), ), const);
+static const mrb_irep gem_mrblib_mruby_range_ext_proc_irep_7 = {
+  3,6,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_range_ext_proc_iseq_7,
+  NULL,gem_mrblib_mruby_range_ext_proc_syms_7,NULL,
+  gem_mrblib_mruby_range_ext_proc_lv_7,
+  NULL,					/* debug_info */
+  44,0,1,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_range_ext_proc_reps_2[1] = {
+  &gem_mrblib_mruby_range_ext_proc_irep_7,
+};
+static const mrb_irep_pool gem_mrblib_mruby_range_ext_proc_pool_2[4] = {
+{IREP_TT_STR|(47<<2), {"\x63\x61\x6e\x6e\x6f\x74\x20\x67\x65\x74\x20\x74\x68\x65\x20\x66\x69\x72\x73\x74\x20\x65\x6c\x65\x6d\x65\x6e\x74\x20\x6f\x66\x20\x62\x65\x67\x69\x6e\x6c\x65\x73\x73\x20\x72\x61\x6e\x67\x65"}},
+{IREP_TT_STR|(33<<2), {"\x77\x72\x6f\x6e\x67\x20\x6e\x75\x6d\x62\x65\x72\x20\x6f\x66\x20\x61\x72\x67\x75\x6d\x65\x6e\x74\x73\x20\x28\x67\x69\x76\x65\x6e\x20"}},
+{IREP_TT_STR|(13<<2), {"\x2c\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x31\x29"}},
+{IREP_TT_STR|(37<<2), {"\x6e\x65\x67\x61\x74\x69\x76\x65\x20\x61\x72\x72\x61\x79\x20\x73\x69\x7a\x65\x20\x28\x6f\x72\x20\x73\x69\x7a\x65\x20\x74\x6f\x6f\x20\x62\x69\x67\x29"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_syms_2, 9, (MRB_SYM(begin), MRB_SYM(RangeError), MRB_SYM(raise), MRB_SYM_Q(empty), MRB_SYM(length), MRB_SYM(ArgumentError), MRB_SYM(Integer), MRB_SYM(__ensure), MRB_SYM(each), ), const);
+static const mrb_code gem_mrblib_mruby_range_ext_proc_iseq_2[128] = {
+0x39,0x00,0x10,0x00,0x30,0x06,0x00,0x29,0x06,0x00,0x03,0x26,0x00,0x0a,0x1d,0x07,0x01,0x5c,0x08,0x00,
+0x2f,0x06,0x02,0x02,0x01,0x06,0x01,0x33,0x06,0x03,0x28,0x06,0x00,0x05,0x30,0x06,0x00,0x3d,0x06,0x01,
+0x06,0x01,0x33,0x06,0x04,0x07,0x07,0x4d,0x06,0x27,0x06,0x00,0x17,0x1d,0x07,0x05,0x5c,0x08,0x01,0x01,
+0x09,0x01,0x33,0x09,0x04,0x5d,0x08,0x5c,0x09,0x02,0x5d,0x08,0x2f,0x06,0x02,0x02,0x24,0x06,0x01,0x01,
+0x03,0x06,0x1d,0x06,0x06,0x01,0x07,0x03,0x32,0x06,0x07,0x01,0x01,0x04,0x06,0x06,0x06,0x01,0x07,0x04,
+0x4f,0x06,0x27,0x06,0x00,0x0a,0x1d,0x07,0x05,0x5c,0x08,0x03,0x2f,0x06,0x02,0x02,0x52,0x05,0x00,0x62,
+0x07,0x00,0x31,0x06,0x08,0x00,0x3d,0x05,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_lv_2, 5, (MRB_SYM(args), MRB_SYM(nv), MRB_SYM(n), MRB_SYM(ary), ), const);
+static const mrb_irep gem_mrblib_mruby_range_ext_proc_irep_2 = {
+  6,11,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_range_ext_proc_iseq_2,
+  gem_mrblib_mruby_range_ext_proc_pool_2,gem_mrblib_mruby_range_ext_proc_syms_2,gem_mrblib_mruby_range_ext_proc_reps_2,
+  gem_mrblib_mruby_range_ext_proc_lv_2,
+  NULL,					/* debug_info */
+  128,4,9,1,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_range_ext_proc_pool_3[4] = {
+{IREP_TT_STR|(44<<2), {"\x63\x61\x6e\x6e\x6f\x74\x20\x67\x65\x74\x20\x74\x68\x65\x20\x6c\x61\x73\x74\x20\x65\x6c\x65\x6d\x65\x6e\x74\x20\x6f\x66\x20\x65\x6e\x64\x6c\x65\x73\x73\x20\x72\x61\x6e\x67\x65"}},
+{IREP_TT_STR|(33<<2), {"\x77\x72\x6f\x6e\x67\x20\x6e\x75\x6d\x62\x65\x72\x20\x6f\x66\x20\x61\x72\x67\x75\x6d\x65\x6e\x74\x73\x20\x28\x67\x69\x76\x65\x6e\x20"}},
+{IREP_TT_STR|(13<<2), {"\x2c\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x31\x29"}},
+{IREP_TT_STR|(37<<2), {"\x6e\x65\x67\x61\x74\x69\x76\x65\x20\x61\x72\x72\x61\x79\x20\x73\x69\x7a\x65\x20\x28\x6f\x72\x20\x73\x69\x7a\x65\x20\x74\x6f\x6f\x20\x62\x69\x67\x29"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_syms_3, 10, (MRB_SYM(end), MRB_SYM(RangeError), MRB_SYM(raise), MRB_SYM_Q(empty), MRB_SYM(length), MRB_SYM(ArgumentError), MRB_SYM(Integer), MRB_SYM(__ensure), MRB_SYM(to_a), MRB_SYM(last), ), const);
+static const mrb_code gem_mrblib_mruby_range_ext_proc_iseq_3[128] = {
+0x39,0x00,0x10,0x00,0x30,0x05,0x00,0x29,0x05,0x00,0x03,0x26,0x00,0x0a,0x1d,0x06,0x01,0x5c,0x07,0x00,
+0x2f,0x05,0x02,0x02,0x01,0x05,0x01,0x33,0x05,0x03,0x28,0x05,0x00,0x05,0x30,0x05,0x00,0x3d,0x05,0x01,
+0x05,0x01,0x33,0x05,0x04,0x07,0x06,0x4d,0x05,0x27,0x05,0x00,0x17,0x1d,0x06,0x05,0x5c,0x07,0x01,0x01,
+0x08,0x01,0x33,0x08,0x04,0x5d,0x07,0x5c,0x08,0x02,0x5d,0x07,0x2f,0x05,0x02,0x02,0x24,0x05,0x01,0x01,
+0x03,0x05,0x1d,0x05,0x06,0x01,0x06,0x03,0x32,0x05,0x07,0x01,0x01,0x04,0x05,0x06,0x05,0x01,0x06,0x04,
+0x4f,0x05,0x27,0x05,0x00,0x0a,0x1d,0x06,0x05,0x5c,0x07,0x03,0x2f,0x05,0x02,0x02,0x30,0x05,0x08,0x01,
+0x06,0x04,0x32,0x05,0x09,0x01,0x3d,0x05,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_lv_3, 4, (MRB_SYM(args), MRB_SYM(nv), MRB_SYM(n), ), const);
+static const mrb_irep gem_mrblib_mruby_range_ext_proc_irep_3 = {
+  5,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_range_ext_proc_iseq_3,
+  gem_mrblib_mruby_range_ext_proc_pool_3,gem_mrblib_mruby_range_ext_proc_syms_3,NULL,
+  gem_mrblib_mruby_range_ext_proc_lv_3,
+  NULL,					/* debug_info */
+  128,4,10,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_range_ext_proc_pool_4[1] = {
+{IREP_TT_STR|(39<<2), {"\x63\x61\x6e\x6e\x6f\x74\x20\x67\x65\x74\x20\x74\x68\x65\x20\x6d\x61\x78\x69\x6d\x75\x6d\x20\x6f\x66\x20\x65\x6e\x64\x6c\x65\x73\x73\x20\x72\x61\x6e\x67\x65"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_syms_4, 10, (MRB_SYM(begin), MRB_SYM(end), MRB_SYM(RangeError), MRB_SYM(raise), MRB_SYM(Numeric), MRB_OPSYM(eqq), MRB_SYM_Q(exclude_end), MRB_SYM(Integer), MRB_OPSYM(not), MRB_SYM(TypeError), ), const);
+static const mrb_code gem_mrblib_mruby_range_ext_proc_iseq_4[170] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x30,0x06,0x00,0x01,0x03,0x06,0x30,0x06,0x01,0x01,0x04,0x06,0x01,
+0x06,0x02,0x28,0x06,0x00,0x08,0x01,0x07,0x02,0x37,0x06,0x00,0x3d,0x06,0x01,0x06,0x04,0x29,0x06,0x00,
+0x03,0x26,0x00,0x0a,0x1d,0x07,0x02,0x5c,0x08,0x00,0x2f,0x06,0x03,0x02,0x1d,0x06,0x04,0x01,0x07,0x03,
+0x32,0x06,0x05,0x01,0x28,0x06,0x00,0x0a,0x1d,0x06,0x04,0x01,0x07,0x04,0x32,0x06,0x05,0x01,0x28,0x06,
+0x00,0x50,0x30,0x06,0x06,0x28,0x06,0x00,0x0d,0x1d,0x06,0x07,0x01,0x07,0x04,0x32,0x06,0x05,0x01,0x33,
+0x06,0x08,0x28,0x06,0x00,0x07,0x1d,0x07,0x09,0x2f,0x06,0x03,0x01,0x01,0x06,0x03,0x01,0x07,0x04,0x50,
+0x06,0x28,0x06,0x00,0x01,0x40,0x01,0x06,0x03,0x01,0x07,0x04,0x4d,0x06,0x28,0x06,0x00,0x03,0x30,0x06,
+0x06,0x28,0x06,0x00,0x01,0x40,0x01,0x05,0x04,0x30,0x06,0x06,0x28,0x06,0x00,0x04,0x4a,0x05,0x06,0x01,
+0x3d,0x05,0x01,0x07,0x01,0x37,0x06,0x00,0x3d,0x06,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_lv_4, 5, (MRB_SYM(block), MRB_SYM(val), MRB_SYM(last), MRB_SYM(max), ), const);
+static const mrb_irep gem_mrblib_mruby_range_ext_proc_irep_4 = {
+  6,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_range_ext_proc_iseq_4,
+  gem_mrblib_mruby_range_ext_proc_pool_4,gem_mrblib_mruby_range_ext_proc_syms_4,NULL,
+  gem_mrblib_mruby_range_ext_proc_lv_4,
+  NULL,					/* debug_info */
+  170,1,10,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_range_ext_proc_pool_5[1] = {
+{IREP_TT_STR|(69<<2), {"\x63\x61\x6e\x6e\x6f\x74\x20\x67\x65\x74\x20\x74\x68\x65\x20\x6d\x69\x6e\x69\x6d\x75\x6d\x20\x6f\x66\x20\x65\x6e\x64\x6c\x65\x73\x73\x20\x72\x61\x6e\x67\x65\x20\x77\x69\x74\x68\x20\x63\x75\x73\x74\x6f\x6d\x20\x63\x6f\x6d\x70\x61\x72\x69\x73\x6f\x6e\x20\x6d\x65\x74\x68\x6f\x64"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_syms_5, 7, (MRB_SYM(begin), MRB_SYM(end), MRB_SYM(RangeError), MRB_SYM(raise), MRB_SYM(Numeric), MRB_OPSYM(eqq), MRB_SYM_Q(exclude_end), ), const);
+static const mrb_code gem_mrblib_mruby_range_ext_proc_iseq_5[140] = {
+0x39,0x00,0x00,0x01,0x01,0x02,0x01,0x30,0x06,0x00,0x01,0x03,0x06,0x30,0x06,0x01,0x01,0x04,0x06,0x01,
+0x06,0x02,0x28,0x06,0x00,0x1c,0x01,0x06,0x04,0x29,0x06,0x00,0x03,0x26,0x00,0x0a,0x1d,0x07,0x02,0x5c,
+0x08,0x00,0x2f,0x06,0x03,0x02,0x01,0x07,0x02,0x37,0x06,0x00,0x3d,0x06,0x01,0x06,0x04,0x29,0x06,0x00,
+0x03,0x26,0x00,0x02,0x3d,0x03,0x1d,0x06,0x04,0x01,0x07,0x03,0x32,0x06,0x05,0x01,0x28,0x06,0x00,0x0a,
+0x1d,0x06,0x04,0x01,0x07,0x04,0x32,0x06,0x05,0x01,0x28,0x06,0x00,0x26,0x01,0x06,0x03,0x01,0x07,0x04,
+0x50,0x06,0x28,0x06,0x00,0x01,0x40,0x01,0x06,0x03,0x01,0x07,0x04,0x4d,0x06,0x28,0x06,0x00,0x03,0x30,
+0x06,0x06,0x28,0x06,0x00,0x01,0x40,0x01,0x05,0x03,0x3d,0x05,0x01,0x07,0x01,0x37,0x06,0x00,0x3d,0x06,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_lv_5, 5, (MRB_SYM(block), MRB_SYM(val), MRB_SYM(last), MRB_SYM(min), ), const);
+static const mrb_irep gem_mrblib_mruby_range_ext_proc_irep_5 = {
+  6,10,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_range_ext_proc_iseq_5,
+  gem_mrblib_mruby_range_ext_proc_pool_5,gem_mrblib_mruby_range_ext_proc_syms_5,NULL,
+  gem_mrblib_mruby_range_ext_proc_lv_5,
+  NULL,					/* debug_info */
+  140,1,7,0,0
+};
+static const mrb_irep_pool gem_mrblib_mruby_range_ext_proc_pool_6[1] = {
+{IREP_TT_STR|(24<<2), {"\x61\x72\x67\x75\x6d\x65\x6e\x74\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x61\x20\x72\x61\x6e\x67\x65"}},
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_syms_6, 8, (MRB_SYM(Range), MRB_OPSYM(eqq), MRB_SYM(TypeError), MRB_SYM(raise), MRB_SYM(begin), MRB_SYM(end), MRB_SYM_Q(exclude_end), MRB_SYM_Q(__empty_range), ), const);
+static const mrb_code gem_mrblib_mruby_range_ext_proc_iseq_6[159] = {
+0x39,0x04,0x00,0x00,0x1d,0x09,0x00,0x01,0x0a,0x01,0x32,0x09,0x01,0x01,0x27,0x09,0x00,0x0a,0x1d,0x0a,
+0x02,0x5c,0x0b,0x00,0x2f,0x09,0x03,0x02,0x30,0x09,0x04,0x01,0x03,0x09,0x01,0x09,0x01,0x33,0x09,0x05,
+0x01,0x04,0x09,0x01,0x09,0x01,0x33,0x09,0x06,0x01,0x05,0x09,0x01,0x0a,0x03,0x01,0x0b,0x04,0x01,0x0c,
+0x05,0x2f,0x09,0x07,0x03,0x28,0x09,0x00,0x01,0x42,0x01,0x09,0x01,0x33,0x09,0x04,0x01,0x06,0x09,0x30,
+0x09,0x05,0x01,0x07,0x09,0x30,0x09,0x06,0x01,0x08,0x09,0x01,0x0a,0x06,0x01,0x0b,0x07,0x01,0x0c,0x08,
+0x2f,0x09,0x07,0x03,0x28,0x09,0x00,0x01,0x42,0x01,0x09,0x03,0x01,0x0a,0x06,0x4d,0x09,0x28,0x09,0x00,
+0x01,0x41,0x01,0x0a,0x03,0x01,0x0b,0x07,0x01,0x0c,0x08,0x2f,0x09,0x07,0x03,0x28,0x09,0x00,0x01,0x42,
+0x01,0x0a,0x06,0x01,0x0b,0x04,0x01,0x0c,0x05,0x2f,0x09,0x07,0x03,0x28,0x09,0x00,0x01,0x42,0x41,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_lv_6, 8, (MRB_SYM(other), MRB_SYM(self_begin), MRB_SYM(other_end), MRB_SYM(other_excl), MRB_SYM(other_begin), MRB_SYM(self_end), MRB_SYM(self_excl), ), const);
+static const mrb_irep gem_mrblib_mruby_range_ext_proc_irep_6 = {
+  9,14,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_range_ext_proc_iseq_6,
+  gem_mrblib_mruby_range_ext_proc_pool_6,gem_mrblib_mruby_range_ext_proc_syms_6,NULL,
+  gem_mrblib_mruby_range_ext_proc_lv_6,
+  NULL,					/* debug_info */
+  159,1,8,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_range_ext_proc_reps_1[5] = {
+  &gem_mrblib_mruby_range_ext_proc_irep_2,
+  &gem_mrblib_mruby_range_ext_proc_irep_3,
+  &gem_mrblib_mruby_range_ext_proc_irep_4,
+  &gem_mrblib_mruby_range_ext_proc_irep_5,
+  &gem_mrblib_mruby_range_ext_proc_irep_6,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_syms_1, 5, (MRB_SYM(first), MRB_SYM(last), MRB_SYM(max), MRB_SYM(min), MRB_SYM_Q(overlap), ), const);
+static const mrb_code gem_mrblib_mruby_range_ext_proc_iseq_1[22] = {
+0x6b,0x01,0x00,0x00,0x6b,0x01,0x01,0x01,0x6b,0x01,0x02,0x02,0x6b,0x01,0x03,0x03,0x6b,0x01,0x04,0x04,
+0x3d,0x01,};
+static const mrb_irep gem_mrblib_mruby_range_ext_proc_irep_1 = {
+  1,2,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_range_ext_proc_iseq_1,
+  NULL,gem_mrblib_mruby_range_ext_proc_syms_1,gem_mrblib_mruby_range_ext_proc_reps_1,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  22,0,5,5,0
+};
+static const mrb_irep *gem_mrblib_mruby_range_ext_proc_reps_0[1] = {
+  &gem_mrblib_mruby_range_ext_proc_irep_1,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_range_ext_proc_syms_0, 1, (MRB_SYM(Range), ), const);
+static const mrb_code gem_mrblib_mruby_range_ext_proc_iseq_0[13] = {
+0x11,0x01,0x11,0x02,0x67,0x01,0x00,0x69,0x01,0x00,0x3d,0x01,0x76,};
+static const mrb_irep gem_mrblib_mruby_range_ext_proc_irep_0 = {
+  1,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_range_ext_proc_iseq_0,
+  NULL,gem_mrblib_mruby_range_ext_proc_syms_0,gem_mrblib_mruby_range_ext_proc_reps_0,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  13,0,1,1,0
+};
+static
+const struct RProc gem_mrblib_mruby_range_ext_proc[] = {{
+NULL,MRB_TT_PROC,MRB_GC_RED,MRB_OBJ_IS_FROZEN,0,{&gem_mrblib_mruby_range_ext_proc_irep_0},NULL,{NULL},
+}};
+static void
+gem_mrblib_mruby_range_ext_proc_init_syms(mrb_state *mrb)
+{
+}
+void mrb_mruby_range_ext_gem_init(mrb_state *mrb);
+void mrb_mruby_range_ext_gem_final(mrb_state *mrb);
+
+void GENERATED_TMP_mrb_mruby_range_ext_gem_init(mrb_state *mrb) {
+  gem_mrblib_mruby_range_ext_proc_init_syms(mrb);
+  mrb_mruby_range_ext_gem_init(mrb);
+  mrb_load_proc(mrb, gem_mrblib_mruby_range_ext_proc);
+}
+
+void GENERATED_TMP_mrb_mruby_range_ext_gem_final(mrb_state *mrb) {
+  mrb_mruby_range_ext_gem_final(mrb);
+}
+
+/* Cleanup macros from mruby-range-ext to avoid conflicts */
+#ifdef mrb_stat
+#undef mrb_stat
+#endif
+#ifdef mrb_lstat
+#undef mrb_lstat
+#endif
+#ifdef mrb_fstat
+#undef mrb_fstat
+#endif
+#ifdef lesser
+#undef lesser
+#endif
+#ifdef greater
+#undef greater
+#endif
+#ifdef CASE
+#undef CASE
+#endif
+#ifdef NEXT
+#undef NEXT
+#endif
+#ifdef JUMP
+#undef JUMP
+#endif
+#ifdef CALL
+#undef CALL
+#endif
+#ifdef node_type
+#undef node_type
+#endif
+#ifdef push
+#undef push
+#endif
+#ifdef pop
+#undef pop
+#endif
+#ifdef peek
+#undef peek
+#endif
+
+/* ======== mruby-sprintf: src/sprintf.c ======== */
+/*
+** sprintf.c - Kernel.#sprintf
+**
+** See Copyright Notice in mruby.h
+*/
+
+// #include <mruby.h> - in amalgam header
+// #include <mruby/string.h> - in amalgam header
+// #include <mruby/hash.h> - in amalgam header
+// #include <mruby/numeric.h> - in amalgam header
+// #include <mruby/internal.h> - in amalgam header
+#include <string.h>
+#include <ctype.h>
+
+#define BIT_DIGITS(N)   (((N)*146)/485 + 1)  /* log2(10) =~ 146/485 */
+#define BITSPERDIG MRB_INT_BIT
+#define EXTENDSIGN(n, l) (((~0U << (n)) >> (((n)*(l)) % BITSPERDIG)) & ~(~0U << (n)))
+
+mrb_value mrb_bint_2comp(mrb_state *mrb, mrb_value x);
+
+static char*
+remove_sign_bits(char *str, int base)
+{
+  char *t;
+
+  t = str;
+  if (base == 16) {
+    while (*t == 'f') {
+      t++;
+    }
+  }
+  else if (base == 8) {
+    *t |= EXTENDSIGN(3, strlen(t));
+    while (*t == '7') {
+      t++;
+    }
+  }
+  else if (base == 2) {
+    while (*t == '1') {
+      t++;
+    }
+  }
+
+  return t;
+}
+
+static char *
+mrb_uint_to_cstr(char *buf, size_t len, mrb_int num, int base)
+{
+  char *b = buf + len - 1;
+  const int mask = base-1;
+  int shift;
+  mrb_uint val = (mrb_uint)num;
+
+  if (num == 0) {
+    buf[0] = '0'; buf[1] = '\0';
+    return buf;
+  }
+  switch (base) {
+  case 16: shift = 4; break;
+  case 8:  shift = 3; break;
+  case 2:  shift = 1; break;
+  default: return NULL;
+  }
+  *--b = '\0';
+  do {
+    *--b = mrb_digitmap[(int)(val & mask)];
+  } while (val >>= shift);
+
+  if (num < 0) {
+    b = remove_sign_bits(b, base);
+  }
+
+  return b;
+}
+
+#define FNONE  0
+#define FSHARP 1
+#define FMINUS 2
+#define FPLUS  4
+#define FZERO  8
+#define FSPACE 16
+#define FWIDTH 32
+#define FPREC  64
+#define FPREC0 128
+
+/* Format specifier types for lookup table */
+#define FMT_INVALID   0
+#define FMT_FLAG      1  /* space, #, +, -, 0 */
+#define FMT_DIGIT     2  /* 1-9 for width */
+#define FMT_NAMED     3  /* < { for named args */
+#define FMT_WIDTH     4  /* * for width from arg */
+#define FMT_PREC      5  /* . for precision */
+#define FMT_LITERAL   6  /* % \n \0 */
+#define FMT_CHAR      7  /* c */
+#define FMT_STRING    8  /* s p */
+#define FMT_INTEGER   9  /* d i o x X b B u */
+#define FMT_FLOAT    10  /* f g G e E */
+
+/* Format specifier info structure */
+typedef struct {
+  int type;       /* FMT_* type */
+  int base;       /* number base for integers */
+  int subtype;    /* format-specific subtype */
+} fmt_spec_t;
+
+
+/* Get format specifier info for character c */
+static inline fmt_spec_t get_fmt_spec(unsigned char c) {
+  static const fmt_spec_t invalid = {FMT_INVALID, 0, 0};
+
+  switch (c) {
+    /* Control characters and whitespace */
+    case '\0': case '\n':
+      return (fmt_spec_t){FMT_LITERAL, 0, 0};
+
+    /* Flags */
+    case ' ':  return (fmt_spec_t){FMT_FLAG, 0, FSPACE};
+    case '#':  return (fmt_spec_t){FMT_FLAG, 0, FSHARP};
+    case '+':  return (fmt_spec_t){FMT_FLAG, 0, FPLUS};
+    case '-':  return (fmt_spec_t){FMT_FLAG, 0, FMINUS};
+    case '0':  return (fmt_spec_t){FMT_FLAG, 0, FZERO};
+
+    /* Width digits */
+    case '1':  return (fmt_spec_t){FMT_DIGIT, 0, 1};
+    case '2':  return (fmt_spec_t){FMT_DIGIT, 0, 2};
+    case '3':  return (fmt_spec_t){FMT_DIGIT, 0, 3};
+    case '4':  return (fmt_spec_t){FMT_DIGIT, 0, 4};
+    case '5':  return (fmt_spec_t){FMT_DIGIT, 0, 5};
+    case '6':  return (fmt_spec_t){FMT_DIGIT, 0, 6};
+    case '7':  return (fmt_spec_t){FMT_DIGIT, 0, 7};
+    case '8':  return (fmt_spec_t){FMT_DIGIT, 0, 8};
+    case '9':  return (fmt_spec_t){FMT_DIGIT, 0, 9};
+
+    /* Width and precision */
+    case '*':  return (fmt_spec_t){FMT_WIDTH, 0, 0};
+    case '.':  return (fmt_spec_t){FMT_PREC, 0, 0};
+
+    /* Named arguments */
+    case '<':  return (fmt_spec_t){FMT_NAMED, 0, '<'};
+    case '{':  return (fmt_spec_t){FMT_NAMED, 0, '{'};
+
+    /* Literal percent */
+    case '%':  return (fmt_spec_t){FMT_LITERAL, 0, '%'};
+
+    /* Character formatting */
+    case 'c':  return (fmt_spec_t){FMT_CHAR, 0, 0};
+
+    /* String formatting */
+    case 's':  return (fmt_spec_t){FMT_STRING, 0, 0};
+    case 'p':  return (fmt_spec_t){FMT_STRING, 0, 1}; /* inspect format */
+
+    /* Integer formatting */
+    case 'd':  return (fmt_spec_t){FMT_INTEGER, 10, 1}; /* signed decimal */
+    case 'i':  return (fmt_spec_t){FMT_INTEGER, 10, 1}; /* signed decimal */
+    case 'u':  return (fmt_spec_t){FMT_INTEGER, 10, 1}; /* unsigned (same as signed in mruby) */
+    case 'o':  return (fmt_spec_t){FMT_INTEGER, 8,  0}; /* octal */
+    case 'x':  return (fmt_spec_t){FMT_INTEGER, 16, 0}; /* hex lowercase */
+    case 'X':  return (fmt_spec_t){FMT_INTEGER, 16, 1}; /* hex uppercase */
+    case 'b':  return (fmt_spec_t){FMT_INTEGER, 2,  0}; /* binary lowercase */
+    case 'B':  return (fmt_spec_t){FMT_INTEGER, 2,  1}; /* binary uppercase */
+
+    /* Float formatting */
+    case 'f':  return (fmt_spec_t){FMT_FLOAT, 0, 'f'};
+    case 'e':  return (fmt_spec_t){FMT_FLOAT, 0, 'e'};
+    case 'E':  return (fmt_spec_t){FMT_FLOAT, 0, 'E'};
+    case 'g':  return (fmt_spec_t){FMT_FLOAT, 0, 'g'};
+    case 'G':  return (fmt_spec_t){FMT_FLOAT, 0, 'G'};
+
+    default:
+      return invalid;
+  }
+}
+
+#ifndef MRB_NO_FLOAT
+static int
+fmt_float(char *buf, size_t buf_size, char fmt, int flags, int width, int prec, mrb_float f)
+{
+  char sign = '\0';
+  int left_align = 0;
+  int zero_pad = 0;
+
+  if (flags & FSHARP) fmt |= 0x80;
+  if (flags & FPLUS)  sign = '+';
+  if (flags & FMINUS) left_align = 1;
+  if (flags & FZERO)  zero_pad = 1;
+  if (flags & FSPACE) sign = ' ';
+
+  int len = mrb_format_float(f, buf, buf_size, fmt, prec, sign);
+
+  // buf[0] < '0' returns true if the first character is space, + or -
+  // buf[1] < '9' matches a digit, and doesn't match when we get back +nan or +inf
+  if (buf[0] < '0' && buf[1] <= '9' && zero_pad) {
+    buf++;
+    width--;
+    len--;
+  }
+  if (*buf < '0' || *buf >= '9') {
+    // For inf or nan, we don't want to zero pad.
+    zero_pad = 0;
+  }
+  if (len >= width) {
+    return len;
+  }
+  buf[width] = '\0';
+  if (left_align) {
+    memset(&buf[len], ' ', width - len);
+    return width;
+  }
+  memmove(&buf[width - len], buf, len);
+  if (zero_pad) {
+    memset(buf, '0', width - len);
+  }
+  else {
+    memset(buf, ' ', width - len);
+  }
+  return width;
+}
+#endif
+
+/* Compare by subtracting from bsiz rather than adding to blen: blen+(l) is
+   evaluated in mrb_int and wraps where (l) is near MRB_INT_MAX, which on a
+   32-bit mrb_int leaves a negative sum below bsiz and skips the resize
+   entirely (CVE-2018-14337, fixed in 180f39bf4 and reintroduced here by
+   b58094c88 while cutting redundant mrb_str_resize calls).  bsiz-blen cannot
+   wrap: blen is how much of bsiz is written, so it never exceeds it. */
+#define CHECK(l) do { \
+  if ((l) >= bsiz - blen) {\
+    while ((l) >= bsiz - blen) {\
+      if (bsiz > MRB_INT_MAX/2) mrb_raise(mrb, E_ARGUMENT_ERROR, "too big specifier");\
+      bsiz*=2;\
+    }\
+    mrb_str_resize(mrb, result, bsiz);\
+  }\
+  buf = RSTRING_PTR(result);\
+} while (0)
+
+#define PUSH(s, l) do { \
+  CHECK(l);\
+  memcpy(&buf[blen], s, l);\
+  blen += (mrb_int)(l);\
+} while (0)
+
+#define FILL(c, l) do { \
+  CHECK(l);\
+  memset(&buf[blen], c, l);\
+  blen += (l);\
+} while (0)
+
+static void
+check_next_arg(mrb_state *mrb, int posarg, int nextarg)
+{
+  switch (posarg) {
+  case -1:
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "unnumbered(%d) mixed with numbered", nextarg);
+    break;
+  case -2:
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "unnumbered(%d) mixed with named", nextarg);
+    break;
+  default:
+    break;
+  }
+}
+
+static void
+check_pos_arg(mrb_state *mrb, int posarg, mrb_int n)
+{
+  if (posarg > 0) {
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "numbered(%i) after unnumbered(%d)",
+               n, posarg);
+  }
+  if (posarg == -2) {
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "numbered(%i) after named", n);
+  }
+  if (n < 1) {
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "invalid index - %i$", n);
+  }
+}
+
+static void
+check_name_arg(mrb_state *mrb, int posarg, const char *name, size_t len)
+{
+  if (posarg > 0) {
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "named%l after unnumbered(%d)",
+               name, len, posarg);
+  }
+  if (posarg == -1) {
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "named%l after numbered", name, len);
+  }
+}
+
+#define GETNEXTARG() (\
+  check_next_arg(mrb, posarg, nextarg),\
+  (posarg = nextarg++, GETNTHARG(posarg)))
+
+#define GETARG() (!mrb_undef_p(nextvalue) ? nextvalue : GETNEXTARG())
+
+#define GETPOSARG(n) (\
+  check_pos_arg(mrb, posarg, n),\
+  (posarg = -1, GETNTHARG(n)))
+
+#define GETNTHARG(nth) \
+  ((nth >= argc) ? (mrb_raise(mrb, E_ARGUMENT_ERROR, "too few arguments"), mrb_undef_value()) : argv[nth])
+
+#define CHECKNAMEARG(name, len) (\
+  check_name_arg(mrb, posarg, name, len),\
+  posarg = -2)
+
+#define GETNUM(n, val) do { \
+  if (!(p = get_num(mrb, p, end, &(n)))) \
+    mrb_raise(mrb, E_ARGUMENT_ERROR, #val " too big"); \
+} while(0)
+
+#define GETASTER(num) do { \
+  mrb_value tmp_v; \
+  t = p++; \
+  GETNUM(n, val); \
+  if (*p == '$') { \
+    tmp_v = GETPOSARG(n); \
+  } \
+  else { \
+    tmp_v = GETNEXTARG(); \
+    p = t; \
+  } \
+  num = (int)mrb_as_int(mrb, tmp_v); \
+} while (0)
+
+static const char*
+get_num(mrb_state *mrb, const char *p, const char *end, int *valp)
+{
+  char *e;
+  mrb_int n;
+  if (!mrb_read_int(p, end, &e, &n) || INT_MAX < n) {
+    return NULL;
+  }
+  *valp = (int)n;
+  return e;
+}
+
+static void
+get_hash(mrb_state *mrb, mrb_value *hash, mrb_int argc, const mrb_value *argv)
+{
+  if (!mrb_undef_p(*hash)) return;
+  if (argc != 2) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "one hash required");
+  }
+  mrb_value tmp = mrb_check_hash_type(mrb, argv[1]);
+  if (mrb_nil_p(tmp)) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "one hash required");
+  }
+  *hash = tmp;
+}
+
+/* Bytes that were read as bytes and go above ASCII spell no character in the
+   string they are written into, so they hand it the byte reading along with
+   themselves, the same as an append through mrb_str_cat_str(). ASCII bytes
+   read the same under any reading and move nothing. */
+static void
+mark_written_bytes(mrb_value result, mrb_value src)
+{
+  struct RString *r = mrb_str_ptr(result);
+  struct RString *s = mrb_str_ptr(src);
+
+  if (RSTR_BINARY_P(r) || !RSTR_BINARY_P(s)) return;
+  const char *p = RSTR_PTR(s);
+  const char *e = p + RSTR_LEN(s);
+  while (p < e && !(*p & 0x80)) p++;
+  if (p < e) RSTR_ENCODING_SET(r, MRB_STR_ENCODING_BINARY);
+}
+
+static mrb_value
+mrb_str_format(mrb_state *mrb, mrb_int argc, const mrb_value *argv, mrb_value fmt)
+{
+  const char *p, *end;
+  char *buf;
+  mrb_int blen;
+  mrb_int bsiz;
+  mrb_value result;
+  int n;
+  int width;
+  int prec;
+  int nextarg = 1;
+  int posarg = 0;
+  mrb_value nextvalue;
+  mrb_value str;
+  mrb_value hash = mrb_undef_value();
+
+#define CHECK_FOR_WIDTH(f)                                              \
+  if ((f) & FWIDTH) {                                                   \
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "width given twice");              \
+    }                                                                   \
+  if ((f) & FPREC0) {                                                   \
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "width after precision");          \
+  }
+#define CHECK_FOR_FLAGS(f)                                              \
+  if ((f) & FWIDTH) {                                                   \
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "flag after width");               \
+  }                                                                     \
+  if ((f) & FPREC0) {                                                   \
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "flag after precision");           \
+  }
+
+  argc++;
+  argv--;
+  mrb_ensure_string_type(mrb, fmt);
+  /* Duplicate the format string so that to_s/inspect callbacks invoked
+     during the loop cannot invalidate p/end by mutating the original
+     via String#replace or similar. mrb_str_dup shares the underlying
+     buffer, so this is O(1); String#replace on the original goes
+     through str_replace which decrements the shared refcount, leaving
+     our copy's buffer intact. */
+  fmt = mrb_str_dup_frozen(mrb, fmt);
+  p = RSTRING_PTR(fmt);
+  end = p + RSTRING_LEN(fmt);
+  blen = 0;
+  /* Estimate initial buffer size to reduce reallocations:
+   * - format string length (for literal text)
+   * - base headroom (120 bytes)
+   * - per-specifier headroom (24 bytes each)
+   * - capped at 4096 to prevent over-allocation
+   */
+  bsiz = (end - p) + 120;
+  for (const char *scan = p; scan < end; scan++) {
+    if (*scan == '%') bsiz += 24;
+  }
+  if (bsiz > 4096) bsiz = 4096;
+  result = mrb_str_new_capa(mrb, bsiz);
+  /* bsiz and buf track result's buffer, so a to_s/inspect callback must not
+     reach it through ObjectSpace and swap that buffer; the class is set back
+     on return. */
+  mrb_str_ptr(result)->c = NULL; /* hide from ObjectSpace.each_object */
+  /* The bytes between the specifiers are the format string's own, so what is
+     built out of them is read the way the format string was read, ASCII bytes
+     and all: the reading a receiver holds, which nothing written into it
+     lifts. */
+  RSTR_ENC_COPY(mrb_str_ptr(result), mrb_str_ptr(fmt));
+  buf = RSTRING_PTR(result);
+  memset(buf, 0, bsiz);
+
+  int ai = mrb_gc_arena_save(mrb);
+  for (; p < end; p++) {
+    const char *t;
+    mrb_sym id = 0;
+    int flags = FNONE;
+
+    for (t = p; t < end && *t != '%'; t++)
+      ;
+    if (t + 1 == end) {
+      /* % at the bottom */
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "incomplete format specifier; use %% (double %) instead");
+    }
+    PUSH(p, t - p);
+    if (t >= end)
+      goto sprint_exit; /* end of fmt string */
+
+    p = t + 1;    /* skip '%' */
+
+    width = prec = -1;
+    nextvalue = mrb_undef_value();
+
+retry:
+    if (p >= end) {
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "malformed format string - unexpected end");
+    }
+    {
+      fmt_spec_t spec = get_fmt_spec(*p);
+
+      switch (spec.type) {
+        case FMT_INVALID:
+          mrb_raisef(mrb, E_ARGUMENT_ERROR, "malformed format string - %%%c", *p);
+          break;
+
+        case FMT_FLAG:
+          CHECK_FOR_FLAGS(flags);
+          flags |= spec.subtype;
+          p++;
+          goto retry;
+
+        case FMT_DIGIT:
+          GETNUM(n, width);
+          if (*p == '$') {
+            if (!mrb_undef_p(nextvalue)) {
+              mrb_raisef(mrb, E_ARGUMENT_ERROR, "value given twice - %i$", n);
+            }
+            nextvalue = GETPOSARG(n);
+            p++;
+            goto retry;
+          }
+          CHECK_FOR_WIDTH(flags);
+          width = n;
+          flags |= FWIDTH;
+          goto retry;
+
+        case FMT_NAMED: {
+          const char *start = p;
+          char term = (spec.subtype == '<') ? '>' : '}';
+
+          for (; p < end && *p != term; )
+            p++;
+          if (id) {
+            mrb_raisef(mrb, E_ARGUMENT_ERROR, "name%l after <%n>",
+                       start, p - start + 1, id);
+          }
+          CHECKNAMEARG(start, p - start + 1);
+          get_hash(mrb, &hash, argc, argv);
+          id = mrb_intern_check(mrb, start + 1, p - start - 1);
+          if (id) {
+            nextvalue = mrb_hash_fetch(mrb, hash, mrb_symbol_value(id), mrb_undef_value());
+          }
+          if (!id || mrb_undef_p(nextvalue)) {
+            mrb_raisef(mrb, E_KEY_ERROR, "key%l not found", start, p - start + 1);
+          }
+          if (term == '}') goto format_s;
+          p++;
+          goto retry;
+        }
+
+        case FMT_WIDTH:
+          CHECK_FOR_WIDTH(flags);
+          flags |= FWIDTH;
+          GETASTER(width);
+          if (width > INT16_MAX || INT16_MIN > width) {
+            mrb_raise(mrb, E_ARGUMENT_ERROR, "width too big");
+          }
+          if (width < 0) {
+            flags |= FMINUS;
+            width = -width;
+          }
+          p++;
+          goto retry;
+
+        case FMT_PREC:
+          if (flags & FPREC0) {
+            mrb_raise(mrb, E_ARGUMENT_ERROR, "precision given twice");
+          }
+          flags |= FPREC|FPREC0;
+
+          p++;
+          if (*p == '*') {
+            GETASTER(prec);
+            if (prec < 0) {  /* ignore negative precision */
+              flags &= ~FPREC;
+            }
+            p++;
+            goto retry;
+          }
+          GETNUM(prec, precision);
+          goto retry;
+
+        case FMT_LITERAL:
+          if (spec.subtype == 0) { /* \n or \0 */
+            p--;
+          }
+          if (flags != FNONE) {
+            mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid format character - %");
+          }
+          PUSH("%", 1);
+          break;
+
+        case FMT_CHAR: {
+          /* CHARACTER FORMATTING (%c) */
+          mrb_value val = GETARG();
+          const char *c;
+          char cbuf[4];  /* stack buffer for character bytes */
+          int clen;
+
+          if (mrb_integer_p(val)) {
+            /* Integer: encode directly to stack buffer (no allocation) */
+            mrb_int code = mrb_integer(val);
+#ifdef MRB_UTF8_STRING
+            /* A value that spells no character writes no byte, and is what
+               CRuby reports here as an invalid character rather than as a
+               range error. */
+            clen = (int)mrb_utf8_to_buf(cbuf, code);
+            if (clen == 0) {
+              mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid character");
+            }
+#else
+            cbuf[0] = (char)(code & 0xff);
+            clen = 1;
+#endif
+            c = cbuf;
+          }
+          else {
+            /* String: validate and use directly */
+            mrb_value tmp = mrb_check_string_type(mrb, val);
+            if (mrb_nil_p(tmp)) {
+              mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid character");
+            }
+            if (RSTRING_LEN(tmp) != 1) {
+              mrb_raise(mrb, E_ARGUMENT_ERROR, "%c requires a character");
+            }
+            mark_written_bytes(result, tmp);
+            c = RSTRING_PTR(tmp);
+            clen = (int)RSTRING_LEN(tmp);
+          }
+
+          /* Format and output the character with width/alignment */
+          n = clen;
+          if (!(flags & FWIDTH)) {
+            PUSH(c, n);
+          }
+          else if ((flags & FMINUS)) {
+            PUSH(c, n);
+            if (width>0) FILL(' ', width-1);
+          }
+          else {
+            if (width>0) FILL(' ', width-1);
+            PUSH(c, n);
+          }
+        }
+        break;
+
+        case FMT_STRING:
+  format_s:
+        {
+          /* STRING FORMATTING (%s, %p) */
+          mrb_value arg = GETARG();
+          mrb_int len;
+          mrb_int slen;
+
+          /* Convert to string (with inspect for %p) */
+          if (spec.subtype == 1) arg = mrb_inspect(mrb, arg); /* 'p' format */
+          str = mrb_obj_as_string(mrb, arg);
+          /* What the argument is read as is a property of the argument, so
+             precision cutting the byte above ASCII off the written part moves
+             nothing. This is where CRuby lands on every pair it accepts. */
+          mark_written_bytes(result, str);
+          len = RSTRING_LEN(str);
+
+          /* Keep the result's length at what has been written into it, which
+             CHECK() leaves at the size of the whole buffer. */
+          RSTR_SET_LEN(mrb_str_ptr(result), blen);
+
+          /* Handle precision and width formatting */
+          if (flags&(FPREC|FWIDTH)) {
+            slen = RSTRING_LEN(str);
+            if (slen < 0) {
+              mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid mbstring sequence");
+            }
+            if ((flags&FPREC) && (prec < slen)) {
+              char *p = RSTRING_PTR(str) + prec;
+              slen = prec;
+              len = (mrb_int)(p - RSTRING_PTR(str));
+            }
+            /* Apply width formatting with padding */
+            if ((flags&FWIDTH) && (width > slen)) {
+              width -= (int)slen;
+              if (!(flags&FMINUS)) {
+                FILL(' ', width);
+              }
+              PUSH(RSTRING_PTR(str), len);
+              if (flags&FMINUS) {
+                FILL(' ', width);
+              }
+              break;
+            }
+          }
+          PUSH(RSTRING_PTR(str), len);
+          mrb_gc_arena_restore(mrb, ai);
+        }
+        break;
+
+        case FMT_INTEGER: {
+          /* INTEGER FORMATTING (%d, %i, %o, %x, %X, %b, %B, %u) */
+          mrb_value val = GETARG();
+          char nbuf[69], *s;
+          const char *prefix = NULL;
+          int sign = 0, dots = 0;
+          char sc = 0;
+          char fc = 0;
+          mrb_int v = 0;
+          int base;
+          int len;
+
+          /* Determine base and signedness from lookup table */
+          base = spec.base;
+          if (spec.subtype == 1) { /* signed formats: d, i, u */
+            sign = 1;
+          }
+
+          /* Set prefix for alternative format (#) */
+          if (flags & FSHARP) {
+            switch (base) {
+              case 8:  prefix = "0"; break;
+              case 16: prefix = (spec.subtype == 1) ? "0X" : "0x"; break;
+              case 2:  prefix = (spec.subtype == 1) ? "0B" : "0b"; break;
+              default: break;
+            }
+          }
+
+          /* Convert value to integer and format as string */
+  bin_retry:
+          switch (mrb_type(val)) {
+#ifndef MRB_NO_FLOAT
+          case MRB_TT_FLOAT:
+            val = mrb_float_to_integer(mrb, val);
+            goto bin_retry;
+#endif
+#ifdef MRB_USE_BIGINT
+          case MRB_TT_BIGINT:
+            {
+              mrb_int n = (mrb_bint_cmp(mrb, val, mrb_fixnum_value(0)));
+              mrb_bool need_dots = ((flags & FPLUS) == 0) && (base == 16 || base == 8 || base == 2) && n < 0;
+              if (need_dots) {
+                val = mrb_bint_2comp(mrb, val);
+                dots = 1;
+                v = -1;
+              }
+              mrb_value str = mrb_bint_to_s(mrb, val, base);
+              s = RSTRING_PTR(str);
+              len = (int)RSTRING_LEN(str);
+            }
+            goto str_skip;
+#endif
+          case MRB_TT_STRING:
+            val = mrb_str_to_integer(mrb, val, 0, TRUE);
+            goto bin_retry;
+          case MRB_TT_INTEGER:
+            v = mrb_integer(val);
+            break;
+          default:
+            v = mrb_as_int(mrb, val);
+            break;
+        }
+
+        if (sign) {
+          if (v >= 0) {
+            if (flags & FPLUS) {
+              sc = '+';
+              width--;
+            }
+            else if (flags & FSPACE) {
+              sc = ' ';
+              width--;
+            }
+          }
+          else {
+            sc = '-';
+            width--;
+          }
+          s = mrb_int_to_cstr(nbuf, sizeof(nbuf), v, base);
+          if (v < 0) s++;       /* skip minus sign */
+        }
+        else {
+          /* print as unsigned */
+          s = mrb_uint_to_cstr(nbuf, sizeof(nbuf), v, base);
+          if (v < 0) {
+            dots = 1;
+          }
+        }
+
+        {
+          size_t size = strlen(s);
+          /* PARANOID: assert(size <= MRB_INT_MAX) */
+          len = (int)size;
+        }
+
+#ifdef MRB_USE_BIGINT
+      str_skip:
+#endif
+        switch (base) {
+        case 16:
+          fc = 'f'; break;
+        case 8:
+          fc = '7'; break;
+        case 2:
+          fc = '1'; break;
+        }
+
+        if (dots) {
+          if (base == 8 && (*s == '1' || *s == '3')) {
+            s++; len--;
+          }
+          while (*s == fc) {
+            s++; len--;
+          }
+        }
+          /* Convert to uppercase for X, B formats */
+          if (spec.subtype == 1) { /* uppercase formats: X, B */
+            char *pp = s;
+            int c;
+            while ((c = (int)(unsigned char)*pp) != 0) {
+              *pp = toupper(c);
+              pp++;
+            }
+            if (base == 16) {
+              fc = 'F';
+            }
+          }
+
+        if (prefix && !prefix[1]) { /* octal */
+          if (dots) {
+            prefix = NULL;
+          }
+          else if (len == 1 && *s == '0') {
+            len = 0;
+            if (flags & FPREC) prec--;
+          }
+          else if ((flags & FPREC) && (prec > len)) {
+            prefix = NULL;
+          }
+        }
+        else if (len == 1 && *s == '0') {
+          prefix = NULL;
+        }
+
+        if (prefix) {
+          size_t size = strlen(prefix);
+          /* PARANOID: assert(size <= MRB_INT_MAX).
+           *  this check is absolutely paranoid. */
+          width -= (int)size;
+        }
+
+        if ((flags & (FZERO|FMINUS|FPREC)) == FZERO) {
+          prec = width;
+          width = 0;
+        }
+        else {
+          if (prec < len) {
+            if (!prefix && prec == 0 && len == 1 && *s == '0') len = 0;
+            prec = len;
+          }
+          /* the sign and the prefix may have taken width below 0 already,
+             and prec may be as large as INT_MAX */
+          width = width > prec ? width - prec : 0;
+        }
+
+        if (!(flags&FMINUS) && width > 0) {
+          FILL(' ', width);
+          width = 0;
+        }
+
+        if (sc) PUSH(&sc, 1);
+
+        if (prefix) {
+          int plen = (int)strlen(prefix);
+          PUSH(prefix, plen);
+        }
+        if (dots) {
+          prec -= 2;
+          width -= 2;
+          PUSH("..", 2);
+          if (*s != fc) {
+            FILL(fc, 1);
+            prec--; width--;
+          }
+        }
+
+        if (prec > len) {
+          CHECK(prec - len);
+          if ((flags & (FMINUS|FPREC)) != FMINUS) {
+            char c = '0';
+            FILL(c, prec - len);
+          }
+          else if (v < 0) {
+            FILL(fc, prec - len);
+          }
+        }
+          PUSH(s, len);
+          if (width > 0) {
+            FILL(' ', width);
+          }
+        }
+        break;
+
+        case FMT_FLOAT: {
+          /* FLOAT FORMATTING (%f, %g, %G, %e, %E) */
+#ifdef MRB_NO_FLOAT
+          mrb_raisef(mrb, E_ARGUMENT_ERROR, "%%%c not supported with MRB_NO_FLOAT defined", spec.subtype);
+#else
+          mrb_value val = GETARG();
+        double fval;
+        mrb_int need = 6;
+
+        fval = mrb_as_float(mrb, val);
+        if (!isfinite(fval)) {
+          const char *expr;
+          const int elen = 3;
+          char sign = '\0';
+
+          if (isnan(fval)) {
+            expr = "NaN";
+          }
+          else {
+            expr = "Inf";
+          }
+          need = elen;
+          if (!isnan(fval) && fval < 0.0)
+            sign = '-';
+          else if (flags & (FPLUS|FSPACE))
+            sign = (flags & FPLUS) ? '+' : ' ';
+          if (sign)
+            need++;
+          if ((flags & FWIDTH) && need < width)
+            need = width;
+
+          if (need < 0) {
+            mrb_raise(mrb, E_ARGUMENT_ERROR, "width too big");
+          }
+          FILL(' ', need);
+          if (flags & FMINUS) {
+            if (sign)
+              buf[blen - need--] = sign;
+            memcpy(&buf[blen - need], expr, elen);
+          }
+          else {
+            if (sign)
+              buf[blen - elen - 1] = sign;
+            memcpy(&buf[blen - elen], expr, (size_t)elen);
+          }
+          break;
+        }
+
+        need = 0;
+        if (*p != 'e' && *p != 'E') {
+          int i;
+          frexp(fval, &i);
+          if (i > 0)
+            need = BIT_DIGITS(i);
+        }
+        /* The float formatter works in `int` (buffer offsets and the return
+           value), so the buffer must fit in an int. Bound against INT_MAX, not
+           MRB_INT_MAX: on a 64-bit mrb_int the latter never trips, letting a
+           prec/width near INT_MAX (e.g. "%.2147483647e") allocate ~2GB and then
+           overflow the int length into a negative memmove size (segfault). */
+        if (need > INT_MAX - ((flags&FPREC) ? prec : 6)) {
+        too_big_width_prec:
+          mrb_raise(mrb, E_ARGUMENT_ERROR,
+                    (width > prec ? "width too big" : "prec too big"));
+        }
+        need += (flags&FPREC) ? prec : 6;
+        if ((flags&FWIDTH) && need < width)
+          need = width;
+        if ((mrb_int)need > INT_MAX - 20) {
+          goto too_big_width_prec;
+        }
+        need += 20;
+
+        CHECK(need);
+          n = fmt_float(&buf[blen], need, spec.subtype, flags, width, prec, fval);
+        if (n < 0 || n >= need) {
+          mrb_raise(mrb, E_RUNTIME_ERROR, "formatting error");
+        }
+          blen += n;
+#endif
+        }
+        break;
+      }
+    }
+  }
+
+  sprint_exit:
+  mrb_str_resize(mrb, result, blen);
+  mrb_str_ptr(result)->c = mrb->string_class;
+
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     format(format_string [, arguments...] )   -> string
+ *     sprintf(format_string [, arguments...] )  -> string
+ *
+ *  Returns the string resulting from applying *format_string* to
+ *  any additional arguments.  Within the format string, any characters
+ *  other than format sequences are copied to the result.
+ *
+ *  The syntax of a format sequence is follows.
+ *
+ *    %[flags][width][.precision]type
+ *
+ *  A format
+ *  sequence consists of a percent sign, followed by optional flags,
+ *  width, and precision indicators, then terminated with a field type
+ *  character.  The field type controls how the corresponding
+ *  `sprintf` argument is to be interpreted, while the flags
+ *  modify that interpretation.
+ *
+ *  The field type characters are:
+ *
+ *      Field |  Integer Format
+ *      ------+--------------------------------------------------------------
+ *        b   | Convert argument as a binary number.
+ *            | Negative numbers will be displayed as a two's complement
+ *            | prefixed with '..1'.
+ *        B   | Equivalent to 'b', but uses an uppercase 0B for prefix
+ *            | in the alternative format by #.
+ *        d   | Convert argument as a decimal number.
+ *        i   | Identical to 'd'.
+ *        o   | Convert argument as an octal number.
+ *            | Negative numbers will be displayed as a two's complement
+ *            | prefixed with '..7'.
+ *        u   | Identical to 'd'.
+ *        x   | Convert argument as a hexadecimal number.
+ *            | Negative numbers will be displayed as a two's complement
+ *            | prefixed with '..f' (representing an infinite string of
+ *            | leading 'ff's).
+ *        X   | Equivalent to 'x', but uses uppercase letters.
+ *
+ *      Field |  Float Format
+ *      ------+--------------------------------------------------------------
+ *        e   | Convert floating-point argument into exponential notation
+ *            | with one digit before the decimal point as [-]d.dddddde[+-]dd.
+ *            | The precision specifies the number of digits after the decimal
+ *            | point (defaulting to six).
+ *        E   | Equivalent to 'e', but uses an uppercase E to indicate
+ *            | the exponent.
+ *        f   | Convert floating-point argument as [-]ddd.dddddd,
+ *            | where the precision specifies the number of digits after
+ *            | the decimal point.
+ *        g   | Convert a floating-point number using exponential form
+ *            | if the exponent is less than -4 or greater than or
+ *            | equal to the precision, or in dd.dddd form otherwise.
+ *            | The precision specifies the number of significant digits.
+ *        G   | Equivalent to 'g', but use an uppercase 'E' in exponent form.
+ *
+ *      Field |  Other Format
+ *      ------+--------------------------------------------------------------
+ *        c   | Argument is the numeric code for a single character or
+ *            | a single character string itself.
+ *        p   | The valuing of argument.inspect.
+ *        s   | Argument is a string to be substituted.  If the format
+ *            | sequence contains a precision, at most that many characters
+ *            | will be copied.
+ *        %   | A percent sign itself will be displayed.  No argument taken.
+ *
+ *  The flags modifies the behavior of the formats.
+ *  The flag characters are:
+ *
+ *    Flag     | Applies to    | Meaning
+ *    ---------+---------------+-----------------------------------------
+ *    space    | bBdiouxX      | Leave a space at the start of
+ *             | aAeEfgG       | non-negative numbers.
+ *             | (numeric fmt) | For 'o', 'x', 'X', 'b' and 'B', use
+ *             |               | a minus sign with absolute value for
+ *             |               | negative values.
+ *    ---------+---------------+-----------------------------------------
+ *    (digit)$ | all           | Specifies the absolute argument number
+ *             |               | for this field.  Absolute and relative
+ *             |               | argument numbers cannot be mixed in a
+ *             |               | sprintf string.
+ *    ---------+---------------+-----------------------------------------
+ *     #       | bBoxX         | Use an alternative format.
+ *             | aAeEfgG       | For the conversions 'o', increase the precision
+ *             |               | until the first digit will be '0' if
+ *             |               | it is not formatted as complements.
+ *             |               | For the conversions 'x', 'X', 'b' and 'B'
+ *             |               | on non-zero, prefix the result with "0x",
+ *             |               | "0X", "0b" and "0B", respectively.
+ *             |               | For 'e', 'E', 'f', 'g', and 'G',
+ *             |               | force a decimal point to be added,
+ *             |               | even if no digits follow.
+ *             |               | For 'g' and 'G', do not remove trailing zeros.
+ *    ---------+---------------+-----------------------------------------
+ *    +        | bBdiouxX      | Add a leading plus sign to non-negative
+ *             | aAeEfgG       | numbers.
+ *             | (numeric fmt) | For 'o', 'x', 'X', 'b' and 'B', use
+ *             |               | a minus sign with absolute value for
+ *             |               | negative values.
+ *    ---------+---------------+-----------------------------------------
+ *    -        | all           | Left-justify the result of this conversion.
+ *    ---------+---------------+-----------------------------------------
+ *    0 (zero) | bBdiouxX      | Pad with zeros, not spaces.
+ *             | aAeEfgG       | For 'o', 'x', 'X', 'b' and 'B', radix-1
+ *             | (numeric fmt) | is used for negative numbers formatted as
+ *             |               | complements.
+ *    ---------+---------------+-----------------------------------------
+ *    *        | all           | Use the next argument as the field width.
+ *             |               | If negative, left-justify the result. If the
+ *             |               | asterisk is followed by a number and a dollar
+ *             |               | sign, use the indicated argument as the width.
+ *
+ *  Examples of flags:
+ *
+ *   # '+' and space flag specifies the sign of non-negative numbers.
+ *   sprintf("%d", 123)  #=> "123"
+ *   sprintf("%+d", 123) #=> "+123"
+ *   sprintf("% d", 123) #=> " 123"
+ *
+ *   # '#' flag for 'o' increases number of digits to show '0'.
+ *   # '+' and space flag changes format of negative numbers.
+ *   sprintf("%o", 123)   #=> "173"
+ *   sprintf("%#o", 123)  #=> "0173"
+ *   sprintf("%+o", -123) #=> "-173"
+ *   sprintf("%o", -123)  #=> "..7605"
+ *   sprintf("%#o", -123) #=> "..7605"
+ *
+ *   # '#' flag for 'x' add a prefix '0x' for non-zero numbers.
+ *   # '+' and space flag disables complements for negative numbers.
+ *   sprintf("%x", 123)   #=> "7b"
+ *   sprintf("%#x", 123)  #=> "0x7b"
+ *   sprintf("%+x", -123) #=> "-7b"
+ *   sprintf("%x", -123)  #=> "..f85"
+ *   sprintf("%#x", -123) #=> "0x..f85"
+ *   sprintf("%#x", 0)    #=> "0"
+ *
+ *   # '#' for 'X' uses the prefix '0X'.
+ *   sprintf("%X", 123)  #=> "7B"
+ *   sprintf("%#X", 123) #=> "0X7B"
+ *
+ *   # '#' flag for 'b' add a prefix '0b' for non-zero numbers.
+ *   # '+' and space flag disables complements for negative numbers.
+ *   sprintf("%b", 123)   #=> "1111011"
+ *   sprintf("%#b", 123)  #=> "0b1111011"
+ *   sprintf("%+b", -123) #=> "-1111011"
+ *   sprintf("%b", -123)  #=> "..10000101"
+ *   sprintf("%#b", -123) #=> "0b..10000101"
+ *   sprintf("%#b", 0)    #=> "0"
+ *
+ *   # '#' for 'B' uses the prefix '0B'.
+ *   sprintf("%B", 123)  #=> "1111011"
+ *   sprintf("%#B", 123) #=> "0B1111011"
+ *
+ *   # '#' for 'e' forces to show the decimal point.
+ *   sprintf("%.0e", 1)  #=> "1e+00"
+ *   sprintf("%#.0e", 1) #=> "1.e+00"
+ *
+ *   # '#' for 'f' forces to show the decimal point.
+ *   sprintf("%.0f", 1234)  #=> "1234"
+ *   sprintf("%#.0f", 1234) #=> "1234."
+ *
+ *   # '#' for 'g' forces to show the decimal point.
+ *   # It also disables stripping lowest zeros.
+ *   sprintf("%g", 123.4)   #=> "123.4"
+ *   sprintf("%#g", 123.4)  #=> "123.400"
+ *   sprintf("%g", 123456)  #=> "123456"
+ *   sprintf("%#g", 123456) #=> "123456."
+ *
+ *  The field width is an optional integer, followed optionally by a
+ *  period and a precision.  The width specifies the minimum number of
+ *  characters that will be written to the result for this field.
+ *
+ *  Examples of width:
+ *
+ *   # padding is done by spaces,       width=20
+ *   # 0 or radix-1.             <------------------>
+ *   sprintf("%20d", 123)   #=> "                 123"
+ *   sprintf("%+20d", 123)  #=> "                +123"
+ *   sprintf("%020d", 123)  #=> "00000000000000000123"
+ *   sprintf("%+020d", 123) #=> "+0000000000000000123"
+ *   sprintf("% 020d", 123) #=> " 0000000000000000123"
+ *   sprintf("%-20d", 123)  #=> "123                 "
+ *   sprintf("%-+20d", 123) #=> "+123                "
+ *   sprintf("%- 20d", 123) #=> " 123                "
+ *   sprintf("%020x", -123) #=> "..ffffffffffffffff85"
+ *
+ *  For
+ *  numeric fields, the precision controls the number of decimal places
+ *  displayed.  For string fields, the precision determines the maximum
+ *  number of characters to be copied from the string.  (Thus, the format
+ *  sequence `%10.10s` will always contribute exactly ten
+ *  characters to the result.)
+ *
+ *  Examples of precisions:
+ *
+ *   # precision for 'd', 'o', 'x' and 'b' is
+ *   # minimum number of digits               <------>
+ *   sprintf("%20.8d", 123)  #=> "            00000123"
+ *   sprintf("%20.8o", 123)  #=> "            00000173"
+ *   sprintf("%20.8x", 123)  #=> "            0000007b"
+ *   sprintf("%20.8b", 123)  #=> "            01111011"
+ *   sprintf("%20.8d", -123) #=> "           -00000123"
+ *   sprintf("%20.8o", -123) #=> "            ..777605"
+ *   sprintf("%20.8x", -123) #=> "            ..ffff85"
+ *   sprintf("%20.8b", -11)  #=> "            ..110101"
+ *
+ *   # "0x" and "0b" for '#x' and '#b' is not counted for
+ *   # precision but "0" for '#o' is counted.  <------>
+ *   sprintf("%#20.8d", 123)  #=> "            00000123"
+ *   sprintf("%#20.8o", 123)  #=> "            00000173"
+ *   sprintf("%#20.8x", 123)  #=> "          0x0000007b"
+ *   sprintf("%#20.8b", 123)  #=> "          0b01111011"
+ *   sprintf("%#20.8d", -123) #=> "           -00000123"
+ *   sprintf("%#20.8o", -123) #=> "            ..777605"
+ *   sprintf("%#20.8x", -123) #=> "          0x..ffff85"
+ *   sprintf("%#20.8b", -11)  #=> "          0b..110101"
+ *
+ *   # precision for 'e' is number of
+ *   # digits after the decimal point           <------>
+ *   sprintf("%20.8e", 1234.56789) #=> "      1.23456789e+03"
+ *
+ *   # precision for 'f' is number of
+ *   # digits after the decimal point               <------>
+ *   sprintf("%20.8f", 1234.56789) #=> "       1234.56789000"
+ *
+ *   # precision for 'g' is number of
+ *   # significant digits                          <------->
+ *   sprintf("%20.8g", 1234.56789) #=> "           1234.5679"
+ *
+ *   #                                         <------->
+ *   sprintf("%20.8g", 123456789)  #=> "       1.2345679e+08"
+ *
+ *   # precision for 's' is
+ *   # maximum number of characters                    <------>
+ *   sprintf("%20.8s", "string test") #=> "            string t"
+ *
+ *  Examples:
+ *
+ *     sprintf("%d %04x", 123, 123)               #=> "123 007b"
+ *     sprintf("%08b '%4s'", 123, 123)            #=> "01111011 ' 123'"
+ *     sprintf("%1$*2$s %2$d %1$s", "hello", 8)   #=> "   hello 8 hello"
+ *     sprintf("%1$*2$s %2$d", "hello", -8)       #=> "hello    -8"
+ *     sprintf("%+g:% g:%-g", 1.23, 1.23, 1.23)   #=> "+1.23: 1.23:1.23"
+ *     sprintf("%u", -123)                        #=> "-123"
+ *
+ *  For more complex formatting, Ruby supports a reference by name.
+ *  %<name>s style uses format style, but %{name} style doesn't.
+ *
+ *  Examples:
+ *    sprintf("%<foo>d : %<bar>f", { :foo => 1, :bar => 2 })
+ *      #=> 1 : 2.000000
+ *    sprintf("%{foo}f", { :foo => 1 })
+ *      # => "1f"
+ */
+
+static mrb_value
+mrb_f_sprintf(mrb_state *mrb, mrb_value obj)
+{
+  mrb_int argc;
+  const mrb_value *argv;
+
+  mrb_get_args(mrb, "*", &argv, &argc);
+
+  if (argc <= 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "too few arguments");
+    return mrb_nil_value();
+  }
+  else {
+    return mrb_str_format(mrb, argc - 1, argv + 1, argv[0]);
+  }
+}
+
+void
+mrb_mruby_sprintf_gem_init(mrb_state *mrb)
+{
+  struct RClass *krn = mrb->kernel_module;
+  mrb_define_module_function_id(mrb, krn, MRB_SYM(sprintf), mrb_f_sprintf, MRB_ARGS_ANY());
+  mrb_define_module_function_id(mrb, krn, MRB_SYM(format),  mrb_f_sprintf, MRB_ARGS_ANY());
+}
+
+void
+mrb_mruby_sprintf_gem_final(mrb_state *mrb)
+{
+}
+
+/* ======== mruby-sprintf: gem_init.c ======== */
+/*
+ * This file is loading the irep
+ * Ruby GEM code.
+ *
+ * This file was generated by mruby/lib/mruby/gem.rb.
+ *
+ * IMPORTANT:
+ *   This file was generated!
+ *   All manual changes will get lost.
+ */
+#include <stdlib.h>
+// #include <mruby.h> - in amalgam header
+// #include <mruby/irep.h> - in amalgam header
+// #include <mruby/debug.h> - in amalgam header
+// #include <mruby/proc.h> - in amalgam header
+// #include <mruby/presym.h> - in amalgam header
+
+#define mrb_BRACED(...) {__VA_ARGS__}
+#define mrb_DEFINE_SYMS_VAR(name, len, syms, qualifier) \
+  static qualifier mrb_sym name[len] = mrb_BRACED syms
+
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_sprintf_proc_syms_2, 3, (MRB_SYM(Array), MRB_OPSYM(eqq), MRB_SYM(sprintf), ), const);
+static const mrb_code gem_mrblib_mruby_sprintf_proc_iseq_2[46] = {
+0x39,0x04,0x00,0x00,0x1d,0x03,0x00,0x01,0x04,0x01,0x32,0x03,0x01,0x01,0x28,0x03,0x00,0x11,0x12,0x04,
+0x52,0x04,0x01,0x01,0x05,0x01,0x54,0x04,0x2f,0x03,0x02,0x0f,0x26,0x00,0x09,0x12,0x04,0x01,0x05,0x01,
+0x2f,0x03,0x02,0x02,0x3d,0x03,};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_sprintf_proc_lv_2, 2, (MRB_SYM(args), ), const);
+static const mrb_irep gem_mrblib_mruby_sprintf_proc_irep_2 = {
+  3,7,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_sprintf_proc_iseq_2,
+  NULL,gem_mrblib_mruby_sprintf_proc_syms_2,NULL,
+  gem_mrblib_mruby_sprintf_proc_lv_2,
+  NULL,					/* debug_info */
+  46,0,3,0,0
+};
+static const mrb_irep *gem_mrblib_mruby_sprintf_proc_reps_1[1] = {
+  &gem_mrblib_mruby_sprintf_proc_irep_2,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_sprintf_proc_syms_1, 1, (MRB_OPSYM(mod), ), const);
+static const mrb_code gem_mrblib_mruby_sprintf_proc_iseq_1[6] = {
+0x6b,0x01,0x00,0x00,0x3d,0x01,};
+static const mrb_irep gem_mrblib_mruby_sprintf_proc_irep_1 = {
+  1,2,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_sprintf_proc_iseq_1,
+  NULL,gem_mrblib_mruby_sprintf_proc_syms_1,gem_mrblib_mruby_sprintf_proc_reps_1,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  6,0,1,1,0
+};
+static const mrb_irep *gem_mrblib_mruby_sprintf_proc_reps_0[1] = {
+  &gem_mrblib_mruby_sprintf_proc_irep_1,
+};
+mrb_DEFINE_SYMS_VAR(gem_mrblib_mruby_sprintf_proc_syms_0, 1, (MRB_SYM(String), ), const);
+static const mrb_code gem_mrblib_mruby_sprintf_proc_iseq_0[13] = {
+0x11,0x01,0x11,0x02,0x67,0x01,0x00,0x69,0x01,0x00,0x3d,0x01,0x76,};
+static const mrb_irep gem_mrblib_mruby_sprintf_proc_irep_0 = {
+  1,3,0,
+  MRB_IREP_STATIC,gem_mrblib_mruby_sprintf_proc_iseq_0,
+  NULL,gem_mrblib_mruby_sprintf_proc_syms_0,gem_mrblib_mruby_sprintf_proc_reps_0,
+  NULL,					/* lv */
+  NULL,					/* debug_info */
+  13,0,1,1,0
+};
+static
+const struct RProc gem_mrblib_mruby_sprintf_proc[] = {{
+NULL,MRB_TT_PROC,MRB_GC_RED,MRB_OBJ_IS_FROZEN,0,{&gem_mrblib_mruby_sprintf_proc_irep_0},NULL,{NULL},
+}};
+static void
+gem_mrblib_mruby_sprintf_proc_init_syms(mrb_state *mrb)
+{
+}
+void mrb_mruby_sprintf_gem_init(mrb_state *mrb);
+void mrb_mruby_sprintf_gem_final(mrb_state *mrb);
+
+void GENERATED_TMP_mrb_mruby_sprintf_gem_init(mrb_state *mrb) {
+  gem_mrblib_mruby_sprintf_proc_init_syms(mrb);
+  mrb_mruby_sprintf_gem_init(mrb);
+  mrb_load_proc(mrb, gem_mrblib_mruby_sprintf_proc);
+}
+
+void GENERATED_TMP_mrb_mruby_sprintf_gem_final(mrb_state *mrb) {
+  mrb_mruby_sprintf_gem_final(mrb);
+}
+
+/* Cleanup macros from mruby-sprintf to avoid conflicts */
 #ifdef mrb_stat
 #undef mrb_stat
 #endif
@@ -49685,8 +59536,22 @@ void GENERATED_TMP_mrb_mruby_string_ext_gem_final(mrb_state *mrb) {
 // #include <mruby/error.h> - in amalgam header
 // #include <mruby/proc.h> - in amalgam header
 
-void GENERATED_TMP_mrb_mruby_fiber_gem_init(mrb_state*);
-void GENERATED_TMP_mrb_mruby_fiber_gem_final(mrb_state*);
+void GENERATED_TMP_mrb_mruby_task_gem_init(mrb_state*);
+void GENERATED_TMP_mrb_mruby_task_gem_final(mrb_state*);
+void GENERATED_TMP_mrb_mruby_array_ext_gem_init(mrb_state*);
+void GENERATED_TMP_mrb_mruby_array_ext_gem_final(mrb_state*);
+void GENERATED_TMP_mrb_mruby_hash_ext_gem_init(mrb_state*);
+void GENERATED_TMP_mrb_mruby_hash_ext_gem_final(mrb_state*);
+void GENERATED_TMP_mrb_mruby_math_gem_init(mrb_state*);
+void GENERATED_TMP_mrb_mruby_math_gem_final(mrb_state*);
+void GENERATED_TMP_mrb_mruby_numeric_ext_gem_init(mrb_state*);
+void GENERATED_TMP_mrb_mruby_numeric_ext_gem_final(mrb_state*);
+void GENERATED_TMP_mrb_mruby_object_ext_gem_init(mrb_state*);
+void GENERATED_TMP_mrb_mruby_object_ext_gem_final(mrb_state*);
+void GENERATED_TMP_mrb_mruby_range_ext_gem_init(mrb_state*);
+void GENERATED_TMP_mrb_mruby_range_ext_gem_final(mrb_state*);
+void GENERATED_TMP_mrb_mruby_sprintf_gem_init(mrb_state*);
+void GENERATED_TMP_mrb_mruby_sprintf_gem_final(mrb_state*);
 void GENERATED_TMP_mrb_mruby_string_ext_gem_init(mrb_state*);
 void GENERATED_TMP_mrb_mruby_string_ext_gem_final(mrb_state*);
 
@@ -49694,7 +59559,14 @@ static const struct {
   void (*init)(mrb_state*);
   void (*final)(mrb_state*);
 } gem_funcs[] = {
-  { GENERATED_TMP_mrb_mruby_fiber_gem_init, GENERATED_TMP_mrb_mruby_fiber_gem_final },
+  { GENERATED_TMP_mrb_mruby_task_gem_init, GENERATED_TMP_mrb_mruby_task_gem_final },
+  { GENERATED_TMP_mrb_mruby_array_ext_gem_init, GENERATED_TMP_mrb_mruby_array_ext_gem_final },
+  { GENERATED_TMP_mrb_mruby_hash_ext_gem_init, GENERATED_TMP_mrb_mruby_hash_ext_gem_final },
+  { GENERATED_TMP_mrb_mruby_math_gem_init, GENERATED_TMP_mrb_mruby_math_gem_final },
+  { GENERATED_TMP_mrb_mruby_numeric_ext_gem_init, GENERATED_TMP_mrb_mruby_numeric_ext_gem_final },
+  { GENERATED_TMP_mrb_mruby_object_ext_gem_init, GENERATED_TMP_mrb_mruby_object_ext_gem_final },
+  { GENERATED_TMP_mrb_mruby_range_ext_gem_init, GENERATED_TMP_mrb_mruby_range_ext_gem_final },
+  { GENERATED_TMP_mrb_mruby_sprintf_gem_init, GENERATED_TMP_mrb_mruby_sprintf_gem_final },
   { GENERATED_TMP_mrb_mruby_string_ext_gem_init, GENERATED_TMP_mrb_mruby_string_ext_gem_final },
 };
 
@@ -49737,4 +59609,12 @@ mrb_init_mrbgems(mrb_state *mrb) {
   }
   mrb_state_atexit(mrb, mrb_final_mrbgems);
 }
+
+/* ======== The port of mruby-task for SPMS-1: no ticks ======== */
+void mrb_hal_task_init(mrb_state *mrb) { (void)mrb; }
+void mrb_hal_task_final(mrb_state *mrb) { (void)mrb; }
+void mrb_task_enable_irq(void) {}
+void mrb_task_disable_irq(void) {}
+void mrb_hal_task_idle_cpu(mrb_state *mrb) { (void)mrb; }
+void mrb_hal_task_sleep_us(mrb_state *mrb, mrb_int us) { (void)mrb; (void)us; }
 #endif

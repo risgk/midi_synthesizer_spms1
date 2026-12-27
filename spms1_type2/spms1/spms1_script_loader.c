@@ -67,10 +67,10 @@ static char s_line[LINE_SIZE] = "";
 static char s_next_line[LINE_SIZE + 24];
 static uint32_t s_next_size = 0;
 
-int mrbc_hal_write(int fd, const void *buf, int nbytes) {
+int spms1_script_print(const char *text, int size) {
   static const char exception[] = "Exception(vm_id=";
-  for (int i = 0; i < nbytes; ++i) {
-    char c = ((const char *)buf)[i];
+  for (int i = 0; i < size; ++i) {
+    char c = text[i];
     if (c == '\n') {
       s_next_line[s_next_size] = 0;
       s_next_size = 0;
@@ -84,8 +84,12 @@ int mrbc_hal_write(int fd, const void *buf, int nbytes) {
       s_next_line[s_next_size++] = c;
     }
   }
-  return nbytes;
+  return size;
 }
+
+#if SPMS1_SCRIPT_VM == SPMS1_SCRIPT_VM_MRUBYC
+int mrbc_hal_write(int fd, const void *buf, int nbytes) { return spms1_script_print((const char *)buf, nbytes); }
+#endif
 
 const char *spms1_script_last_line(void) { return s_line; }
 

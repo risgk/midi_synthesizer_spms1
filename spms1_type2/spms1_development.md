@@ -197,18 +197,16 @@ the others. The same phrase in three ways, one of which is built; the output is 
 | :-- | :-- | :-- | --: | --: | --: |
 | `..._NONE` (the default) | `c` | "spms1_phrase_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
 | `..._MRUBYC` | `mrubyc` | "spms1_phrase.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
-| `..._MRUBY` | `mruby` | "spms1_phrase.rb" on mruby | 164 KB | 0.5 KB, and 33 KB of the heap | about 10,000 (60,000 with a GC) |
+| `..._MRUBY` | `mruby` | "spms1_phrase.rb" on mruby | 210 KB | 129 KB (128 KB of it the VM's memory) | about 10,000 (60,000 with a GC) |
 
 (On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
 
 - In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_SCRIPT_VM=mrubyc` before it for another), then `--test-phrase`
 - In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_SCRIPT_VM` as well), then `Spms1WebSynth.setPhrase(true)` in the console of the browser
-- It is for tests, not in the sketch, where a program is in C++, in `loop()` of "spms1.ino", or a script in Ruby (see "Scripts in Ruby" below). With mruby chosen there as `SPMS1_SCRIPT_VM`, in
-  "spms1_script_vm.h", in place of mruby/c, the sketch plays the phrase: it does not run the scripts on mruby yet
+- It is for tests, not in the sketch, where a program is in C++, in `loop()` of "spms1.ino", or a script in Ruby (see "Scripts in Ruby" below).
 - mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` of the gem
   ("picoruby-spms1/mrblib/spms1.rb", on "spms1_synth_ruby.c")
-- `sleep_ms` gives the time back, by stopping the VM (mruby/c) or by yielding from the Fiber the script runs in
-  (mruby), and `spms1_script_run`, which the host calls over and over, resumes it once the time has come
+- `sleep_ms` gives the time back, by stopping the VM between two instructions (on mruby, by its gem mruby-task), and `spms1_script_run`, which the host calls over and over, resumes it once the time has come
 - mruby is in "spms1/src/mruby", as its amalgamation (two files), made by `sh mruby_mcu/update.sh MRUBY_FOLDER` of
   mruby 4.1.1, with the settings of "spms1_mruby_config.h" and the gems of "mruby_mcu/build_config.rb"
 - After a change to "spms1_phrase.rb" or the class of the gem, run `sh spms1/script_gen.sh`
@@ -240,7 +238,7 @@ the others. The same phrase in three ways, one of which is built; the output is 
 
 ## Scripts in Ruby
 
-A trial: a script in Ruby of the user, on mruby/c, that plays the synth and takes the MIDI, in the Script tab of the editor and, the same
+A trial: a script in Ruby of the user, on mruby/c or mruby, that plays the synth and takes the MIDI, in the Script tab of the editor and, the same
 script, on core 0 of the device.
 
 - `SPMS1_USE_SCRIPT` in "spms1.ino" turns it on (the default) or off, for a program in C++ alone. It runs on core 0; Debug Print adds `script`, 0 while it runs, and
@@ -264,6 +262,21 @@ script, on core 0 of the device.
 - Without the editor: put the file that "Save .c" saves in place of "spms1/spms1_script_bytecode.c", uncomment `SPMS1_RUN_BUILT_IN_SCRIPT`
   in "spms1_script_vm.h", and build. It runs while no script is kept in the flash. The one here is of "spms1_script_default.rb", which passes
   the MIDI on as it is; `sh spms1/script_gen.sh` writes it, with the one of the phrase
+- The VM on the device is mruby/c, or mruby, with `SPMS1_SCRIPT_VM_MRUBY` as the `SPMS1_SCRIPT_VM` of the sketch in "spms1_script_vm.h". The scripts, their bytecode and
+  the classes are the same, and so is "Send to Device"
+
+  | | mruby/c (the default) | mruby |
+  | :-- | --: | --: |
+  | Flash | 54 KB | 220 KB |
+  | RAM | 64 KB | 154 KB |
+  | Memory for scripts | 32 KB | 128 KB |
+  | Used of it by one that only sleeps | 6 KB | 49 KB |
+  | PRMC-1 (type-9) + SPMS-1 | 16 KB | 67 KB |
+
+    - mruby has more of Ruby, and scripts with many names or long methods, which mruby/c does not take, run on it
+    - mruby cannot stop in a block that C calls, as that of `Array#sort` or `Array.new`: a `sleep_ms` there waits after it, and if one goes on for 10 seconds, the
+      device starts again without the script, as after a crash. mruby has a stack of its own (16 KB), and going over it is a crash too
+    - The browser runs mruby/c
 - The hardware is in "spms1_script_port.c". A pin that the sketch uses is refused, with an `ArgumentError`
 
 

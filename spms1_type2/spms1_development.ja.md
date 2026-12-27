@@ -191,17 +191,17 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 | :-- | :-- | :-- | --: | --: | --: |
 | `..._NONE` (デフォルト) | `c` | "spms1_phrase_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
 | `..._MRUBYC` | `mrubyc` | mruby/c で "spms1_phrase.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
-| `..._MRUBY` | `mruby` | mruby で "spms1_phrase.rb" | 164 KB | 0.5 KB と、ヒープの 33 KB | 約 10,000 命令 (GC が入ると 60,000) |
+| `..._MRUBY` | `mruby` | mruby で "spms1_phrase.rb" | 210 KB | 129 KB (うち 128 KB は VM のメモリ) | 約 10,000 命令 (GC が入ると 60,000) |
 
 (RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
 
 - シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_SCRIPT_VM=mrubyc` など) のあと `--test-phrase`
 - SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_SCRIPT_VM` も同じ) のあと、ブラウザのコンソールで `Spms1WebSynth.setPhrase(true)`
 - 試験用で、スケッチには入りません。スケッチでは、プログラムを C++ で "spms1.ino" の `loop()` に書くか、Ruby のスクリプトで書きます (下の「Ruby の
-  スクリプト」を参照)。"spms1_script_vm.h" の `SPMS1_SCRIPT_VM` で mruby/c の代わりに mruby を選ぶと、フレーズを演奏します。スクリプトは、mruby ではまだ動きません
+  スクリプト」を参照)。
 - mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` は gem のものです
   ("picoruby-spms1/mrblib/spms1.rb" と "spms1_synth_ruby.c")
-- `sleep_ms` は、mruby/c では VM を止め、mruby ではスクリプトを動かす Fiber から yield して時間を返します。ホストが
+- `sleep_ms` は、VM を命令と命令の間で止めて時間を返します (mruby では gem の mruby-task を使います)。ホストが
   繰り返し呼ぶ `spms1_script_run` が、時間になると再開します
 - mruby は "spms1/src/mruby" に、1 つにまとめたもの (amalgamation、2 ファイル) を置いています。mruby 4.1.1 から
   `sh mruby_mcu/update.sh <mruby のフォルダ>` で作りました。設定は "spms1_mruby_config.h"、gem は
@@ -234,7 +234,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 ## Ruby のスクリプト
 
-試作です。ユーザーの Ruby のスクリプトを mruby/c で動かし、シンセを鳴らしたり、MIDI を受け取ったりします。
+試作です。ユーザーの Ruby のスクリプトを mruby/c か mruby で動かし、シンセを鳴らしたり、MIDI を受け取ったりします。
 エディタの Script タブと、実機の core 0 で、同じスクリプトが動きます。
 
 - "spms1.ino" の `SPMS1_USE_SCRIPT` でオン (デフォルト) とオフを切り替えます。C++ だけで書くならオフにします。core 0 で動きます。デバッグプリントには
@@ -256,6 +256,21 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 - エディタを使わない場合: "Save .c" で保存したファイルを "spms1/spms1_script_bytecode.c" と置き換え、"spms1_script_vm.h" の
   `SPMS1_RUN_BUILT_IN_SCRIPT` のコメントを外してビルドします。フラッシュにスクリプトがないときに動きます。置いてあるものは、MIDI をそのまま渡す
   "spms1_script_default.rb" のものです。`sh spms1/script_gen.sh` が、フレーズのものと一緒に書き出します
+- 実機の VM は mruby/c です。"spms1_script_vm.h" で、スケッチの `SPMS1_SCRIPT_VM` を `SPMS1_SCRIPT_VM_MRUBY` にすると mruby になります。スクリプト、バイトコード、
+  クラス、"Send to Device" はどちらも同じです
+
+  | | mruby/c (デフォルト) | mruby |
+  | :-- | --: | --: |
+  | フラッシュ | 54 KB | 220 KB |
+  | RAM | 64 KB | 154 KB |
+  | スクリプト用のメモリ | 32 KB | 128 KB |
+  | sleep するだけのスクリプトの使用量 | 6 KB | 49 KB |
+  | PRMC-1 (type-9) + SPMS-1 の使用量 | 16 KB | 67 KB |
+
+    - mruby は使える Ruby の範囲が広く、mruby/c では動かない、名前がとても多いスクリプトや長いメソッドも動きます
+    - mruby は、`Array#sort` や `Array.new` のように C から呼ばれるブロックの中では止まれません。そこでの `sleep_ms` は、終わった後に待ちます。10 秒続くと、
+      クラッシュのときと同じく、スクリプトなしで再起動します。mruby には専用のスタック (16 KB) があり、使い切ったときもクラッシュの扱いです
+    - ブラウザでは mruby/c で動かします
 - ハードウェアは "spms1_script_port.c" で扱います。スケッチが使っているピンは `ArgumentError` になります
 
 

@@ -1,5 +1,5 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2): what a script of the user, in Ruby on mruby/c, has beside class SPMS1 (a trial):
+ * MIDI Synthesizer SPMS-1 (type-2): what a script of the user, in Ruby, has beside class SPMS1 (a trial):
  * the hardware of the board, by GPIO, ADC, PWM and I2C, named after those of PicoRuby. The classes are in Ruby,
  * "spms1_script.rb", compiled with the script; here is what they call.
  */
@@ -18,6 +18,9 @@ void spms1_script_port_init(volatile int8_t *flag_preemption);
 int spms1_script_port_crashed(void);  /* whether the device has just started again as it crashed while a script ran; once only */
 void spms1_script_port_reset(void);  /* no flag any more, and the pins let go */
 extern volatile int8_t g_spms1_script_gave_way;
+extern volatile int8_t g_spms1_script_in_vm;  /* set by mruby while it runs: for too long, it is stuck */
+void spms1_script_call_on_vm_stack(void (*function)(uint32_t), uint32_t value);  /* on the board, for mruby */
+int spms1_script_print(const char *text, int size);
 const char *spms1_script_last_line(void);
 void spms1_script_clear_line(void);
 
