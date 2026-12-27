@@ -2,7 +2,7 @@
  * MIDI Synthesizer SPMS-1 (type-2): the program on core 0 without Arduino, on the Pico SDK alone, which passes
  * MIDI on to the synth
  *
- * It does what the sketch, "spms1/spms1.ino", does: USB MIDI, UART MIDI, and the load of the synth once a second on
+ * It does what the sketch, "spms1/spms1.ino", does: USB MIDI, UART MIDI, and the load of the synth on
  * the USB serial. The synth, on core 1, is spms1_synth.cpp, and all this program knows of it is its API, spms1_synth.h.
  */
 #include <stdio.h>
@@ -29,6 +29,8 @@
 /* PWM audio: for Pimoroni Pico VGA Demo Base (PIM553) */
 #define PWM_AUDIO_L_PIN (28)
 #define PWM_AUDIO_R_PIN (27)
+
+#define PRINT_INTERVAL_US (256000)  /* about the sketch's */
 
 static uint32_t min_u32(uint32_t a, uint32_t b) {
   return a < b ? a : b;
@@ -80,17 +82,51 @@ static void uart_midi_out(void) {
   }
 }
 
-/* A report to the USB serial, whole or not at all, if the host is not reading. */
+#if defined(SPMS1_USE_TEST_SEQUENCER)
+static uint32_t sequencer_max_us = 0;
+#endif
+
+void spms1_get_patch_name(int32_t program, char *name);  /* 32 characters, no NUL; not in the API yet */
+
+/* A report to the USB serial, whole or not at all, if the host is not reading: the same one, written over in place, as
+   the Debug Print of the sketch. */
 static void print_status(void) {
   spms1_status_t status;
   spms1_get_status(&status);
-  char text[256];
-  int size = snprintf(text, sizeof(text), "min %lu  max %lu  of %lu us  underruns %lu  midi queue %lu  clock %lu%s%s%s%s\r\n",
-                      (unsigned long)status.min_us, (unsigned long)status.max_us, (unsigned long)status.budget_us,
-                      (unsigned long)status.underruns, (unsigned long)status.midi_waiting_max,
-                      (unsigned long)status.system_clock_khz,
-                      status.raise_class ? "  raise " : "", status.raise_class ? status.raise_class : "",
-                      status.raise_message ? ": " : "", status.raise_message ? status.raise_message : "");
+  static int32_t gc_roots_max = 0;
+  if (status.gc_roots > gc_roots_max) {
+    gc_roots_max = status.gc_roots;
+  }
+
+  char sequencer[32] = "";
+#if defined(SPMS1_USE_TEST_SEQUENCER)
+  snprintf(sequencer, sizeof(sequencer), "  seq %d %lu", (int)g_spms1_sequencer_stopped, (unsigned long)sequencer_max_us);
+  sequencer_max_us = 0;
+#endif
+
+  char text[CFG_TUD_CDC_TX_BUFSIZE + 1];
+  int size = snprintf(text, sizeof(text),
+                      "\033[1;1H\033[Kmin %lu\033[2;1H\033[Kmax %lu"
+                      "\033[3;1H\033[Kgc roots %ld peak %ld  midi queue %lu\r\n"
+                      "\033[4;1H\033[Kunderruns %lu  clock %lu%s\r\n",
+                      (unsigned long)status.min_us, (unsigned long)status.max_us,
+                      (long)status.gc_roots, (long)gc_roots_max, (unsigned long)status.midi_waiting_max,
+                      (unsigned long)status.underruns, (unsigned long)status.system_clock_khz, sequencer);
+  if (status.raise_class) {
+    size += snprintf(text + size, sizeof(text) - size, "\033[5;1H\033[K\033[6;1H\033[Kraise %s: %s\r\n",
+                     status.raise_class, status.raise_message ? status.raise_message : "");
+  } else {
+    /* The name of the patch, and that of one of the programs #0-7 in turn */
+    static int program = 0;
+    program = (program + 1) & 7;
+    char patch_name[33] = "";
+    char program_name[33] = "";
+    spms1_get_patch_name(-1, patch_name);
+    spms1_get_patch_name(program, program_name);
+    size += snprintf(text + size, sizeof(text) - size,
+                     "\033[5;1H\033[K\033[6;1H\033[Kpatch %.32s\r\n\033[%02d;1H\033[K#%d %.32s\r\n",
+                     patch_name, 7 + program, program, program_name);
+  }
   if (size > (int)sizeof(text) - 1) {
     size = sizeof(text) - 1;
   }
@@ -148,10 +184,15 @@ int main(void) {
     uart_midi_in();
     uart_midi_out();
 #if defined(SPMS1_USE_TEST_SEQUENCER)
-    spms1_sequencer_run(time_us_32());
+    uint32_t sequencer_start_us = time_us_32();
+    spms1_sequencer_run(sequencer_start_us);
+    uint32_t sequencer_us = time_us_32() - sequencer_start_us;
+    if (sequencer_us > sequencer_max_us) {
+      sequencer_max_us = sequencer_us;
+    }
 #endif
-    if (time_us_32() - print_us >= 1000000) {
-      print_us += 1000000;
+    if (time_us_32() - print_us >= PRINT_INTERVAL_US) {
+      print_us += PRINT_INTERVAL_US;
       print_status();
     }
   }
