@@ -173,9 +173,9 @@ That is all a program needs, as everything the synth does is asked for in MIDI. 
 
 - "spms1/spms1_synth.cpp" has it for the device, on Arduino-Pico, and "spms1/spms1.ino" is a program on it: USB
   MIDI, UART MIDI and Debug Print. "spms1/spms1_synth_host.h" has it for the simulators and SPMS-1 Web
-- For a program in Ruby, "spms1/spms1_synth.rb" is a class, `SPMS1`, with `write` as that of PicoRuby's UART has it,
-  and "spms1/spms1_synth_mrubyc.c" what it calls, for mruby/c. "spms1/spms1_synth_midibase.rb" makes it a sink of
-  picoruby-midibase
+- For a program in Ruby, the class `SPMS1` of the gem, "picoruby-spms1/mrblib/spms1.rb", has `write` as that of PicoRuby's UART,
+  and "spms1/spms1_synth_ruby.c" is what it calls, for mruby and mruby/c, in the gem and the sketch alike.
+  "picoruby-spms1/example/midibase.rb" makes it a sink of picoruby-midibase
 - "picoruby-spms1" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), and for mruby and mruby/c on the Pico SDK, a trial (see "picoruby-spms1/README.md")
 - A program that writes the flash itself does it between `spms1_flash_begin` and `spms1_flash_end`: the synth then keeps
   to what is in RAM, and the MIDI waits
@@ -205,13 +205,13 @@ the others. The same phrase in three ways, one of which is built; the output is 
 - In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_TEST_SEQUENCER` as well), then "Auto Play" of the editor
 - In the sketch: uncomment `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino" (off by default), and choose `SPMS1_TEST_SEQUENCER_VM` in
   "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
-- mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` defined for each
-  ("spms1_synth_mrubyc.c", "spms1_synth_mruby.c")
+- mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` of the gem
+  ("picoruby-spms1/mrblib/spms1.rb", on "spms1_synth_ruby.c")
 - `sleep_ms` gives the time back, by stopping the VM (mruby/c) or by yielding from the Fiber the script runs in
   (mruby), and `spms1_sequencer_run`, which the host calls over and over, resumes it once the time has come
 - mruby is in "spms1/src/mruby", as its amalgamation (two files), made by `sh mruby_mcu/update.sh MRUBY_FOLDER` of
   mruby 4.1.1, with the settings of "spms1_mruby_config.h" and the gems of "mruby_mcu/build_config.rb"
-- After a change to "spms1_sequencer.rb" or "spms1_synth.rb", run `sh spms1/sequencer_gen.sh`
+- After a change to "spms1_sequencer.rb" or the class of the gem, run `sh spms1/sequencer_gen.sh`
   (mrbc from mruby 4.x on the PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode,
   "spms1/spms1_sequencer_bytecode.c", kept here so that a build needs no mrbc
     - mrbc is the compiler of [mruby](https://github.com/mruby/mruby), from Ruby to the bytecode. Built from the source,
@@ -480,7 +480,7 @@ that one's too, to compare.
   patch, and the programs' score ("sim_render/examples/score_programs_example.txt": Save, and
   Program Change back, to a program not saved, in a row, to one cleared, and to the factory one). On Linux it first checks that the files generated from
   "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the sequencer is what
-  mrbc (mruby 4.1.1, built and cached) makes of "spms1_sequencer.rb" and "spms1_synth.rb" ("spms1/sequencer_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
+  mrbc (mruby 4.1.1, built and cached) makes of "spms1_sequencer.rb" and the class of the gem ("spms1/sequencer_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
   has nothing more to mark. On Linux it also checks that every function and variable of the
   runtime has the same type wherever it is declared ("spinel_mcu/lto_type_check.sh"): a function
   declared with float on one side and double on the other goes unnoticed otherwise, which the

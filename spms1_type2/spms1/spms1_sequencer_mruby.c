@@ -10,7 +10,8 @@
 
 #if SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBY
 
-#include "spms1_synth_mruby.h"
+#include "src/mruby/mruby.h"
+#include "spms1_synth_ruby.h"
 
 extern const uint8_t spms1_sequencer_bytecode[];
 
@@ -53,7 +54,7 @@ void spms1_sequencer_init(void) {
     return;
   }
   mrb_define_method(s_mrb, s_mrb->kernel_module, "sleep_ms", m_sleep_ms, MRB_ARGS_REQ(1));
-  spms1_synth_mruby_init(s_mrb);
+  mrb_picoruby_spms1_gem_init(s_mrb);
   mrb_bool error = FALSE;
   s_fiber = mrb_protect_error(s_mrb, load_body, NULL, &error);
   if (error) {
@@ -85,7 +86,7 @@ void spms1_sequencer_run(uint32_t now_us) {
 }
 
 void spms1_sequencer_release(void) {
-  spms1_synth_mruby_release();
+  spms1_synth_ruby_release();
 }
 
 #endif  /* SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBY */

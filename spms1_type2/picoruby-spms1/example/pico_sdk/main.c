@@ -14,7 +14,7 @@ extern const uint8_t script_bytecode[];
 
 #include <mruby.h>
 
-void mrb_picoruby_spms1_gem_init(mrb_state *mrb);
+#include "../../../spms1/spms1_synth_ruby.h"
 
 static mrb_value m_sleep_ms(mrb_state *mrb, mrb_value self) {
   mrb_int ms;
@@ -39,7 +39,7 @@ static bool run_script(void) {
 
 #include <mrubyc.h>
 
-void mrbc_spms1_init(mrbc_vm *vm);
+#include "../../../spms1/spms1_synth_ruby.h"
 
 static uint8_t s_memory[32 * 1024] __attribute__((aligned(8)));  /* the VM's */
 

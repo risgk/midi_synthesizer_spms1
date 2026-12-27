@@ -166,8 +166,8 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 - 実機 (Arduino-Pico) では "spms1/spms1_synth.cpp" が実装し、"spms1/spms1.ino" はその上のプログラムです (USB MIDI、
   UART MIDI、デバッグプリント)。シミュレーターと SPMS-1 Web では "spms1/spms1_synth_host.h" が実装します
-- Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` ("spms1/spms1_synth.rb") があります。
-  "spms1/spms1_synth_mrubyc.c" は、それが呼ぶ関数の mruby/c 版です。"spms1/spms1_synth_midibase.rb" を足すと
+- Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` (gem の "picoruby-spms1/mrblib/spms1.rb") があります。
+  それが呼ぶ関数は "spms1/spms1_synth_ruby.c" (mruby と mruby/c) で、gem とスケッチで共通です。"picoruby-spms1/example/midibase.rb" を足すと
   picoruby-midibase の出力先になります
 - "picoruby-spms1" は、シンセを PicoRuby と FemtoRuby (R2P2) の gem にしたもの (試作) で、Pico SDK の上の mruby と mruby/c でも使えます ("picoruby-spms1/README.ja.md" を参照)
 - 自分でフラッシュに書き込むプログラムは、`spms1_flash_begin` と `spms1_flash_end` の間で書き込みます。その間、シンセは
@@ -200,14 +200,14 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 - スケッチ: "spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` のコメントを外し (デフォルトはオフ)、"spms1_sequencer.h" で
   `SPMS1_TEST_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
   時間 (us) が加わります
-- mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` はそれぞれに定義します
-  ("spms1_synth_mrubyc.c"、"spms1_synth_mruby.c")
+- mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` は gem のものです
+  ("picoruby-spms1/mrblib/spms1.rb" と "spms1_synth_ruby.c")
 - `sleep_ms` は、mruby/c では VM を止め、mruby ではスクリプトを動かす Fiber から yield して時間を返します。ホストが
   繰り返し呼ぶ `spms1_sequencer_run` が、時間になると再開します
 - mruby は "spms1/src/mruby" に、1 つにまとめたもの (amalgamation、2 ファイル) を置いています。mruby 4.1.1 から
   `sh mruby_mcu/update.sh <mruby のフォルダ>` で作りました。設定は "spms1_mruby_config.h"、gem は
   "mruby_mcu/build_config.rb" にあります
-- "spms1_sequencer.rb" か "spms1_synth.rb" を変えたら `sh spms1/sequencer_gen.sh` を実行します (mruby 4.x の
+- "spms1_sequencer.rb" か gem のクラスを変えたら `sh spms1/sequencer_gen.sh` を実行します (mruby 4.x の
   mrbc を PATH に置くか `MRBC=...`。置いてあるものは 4.1.1 で作りました)。バイトコード
   "spms1/spms1_sequencer_bytecode.c" を書き出します。ここに置いておくので、ビルドに mrbc は要りません
     - mrbc は、Ruby をバイトコードに変換する [mruby](https://github.com/mruby/mruby) のコンパイラです。GitHub Actions の
@@ -460,7 +460,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
   Linux では CRuby とのレンダリングの比較もします (デフォルトのパッチ、例のスコア (例のパッチあり・なし)、プログラムの
   スコア "sim_render/examples/score_programs_example.txt": Save と、それを呼び出すプログラム・チェンジ、保存のない
   プログラムへのもの、連続したもの、クリアしたプログラムへのもの、ファクトリー・プログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
-  ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、シーケンサーのバイトコードが "spms1_sequencer.rb" と "spms1_synth.rb" を
+  ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、シーケンサーのバイトコードが "spms1_sequencer.rb" と gem のクラスを
   mrbc (mruby 4.1.1、ビルドしてキャッシュ) で変換したものと同じか ("spms1/sequencer_gen.sh")、"mrubyc_mcu/mark_ram.rb" で
   付け足す印がないかを確認します。また、ランタイムの関数と変数がどこで宣言されても
   同じ型かも確認します ("spinel_mcu/lto_type_check.sh")。片側で float、もう片側で double と宣言された関数は、

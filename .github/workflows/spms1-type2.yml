@@ -243,7 +243,7 @@ jobs:
         run: |
           MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/sequencer_gen.sh
           if ! git diff --exit-code --stat -- spms1/spms1_sequencer_bytecode.c; then
-            echo "::error file=spms1_type2/spms1/spms1_sequencer_bytecode.c::spms1_sequencer_bytecode.c is not what mrbc makes of spms1_synth.rb and spms1_sequencer.rb: run spms1/sequencer_gen.sh and commit it"
+            echo "::error file=spms1_type2/spms1/spms1_sequencer_bytecode.c::spms1_sequencer_bytecode.c is not what mrbc makes of picoruby-spms1/mrblib/spms1.rb and spms1_sequencer.rb: run spms1/sequencer_gen.sh and commit it"
             exit 1
           fi
 

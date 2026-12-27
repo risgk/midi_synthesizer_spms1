@@ -1,4 +1,5 @@
-# MIDI Synthesizer SPMS-1 (type-2) for PicoRuby and FemtoRuby: the synth on core 1, played by MIDI
+# MIDI Synthesizer SPMS-1 (type-2) for PicoRuby and FemtoRuby, mruby and mruby/c: the synth on core 1, played by MIDI.
+# The sequencer in Ruby of the sketch has it too (after a change, run spms1/sequencer_gen.sh)
 #
 #   require 'spms1'
 #   synth = SPMS1.new

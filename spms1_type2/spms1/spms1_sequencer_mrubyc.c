@@ -10,8 +10,9 @@
 
 #if SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBYC
 
-#include "spms1_synth_mrubyc.h"
 #include "src/mrubyc/mrubyc.h"
+#define SPMS1_MRUBYC
+#include "spms1_synth_ruby.h"
 
 extern const uint8_t spms1_sequencer_bytecode[];
 
@@ -49,7 +50,7 @@ void spms1_sequencer_init(void) {
   mrbc_init_global();
   mrbc_init_class();
   mrbc_define_method(0, mrbc_class_object, "sleep_ms", c_sleep_ms);
-  spms1_synth_mrubyc_init();
+  mrbc_spms1_init(0);
 
   s_vm = mrbc_vm_open(0);
   if (!s_vm || mrbc_load_mrb(s_vm, spms1_sequencer_bytecode) != 0) {
@@ -79,7 +80,7 @@ void spms1_sequencer_run(uint32_t now_us) {
 }
 
 void spms1_sequencer_release(void) {
-  spms1_synth_mrubyc_release();
+  spms1_synth_ruby_release();
 }
 
 #endif  /* SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBYC */

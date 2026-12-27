@@ -47,7 +47,7 @@ const sources = [
   ...runtimeSources,
   // The sequencer (spms1_sequencer.h), in C or, with SPMS1_TEST_SEQUENCER=mrubyc, in Ruby on mruby/c, or =mruby, on mruby
   path.join(SKETCH, `spms1_sequencer_${sequencer}.c`),
-  ...(sequencer === "c" ? [] : [`spms1_synth_${sequencer}.c`, "spms1_sequencer_bytecode.c"].map((f) => path.join(SKETCH, f))),
+  ...(sequencer === "c" ? [] : ["spms1_synth_ruby.c", "spms1_sequencer_bytecode.c"].map((f) => path.join(SKETCH, f))),
   ...(sequencer === "c" ? [] : fs.readdirSync(path.join(SKETCH, "src", sequencer)).filter((f) => f.endsWith(".c")).sort()
     .map((f) => path.join(SKETCH, "src", sequencer, f))),
 ];

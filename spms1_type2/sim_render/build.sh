@@ -83,8 +83,8 @@ done
 sequencer=${SPMS1_TEST_SEQUENCER:-c}
 case $sequencer in
   c)      sequencer_vm=0; sequencer_src= ;;
-  mrubyc) sequencer_vm=1; sequencer_src="spms1/spms1_synth_mrubyc.c spms1/spms1_sequencer_bytecode.c $(echo spms1/src/mrubyc/*.c)" ;;
-  mruby)  sequencer_vm=2; sequencer_src="spms1/spms1_synth_mruby.c spms1/spms1_sequencer_bytecode.c spms1/src/mruby/mruby.c" ;;
+  mrubyc) sequencer_vm=1; sequencer_src="spms1/spms1_synth_ruby.c spms1/spms1_sequencer_bytecode.c $(echo spms1/src/mrubyc/*.c)" ;;
+  mruby)  sequencer_vm=2; sequencer_src="spms1/spms1_synth_ruby.c spms1/spms1_sequencer_bytecode.c spms1/src/mruby/mruby.c" ;;
   *)      echo "SPMS1_TEST_SEQUENCER is c, mrubyc or mruby" >&2; exit 1 ;;
 esac
 sequencer_dir=build/sim_render/sequencer_$sequencer
