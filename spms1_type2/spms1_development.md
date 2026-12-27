@@ -241,7 +241,7 @@ the others. The same phrase in three ways, one of which is built; the output is 
 ## Scripts in Ruby
 
 A trial: a script in Ruby of the user, on mruby/c, that plays the synth and takes the MIDI, in the Script tab of the editor and, the same
-script, on core 0 of the device. On the device, sending, running and clearing one are tested; the parts, such as knobs, are not yet.
+script, on core 0 of the device.
 
 - `SPMS1_USE_SCRIPT` in "spms1.ino" turns it on (the default) or off, for a program in C++ alone. It runs on core 0; Debug Print adds `script`, 0 while it runs, and
   its longest call in us, and the last line that it printed

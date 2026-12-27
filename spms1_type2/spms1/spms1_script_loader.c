@@ -60,6 +60,40 @@ static uint8_t s_answer = 0;  /* a command to be answered */
 static uint8_t s_answer_port = 0;
 static uint8_t s_answer_result = 0;
 
+/* The last line that the script printed. Of an exception it is the message: not where it was called from, in the lines after it,
+   which begin with a tab, and without "Exception(vm_id=1): " before it. */
+#define LINE_SIZE (64)
+static char s_line[LINE_SIZE] = "";
+static char s_next_line[LINE_SIZE + 24];
+static uint32_t s_next_size = 0;
+
+int mrbc_hal_write(int fd, const void *buf, int nbytes) {
+  static const char exception[] = "Exception(vm_id=";
+  for (int i = 0; i < nbytes; ++i) {
+    char c = ((const char *)buf)[i];
+    if (c == '\n') {
+      s_next_line[s_next_size] = 0;
+      s_next_size = 0;
+      const char *line = s_next_line;
+      if (line[0] == '\t') {
+        continue;
+      }
+      const char *message = strncmp(line, exception, sizeof(exception) - 1) ? 0 : strstr(line, "): ");
+      strncpy(s_line, message ? message + 3 : line, LINE_SIZE - 1);
+    } else if (s_next_size < sizeof(s_next_line) - 1 && ((c >= ' ' && c <= '~') || (c == '\t' && s_next_size == 0))) {
+      s_next_line[s_next_size++] = c;
+    }
+  }
+  return nbytes;
+}
+
+const char *spms1_script_last_line(void) { return s_line; }
+
+void spms1_script_clear_line(void) {
+  s_line[0] = 0;
+  s_next_size = 0;
+}
+
 static uint32_t crc32(const uint8_t *data, uint32_t size) {
   uint32_t crc = 0xFFFFFFFFu;
   for (uint32_t i = 0; i < size; ++i) {

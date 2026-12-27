@@ -23,7 +23,6 @@
 #include "pico/time.h"
 
 #define SLICE_US (2000)
-#define LINE_SIZE (64)
 #define LED_PIN (25)
 #define GPIO_FLAG_OUT (0x02)
 #define GPIO_FLAG_PULL_UP (0x08)
@@ -39,10 +38,6 @@ volatile int8_t g_spms1_script_gave_way = 0;
 static volatile int8_t *s_flag_preemption = 0;
 static repeating_timer_t s_timer;
 static bool s_timer_runs = false;
-
-static char s_line[LINE_SIZE] = "";
-static char s_next_line[LINE_SIZE];
-static int s_next_size = 0;
 
 static bool give_way(repeating_timer_t *timer) {
   g_spms1_script_gave_way = 1;
@@ -81,8 +76,6 @@ int spms1_script_port_crashed(void) {
 
 void spms1_script_port_init(volatile int8_t *flag_preemption) {
   s_flag_preemption = flag_preemption;
-  s_next_size = 0;
-  s_line[0] = 0;
   s_timer_runs = add_repeating_timer_us(-SLICE_US, give_way, 0, &s_timer);
 }
 
@@ -120,24 +113,6 @@ void spms1_script_port_reset(void) {
   s_pwm_slices = 0;
   s_i2c_units = 0;
 }
-
-int mrbc_hal_write(int fd, const void *buf, int nbytes) {
-  for (int i = 0; i < nbytes; ++i) {
-    char c = ((const char *)buf)[i];
-    if (c == '\n') {
-      for (int j = 0; j < s_next_size; ++j) {
-        s_line[j] = s_next_line[j];
-      }
-      s_line[s_next_size] = 0;
-      s_next_size = 0;
-    } else if (s_next_size < LINE_SIZE - 1 && c >= ' ' && c <= '~') {
-      s_next_line[s_next_size++] = c;
-    }
-  }
-  return nbytes;
-}
-
-const char *spms1_script_last_line(void) { return s_line; }
 
 static int take_pin(int pin) {
   if (pin < 0 || pin > 28 || pin == 23 || pin == 24) {

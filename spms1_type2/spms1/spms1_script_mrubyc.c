@@ -77,6 +77,7 @@ void spms1_script_init(void) {
   }
   g_spms1_script_stopped = 0;
   s_started = 0;
+  spms1_script_clear_line();
   mrbc_cleanup_vm();
   mrbc_cleanup_symbol();
   if (setjmp(s_aborted)) {

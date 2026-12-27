@@ -19,6 +19,7 @@ int spms1_script_port_crashed(void);  /* whether the device has just started aga
 void spms1_script_port_reset(void);  /* no flag any more, and the pins let go */
 extern volatile int8_t g_spms1_script_gave_way;
 const char *spms1_script_last_line(void);
+void spms1_script_clear_line(void);
 
 /* MIDI In for the script: from MIDIIn.new on, the host hands it the MIDI, and the script passes it on to the synth (until
    it ends). What the patch and the synth itself are set by still goes straight to the synth: SysEx, NRPN and RPN (CC 6,
