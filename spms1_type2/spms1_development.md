@@ -402,6 +402,16 @@ about 10% less than the estimate, that is about 100% in the estimate (1333 us), 
 that adds to the load is checked. v0.16.0 is a little over it, by Spinel's
 runtime and entries, the same as v0.15.1, which leaves about 95 us (7%) on the device.
 
+`max` cannot go up to 1333 us: it leaves out the writes to the output, which core 1 does after each buffer.
+
+| | I2S | PWM Audio (GP28 and GP27) |
+| :-- | --: | --: |
+| Outside `max`, a buffer (estimate) | about 35 us | about 95 us |
+| The limit of `max` | about 1300 us | about 1240 us |
+| **The target of `max`** | **up to 1200 us** | **up to 1200 us** |
+
+Over the target, see what added the load. Over the limit for long, the output runs out of samples, and `underruns` goes up.
+
 The load of each module, by `--modules` (the same version, a note held): "own" is
 the cycles of its methods (process, its outputs, smooth_parameters), and "with common" adds its share
 of the common part, the bus reads of its inputs and writes of its outputs and the dispatch of the run
