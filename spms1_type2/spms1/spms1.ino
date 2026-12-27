@@ -15,7 +15,7 @@
 #define SPMS1_USE_DEBUG_PRINT
 #define SPMS1_USE_USB_MIDI                  // Select USB Stack: "Adafruit TinyUSB" in the Arduino IDE "Tools" menu
 #define SPMS1_USE_UART_MIDI
-//#define SPMS1_USE_TEST_SEQUENCER          // For tests: plays a phrase beside the MIDI, in Ruby on mruby/c or mruby, or in C (spms1_sequencer.h)
+//#define SPMS1_USE_TEST_SEQUENCER          // Runs a script in Ruby beside the MIDI, a phrase as it is, or that of the Script tab of the editor (spms1_sequencer.h)
 
 #define SPMS1_UART_MIDI_SPEED               (31250)
 
@@ -49,6 +49,9 @@
 
 #if defined(SPMS1_USE_TEST_SEQUENCER)
 #include "spms1_sequencer.h"
+#if defined(SPMS1_SCRIPT)
+#include "spms1_script.h"
+#endif  // defined(SPMS1_SCRIPT)
 static uint32_t g_sequencer_max_us = 0;  // the longest call since the last report
 #endif  // defined(SPMS1_USE_TEST_SEQUENCER)
 
@@ -114,7 +117,14 @@ public:
   SPMS1_MidiPort(T& serial) : m_serial(serial) {}
 
   void transfer_in() {
-    while (spms1_midi_writable(PORT) > 0 && m_serial.available() > 0) {
+    while (spms1_midi_writable(PORT) >= 3 && m_serial.available() > 0) {
+#if defined(SPMS1_USE_TEST_SEQUENCER) && defined(SPMS1_SCRIPT)
+      if (g_spms1_script_midi_open) {
+        if (!spms1_script_midi_has_room()) { return; }
+        spms1_script_midi_write(PORT, (uint8_t)m_serial.read());
+        continue;
+      }
+#endif  // defined(SPMS1_USE_TEST_SEQUENCER) && defined(SPMS1_SCRIPT)
       uint8_t b = (uint8_t)m_serial.read();
       spms1_midi_write(PORT, &b, 1);
     }
@@ -273,6 +283,12 @@ void loop() {
     spms1_get_patch_name(s_shown_program, &program_line[program_name_at]);
     SPMS1_DEBUG_PRINT_SERIAL.print(program_line);
     SPMS1_DEBUG_PRINT_SERIAL.println();
+
+#if defined(SPMS1_USE_TEST_SEQUENCER) && defined(SPMS1_SCRIPT)
+    SPMS1_DEBUG_PRINT_SERIAL.print("\e[16;1H\e[K> ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(spms1_script_last_line());
+    SPMS1_DEBUG_PRINT_SERIAL.println();
+#endif  // defined(SPMS1_USE_TEST_SEQUENCER) && defined(SPMS1_SCRIPT)
 #if defined(SPMS1_DEBUG_PRINT_USE_USB_SERIAL)
 #if defined(SPMS1_USE_USB_MIDI)
     mutex_enter_blocking(&__usb_mutex);

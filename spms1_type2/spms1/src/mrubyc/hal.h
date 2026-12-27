@@ -9,6 +9,8 @@
 #define MRBC_TICK_UNIT 1
 #define MRBC_TIMESLICE_TICK_COUNT 10
 
+#include "../../spms1_sequencer.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -18,7 +20,11 @@ extern "C" {
 #define mrbc_hal_disable_irq() ((void)0)
 #define mrbc_hal_idle_cpu()    ((void)0)
 
+#if defined(SPMS1_SCRIPT)  // a script of the user has p and puts (spms1_script.h)
+int mrbc_hal_write(int fd, const void *buf, int nbytes);
+#else
 #define mrbc_hal_write(fd, buf, nbytes) ((void)(fd), (void)(buf), (int)(nbytes))
+#endif
 #define mrbc_hal_flush(fd)              ((void)(fd), 0)
 void mrbc_hal_abort(const char *s);
 

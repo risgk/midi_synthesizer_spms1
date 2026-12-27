@@ -16,8 +16,19 @@
 #define SPMS1_TEST_SEQUENCER_VM_MRUBYC (1)
 #define SPMS1_TEST_SEQUENCER_VM_MRUBY  (2)
 
+/* In the sketch on mruby/c, which can take a script of the user too (see SPMS1_SCRIPT below); in C elsewhere */
 #ifndef SPMS1_TEST_SEQUENCER_VM
+#if defined(ARDUINO_ARCH_RP2040)
+#define SPMS1_TEST_SEQUENCER_VM SPMS1_TEST_SEQUENCER_VM_MRUBYC
+#else
 #define SPMS1_TEST_SEQUENCER_VM SPMS1_TEST_SEQUENCER_VM_NONE
+#endif
+#endif
+
+/* A script of the user, in place of the phrase: "spms1_script_bytecode.c", which passes the MIDI on as it is
+   (spms1_script_default.rb), or that which "Save .c" of the Script tab of the editor saves. mruby/c then has Float, and the script the hardware of the board (spms1_script.h). */
+#if defined(ARDUINO_ARCH_RP2040) && SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBYC && !defined(SPMS1_SCRIPT)
+#define SPMS1_SCRIPT
 #endif
 
 #ifdef __cplusplus

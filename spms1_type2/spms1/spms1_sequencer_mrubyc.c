@@ -13,6 +13,14 @@
 #include "src/mrubyc/mrubyc.h"
 #define SPMS1_MRUBYC
 #include "spms1_synth_ruby.h"
+#if defined(SPMS1_SCRIPT)
+#include "spms1_script.h"
+extern const uint8_t spms1_script_bytecode[];
+#define BYTECODE spms1_script_bytecode
+void mrbc_spms1_script_init(mrbc_vm *vm);
+#else
+#define BYTECODE spms1_sequencer_bytecode
+#endif
 
 extern const uint8_t spms1_sequencer_bytecode[];
 
@@ -51,13 +59,19 @@ void spms1_sequencer_init(void) {
   mrbc_init_class();
   mrbc_define_method(0, mrbc_class_object, "sleep_ms", c_sleep_ms);
   mrbc_spms1_init(0);
+#if defined(SPMS1_SCRIPT)
+  mrbc_spms1_script_init(0);
+#endif
 
   s_vm = mrbc_vm_open(0);
-  if (!s_vm || mrbc_load_mrb(s_vm, spms1_sequencer_bytecode) != 0) {
+  if (!s_vm || mrbc_load_mrb(s_vm, BYTECODE) != 0) {
     g_spms1_sequencer_stopped = 4;
     return;
   }
   mrbc_vm_begin(s_vm);
+#if defined(SPMS1_SCRIPT)
+  spms1_script_port_init(&s_vm->flag_preemption);
+#endif
 }
 
 void spms1_sequencer_run(uint32_t now_us) {
@@ -69,13 +83,28 @@ void spms1_sequencer_run(uint32_t now_us) {
     s_wake_us = now_us;
   }
   for (int i = 0; i < SPMS1_SEQUENCER_RUNS_MAX && !g_spms1_sequencer_stopped && (int32_t)(now_us - s_wake_us) >= 0; ++i) {
+#if defined(SPMS1_SCRIPT)
+    g_spms1_script_gave_way = 0;
+#endif
     s_vm->flag_preemption = 0;
     int ended = mrbc_vm_run(s_vm);
     if (mrbc_israised(s_vm)) {
       g_spms1_sequencer_stopped = 2;
+#if defined(SPMS1_SCRIPT)
+      mrbc_print_vm_exception(s_vm);
+#endif
     } else if (ended != 0) {
       g_spms1_sequencer_stopped = 1;
     }
+#if defined(SPMS1_SCRIPT)
+    if (g_spms1_sequencer_stopped) {  /* the MIDI goes to the synth by itself again */
+      g_spms1_script_midi_open = 0;
+      spms1_synth_ruby_release();
+    }
+    if (g_spms1_script_gave_way) {
+      return;
+    }
+#endif
   }
 }
 

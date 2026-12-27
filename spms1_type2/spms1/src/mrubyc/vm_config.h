@@ -20,7 +20,13 @@
 // script it runs is integers only. The rest as mruby/c ships it.
 #define MRBC_NO_TIMER
 #define MAX_VM_COUNT 1
+#include "../../spms1_sequencer.h"
+#if defined(SPMS1_SCRIPT)  // a script of the user (spms1_script.h)
+#define MRBC_USE_FLOAT 1
+#define MRBC_USE_MATH 1
+#else
 #define MRBC_USE_FLOAT 0
+#endif
 #if !defined(NDEBUG)
 #define NDEBUG
 #endif

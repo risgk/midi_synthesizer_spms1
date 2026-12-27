@@ -1676,6 +1676,51 @@
       grid-template-rows: 1fr 2fr;
       gap: 10px;
     }
+    /* Script: the script beside what it runs with, the devices and its output; sized as the Scope is. */
+    #tab-script:not([hidden]) {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 16px 16px;
+    }
+    .script-views {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: 12px;
+    }
+    #script-text, .script-output {
+      font-family: ui-monospace, Consolas, Menlo, monospace;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--text-color);
+      tab-size: 2;
+    }
+    #script-text { width: 100%; height: 100%; min-height: 0; resize: none; outline: none; }
+    .script-side { display: flex; flex-direction: column; min-height: 0; }
+    .script-devices { flex: 0 1 auto; max-height: 65%; overflow-y: auto; margin-bottom: 8px; font-size: 0.85rem; }
+    .script-device { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+    .script-device .name { flex: 0 0 5.5em; }
+    .script-device .value { flex: 0 0 3em; text-align: right; font-variant-numeric: tabular-nums; }
+    .script-device input[type="range"] { flex: 1 1 auto; min-width: 0; }
+    .script-device .btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+    .script-device .btn.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+    .script-led { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #888; background: #333; }
+    .script-bits { display: flex; flex-wrap: wrap; gap: 4px; }
+    .script-bits .btn { padding: 4px 9px; }
+    .script-output { flex: 1 1 60px; min-height: 60px; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .script-output .error { color: #c0392b; }
+    #script-status { white-space: normal; }
+    @media (max-width: 800px) {
+      .script-views { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 1fr) auto; }
+      .script-devices { max-height: none; }
+      .script-output { max-height: 160px; }
+    }
     /* The Scope beside the controls (Beside Controls, from 801px): the controls on the left, in two
        columns from 1800px, where each has the 430px a slider row needs, and in one below; the Scope
        on the right, as high as the window leaves above the soft keyboard (fitTabArea), kept in
@@ -1724,6 +1769,7 @@
     <button class="tab-btn active" data-tab="controls">Controls</button>
     <button class="tab-btn" data-tab="patch">Patch</button>
     <button class="tab-btn" data-tab="scope">Scope</button>
+    <button class="tab-btn" data-tab="script">Script</button>
   </nav>
 </header>
 
@@ -1732,6 +1778,7 @@
   <button class="tab-btn active" data-tab="controls">Controls</button>
   <button class="tab-btn" data-tab="patch">Patch</button>
   <button class="tab-btn" data-tab="scope">Scope</button>
+  <button class="tab-btn" data-tab="script">Script</button>
 </nav>
 
 <div class="panel midi-panel">
@@ -1835,6 +1882,32 @@
   <div class="scope-views">
     <canvas id="scope-wave" aria-label="Waveform"></canvas>
     <canvas id="scope-spectrum" aria-label="Spectrum"></canvas>
+  </div>
+</div>
+
+<div class="panel" id="tab-script" hidden>
+  <div class="scope-bar">
+    <button class="btn primary" id="script-run" title="Compile the script, and run it on mruby/c in the browser, in place of the one that runs. Ctrl+Enter in the script">Run</button>
+    <button class="btn" id="script-stop" title="Stop the script, and the notes that it left on" disabled>Stop</button>
+    <div class="form-group">
+      <label for="script-example">Examples</label>
+      <select id="script-example" title="Put an example in place of the script (Ctrl+Z in the script brings it back)"></select>
+    </div>
+    <button class="btn" id="script-save" title="Save the script to a file, script.rb">Save</button>
+    <button class="btn" id="script-load" title="Load a script from a file, in place of this one">Load</button>
+    <input type="file" id="script-file" accept=".rb,text/plain" hidden>
+    <button class="btn" id="script-save-mrb" title="Compile the script, with the classes it uses, and save the bytecode to a file, script.mrb">Save .mrb</button>
+    <button class="btn" id="script-save-c" title="Compile the script, and save the bytecode as the C source spms1_script_bytecode.c, for the sketch">Save .c</button>
+    <span class="scope-status" id="script-status" role="status"></span>
+  </div>
+  <div class="script-views">
+    <textarea id="script-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Script, in Ruby"></textarea>
+    <div class="script-side">
+      <div class="field-label">Devices</div>
+      <div class="script-devices" id="script-devices"></div>
+      <div class="field-label">Output</div>
+      <pre class="script-output" id="script-output" tabindex="0" aria-label="Output of the script"></pre>
+    </div>
   </div>
 </div>
 
@@ -4354,12 +4427,14 @@
   function sendBend(bend) {
     const ch = exportOptions().ch;
     const raw = bend + 8192;
+    if (scriptTakesInput([0xE0 | ch, raw & 0x7F, raw >> 7])) return;
     if (midiOutput) midiOutput.send([0xE0 | ch, raw & 0x7F, raw >> 7]);
     trackNote(ch, 0xE0, raw & 0x7F, raw >> 7);
   }
 
   function onMIDIMessage(event) {
     const data = event.data;
+    if (scriptTakesInput(data)) return;
     if (midiOutput) midiOutput.send(data);
     if (data[0] === 0xF0) {
       receiveName(data);
@@ -5376,6 +5451,7 @@
 
   function sendNote(status, note, velocity) {
     const ch = exportOptions().ch;
+    if (scriptTakesInput([(status & 0xF0) | ch, note, velocity])) return;
     if (midiOutput) midiOutput.send([(status & 0xF0) | ch, note, velocity]);
     setKeyActive(note, (status & 0xF0) === 0x90 && velocity > 0);
     trackNote(ch, status, note, velocity);
@@ -6352,7 +6428,7 @@
   // Where the page was scrolled on each tab, put back on coming back to it: the Controls tab and
   // the Patch tab scroll; the Scope tab is fitted to the window, at the top. Not kept past the
   // page.
-  const tabScroll = { controls: 0, patch: 0, scope: 0 };
+  const tabScroll = { controls: 0, patch: 0, scope: 0, script: 0 };
   let sideScroll = 0;
 
   function showTab(name) {
@@ -6366,6 +6442,7 @@
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.getElementById('tab-controls').hidden = name !== 'controls';
     document.getElementById('tab-patch').hidden = name !== 'patch';
+    document.getElementById('tab-script').hidden = name !== 'script';
     currentTab = name;
     scopePlace();
     if (name === 'patch') {
@@ -6376,6 +6453,7 @@
       window.scrollTo(0, tabScroll[name] || 0);
       if (name === 'patch') side.scrollTop = sideScroll;
     }
+    if (name === 'script') scriptLoadRuntime().catch(() => {});  // shown there
     try { localStorage.setItem(TAB_KEY, name); } catch (e) { /* storage unavailable */ }
   }
 
@@ -6397,7 +6475,9 @@
     canvas.style.height = '';
     scopeTab.style.height = '';
     // In one column the patch area has no box of its own, but the canvas starts where it would.
-    const shown = !controls.hidden ? controls : (!scopeTab.hidden ? scopeTab : canvas);
+    const scriptTab = document.getElementById('tab-script');
+    scriptTab.style.height = '';
+    const shown = !controls.hidden ? controls : (!scopeTab.hidden ? scopeTab : (!scriptTab.hidden ? scriptTab : canvas));
     const top = shown.getBoundingClientRect().top + window.scrollY;
     const keyboard = document.getElementById('kbd-panel').offsetHeight;
     // The gap above the keyboard and the margin under the page, as the window size sets them.
@@ -6412,6 +6492,8 @@
       scopeFitBeside();
     } else if (!scopeTab.hidden) {
       scopeTab.style.height = Math.max(320, height) + 'px';
+    } else if (!scriptTab.hidden) {
+      if (!narrow) scriptTab.style.height = Math.max(320, height) + 'px';
     } else if (!app.hidden) {
       if (app.classList.contains('wide') || narrow) {
         // On a phone the header, the MIDI settings and the keyboard leave little of the window,
@@ -6527,6 +6609,543 @@
   }
 
 
+  // ---- Script --------------------------------------------------------------------------------
+
+  // A script of the user, in Ruby, that plays the synth (a trial): compiled and run in the browser by
+  // "spms1_web_script.js", which is loaded as the tab is opened first. Its MIDI is taken as that of MIDI In is.
+  // The hardware that it asks for (GPIO, ADC, PWM, and Unit 8Angle and Unit ByteSwitch by I2C) shows up under Devices.
+  const SCRIPT_KEY = 'spms1-type2-editor-script';
+  const SCRIPT_OUTPUT_MAX = 20000;
+  const scriptEl = name => document.getElementById('script-' + name);
+  const SCRIPT_EXAMPLES = [
+    ['MIDI Through (the default)', `# Passes the MIDI on to the synth, in Ruby: what comes can be changed on its way
+TRANSPOSE = 0
+
+synth   = SPMS1.new
+midi_in = MIDIIn.new
+
+loop do
+  while message = midi_in.read
+    status, data_1, data_2 = message
+    data_1 += TRANSPOSE if (status & 0xE0) == 0x80  # Note On and Note Off
+    synth.message(status, data_1, data_2)
+  end
+  sleep_ms 1
+end
+`],
+    ['Phrase', `# Plays a phrase; the keyboard still plays too
+synth = SPMS1.new
+notes = [48, 55, 60, 63, 67, 63, 60, 55]
+
+loop do
+  notes.each do |note|
+    synth.note_on(note)
+    sleep_ms 125
+    synth.note_off(note)
+    sleep_ms 125
+  end
+end
+`],
+    ['Arpeggiator', `# Keep a chord pressed (the PC keys A, D and G, for one): its notes are played one by one, up
+STEP_MS = 125
+
+synth   = SPMS1.new
+midi_in = MIDIIn.new
+held    = []
+index   = 0
+
+loop do
+  while message = midi_in.read
+    status, data_1, data_2 = message
+    command = status & 0xF0
+    if command == 0x90 && data_2 > 0
+      held << data_1 unless held.include?(data_1)
+      held.sort!
+    elsif command == 0x80 || command == 0x90
+      index_of = held.index(data_1)
+      held.delete_at(index_of) if index_of
+    else
+      synth.message(status, data_1, data_2)  # the rest as it is
+    end
+  end
+
+  if held.empty?
+    index = 0
+    sleep_ms 5
+  else
+    note = held[index % held.size]
+    index += 1
+    synth.note_on(note)
+    sleep_ms STEP_MS * 3 / 4
+    synth.note_off(note)
+    sleep_ms STEP_MS / 4
+  end
+end
+`],
+    ['Knob, Button and LED', `# The knob turns the cutoff, the button plays a note, and the LED shows it
+synth  = SPMS1.new
+knob   = ADC.new(26)
+button = GPIO.new(16, GPIO::IN | GPIO::PULL_UP)  # 0 while it is pressed
+led    = GPIO.new(17, GPIO::OUT)
+
+cutoff  = -1
+playing = false
+
+loop do
+  value = 4 + knob.read_raw * 120 / 4095  # 4 to 124
+  if value != cutoff
+    cutoff = value
+    synth.control_change(74, cutoff)
+    puts "Cutoff #{cutoff}"
+  end
+
+  pressed = button.low?
+  if pressed != playing
+    playing = pressed
+    playing ? synth.note_on(48) : synth.note_off(48)
+    led.write(playing ? 1 : 0)
+  end
+
+  sleep_ms 10
+end
+`],
+    ['Glowing LED', `# A slow sweep of the filter, which the LED glows with
+synth = SPMS1.new
+led   = PWM.new(17, frequency: 1000, duty: 0)
+
+synth.note_on(36)
+loop do
+  level = 0
+  200.times do |i|
+    level = i < 100 ? i : 200 - i
+    synth.control_change(74, 40 + level * 84 / 100)
+    led.duty(level * level / 100)
+    sleep_ms 10
+  end
+end
+`],
+    ['8Angle and ByteSwitch', `# A sequencer of 8 steps: the knobs of Unit 8Angle are the notes, and the switches of Unit ByteSwitch turn them on
+ANGLE8      = 0x43
+BYTE_SWITCH = 0x46
+SCALE       = [0, 3, 5, 7, 10]  # Minor Pentatonic
+
+synth = SPMS1.new
+i2c   = I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2)
+
+loop do
+  8.times do |step|
+    knob     = 255 - i2c.read(ANGLE8, 1, 0x10 + step).getbyte(0)  # it reads 255 to 0
+    switches = i2c.read(BYTE_SWITCH, 1, 0x00).getbyte(0)
+    on       = switches[step] == 1
+    degree   = knob * 15 / 256
+    note     = 36 + degree / 5 * 12 + SCALE[degree % 5]
+
+    i2c.write(BYTE_SWITCH, 0x50 + step, 0xE0)  # the LED of the step, red
+    synth.note_on(note) if on
+    sleep_ms 80
+    synth.note_off(note) if on
+    i2c.write(BYTE_SWITCH, 0x50 + step, 0x00)
+    sleep_ms 45
+  end
+end
+`],
+  ];
+
+  let scriptRuntime = null;            // The promise of window.Spms1WebScript
+  const scriptInputs = new Map();      // What the devices are set to, by "pin" or "address:register", kept from one run to the next
+  let scriptLeds = new Map();          // By pin or "address:number": the element
+  let scriptNotes = new Set();         // The notes that the script left on, as "channel:note"
+  let scriptMidi = [];                 // A message that has not come whole yet
+  let scriptMidiStatus = 0;
+  let scriptMidiOpen = false;          // The script passes the MIDI on (MIDIIn.new), not the editor
+  let scriptSending = false;
+
+  function scriptLoadRuntime() {
+    if (scriptRuntime) return scriptRuntime;
+    scriptEl('status').textContent = 'Loading...';
+    scriptRuntime = new Promise((resolve, reject) => {
+      const element = document.createElement('script');
+      element.src = 'spms1_web_script.js';
+      element.onload = () => {
+        scriptEl('status').textContent = '';
+        resolve(window.Spms1WebScript);
+      };
+      element.onerror = () => {
+        scriptRuntime = null;
+        element.remove();
+        scriptEl('status').textContent = 'spms1_web_script.js is not found beside this page: a script cannot be run';
+        reject(new Error('spms1_web_script.js is not found'));
+      };
+      document.head.appendChild(element);
+    });
+    return scriptRuntime;
+  }
+
+  function scriptPrint(text, isError) {
+    const output = scriptEl('output');
+    const atEnd = output.scrollTop + output.clientHeight >= output.scrollHeight - 4;
+    const last = output.lastChild;
+    if (!isError && last && last.nodeType === Node.TEXT_NODE) {
+      last.data = (last.data + text).slice(-SCRIPT_OUTPUT_MAX);
+    } else if (isError) {
+      const span = document.createElement('span');
+      span.className = 'error';
+      span.textContent = text + '\n';
+      output.appendChild(span);
+    } else {
+      output.appendChild(document.createTextNode(text.slice(-SCRIPT_OUTPUT_MAX)));
+    }
+    if (atEnd) output.scrollTop = output.scrollHeight;
+  }
+
+  function scriptShowRunning(running, text) {
+    scriptEl('stop').disabled = !running;
+    scriptEl('status').textContent = text;
+  }
+
+  // The MIDI of the script, by the message, as if it came from MIDI In: the synth, the keyboard and the sliders follow it
+  function scriptTakeMidi(bytes) {
+    bytes.forEach(byte => {
+      if (byte >= 0xF8) return;
+      if (byte >= 0x80) {
+        if (byte === 0xF7 && scriptMidi[0] === 0xF0) {
+          scriptSend([...scriptMidi, byte]);
+          scriptMidi = [];
+          return;
+        }
+        scriptMidiStatus = byte < 0xF0 ? byte : 0;
+        scriptMidi = [byte];
+      } else if (scriptMidi.length > 0) {
+        scriptMidi.push(byte);
+      } else if (scriptMidiStatus) {
+        scriptMidi = [scriptMidiStatus, byte];
+      }
+      const status = scriptMidi[0];
+      if (status >= 0xF0 || status === undefined) return;
+      if (scriptMidi.length < ((status & 0xE0) === 0xC0 ? 2 : 3)) return;
+      const message = scriptMidi;
+      scriptMidi = [];
+      const command = status & 0xF0;
+      if (command === 0x80 || command === 0x90) {
+        const key = (status & 0x0F) + ':' + message[1];
+        if (command === 0x90 && message[2] > 0) scriptNotes.add(key);
+        else scriptNotes.delete(key);
+      }
+      scriptSend(message);
+    });
+  }
+
+  // What MIDI In and the soft keyboard send goes to a script that has asked for it, and what the script sends to the synth.
+  // As in the sketch, SysEx, NRPN and RPN, and the Channel Mode messages still go to the synth by themselves.
+  function scriptTakesInput(data) {
+    if (!scriptMidiOpen || scriptSending || data[0] < 0x80 || data[0] >= 0xF0) return false;
+    if ((data[0] & 0xF0) === 0xB0 && (data[1] === 6 || data[1] >= 98 && data[1] <= 101 || data[1] >= 120)) return false;
+    window.Spms1WebScript.input({ midi: Array.from(data) });
+    return true;
+  }
+
+  function scriptSend(message) {
+    scriptSending = true;
+    try {
+      onMIDIMessage({ data: Uint8Array.from(message) });
+    } finally {
+      scriptSending = false;
+    }
+  }
+
+  function scriptLetGo() {
+    scriptMidiOpen = false;
+    scriptNotes.forEach(key => {
+      const [ch, note] = key.split(':').map(Number);
+      scriptSend([0x80 | ch, note, 64]);
+    });
+    scriptNotes = new Set();
+    scriptMidi = [];
+    scriptMidiStatus = 0;
+  }
+
+  function scriptSetInput(key, message) {
+    scriptInputs.set(key, message);
+    if (window.Spms1WebScript) window.Spms1WebScript.input(message);
+  }
+
+  // A knob of 8Angle, 0 to 255: its registers fall as it is turned clockwise; those of 12 bits are below the 8-bit ones
+  function scriptSetAngle(index, value) {
+    const raw = 4095 - Math.round(value / 255 * 4095);
+    scriptSetInput('67:' + (0x10 + index), { address: 0x43, register: 0x10 + index, value: 255 - value });
+    scriptSetInput('67:' + index * 2, { address: 0x43, register: index * 2, value: raw & 0xFF });
+    scriptSetInput('67:' + (index * 2 + 1), { address: 0x43, register: index * 2 + 1, value: raw >> 8 });
+  }
+
+  function scriptDeviceRow(id, name) {
+    const row = document.createElement('div');
+    row.className = 'script-device';
+    row.id = id;
+    const label = document.createElement('span');
+    label.className = 'name';
+    label.textContent = name;
+    row.appendChild(label);
+    scriptEl('devices').appendChild(row);
+    return row;
+  }
+
+  // send takes the value of the slider, turned to that of the device
+  function scriptKnob(row, name, max, value, send) {
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = 0;
+    slider.max = max;
+    slider.value = value;
+    slider.setAttribute('aria-label', name);
+    const text = document.createElement('span');
+    text.className = 'value';
+    text.textContent = value;
+    slider.addEventListener('input', () => {
+      text.textContent = slider.value;
+      send(Number(slider.value));
+    });
+    row.append(slider, text);
+  }
+
+  function scriptLed(row, key) {
+    const led = document.createElement('span');
+    led.className = 'script-led';
+    row.appendChild(led);
+    scriptLeds.set(key, led);
+  }
+
+  function scriptAddDevice(message) {
+    const { kind, pin } = message;
+    const id = 'script-device-' + (kind === 'i2c' ? 'i2c-' + message.address : pin);
+    const old = document.getElementById(id);
+    if (old && old.dataset.kind === kind) return;
+    if (old) old.remove();
+    if (kind === 'knob') {
+      const row = scriptDeviceRow(id, 'GP' + pin);
+      row.dataset.kind = kind;
+      scriptKnob(row, 'GP' + pin, 4095, message.value, value => scriptSetInput(String(pin), { pin, value }));
+    } else if (kind === 'button') {
+      const row = scriptDeviceRow(id, 'GP' + pin);
+      row.dataset.kind = kind;
+      const button = document.createElement('button');
+      button.className = 'btn';
+      button.textContent = 'Button';
+      button.title = 'Reads ' + (1 - message.idle) + ' while it is pressed';
+      const press = down => {
+        button.classList.toggle('on', down);
+        scriptSetInput(String(pin), { pin, value: down ? 1 - message.idle : message.idle });
+        scriptInputs.delete(String(pin));  // let go in the next run
+      };
+      button.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        button.setPointerCapture(e.pointerId);
+        press(true);
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, () => press(false)));
+      button.addEventListener('contextmenu', e => e.preventDefault());
+      row.appendChild(button);
+    } else if (kind === 'led') {
+      const row = scriptDeviceRow(id, 'GP' + pin);
+      row.dataset.kind = kind;
+      scriptLed(row, String(pin));
+    } else if (kind === 'i2c' && message.address === 0x43) {
+      const group = document.createElement('div');
+      group.id = id;
+      group.dataset.kind = kind;
+      scriptEl('devices').appendChild(group);
+      for (let i = 0; i < 8; i++) {
+        const row = scriptDeviceRow(id + '-' + i, '8Angle ' + (i + 1));
+        scriptKnob(row, '8Angle ' + (i + 1), 255, 255 - scriptInputs.get('67:' + (0x10 + i)).value, value => scriptSetAngle(i, value));
+        scriptLed(row, '67:' + i);
+        group.appendChild(row);
+      }
+      const row = scriptDeviceRow(id + '-switch', '8Angle SW');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.setAttribute('aria-label', '8Angle SW');
+      check.checked = (scriptInputs.get('67:32') || { value: 0 }).value === 1;
+      check.addEventListener('change', () => scriptSetInput('67:32', { address: 0x43, register: 0x20, value: check.checked ? 1 : 0 }));
+      row.appendChild(check);
+      scriptLed(row, '67:8');
+      group.appendChild(row);
+    } else if (kind === 'i2c' && message.address === 0x46) {
+      const row = scriptDeviceRow(id, 'ByteSwitch');
+      row.dataset.kind = kind;
+      const bits = document.createElement('div');
+      bits.className = 'script-bits';
+      row.appendChild(bits);
+      for (let i = 0; i < 8; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'script-device';
+        cell.style.gap = '3px';
+        const button = document.createElement('button');
+        button.className = 'btn';
+        button.textContent = String(i + 1);
+        const show = () => {
+          const on = (scriptInputs.get('70:0').value >> i & 1) === 1;
+          button.classList.toggle('on', on);
+          button.setAttribute('aria-pressed', String(on));
+        };
+        show();
+        button.addEventListener('click', () => {
+          scriptSetInput('70:0', { address: 0x46, register: 0, value: scriptInputs.get('70:0').value ^ 1 << i });
+          show();
+        });
+        cell.appendChild(button);
+        scriptLed(cell, '70:' + i);
+        bits.appendChild(cell);
+      }
+    }
+  }
+
+  function scriptLight(key, color) {
+    const led = scriptLeds.get(key);
+    if (led) led.style.background = color;
+  }
+
+  // The LEDs of the I2C units: 4 bytes each of R, G, B and brightness, or a byte of RGB233
+  const scriptAngleLeds = new Uint8Array(36);
+  function scriptWriteI2C({ address, register, data }) {
+    data.forEach((value, index) => {
+      const at = register + index;
+      if (address === 0x43 && at >= 0x30 && at < 0x30 + 36) {
+        const led = at - 0x30 >> 2;
+        scriptAngleLeds[at - 0x30] = value;
+        const [r, g, b] = scriptAngleLeds.slice(led * 4, led * 4 + 3);
+        const max = Math.max(r, g, b);  // the brightest at full, as a dim LED is still seen
+        scriptLight('67:' + led, max > 0 ? `rgb(${[r, g, b].map(v => Math.round(v / max * 255)).join(',')})` : '');
+      } else if (address === 0x46 && at >= 0x50 && at < 0x58) {
+        const rgb = [(value >> 5 & 7) / 7, (value >> 2 & 7) / 7, (value & 3) / 3];
+        const max = Math.max(...rgb);
+        scriptLight('70:' + (at - 0x50), max > 0 ? `rgb(${rgb.map(v => Math.round(v / max * 255)).join(',')})` : '');
+      }
+    });
+  }
+
+  function scriptMessage(message) {
+    if (message.type === 'midi') scriptTakeMidi(message.data);
+    else if (message.type === 'midi-in') scriptMidiOpen = true;
+    else if (message.type === 'print') scriptPrint(message.text);
+    else if (message.type === 'device') scriptAddDevice(message);
+    else if (message.type === 'output') scriptLight(String(message.pin), message.level > 0 ? `rgba(255, 60, 40, ${(0.25 + message.level * 0.75).toFixed(2)})` : '');
+    else if (message.type === 'i2c') scriptWriteI2C(message);
+    else if (message.type === 'started') {
+      scriptShowRunning(true, `Running (bytecode ${message.size} bytes, memory ${(message.memory / 1024).toFixed(1)} of 32 KB at the start)`);
+    } else if (message.type === 'ended' || message.type === 'error') {
+      if (message.type === 'error') scriptPrint(message.text, true);
+      scriptLetGo();
+      scriptShowRunning(false, message.type === 'error' || message.failed ? 'Stopped by an error' : 'Ended');
+    }
+  }
+
+  async function scriptRun() {
+    const runtime = await scriptLoadRuntime();
+    scriptStop();
+    scriptEl('output').textContent = '';
+    scriptEl('devices').textContent = '';
+    scriptLeds = new Map();
+    scriptAngleLeds.fill(0);
+    if (!midiOutput) scriptPrint('MIDI Out is (None): choose SPMS-1 Web or a synth in it to hear the script', true);
+    scriptShowRunning(true, 'Compiling...');
+    runtime.run(scriptEl('text').value, [...scriptInputs.values()], scriptMessage);
+  }
+
+  function scriptStop() {
+    if (!window.Spms1WebScript || !window.Spms1WebScript.isRunning()) return;
+    window.Spms1WebScript.stop();
+    scriptLetGo();
+    scriptShowRunning(false, 'Stopped');
+  }
+
+  function scriptDownload(data, name) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  async function scriptSaveCompiled(format, name) {
+    const runtime = await scriptLoadRuntime();
+    try {
+      const data = await runtime.compile(scriptEl('text').value, format);
+      scriptDownload(data, name);
+      scriptEl('status').textContent = `Saved ${name} (${data.length} bytes)`;
+    } catch (e) {
+      scriptPrint(e.message, true);
+      scriptEl('status').textContent = 'Not saved: the script cannot be compiled';
+    }
+  }
+
+  function scriptKeep() {
+    try { localStorage.setItem(SCRIPT_KEY, scriptEl('text').value); } catch (e) { /* storage unavailable */ }
+  }
+
+  // In place of the selection, or of all, as if typed, so that Ctrl+Z of the browser takes it back
+  function scriptInsert(text, all) {
+    const area = scriptEl('text');
+    area.focus();
+    if (all) area.select();
+    if (!document.execCommand || !document.execCommand('insertText', false, text)) {
+      area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
+    }
+    if (all) {
+      area.setSelectionRange(0, 0);
+      area.scrollTop = 0;
+    }
+    scriptKeep();
+  }
+
+  function initScript() {
+    // The knobs of 8Angle here and there, so that the example has a phrase, and the switches of ByteSwitch on
+    for (let i = 0; i < 8; i++) {
+      scriptSetAngle(i, [64, 128, 100, 160, 196, 128, 160, 100][i]);
+    }
+    scriptInputs.set('70:0', { address: 0x46, register: 0, value: 0xFF });
+
+    const area = scriptEl('text');
+    let kept = null;
+    try { kept = localStorage.getItem(SCRIPT_KEY); } catch (e) { /* storage unavailable */ }
+    area.value = kept === null ? SCRIPT_EXAMPLES[0][1] : kept;
+    area.addEventListener('input', scriptKeep);
+    area.addEventListener('keydown', e => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        scriptRun().catch(() => {});
+      } else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+        // The indent of the line goes on
+        const line = area.value.slice(area.value.lastIndexOf('\n', area.selectionStart - 1) + 1, area.selectionStart);
+        e.preventDefault();
+        scriptInsert('\n' + /^ */.exec(line)[0]);
+      } else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        scriptInsert('  ');
+      }
+    });
+
+    const example = scriptEl('example');
+    example.add(new Option('(Choose)', ''));
+    SCRIPT_EXAMPLES.forEach(([name], index) => example.add(new Option(name, String(index))));
+    example.addEventListener('change', () => {
+      if (example.value !== '') scriptInsert(SCRIPT_EXAMPLES[Number(example.value)][1], true);
+      example.value = '';
+    });
+
+    scriptEl('run').addEventListener('click', () => scriptRun().catch(() => {}));
+    scriptEl('stop').addEventListener('click', scriptStop);
+    scriptEl('save').addEventListener('click', () => scriptDownload(area.value, 'script.rb'));
+    scriptEl('load').addEventListener('click', () => scriptEl('file').click());
+    scriptEl('file').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (file) scriptInsert((await file.text()).replace(/\r\n/g, '\n'), true);
+    });
+    scriptEl('save-mrb').addEventListener('click', () => scriptSaveCompiled('mrb', 'script.mrb').catch(() => {}));
+    scriptEl('save-c').addEventListener('click', () => scriptSaveCompiled('c', 'spms1_script_bytecode.c').catch(() => {}));
+  }
+
+
   // ---- Start ---------------------------------------------------------------------------------
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -6543,7 +7162,8 @@
     try { wide = localStorage.getItem(WIDE_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     setWide(wide);
     initScope();
-    showTab(['patch', 'scope'].includes(tab) ? tab : 'controls');
+    initScript();
+    showTab(['patch', 'scope', 'script'].includes(tab) ? tab : 'controls');
     initMIDI();
   });
 </script>
