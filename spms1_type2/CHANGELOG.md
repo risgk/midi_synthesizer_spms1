@@ -5,15 +5,16 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - Unreleased:
-    - The factory program #9, Fat Bass Lead: Bass Lead with Osc 2 and the sub oscillator mixed in, and 49 favorites in the editor;
-      a program #1 not saved is this one (Initial before)
-    - Editor: 22 favorites in the default patch, Bass Lead (#8), and Initial (49 before), with the same wiring and sound
+    - **The factory program #9, Fat Bass Lead**: Bass Lead with Osc 2 and the sub oscillator mixed in
+        - A program #1 not saved is this one (Initial before)
+    - **Fewer favorites in the editor**: 22 in Bass Lead (#8) and Initial (49 before), with the same wiring and sound;
+      Fat Bass Lead (#9) has the 49
+    - **The favorites and the layout belong to the patch**
+        - The synth keeps them with a patch (Save to Device; SysEx command 03), and Get Patch puts them back; the programs saved
+          before are read as they were
+        - Recall Factory, and Recall of an empty user preset, put them on too, as Init and the other user presets do (kept before)
     - The gem "picoruby-spms1" (trial) for mruby and mruby/c too, without R2P2: "example/pico_sdk", a program on the Pico SDK
-    - Editor: Recall Factory, and Recall of an empty user preset, put on the favorites and the layout of the patch too, as Init and
-      the other user presets do (kept before)
-    - The synth keeps the editor's favorites and layout with a patch (SysEx command 03, Save), and Get Patch puts them back; the programs
-      saved before are read as they were
-    - One class `SPMS1`, that of the gem, for the sequencer in Ruby too
+        - One class `SPMS1`, that of the gem, for the sequencer in Ruby too
 - v0.17.0 (2026-12-27):
     - Not compatible, for a modified sketch: `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h" ("spms1.ino" before),
       and `SPMS1_PWM_AUDIO_SUBPERIODS` is 1 or 5 (1, 2, 4 or 8 before)
