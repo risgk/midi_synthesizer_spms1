@@ -6625,7 +6625,7 @@ end
 `],
     ['Phrase', `# Plays a phrase; the keyboard still plays too
 synth = SPMS1.new
-notes = [48, 55, 60, 63, 67, 63, 60, 55]
+notes = [48, 55, 60, 64, 67, 64, 60, 55]  # C3, G3, C4, E4, G4, E4, C4, G3
 
 loop do
   notes.each do |note|
@@ -6673,10 +6673,11 @@ loop do
 end
 `],
     ['Knob, Button and LED', `# The knob turns the cutoff, the button plays a note, and the LED shows it
+# On Grove Shield for Pi Pico: the knob on A0, the button (Unit Dual Button, blue) on D18, and the LED on D16
 synth  = SPMS1.new
 knob   = ADC.new(26)
-button = GPIO.new(16, GPIO::IN | GPIO::PULL_UP)  # 0 while it is pressed
-led    = GPIO.new(17, GPIO::OUT)
+button = GPIO.new(18, GPIO::IN | GPIO::PULL_UP)  # 0 while it is pressed
+led    = GPIO.new(16, GPIO::OUT)
 
 cutoff  = -1
 playing = false
@@ -6699,9 +6700,9 @@ loop do
   sleep_ms 10
 end
 `],
-    ['Glowing LED', `# A slow sweep of the filter, which the LED glows with
+    ['Glowing LED', `# A slow sweep of the filter, which the LED glows with (on D16 of Grove Shield for Pi Pico)
 synth = SPMS1.new
-led   = PWM.new(17, frequency: 1000, duty: 0)
+led   = PWM.new(16, frequency: 1000, duty: 0)
 
 synth.note_on(36)
 loop do
@@ -6715,9 +6716,10 @@ loop do
 end
 `],
     ['8Angle and ByteSwitch', `# A sequencer of 8 steps: the knobs of Unit 8Angle are the notes, and the switches of Unit ByteSwitch turn them on
+# Both on I2C1 of Grove Shield for Pi Pico, as those of PRMC-1 are
 ANGLE8      = 0x43
 BYTE_SWITCH = 0x46
-SCALE       = [0, 3, 5, 7, 10]  # Minor Pentatonic
+SCALE       = [0, 2, 4, 7, 9]  # C, D, E, G, A
 
 synth = SPMS1.new
 i2c   = I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2)
