@@ -6727,19 +6727,27 @@ SCALE       = [0, 2, 4, 7, 9]  # C, D, E, G, A
 synth = SPMS1.new
 i2c   = I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2)
 
+# Again until it succeeds: the units take a while to start after the power-on
+def try_i2c
+  yield
+rescue IOError
+  sleep_ms 10
+  retry
+end
+
 loop do
   8.times do |step|
-    knob     = 255 - i2c.read(ANGLE8, 1, 0x10 + step).getbyte(0)  # it reads 255 to 0
-    switches = i2c.read(BYTE_SWITCH, 1, 0x00).getbyte(0)
+    knob     = 255 - try_i2c { i2c.read(ANGLE8, 1, 0x10 + step).getbyte(0) }  # it reads 255 to 0
+    switches = try_i2c { i2c.read(BYTE_SWITCH, 1, 0x00).getbyte(0) }
     on       = switches[step] == 1
     degree   = knob * 15 / 256
     note     = 36 + degree / 5 * 12 + SCALE[degree % 5]
 
-    i2c.write(BYTE_SWITCH, 0x50 + step, 0xE0)  # the LED of the step, red
+    try_i2c { i2c.write(BYTE_SWITCH, 0x50 + step, 0xE0) }  # the LED of the step, red
     synth.note_on(note) if on
     sleep_ms 80
     synth.note_off(note) if on
-    i2c.write(BYTE_SWITCH, 0x50 + step, 0x00)
+    try_i2c { i2c.write(BYTE_SWITCH, 0x50 + step, 0x00) }
     sleep_ms 45
   end
 end
