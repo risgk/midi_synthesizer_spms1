@@ -464,9 +464,9 @@ static const uint8_t g_spms1_default_cc[][2] = {
 // The factory programs (from #8) and Initial: each the default patch, with these in place of its
 // values: the entry of the control (categories 3 and 4), its CC (0 for none) and the value
 static const uint8_t g_spms1_factory_9_values[][3] = {
-  { 60,  42,  47},  // Mixer 2 Level 1
-  { 61,  20,  47},  // Mixer 2 Level 2
-  { 62,  21,  32},  // Mixer 2 Level 3
+  { 60,  42,  46},  // Mixer 2 Level 1
+  { 61,  20,  46},  // Mixer 2 Level 2
+  { 62,  21,  28},  // Mixer 2 Level 3
 };
 static const uint8_t g_spms1_initial_values[][3] = {
   {  9,  75,   4},  // EG 1 Decay

@@ -47,10 +47,11 @@ saved_patch_version: 1
 # program #0-7 not saved is the factory program 8 above it (#0: #8), or Initial while there is none.
 factory_programs:
   - { program: 8, name: Bass Lead, values: {} }
-  # Bass Lead with Osc 2, 10 cents sharp by its Pitch Fine, and the sub oscillator mixed in, a little louder
+  # Bass Lead with Osc 2, 10 cents sharp by its Pitch Fine: the two at 0.35, 1 / sqrt(2) of the 0.5 of its Osc 1
+  # alone, are as loud as it; and the sub oscillator mixed in
   - program: 9
     name: Bass Lead Full
-    values: { MIXER_2_LEVEL_1: 47, MIXER_2_LEVEL_2: 47, MIXER_2_LEVEL_3: 32 }
+    values: { MIXER_2_LEVEL_1: 46, MIXER_2_LEVEL_2: 46, MIXER_2_LEVEL_3: 28 }
     more_favorites:
       [PITCH_1_OUT_1_GLIDE_SW, PITCH_1_OUT_2_GLIDE_SW, PITCH_1_BEND_AMT,
       PITCH_1_OUT_1_BEND_SW, PITCH_1_STRETCH, EG_1_RELEASE_SW, EG_2_ATTACK, EG_2_DECAY,
