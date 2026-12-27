@@ -6614,7 +6614,8 @@
     ['MIDI Through (the default)', `# Passes the MIDI on to the synth, in Ruby: what comes can be changed on its way
 TRANSPOSE = 0
 
-synth   = SPMS1.new
+# These two start the audio and the MIDI: without them, there is no sound
+synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
 midi_in = MIDIIn.new
 
 loop do
@@ -6626,23 +6627,38 @@ loop do
   sleep_ms 1
 end
 `],
-    ['Phrase', `# Plays a phrase; the keyboard still plays too (on the device, one on USB: UART MIDI starts with MIDIIn.new)
-synth = SPMS1.new
-notes = [48, 55, 60, 64, 67, 64, 60, 55]  # C3, G3, C4, E4, G4, E4, C4, G3
+    ['Phrase', `# Plays a phrase; the keyboard still plays too
+NOTES = [48, 55, 60, 64, 67, 64, 60, 55]  # C3, G3, C4, E4, G4, E4, C4, G3
+
+# These two start the audio and the MIDI: without them, there is no sound
+synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+midi_in = MIDIIn.new
+
+# Waits, and passes the MIDI on to the synth meanwhile
+def wait_ms(ms, midi_in, synth)
+  ms.times do
+    while message = midi_in.read
+      status, data_1, data_2 = message
+      synth.message(status, data_1, data_2)
+    end
+    sleep_ms 1
+  end
+end
 
 loop do
-  notes.each do |note|
+  NOTES.each do |note|
     synth.note_on(note)
-    sleep_ms 125
+    wait_ms(125, midi_in, synth)
     synth.note_off(note)
-    sleep_ms 125
+    wait_ms(125, midi_in, synth)
   end
 end
 `],
     ['Arpeggiator', `# Keep a chord pressed (the PC keys A, D and G, for one): its notes are played one by one, up
 STEP_MS = 125
 
-synth   = SPMS1.new
+# These two start the audio and the MIDI: without them, there is no sound
+synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
 midi_in = MIDIIn.new
 held    = []
 index   = 0
@@ -6677,7 +6693,10 @@ end
 `],
     ['Knob, Button and LED', `# The knob turns the cutoff, the button plays a note, and the LED shows it
 # On Grove Shield for Pi Pico: the knob on A0, the button (Unit Dual Button, blue) on D18; the LED is the one on the board
-synth  = SPMS1.new
+# These two start the audio and the MIDI: without them, there is no sound
+synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+midi_in = MIDIIn.new
+
 knob   = ADC.new(26)
 button = GPIO.new(18, GPIO::IN | GPIO::PULL_UP)  # 0 while it is pressed
 led    = GPIO.new(25, GPIO::OUT)
@@ -6700,12 +6719,29 @@ loop do
     led.write(playing ? 1 : 0)
   end
 
+  while message = midi_in.read  # the keyboard still plays too
+    status, data_1, data_2 = message
+    synth.message(status, data_1, data_2)
+  end
   sleep_ms 10
 end
 `],
     ['Glowing LED', `# A slow sweep of the filter, which the LED on the board glows with
-synth = SPMS1.new
-led   = PWM.new(25, frequency: 1000, duty: 0)
+# These two start the audio and the MIDI: without them, there is no sound
+synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+midi_in = MIDIIn.new
+led     = PWM.new(25, frequency: 1000, duty: 0)
+
+# Waits, and passes the MIDI on to the synth meanwhile
+def wait_ms(ms, midi_in, synth)
+  ms.times do
+    while message = midi_in.read
+      status, data_1, data_2 = message
+      synth.message(status, data_1, data_2)
+    end
+    sleep_ms 1
+  end
+end
 
 synth.note_on(36)
 loop do
@@ -6714,7 +6750,7 @@ loop do
     level = i < 100 ? i : 200 - i
     synth.control_change(74, 40 + level * 84 / 100)
     led.duty(level * level / 100)
-    sleep_ms 10
+    wait_ms(10, midi_in, synth)
   end
 end
 `],
@@ -6724,8 +6760,10 @@ ANGLE8      = 0x43
 BYTE_SWITCH = 0x46
 SCALE       = [0, 2, 4, 7, 9]  # C, D, E, G, A
 
-synth = SPMS1.new
-i2c   = I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2)
+# These two start the audio and the MIDI: without them, there is no sound
+synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+midi_in = MIDIIn.new
+i2c     = I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2)
 
 # Again until it succeeds: the units take a while to start after the power-on
 def try_i2c
@@ -6733,6 +6771,17 @@ def try_i2c
 rescue IOError
   sleep_ms 10
   retry
+end
+
+# Waits, and passes the MIDI on to the synth meanwhile
+def wait_ms(ms, midi_in, synth)
+  ms.times do
+    while message = midi_in.read
+      status, data_1, data_2 = message
+      synth.message(status, data_1, data_2)
+    end
+    sleep_ms 1
+  end
 end
 
 loop do
@@ -6745,10 +6794,10 @@ loop do
 
     try_i2c { i2c.write(BYTE_SWITCH, 0x50 + step, 0xE0) }  # the LED of the step, red
     synth.note_on(note) if on
-    sleep_ms 80
+    wait_ms(80, midi_in, synth)
     synth.note_off(note) if on
     try_i2c { i2c.write(BYTE_SWITCH, 0x50 + step, 0x00) }
-    sleep_ms 45
+    wait_ms(45, midi_in, synth)
   end
 end
 `, [64, 128, 100, 160, 196, 128, 160, 100]],
@@ -7541,6 +7590,7 @@ end
   let scriptNotes = new Set();         // The notes that the script left on, as "channel:note"
   let scriptMidi = [];                 // A message that has not come whole yet
   let scriptMidiStatus = 0;
+  let scriptMidiHeld = false;          // The script has not started the MIDI yet (MIDIIn.new or UART.new)
   let scriptMidiOpen = false;          // The script passes the MIDI on (MIDIIn.new), not the editor
   let scriptSending = false;
 
@@ -7622,6 +7672,7 @@ end
   // What MIDI In and the soft keyboard send goes to a script that has asked for it, and what the script sends to the synth.
   // As in the sketch, SysEx, NRPN and RPN, and the Channel Mode messages still go to the synth by themselves.
   function scriptTakesInput(data) {
+    if (scriptMidiHeld && !scriptSending && (data[0] & 0xF0) === 0x90 && data[2] > 0) return true;  // No sound without it
     const realTime = data[0] === 0xF8 || data[0] >= 0xFA && data[0] <= 0xFC;  // Clock, Start, Continue and Stop
     if (!scriptMidiOpen || scriptSending || data[0] < 0x80 || data[0] >= 0xF0 && !realTime) return false;
     if ((data[0] & 0xF0) === 0xB0 && (data[1] === 6 || data[1] >= 98 && data[1] <= 101 || data[1] >= 120)) return false;
@@ -7639,6 +7690,7 @@ end
   }
 
   function scriptLetGo() {
+    scriptMidiHeld = false;
     scriptMidiOpen = false;
     scriptNotes.forEach(key => {
       const [ch, note] = key.split(':').map(Number);
@@ -7818,11 +7870,13 @@ end
   function scriptMessage(message) {
     if (message.type === 'midi') scriptTakeMidi(message.data);
     else if (message.type === 'midi-in') scriptMidiOpen = true;
+    else if (message.type === 'midi-started') scriptMidiHeld = false;
     else if (message.type === 'print') scriptPrint(message.text);
     else if (message.type === 'device') scriptAddDevice(message);
     else if (message.type === 'output') scriptLight(String(message.pin), message.level > 0 ? `rgba(255, 60, 40, ${(0.25 + message.level * 0.75).toFixed(2)})` : '');
     else if (message.type === 'i2c') scriptWriteI2C(message);
     else if (message.type === 'started') {
+      scriptMidiHeld = true;
       scriptShowRunning(true, `Running (bytecode ${message.size} bytes, memory ${(message.memory / 1024).toFixed(1)} of 32 KB at the start)`);
     } else if (message.type === 'ended' || message.type === 'error') {
       if (message.type === 'error') scriptPrint(message.text, true);

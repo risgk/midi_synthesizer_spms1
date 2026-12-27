@@ -48,6 +48,7 @@
 #define MIDI_QUEUE_SIZE (128)  /* messages, a power of 2 */
 
 volatile int8_t g_spms1_script_midi_open = 0;
+static volatile int8_t s_midi_held = 0;  /* a script runs, and has not started the MIDI yet */
 static uint32_t s_midi_queue[MIDI_QUEUE_SIZE];
 static uint32_t s_midi_in = 0;
 static uint32_t s_midi_out = 0;
@@ -75,9 +76,12 @@ static void fifo_push(fifo_t *fifo, uint8_t byte) {
 }
 static uint8_t fifo_pop(fifo_t *fifo) { return fifo->data[fifo->out++ % SPMS1_SCRIPT_UART_SIZE]; }
 
+void spms1_script_midi_hold(void) { s_midi_held = 1; }
+
 int spms1_script_uart_out(void) { return fifo_size(&s_uart_out) ? fifo_pop(&s_uart_out) : -1; }
 
 void spms1_script_midi_let_go(void) {
+  s_midi_held = 0;
   g_spms1_script_midi_open = 0;
   g_spms1_script_uart_open = 0;
   if ((s_uart_last[0] & 0xF0) == 0x90) {
@@ -156,6 +160,9 @@ void spms1_script_midi_write(uint8_t port, uint8_t byte) {
     spms1_script_midi_push(status, data_1, one ? -1 : byte);
     return;
   }
+  if (s_midi_held && (status & 0xF0) == 0x90 && byte > 0) {
+    return;
+  }
   uint8_t message[3];
   uint32_t size = 0;
   if (s_sent[port] != status) {
@@ -176,6 +183,7 @@ METHOD(c_midi_open) {
   }
   s_midi_out = s_midi_in;
   g_spms1_script_midi_open = 1;
+  s_midi_held = 0;
   RETURN_INT(0);
 }
 
@@ -195,6 +203,7 @@ METHOD(c_uart_open) {
   }
   s_uart_in.out = s_uart_in.in;
   g_spms1_script_uart_open = 1;
+  s_midi_held = 0;
   RETURN_INT(0);
 }
 

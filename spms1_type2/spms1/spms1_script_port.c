@@ -62,7 +62,7 @@ static bool give_way(repeating_timer_t *timer) {
    one kept be erased, and does not crash from each power-on on. The mark is in a register that only a power-on clears. */
 #define CRASHED_MARK (0x53637231u)
 static volatile bool s_runs = false;
-static bool s_crashed = false;  /* until there is another script, or none */
+static bool s_by_script = false;  /* there is a script, so what the pins are for is for it to say */
 
 static void __attribute__((used)) crashed(void) {
   if (s_runs) {
@@ -124,8 +124,8 @@ int spms1_script_port_crashed(void) {
     __asm volatile("msr msplim, %0" : : "r"(&__StackOneTop));
 #endif
   }
-  s_crashed = watchdog_hw->scratch[0] == CRASHED_MARK;
-  if (s_crashed) {
+  s_by_script = true;
+  if (watchdog_hw->scratch[0] == CRASHED_MARK) {
     watchdog_hw->scratch[0] = 0;
     return 1;
   }
@@ -288,10 +288,10 @@ int spms1_script_uart_begin(int tx_pin, int rx_pin) {
   return 0;
 }
 
-/* The defaults, where the script has not started them. A pin that it has kept is left to it. After a crash, nothing is started:
-   what the script has on the pins is not known */
+/* Those of the sketch, without a script. With one, also once it has stopped, only what it has started itself: what it has on the
+   pins is not known here */
 void spms1_script_ports_run(void) {
-  if (!g_spms1_script_stopped || s_crashed) {
+  if (!g_spms1_script_stopped || s_by_script) {
     return;
   }
   if (!s_audio_runs) {
@@ -303,7 +303,7 @@ void spms1_script_ports_run(void) {
 }
 
 void spms1_script_ports_none(void) {
-  s_crashed = false;
+  s_by_script = false;
   if (s_audio_runs) {
     spms1_script_audio(0, 0, 0, 0, 0, -1);
   }

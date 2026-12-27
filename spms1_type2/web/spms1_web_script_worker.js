@@ -3,7 +3,7 @@
 //
 // The messages to it: { command: "compile" or "run", ... } first, then the inputs, { pin, value }, { address, register, value }
 // and { midi: [status, data 1, data 2] }.
-// From it: { type: "print", "error", "compiled", "started", "midi-in", "midi", "device", "output", "i2c", "ended" }
+// From it: { type: "print", "error", "compiled", "started", "midi-started", "midi-in", "midi", "device", "output", "i2c", "ended" }
 
 "use strict";
 
@@ -92,6 +92,7 @@
       const free = pin => uartPins.includes(pin) || pin <= 28 && !isUsed(pin) && !had.includes(pin);
       if (pins[0] === pins[1] || !pins.every(free)) return -1;
       uartPins = pins;
+      post({ type: "midi-started" });
       return 0;
     }
     }

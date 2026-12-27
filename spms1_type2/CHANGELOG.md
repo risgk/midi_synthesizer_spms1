@@ -22,8 +22,8 @@ revised.
         - The UF2 files contain mruby/c for it (about 54 KB of the flash and 64 KB of RAM). Without a script sent, the MIDI goes to the synth as before
         - `SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)` or `SPMS1.new(audio: :i2s)` chooses the audio output and its pins, with either
           UF2 file, which now has both; without `audio`, it is the one that the file is for
-        - UART MIDI starts with `MIDIIn.new` or `UART.new` of the script, on GP4 and GP5 or other pins (`txd_pin:`, `rxd_pin:`); without them, a
-          script has USB MIDI only
+        - UART MIDI starts with `MIDIIn.new` or `UART.new` of the script, on GP4 and GP5 or other pins (`txd_pin:`, `rxd_pin:`);
+          without `SPMS1.new`, and one of these, a script makes no sound
         - Or, with `SPMS1_SCRIPT_VM` in "spms1_script_vm.h", mruby, for the same scripts, with more of Ruby and more memory
         - In the names, the sequencer of v0.17.0 is now the phrase, or the script (`--test-phrase`, `SPMS1_SCRIPT_VM`, `SPMS1_MIDI_PORT_SCRIPT`)
         - Auto Play is removed: "Phrase" of its examples plays instead

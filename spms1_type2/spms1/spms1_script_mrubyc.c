@@ -112,6 +112,7 @@ void spms1_script_init(void) {
   mrbc_vm_begin(s_vm);
 #if defined(SPMS1_SCRIPT)
   spms1_script_port_init(&s_vm->flag_preemption);
+  spms1_script_midi_hold();
 #endif
 }
 
