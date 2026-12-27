@@ -153,9 +153,10 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
 "spms1_editor.html" を開き（[Web エディタ](#web-エディタ)を参照）、"MIDI Out" でシンセか SPMS-1 Web (Built-in) を選びます。
 
 1. お気に入り: Controls タブは "Show favorites only" にチェックが入った状態で開き、デフォルトのパッチで
-   お気に入りになっている 20 個のパラメータを表示します:
-   Pitch 1 Glide、EG 1 Attack・Decay・Sustain、LFO 1 Rate、Osc 1 Wave・PW、Osc 2 Wave・Pitch Fine、Mixer 2 Level 1〜4、
-   Filter 2 Cutoff・Resonance・Mod 1 Amt (EG 1)・Mod 2 Amt (LFO 1)、Amp 1 Gain 2、Chorus 1 Mix、Delay 1 Mix。
+   お気に入りになっている 26 個のパラメータを表示します:
+   Pitch 1 Glide・Bend Amt、EG 1 Attack・Decay・Sustain、LFO 1 Wave・Rate・Level、Osc 1 Wave・PW・Pitch Mod 1 Amt・PW Mod 1 Amt (EG 1)、
+   Osc 2 Wave・Pitch Fine・Pitch Mod 1 Amt (EG 1)、Mixer 2 Level 1、Filter 2 Cutoff・Resonance・Pitch Amt・Mod 1 Amt (EG 1)・Mod 2 Amt (LFO 1)、
+   Amp 1 Gain 2・Distortion、Chorus 1 Mix、Delay 1 Mix・Time。
    Recall Factory の #9、Fat Bass Lead は、Osc 2 とサブ・オシレータも混ぜた音で、お気に入りが 49 個あり、もっといろいろ動かせます。
    気に入ったものは星で追加できます。Osc 2 の各 Pitch Mod Amt は Osc 1 と、Filter 1 の Resonance（CC なし）以外の
    各パラメータは Filter 2 と同じ CC なので、片方のスライダーを動かすと、表示されているかどうかに関わらず相手も一緒に動きます
