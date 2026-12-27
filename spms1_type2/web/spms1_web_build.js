@@ -36,23 +36,23 @@ const runtimeSources = fs.readdirSync(SKETCH)
   .filter((f) => /^((sp|re)_.*|unicase)\.c$/.test(f))
   .sort()
   .map((f) => path.join(SKETCH, f));
-const sequencer = process.env.SPMS1_TEST_SEQUENCER || "c";
-const sequencerVm = ["c", "mrubyc", "mruby"].indexOf(sequencer);
-if (sequencerVm < 0) {
-  throw new Error("SPMS1_TEST_SEQUENCER is c, mrubyc or mruby");
+const scriptVm = process.env.SPMS1_SCRIPT_VM || "c";
+const scriptVmNumber = ["c", "mrubyc", "mruby"].indexOf(scriptVm);
+if (scriptVmNumber < 0) {
+  throw new Error("SPMS1_SCRIPT_VM is c, mrubyc or mruby");
 }
 const sources = [
   path.join(HERE, "spms1_web_main.c"),
   path.join(SKETCH, "spms1_main.c"),
   ...runtimeSources,
-  // The sequencer (spms1_sequencer.h), in C or, with SPMS1_TEST_SEQUENCER=mrubyc, in Ruby on mruby/c, or =mruby, on mruby
-  path.join(SKETCH, `spms1_sequencer_${sequencer}.c`),
-  ...(sequencer === "c" ? [] : ["spms1_synth_ruby.c", "spms1_sequencer_bytecode.c"].map((f) => path.join(SKETCH, f))),
-  ...(sequencer === "c" ? [] : fs.readdirSync(path.join(SKETCH, "src", sequencer)).filter((f) => f.endsWith(".c")).sort()
-    .map((f) => path.join(SKETCH, "src", sequencer, f))),
+  // The phrase (spms1_script_vm.h), in C or, with SPMS1_SCRIPT_VM=mrubyc, in Ruby on mruby/c, or =mruby, on mruby
+  path.join(SKETCH, scriptVm === "c" ? "spms1_phrase_c.c" : `spms1_script_${scriptVm}.c`),
+  ...(scriptVm === "c" ? [] : ["spms1_synth_ruby.c", "spms1_phrase_bytecode.c"].map((f) => path.join(SKETCH, f))),
+  ...(scriptVm === "c" ? [] : fs.readdirSync(path.join(SKETCH, "src", scriptVm)).filter((f) => f.endsWith(".c")).sort()
+    .map((f) => path.join(SKETCH, "src", scriptVm, f))),
 ];
 run([
-  "emcc", "-O3", "-w", `-DSPMS1_TEST_SEQUENCER_VM=${sequencerVm}`,
+  "emcc", "-O3", "-w", `-DSPMS1_SCRIPT_VM=${scriptVmNumber}`,
   "-include", q(path.join(HERE, "spms1_web_compat.h")), "-I" + q(SKETCH),
   "-sSTANDALONE_WASM", "--no-entry", "-sFILESYSTEM=0",
   "-sINITIAL_MEMORY=4MB", "-sSTACK_SIZE=256KB", "-sALLOW_MEMORY_GROWTH=1",
@@ -93,7 +93,7 @@ output = replace(output, "WASM_BASE64", wasm.toString("base64"));
 output = replace(output, "PROCESSOR_SOURCE", processor);
 
 // The licenses of the software in the WebAssembly binary, for the copies of this file alone (e.g. on a Web server)
-const LICENSES = ["Spinel", "mruby", ...(sequencer === "mrubyc" ? ["mruby-c"] : []), "Emscripten", "musl"];
+const LICENSES = ["Spinel", "mruby", ...(scriptVm === "mrubyc" ? ["mruby-c"] : []), "Emscripten", "musl"];
 const licenses = LICENSES.map((name) =>
   name + "\n\n" + fs.readFileSync(path.join(HERE, "licenses", name + ".txt"), "utf8").replace(/\r\n/g, "\n").trim());
 const header = [

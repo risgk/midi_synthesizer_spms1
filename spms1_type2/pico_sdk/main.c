@@ -12,8 +12,8 @@
 #include "pico/stdlib.h"
 #include "tusb.h"
 #include "spms1_synth.h"
-#if defined(SPMS1_USE_TEST_SEQUENCER)
-#include "spms1_sequencer.h"
+#if defined(SPMS1_USE_TEST_PHRASE)
+#include "spms1_script_vm.h"
 #endif
 
 #define UART_MIDI        uart1
@@ -82,8 +82,8 @@ static void uart_midi_out(void) {
   }
 }
 
-#if defined(SPMS1_USE_TEST_SEQUENCER)
-static uint32_t sequencer_max_us = 0;
+#if defined(SPMS1_USE_TEST_PHRASE)
+static uint32_t script_max_us = 0;
 #endif
 
 void spms1_get_patch_name(int32_t program, char *name);  /* 32 characters, no NUL; not in the API yet */
@@ -98,10 +98,10 @@ static void print_status(void) {
     gc_roots_max = status.gc_roots;
   }
 
-  char sequencer[32] = "";
-#if defined(SPMS1_USE_TEST_SEQUENCER)
-  snprintf(sequencer, sizeof(sequencer), "  seq %d %lu", (int)g_spms1_sequencer_stopped, (unsigned long)sequencer_max_us);
-  sequencer_max_us = 0;
+  char phrase[32] = "";
+#if defined(SPMS1_USE_TEST_PHRASE)
+  snprintf(phrase, sizeof(phrase), "  phrase %d %lu", (int)g_spms1_script_stopped, (unsigned long)script_max_us);
+  script_max_us = 0;
 #endif
 
   char text[CFG_TUD_CDC_TX_BUFSIZE + 1];
@@ -111,7 +111,7 @@ static void print_status(void) {
                       "\033[4;1H\033[Kunderruns %lu  clock %lu%s\r\n",
                       (unsigned long)status.min_us, (unsigned long)status.max_us,
                       (long)status.gc_roots, (long)gc_roots_max, (unsigned long)status.midi_waiting_max,
-                      (unsigned long)status.underruns, (unsigned long)status.system_clock_khz, sequencer);
+                      (unsigned long)status.underruns, (unsigned long)status.system_clock_khz, phrase);
   if (status.raise_class) {
     size += snprintf(text + size, sizeof(text) - size, "\033[5;1H\033[K\033[6;1H\033[Kraise %s: %s\r\n",
                      status.raise_class, status.raise_message ? status.raise_message : "");
@@ -171,8 +171,8 @@ int main(void) {
   gpio_put(PICO_DEFAULT_LED_PIN, started);
 #endif
 
-#if defined(SPMS1_USE_TEST_SEQUENCER)
-  spms1_sequencer_init();
+#if defined(SPMS1_USE_TEST_PHRASE)
+  spms1_script_init();
 #endif
 
   uint32_t print_us = time_us_32();
@@ -183,12 +183,12 @@ int main(void) {
     usb_midi_out();
     uart_midi_in();
     uart_midi_out();
-#if defined(SPMS1_USE_TEST_SEQUENCER)
-    uint32_t sequencer_start_us = time_us_32();
-    spms1_sequencer_run(sequencer_start_us);
-    uint32_t sequencer_us = time_us_32() - sequencer_start_us;
-    if (sequencer_us > sequencer_max_us) {
-      sequencer_max_us = sequencer_us;
+#if defined(SPMS1_USE_TEST_PHRASE)
+    uint32_t script_start_us = time_us_32();
+    spms1_script_run(script_start_us);
+    uint32_t script_us = time_us_32() - script_start_us;
+    if (script_us > script_max_us) {
+      script_max_us = script_us;
     }
 #endif
     if (time_us_32() - print_us >= PRINT_INTERVAL_US) {

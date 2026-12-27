@@ -1,7 +1,7 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2) Web: runs a script of the user on mruby/c in a Web Worker, beside the synth (a trial)
  *
- * What spms1_sequencer_mrubyc.c is to the sketch, with the hardware and the synth in JavaScript
+ * What spms1_script_mrubyc.c is to the sketch, with the hardware and the synth in JavaScript
  * ("spms1_web_script_worker.js"). The worker takes the inputs from the screen between two calls of script_run, so a
  * script gives way after 8 ms too if it calls sleep_ms seldom.
  */

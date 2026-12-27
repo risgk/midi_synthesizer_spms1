@@ -19,6 +19,7 @@ revised.
       and with knobs, buttons and LEDs on the screen
         - "Send to Device" sends the script by MIDI (SysEx) to the device, which keeps it in the flash and runs it, from each power-on too
         - The UF2 files contain mruby/c for it (about 54 KB of the flash and of RAM). Without a script sent, the MIDI goes to the synth as before
+        - In the names, the sequencer of v0.17.0 is now the phrase, or the script (`--test-phrase`, `SPMS1_SCRIPT_VM`, `SPMS1_MIDI_PORT_SCRIPT`)
         - Auto Play is removed: "Phrase" of its examples plays instead
 - v0.17.0 (2026-12-27):
     - Not compatible, for a modified sketch: `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h" ("spms1.ino" before),

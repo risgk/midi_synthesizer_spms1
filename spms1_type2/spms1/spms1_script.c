@@ -1,7 +1,7 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2): what the classes of "spms1_script.rb" call, for mruby/c (a trial, see spms1_script.h)
  */
-#include "spms1_sequencer.h"
+#include "spms1_script_vm.h"
 
 #if defined(SPMS1_SCRIPT)
 

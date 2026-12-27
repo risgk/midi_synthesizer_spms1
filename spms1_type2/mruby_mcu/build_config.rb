@@ -1,4 +1,4 @@
-# The gems of the mruby that SPMS-1 can run the sequencer on (see update.sh): no compiler and no I/O
+# The gems of the mruby that SPMS-1 can run the phrase on (see update.sh): no compiler and no I/O
 MRuby::CrossBuild.new('spms1') do |conf|
   toolchain :gcc
   conf.mrbcfile = "#{MRUBY_ROOT}/build/host/bin/mrbc"

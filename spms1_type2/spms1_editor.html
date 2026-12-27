@@ -1897,7 +1897,7 @@
     <button class="btn" id="script-load" title="Load a script from a file, in place of this one">Load .rb</button>
     <input type="file" id="script-file" accept=".rb,text/plain" hidden>
     <button class="btn" id="script-save-mrb" title="Compile the script, with the classes it uses, and save the bytecode to a file, script.mrb">Save .mrb</button>
-    <button class="btn" id="script-save-c" title="Compile the script, and save the bytecode as the C source spms1_script_bytecode.c, for the sketch: put it in the folder spms1 in place of the one there, uncomment SPMS1_RUN_BUILT_IN_SCRIPT in spms1_sequencer.h, and build (Send to Device needs no build)">Save .c</button>
+    <button class="btn" id="script-save-c" title="Compile the script, and save the bytecode as the C source spms1_script_bytecode.c, for the sketch: put it in the folder spms1 in place of the one there, uncomment SPMS1_RUN_BUILT_IN_SCRIPT in spms1_script_vm.h, and build (Send to Device needs no build)">Save .c</button>
     <button class="btn" id="script-send" title="Compile the script, send it to the device by MIDI (SysEx), keep it in the flash there, and run it. It runs again from each power-on. MIDI In and MIDI Out of the device are needed">Send to Device</button>
     <button class="btn" id="script-clear" title="Stop the script of the device, and erase it from the flash there">Clear Device</button>
     <button class="btn" id="script-check" title="Show what the script of the device does, and the last line that it printed">Check Device</button>
@@ -6749,7 +6749,7 @@ end
   const SCRIPT_C_STEPS = [
     'To run this script on the device:',
     '1. Put spms1_script_bytecode.c in the folder "spms1" of the sketch, in place of the one there',
-    '2. In "spms1_sequencer.h", uncomment the line: #define SPMS1_RUN_BUILT_IN_SCRIPT',
+    '2. In "spms1_script_vm.h", uncomment the line: #define SPMS1_RUN_BUILT_IN_SCRIPT',
     '3. Build the sketch, and upload it to the device',
   ];
   const SCRIPT_C_NOTE = '/* A script for SPMS-1 (type-2), compiled by the Script tab of the editor\n\n' +

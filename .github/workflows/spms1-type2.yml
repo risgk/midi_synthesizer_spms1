@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        options: ['', '-DSPMS1_PWM_AUDIO=ON -DSPMS1_NO_SAVE=ON -DSPMS1_TEST_SEQUENCER=ON']
+        options: ['', '-DSPMS1_PWM_AUDIO=ON -DSPMS1_NO_SAVE=ON -DSPMS1_TEST_PHRASE=ON']
     steps:
       - uses: actions/checkout@v6
 
@@ -241,7 +241,7 @@ jobs:
       - name: Check that the files generated from spms1_patch.yaml are up to date
         run: ruby patch_gen/spms1_patch_gen.rb --check
 
-      # mrbc, for the bytecode of the sequencer in Ruby (spms1/sequencer_gen.sh): mruby 4.1.1, the
+      # mrbc, for the bytecode of the phrase in Ruby (spms1/script_gen.sh): mruby 4.1.1, the
       # version the one committed was made with
       - uses: actions/cache@v6
         id: mruby-cache
@@ -256,11 +256,11 @@ jobs:
           cd ~/mruby
           rake -j"$(nproc)"
 
-      - name: Check that the bytecode of the sequencer and of the default script is up to date
+      - name: Check that the bytecode of the phrase and of the default script is up to date
         run: |
-          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/sequencer_gen.sh
-          if ! git diff --exit-code --stat -- spms1/spms1_sequencer_bytecode.c spms1/spms1_script_bytecode.c; then
-            echo "::error::spms1_sequencer_bytecode.c or spms1_script_bytecode.c is not what mrbc makes of the .rb files: run spms1/sequencer_gen.sh and commit them"
+          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/script_gen.sh
+          if ! git diff --exit-code --stat -- spms1/spms1_phrase_bytecode.c spms1/spms1_script_bytecode.c; then
+            echo "::error::spms1_phrase_bytecode.c or spms1_script_bytecode.c is not what mrbc makes of the .rb files: run spms1/script_gen.sh and commit them"
             exit 1
           fi
 
@@ -280,14 +280,14 @@ jobs:
       - name: Build sim_render
         run: sh sim_render/build.sh --no-spinel
 
-      - name: Check that the sequencer plays the same in C, and in Ruby on mruby/c and mruby
+      - name: Check that the phrase plays the same in C, and in Ruby on mruby/c and mruby
         run: |
           for vm in c mruby mrubyc; do
-            SPMS1_TEST_SEQUENCER=$vm sh sim_render/build.sh --no-spinel
-            build/sim_render/spms1_render --test-sequencer --seconds 2 --out "build/sequencer_$vm.wav"
+            SPMS1_SCRIPT_VM=$vm sh sim_render/build.sh --no-spinel
+            build/sim_render/spms1_render --test-phrase --seconds 2 --out "build/phrase_$vm.wav"
           done
-          cmp build/sequencer_c.wav build/sequencer_mrubyc.wav
-          cmp build/sequencer_c.wav build/sequencer_mruby.wav
+          cmp build/phrase_c.wav build/phrase_mrubyc.wav
+          cmp build/phrase_c.wav build/phrase_mruby.wav
 
       - name: Check that types agree across the runtime (LTO)
         run: sh spinel_mcu/lto_type_check.sh

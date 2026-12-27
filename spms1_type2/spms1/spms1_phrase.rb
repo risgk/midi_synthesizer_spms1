@@ -1,8 +1,8 @@
-# MIDI Synthesizer SPMS-1 (type-2): a sequencer, in Ruby, run by mruby/c or mruby beside the synth (a trial)
+# MIDI Synthesizer SPMS-1 (type-2): a phrase, in Ruby, played by mruby/c or mruby beside the synth (a trial)
 #
 # It makes MIDI and sends it to the synth (SPMS1, the class of the gem, picoruby-spms1/mrblib/spms1.rb) as one more MIDI input, which the
-# synth merges with the others. sleep_ms gives the time back to the host (spms1_sequencer.h). Midi is
-# as that of PRMC-1 (type-9), which takes a UART. After a change, run spms1/sequencer_gen.sh.
+# synth merges with the others. sleep_ms gives the time back to the host (spms1_script_vm.h). Midi is
+# as that of PRMC-1 (type-9), which takes a UART. After a change, run spms1/script_gen.sh.
 
 class Midi
   def initialize(uart:)

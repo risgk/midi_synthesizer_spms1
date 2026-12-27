@@ -48,7 +48,7 @@ emcc([
 
 // The VM, from the same sources as the sketch
 emcc([
-  "-Oz", "-w", "-DSPMS1_SCRIPT", "-DSPMS1_TEST_SEQUENCER_VM=1", "-I" + SKETCH,
+  "-Oz", "-w", "-DSPMS1_SCRIPT", "-DSPMS1_SCRIPT_VM=1", "-I" + SKETCH,
   "-sSTANDALONE_WASM", "--no-entry", "-sFILESYSTEM=0", "-sSTACK_SIZE=128KB", "-sALLOW_MEMORY_GROWTH=1",
   path.join(HERE, "spms1_web_script.c"), path.join(SKETCH, "spms1_script.c"), path.join(SKETCH, "spms1_synth_ruby.c"),
   ...sourcesIn(path.join(SKETCH, "src", "mrubyc")), "-lm",

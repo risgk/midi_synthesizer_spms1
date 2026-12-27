@@ -1,6 +1,6 @@
 # MIDI Synthesizer SPMS-1 (type-2): SPMS1 (mrblib/spms1.rb) as a sink of MIDIBASE::Router, of
 # picoruby-midibase, as PSG::Synth of picoruby-psg is (a trial, run on CRuby only so far; not in the
-# sequencer's bytecode):
+# phrase's bytecode):
 #
 #   router.connect(:uart, SPMS1.new, only: MIDIBASE::CHANNEL_EVENTS)
 

@@ -2,7 +2,7 @@
 #ifndef SPMS1_MRUBY_CONFIG_H
 #define SPMS1_MRUBY_CONFIG_H
 
-#include "../../spms1_sequencer.h"
+#include "../../spms1_script_vm.h"
 
 #define MRB_NO_STDIO
 #define MRB_USE_FLOAT32

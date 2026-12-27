@@ -64,7 +64,7 @@ int spms1_start(const spms1_config_t *config);
    is not complete. For each, one core or thread writes. */
 #define SPMS1_MIDI_PORT_USB       (0)  /* or the only one of a host */
 #define SPMS1_MIDI_PORT_UART      (1)
-#define SPMS1_MIDI_PORT_SEQUENCER (2)
+#define SPMS1_MIDI_PORT_SCRIPT (2)
 #define SPMS1_MIDI_PORTS          (3)
 
 /* How many bytes fit now, and a write of as many of the size bytes as fit: gives how many were taken. The

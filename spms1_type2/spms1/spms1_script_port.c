@@ -4,7 +4,7 @@
  * A pin that something else has taken (the audio, UART MIDI, Debug Print) is refused, by its function: that of a pin
  * which nothing has touched since the reset is NULL.
  */
-#include "spms1_sequencer.h"
+#include "spms1_script_vm.h"
 
 #if defined(SPMS1_SCRIPT) && defined(ARDUINO_ARCH_RP2040)
 

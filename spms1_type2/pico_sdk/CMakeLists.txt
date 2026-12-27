@@ -8,7 +8,7 @@
 # toolchain is GCC 15 (arm-none-eabi). Options:
 #   -DSPMS1_PWM_AUDIO=ON       PWM audio in place of I2S
 #   -DSPMS1_NO_SAVE=ON         No Save and Clear: the flash is left alone
-#   -DSPMS1_TEST_SEQUENCER=ON  A phrase is played beside the MIDI, for a test with no MIDI device
+#   -DSPMS1_TEST_PHRASE=ON  A phrase is played beside the MIDI, for a test with no MIDI device
 cmake_minimum_required(VERSION 3.13...3.27)
 
 if(NOT PICO_SDK_PATH)
@@ -16,7 +16,7 @@ if(NOT PICO_SDK_PATH)
 endif()
 set(PICO_BOARD pico2 CACHE STRING "Board type")
 option(SPMS1_PWM_AUDIO "PWM audio in place of I2S" OFF)
-option(SPMS1_TEST_SEQUENCER "A phrase played beside the MIDI" OFF)
+option(SPMS1_TEST_PHRASE "A phrase played beside the MIDI" OFF)
 option(SPMS1_NO_SAVE "No Save and Clear: the flash is neither read for programs nor written" OFF)
 
 include(${PICO_SDK_PATH}/pico_sdk_init.cmake)
@@ -36,13 +36,13 @@ file(GLOB SPMS1_RUNTIME CONFIGURE_DEPENDS ${SPMS1_DIR}/sp_*.c ${SPMS1_DIR}/re_*.
 set(SPMS1_SOURCES ${SPMS1_DIR}/spms1_synth.cpp ${SPMS1_DIR}/spms1_main.c ${SPMS1_DIR}/unicase.c ${SPMS1_RUNTIME})
 set_source_files_properties(${SPMS1_SOURCES} PROPERTIES COMPILE_OPTIONS "-Os;-w")
 
-add_executable(spms1_pico_sdk main.c usb_descriptors.c ${SPMS1_DIR}/spms1_sequencer_c.c ${SPMS1_SOURCES})
+add_executable(spms1_pico_sdk main.c usb_descriptors.c ${SPMS1_DIR}/spms1_phrase_c.c ${SPMS1_SOURCES})
 target_include_directories(spms1_pico_sdk PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${SPMS1_DIR})
 target_compile_definitions(spms1_pico_sdk PRIVATE
   PICO_CORE1_STACK_SIZE=0x1000
   $<$<BOOL:${SPMS1_PWM_AUDIO}>:SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S>
   $<$<BOOL:${SPMS1_NO_SAVE}>:SPMS1_NO_SAVE>
-  $<$<BOOL:${SPMS1_TEST_SEQUENCER}>:SPMS1_USE_TEST_SEQUENCER>
+  $<$<BOOL:${SPMS1_TEST_PHRASE}>:SPMS1_USE_TEST_PHRASE>
 )
 target_link_libraries(spms1_pico_sdk PRIVATE
   pico_stdlib pico_bootrom pico_multicore pico_unique_id tinyusb_device

@@ -10,11 +10,11 @@
  *   14 Query
  * Each is answered, on the port that it came from, with
  *   18        the command, the result, the number of the part, SPMS1_SCRIPT_VERSION here, what the script does
- *             (g_spms1_sequencer_stopped), the size kept (21 bits), the size of the name, the name, and the last line printed
+ *             (g_spms1_script_stopped), the size kept (21 bits), the size of the name, the name, and the last line printed
  * From Begin on, the script is stopped, as its VM's memory takes the new one. One that does not come whole is dropped,
  * and the one kept runs again.
  */
-#include "spms1_sequencer.h"
+#include "spms1_script_vm.h"
 
 #if defined(SPMS1_SCRIPT)
 
@@ -118,10 +118,10 @@ static void begin(const uint8_t *data, uint32_t size) {
     answer(s_message_port, BEGIN, NOT_WRITTEN);
     return;
   }
-  uint8_t *buffer = spms1_sequencer_stop(&s_buffer_size);
+  uint8_t *buffer = spms1_script_stop(&s_buffer_size);
   if (script_size == 0 || script_size > s_buffer_size - HEADER_SIZE || script_size > SPMS1_SCRIPT_FLASH_SIZE - HEADER_SIZE) {
     s_buffer = 0;
-    spms1_sequencer_init();
+    spms1_script_init();
     answer(s_message_port, BEGIN, TOO_LARGE);
     return;
   }
@@ -229,7 +229,7 @@ uint32_t spms1_script_loader_read(uint8_t port, uint8_t *data, uint32_t size) {
   *p++ = part & 0x7F;
   *p++ = (part >> 7) & 0x7F;
   *p++ = SPMS1_SCRIPT_VERSION;
-  *p++ = (uint8_t)(g_spms1_sequencer_stopped & 0x7F);
+  *p++ = (uint8_t)(g_spms1_script_stopped & 0x7F);
   *p++ = kept_size & 0x7F;
   *p++ = (kept_size >> 7) & 0x7F;
   *p++ = (kept_size >> 14) & 0x7F;
@@ -264,7 +264,7 @@ static uint8_t end(void) {
     }
   }
   s_buffer = 0;
-  spms1_sequencer_init();
+  spms1_script_init();
   return result;
 }
 
@@ -277,13 +277,13 @@ int spms1_script_loader_run(uint32_t now_us) {
       result = end();
     } else {
       uint32_t size;
-      spms1_sequencer_stop(&size);
+      spms1_script_stop(&size);
       s_buffer = 0;
       if (kept()) {
         spms1_script_flash_write(0, 0, 0);
         result = kept() ? NOT_WRITTEN : OK;
       }
-      spms1_sequencer_init();
+      spms1_script_init();
     }
     answer(s_asked_port, asked, result);
     return 1;
@@ -299,7 +299,7 @@ int spms1_script_loader_run(uint32_t now_us) {
     s_received_us = now_us;
   } else if (now_us - s_received_us > RECEIVE_TIMEOUT_US) {
     s_buffer = 0;
-    spms1_sequencer_init();
+    spms1_script_init();
   }
   return 1;
 }

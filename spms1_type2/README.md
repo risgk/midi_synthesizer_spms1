@@ -87,7 +87,7 @@ Required Software for Modification
       ```
 
     - Options, for the first command: `-DSPMS1_PWM_AUDIO=ON` for PWM Audio, `-DSPMS1_NO_SAVE=ON` for no Save, and
-      `-DSPMS1_TEST_SEQUENCER=ON` to have a phrase played, for a test with no MIDI device
+      `-DSPMS1_TEST_PHRASE=ON` to have a phrase played, for a test with no MIDI device
     - The pins are at the top of "pico_sdk/main.c"
 - Spinel
     - Release: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
@@ -121,11 +121,11 @@ Required Software for Modification
       why they are needed
 - mruby/c (vendored in "spms1/src/mrubyc"; nothing to install)
     - Commit: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
-    - The VM of the scripts in Ruby (see [Scripts in Ruby](./spms1_development.md#scripts-in-ruby)), and one of those that can run the sequencer in Ruby,
-      "spms1_sequencer.rb"; by default the sequencer is the one in C, with no VM, and is not in the sketch. To change the one in Ruby, mrbc from mruby is needed too (see [Sequencer in C or Ruby](./spms1_development.md#sequencer-in-c-or-ruby))
+    - The VM of the scripts in Ruby (see [Scripts in Ruby](./spms1_development.md#scripts-in-ruby)), and one of those that can run the phrase in Ruby,
+      "spms1_phrase.rb"; by default the phrase is the one in C, with no VM, and is not in the sketch. To change the one in Ruby, mrbc from mruby is needed too (see [Phrase in C or Ruby](./spms1_development.md#phrase-in-c-or-ruby))
 - mruby (vendored in "spms1/src/mruby"; nothing to install)
     - Release: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
-    - The other VM that can run the sequencer
+    - The other VM that can run the phrase
 - Ruby (CRuby), to change the patch's numbers or the default patch, or to add a module: they are
   kept in "spms1_patch.yaml", and `ruby patch_gen/spms1_patch_gen.rb` writes them out to
   "spms1/spms1_patch.rb" (read by "spms1/spms1_main.rb"), the default patch of "spms1/spms1_default_patch.h"

@@ -15,7 +15,7 @@
 #define SPMS1_USE_DEBUG_PRINT
 #define SPMS1_USE_USB_MIDI                  // Select USB Stack: "Adafruit TinyUSB" in the Arduino IDE "Tools" menu
 #define SPMS1_USE_UART_MIDI
-#define SPMS1_USE_SCRIPT                    // Runs a script in Ruby that the editor sends ("Send to Device" of the Script tab), on mruby/c (spms1_sequencer.h)
+#define SPMS1_USE_SCRIPT                    // Runs a script in Ruby that the editor sends ("Send to Device" of the Script tab); comment out for C++ alone (see loop())
 
 #define SPMS1_UART_MIDI_SPEED               (31250)
 
@@ -48,11 +48,11 @@
 #include "spms1_synth.h"
 
 #if defined(SPMS1_USE_SCRIPT)
-#include "spms1_sequencer.h"
+#include "spms1_script_vm.h"
 #if defined(SPMS1_SCRIPT)
 #include "spms1_script.h"
 #endif  // defined(SPMS1_SCRIPT)
-static uint32_t g_sequencer_max_us = 0;  // the longest call since the last report
+static uint32_t g_script_max_us = 0;  // the longest call since the last report
 #endif  // defined(SPMS1_USE_SCRIPT)
 
 #if defined(SPMS1_USE_USB_MIDI)
@@ -196,7 +196,7 @@ void setup() {
 #endif  // defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_RASPBERRY_PI_PICO_2)
 
 #if defined(SPMS1_USE_SCRIPT)
-  spms1_sequencer_init();
+  spms1_script_init();
 #endif  // defined(SPMS1_USE_SCRIPT)
 }
 
@@ -215,11 +215,14 @@ void loop() {
   g_uart_midi_port.transfer_out([] { return SPMS1_UART_MIDI_SERIAL.availableForWrite() > 0; });
 #endif  // defined(SPMS1_USE_UART_MIDI)
 
+  // A program of yours in C++ goes here: it plays the synth by spms1_midi_write(SPMS1_MIDI_PORT_SCRIPT, ...) (spms1_synth.h), and must
+  // not wait. To change the MIDI on its way to the synth, see SPMS1_MidiPort::transfer_in() above.
+
 #if defined(SPMS1_USE_SCRIPT)
-  uint32_t sequencer_start_us = micros();
-  spms1_sequencer_run(sequencer_start_us);
-  uint32_t sequencer_us = micros() - sequencer_start_us;
-  if (sequencer_us > g_sequencer_max_us) { g_sequencer_max_us = sequencer_us; }
+  uint32_t script_start_us = micros();
+  spms1_script_run(script_start_us);
+  uint32_t script_us = micros() - script_start_us;
+  if (script_us > g_script_max_us) { g_script_max_us = script_us; }
 #endif  // defined(SPMS1_USE_SCRIPT)
 
 #if defined(SPMS1_USE_DEBUG_PRINT)
@@ -257,12 +260,12 @@ void loop() {
     SPMS1_DEBUG_PRINT_SERIAL.print("  clock ");
     SPMS1_DEBUG_PRINT_SERIAL.print(status.system_clock_khz);
 #if defined(SPMS1_USE_SCRIPT)
-    // 0 while it runs (see g_spms1_sequencer_stopped), and its longest call, in us
+    // 0 while it runs (see g_spms1_script_stopped), and its longest call, in us
     SPMS1_DEBUG_PRINT_SERIAL.print("  script ");
-    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_sequencer_stopped);
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_script_stopped);
     SPMS1_DEBUG_PRINT_SERIAL.print(" ");
-    SPMS1_DEBUG_PRINT_SERIAL.print(g_sequencer_max_us);
-    g_sequencer_max_us = 0;
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_script_max_us);
+    g_script_max_us = 0;
 #endif  // defined(SPMS1_USE_SCRIPT)
     SPMS1_DEBUG_PRINT_SERIAL.println();
 

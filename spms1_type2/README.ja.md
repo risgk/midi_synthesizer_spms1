@@ -87,7 +87,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
       ```
 
     - 1 つ目のコマンドのオプション: `-DSPMS1_PWM_AUDIO=ON` で PWM Audio、`-DSPMS1_NO_SAVE=ON` で Save なし、
-      `-DSPMS1_TEST_SEQUENCER=ON` でフレーズを自動演奏します (MIDI 機器なしのテスト用)
+      `-DSPMS1_TEST_PHRASE=ON` でフレーズを自動演奏します (MIDI 機器なしのテスト用)
     - ピンは "pico_sdk/main.c" の先頭にあります
 - Spinel
     - リリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
@@ -119,12 +119,12 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
       にあります
 - mruby/c ("spms1/src/mrubyc" に同梱。インストールは不要です)
     - コミット: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
-    - Ruby のシーケンサー "spms1_sequencer.rb" を動かせる VM の 1 つです。シーケンサーはデフォルトでは VM を使わない C のもので、
-      スケッチではオフです。Ruby のものを変更するには、mruby の mrbc も必要です
-      ([C か Ruby のシーケンサー](./spms1_development.ja.md#c-か-ruby-のシーケンサー) を参照)
+    - Ruby のスクリプトの VM です ([Ruby のスクリプト](./spms1_development.ja.md#ruby-のスクリプト) を参照)。Ruby のフレーズ "spms1_phrase.rb" も
+      動かせます。フレーズはデフォルトでは VM を使わない C のもので、スケッチには入りません。Ruby のものを変更するには、mruby の mrbc も必要です
+      ([C か Ruby のフレーズ](./spms1_development.ja.md#c-か-ruby-のフレーズ) を参照)
 - mruby ("spms1/src/mruby" に同梱。インストールは不要です)
     - リリース: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
-    - シーケンサーを動かせる、もう 1 つの VM です
+    - フレーズを動かせる、もう 1 つの VM です
 - Ruby (CRuby): パッチの番号や初期パッチを変えるとき、モジュールを追加するとき。これらは
   "spms1_patch.yaml" にまとめてあり、`ruby patch_gen/spms1_patch_gen.rb` が "spms1/spms1_patch.rb"
   ("spms1/spms1_main.rb" が読み込みます)、"spms1/spms1_default_patch.h" の初期パッチ (Reset 用に

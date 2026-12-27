@@ -2,7 +2,7 @@
  * MIDI Synthesizer SPMS-1 (type-2): class SPMS1 for mruby and mruby/c, the API of the synth (spms1_synth.h) to Ruby (a
  * trial). The class itself is in Ruby, "../picoruby-spms1/mrblib/spms1.rb"; here are the methods it calls.
  *
- * Built for the sequencer in Ruby (spms1_sequencer.h), or into the gem, whose "src/spms1.c" includes this file with
+ * Built for the scripts and the phrase in Ruby (spms1_script_vm.h), or into the gem, whose "src/spms1.c" includes this file with
  * SPMS1_GEM defined: for mruby (and PicoRuby, whose VM it is), or with SPMS1_MRUBYC defined for mruby/c (or in
  * FemtoRuby, whose VM it is).
  */
@@ -16,16 +16,16 @@
 #include <mruby.h>
 #endif
 #else
-#include "spms1_sequencer.h"
-#if SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBYC
+#include "spms1_script_vm.h"
+#if SPMS1_SCRIPT_VM == SPMS1_SCRIPT_VM_MRUBYC
 #define SPMS1_MRUBYC
 #include "src/mrubyc/mrubyc.h"
-#elif SPMS1_TEST_SEQUENCER_VM == SPMS1_TEST_SEQUENCER_VM_MRUBY
+#elif SPMS1_SCRIPT_VM == SPMS1_SCRIPT_VM_MRUBY
 #include "src/mruby/mruby.h"
 #endif
 #endif
 
-#if defined(SPMS1_GEM) || SPMS1_TEST_SEQUENCER_VM != SPMS1_TEST_SEQUENCER_VM_NONE
+#if defined(SPMS1_GEM) || SPMS1_SCRIPT_VM != SPMS1_SCRIPT_VM_NONE
 
 #include "spms1_synth_ruby.h"
 
@@ -41,7 +41,7 @@ static int start(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_pin, in
 static uint8_t s_last[3] = {0};  /* the last message written that is of 3 bytes */
 
 static uint32_t write_bytes(const uint8_t *data, uint32_t size) {
-  uint32_t taken = spms1_midi_write(SPMS1_MIDI_PORT_SEQUENCER, data, size);
+  uint32_t taken = spms1_midi_write(SPMS1_MIDI_PORT_SCRIPT, data, size);
   if (taken == 3) {
     s_last[0] = data[0];
     s_last[1] = data[1];
@@ -53,7 +53,7 @@ static uint32_t write_bytes(const uint8_t *data, uint32_t size) {
 void spms1_synth_ruby_release(void) {
   if ((s_last[0] & 0xF0) == 0x90) {
     s_last[0] -= 0x10;
-    spms1_midi_write(SPMS1_MIDI_PORT_SEQUENCER, s_last, 3);
+    spms1_midi_write(SPMS1_MIDI_PORT_SCRIPT, s_last, 3);
   }
 }
 
@@ -61,7 +61,7 @@ void spms1_synth_ruby_release(void) {
 static int send(int status, int data_1, int data_2) {
   const uint8_t message[3] = {(uint8_t)status, (uint8_t)data_1, (uint8_t)data_2};
   uint32_t size = (data_1 < 0) ? 1 : (data_2 < 0) ? 2 : 3;
-  if (spms1_midi_writable(SPMS1_MIDI_PORT_SEQUENCER) < size) {
+  if (spms1_midi_writable(SPMS1_MIDI_PORT_SCRIPT) < size) {
     return 0;
   }
   return write_bytes(message, size) == size;
@@ -109,7 +109,7 @@ static mrb_value mrb_write(mrb_state *mrb, mrb_value self) {
 }
 
 static mrb_value mrb_writable(mrb_state *mrb, mrb_value self) {
-  return mrb_int_value(mrb, (mrb_int)spms1_midi_writable(SPMS1_MIDI_PORT_SEQUENCER));
+  return mrb_int_value(mrb, (mrb_int)spms1_midi_writable(SPMS1_MIDI_PORT_SCRIPT));
 }
 
 static mrb_value mrb_status(mrb_state *mrb, mrb_value self) {
@@ -158,7 +158,7 @@ static void c_write(mrbc_vm *vm, mrbc_value *v, int argc) {
 }
 
 static void c_writable(mrbc_vm *vm, mrbc_value *v, int argc) {
-  SET_INT_RETURN(spms1_midi_writable(SPMS1_MIDI_PORT_SEQUENCER));
+  SET_INT_RETURN(spms1_midi_writable(SPMS1_MIDI_PORT_SCRIPT));
 }
 
 static void c_status(mrbc_vm *vm, mrbc_value *v, int argc) {
@@ -177,4 +177,4 @@ void mrbc_spms1_init(mrbc_vm *vm) {
 
 #endif  /* SPMS1_MRUBYC */
 
-#endif  /* the gem, or a sequencer in Ruby */
+#endif  /* the gem, or a script or the phrase in Ruby */
