@@ -462,7 +462,7 @@ controls:
   - { entry: 50, module: OSC_2,     key: PITCH_MOD_2_AMT, label: Pitch Mod 2 Amt, cc: 13, value: 4, hint_inputs: [PITCH_MOD_2_IN], set: set_pitch_modulation_2_amount }
   - { entry: 51, module: OSC_2,     key: PITCH_MOD_2_POL,      label: Pitch Mod 2 Pol, cc: 0, value: 76, bipolar: true, hint: − to +, set: set_pitch_modulation_2_polarity }
   - { entry: 52, module: OSC_2,     key: PITCH_MOD_2_SW, label: Pitch Mod 2 Sw, cc: 0, value: 124, hint: Off/On, set: set_pitch_modulation_2_switch }
-  - { entry: 53, module: OSC_2,     key: PW_MOD_1_AMT, label: PW Mod 1 Amt,  cc: 0,   value: 4, hint_inputs: [PW_MOD_1_IN], set: set_pw_modulation_1_amount }
+  - { entry: 53, module: OSC_2,     key: PW_MOD_1_AMT, label: PW Mod 1 Amt,  cc: 0,   value: 4, hint_inputs: [PW_MOD_1_IN], favorite: true, set: set_pw_modulation_1_amount }
   - { entry: 54, module: OSC_2,     key: PW_MOD_1_POL,      label: PW Mod 1 Pol, cc: 0, value: 124, bipolar: true, hint: − to +, set: set_pw_modulation_1_polarity }
   - { entry: 55, module: OSC_2,     key: PW_MOD_2_AMT, label: PW Mod 2 Amt,  cc: 0,   value: 4, hint_inputs: [PW_MOD_2_IN], set: set_pw_modulation_2_amount }
   - { entry: 56, module: OSC_2,     key: PW_MOD_2_POL,      label: PW Mod 2 Pol, cc: 0, value: 124, bipolar: true, hint: − to +, set: set_pw_modulation_2_polarity }
