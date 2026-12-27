@@ -197,8 +197,8 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 - シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_TEST_SEQUENCER=mrubyc` など) のあと `--test-sequencer`
 - SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_TEST_SEQUENCER` も同じ) のあと、ブラウザのコンソールで `Spms1WebSynth.setSequencer(true)`
-- スケッチ: "spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` のコメントを外します (デフォルトはオフ)。スケッチでのデフォルトの mruby/c では、フレーズの代わりに
-  スクリプトを動かします (下の「Ruby のスクリプト」を参照)。フレーズにするには、"spms1_sequencer.h" で別の `SPMS1_TEST_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
+- スケッチ: "spms1_sequencer.h" の `SPMS1_TEST_SEQUENCER_VM` で `..._NONE` か `..._MRUBY` を選びます。スケッチでのデフォルトの mruby/c では、フレーズの代わりに
+  スクリプトを動かします (下の「Ruby のスクリプト」を参照)。どちらも "spms1.ino" の `SPMS1_USE_SCRIPT` でオン (デフォルト) とオフを切り替えます。core 0 で動きます。デバッグプリントには `script` (動いていれば 0) と、最長の呼び出し
   時間 (us) が加わります
 - mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` は gem のものです
   ("picoruby-spms1/mrblib/spms1.rb" と "spms1_synth_ruby.c")
@@ -244,9 +244,14 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
   いつも直接シンセに届きます。`MIDIIn` を使わないときと、スクリプトが終わった後は、すべて直接届きます
 - エディタ: mruby 4.1.1 の mrbc でコンパイルし、スケッチの mruby/c で動かします。どちらも WebAssembly です ("web/spms1_web_script_*")。
   部品の代わりに、つまみ、ボタン、LED と、I2C の Unit 8Angle と Unit ByteSwitch が画面に出ます
-- スケッチ: エディタの "Save .c" で保存したファイルを "spms1/spms1_script_bytecode.c" と置き換え、"spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` の
-  コメントを外してビルドします。置いてあるものは、MIDI をそのまま渡す "spms1_script_default.rb" のものです。
-  `sh spms1/sequencer_gen.sh` が、シーケンサーのものと一緒に書き出します
+- 実機: "Send to Device" で、バイトコードを SysEx で送ります (メッセージは "spms1_script_loader.c" を参照)。core 0 が、CRC-32 と、スクリプトから
+  呼べるもののバージョン (`SPMS1_SCRIPT_VERSION`) を確かめ、フラッシュに書き込んで動かします。電源を入れたときにも動きます
+    - スクリプトは 1 つで、約 32 KB までです。Save で保存した音色の手前の 32 KB に置きます。書き込み中もシンセは鳴り続けます
+    - 受信中は、VM のメモリを受信に使うため、スクリプトは止まります。最後まで届かないと 3 秒後に捨て、保存してあるものが再び動きます
+    - タイマーで 2 ms ごとに MIDI の処理へ戻り、メモリ不足のときは止まるだけなので、いつでも別のものを送ったり、消したり ("Clear Device") できます
+- エディタを使わない場合: "Save .c" で保存したファイルを "spms1/spms1_script_bytecode.c" と置き換え、"spms1_sequencer.h" の
+  `SPMS1_RUN_BUILT_IN_SCRIPT` のコメントを外してビルドします。フラッシュにスクリプトがないときに動きます。置いてあるものは、MIDI をそのまま渡す
+  "spms1_script_default.rb" のものです。`sh spms1/sequencer_gen.sh` が、シーケンサーのものと一緒に書き出します
 - ハードウェアは "spms1_script_port.c" で扱います。スケッチが使っているピンは `ArgumentError` になります
 
 

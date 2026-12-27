@@ -564,8 +564,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - 対象ファイル: `spms1/src/mrubyc/*`
     - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
       一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
-    - v0.16.0 までの UF2 ファイルと SPMS-1 Web には mruby/c が含まれます。v0.17.0 からのものには、シーケンサーを
-      mruby/c で動かすようにビルドしない限り含まれません。"spms1_web_script.js" には含まれます
+    - v0.16.0 までの UF2 ファイルと SPMS-1 Web には mruby/c が含まれます。v0.17.0 の次のバージョンからの UF2 ファイル (スクリプト用) と、
+      "spms1_web_script.js" にも含まれます
 
 
 UF2 ファイルに含まれる他のソフトウェアのライセンス

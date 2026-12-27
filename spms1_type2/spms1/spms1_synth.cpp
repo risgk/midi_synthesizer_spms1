@@ -110,6 +110,11 @@ extern int sp_gc_nroots;
   (((uintptr_t)&__flash_binary_end <= SPMS1_PROGRAMS_START) ? (uint8_t*)SPMS1_PROGRAMS_START : (uint8_t*)NULL)
 #endif  // defined(SPMS1_NO_SAVE)
 
+// Where they start, from the start of the flash: what a program may keep there itself ends here (spms1_script_port.c)
+uint32_t spms1_flash_programs_offset(void) {
+  return (uint32_t)(SPMS1_PROGRAMS_START - (uintptr_t)XIP_BASE);
+}
+
 const uint8_t* spms1_storage_data(int32_t program) {
   uint8_t* base = spms1_programs_base();
   if (!base || program < 0 || program >= SPMS1_PROGRAMS) {

@@ -15,11 +15,10 @@
 #include "spms1_synth_ruby.h"
 #if defined(SPMS1_SCRIPT)
 #include "spms1_script.h"
+#include <setjmp.h>
 extern const uint8_t spms1_script_bytecode[];
-#define BYTECODE spms1_script_bytecode
 void mrbc_spms1_script_init(mrbc_vm *vm);
-#else
-#define BYTECODE spms1_sequencer_bytecode
+static jmp_buf s_aborted;  // to where mruby/c is called from, as it goes on after an abort otherwise
 #endif
 
 extern const uint8_t spms1_sequencer_bytecode[];
@@ -46,6 +45,9 @@ static void c_sleep_ms(mrbc_vm* vm, mrbc_value v[], int argc) {
 void mrbc_hal_abort(const char* s) {
   (void)s;
   g_spms1_sequencer_stopped = 3;
+#if defined(SPMS1_SCRIPT)
+  longjmp(s_aborted, 1);
+#endif
   for (;;) {
   }
 }
@@ -54,6 +56,27 @@ void spms1_sequencer_init(void) {
   if (s_vm) {
     return;
   }
+#if defined(SPMS1_SCRIPT)
+  const uint8_t* bytecode = spms1_script_kept();
+#if defined(SPMS1_RUN_BUILT_IN_SCRIPT)
+  if (!bytecode) {
+    bytecode = spms1_script_bytecode;
+  }
+#endif
+  if (!bytecode) {
+    g_spms1_sequencer_stopped = 5;
+    return;
+  }
+  g_spms1_sequencer_stopped = 0;
+  s_started = 0;
+  mrbc_cleanup_vm();
+  mrbc_cleanup_symbol();
+  if (setjmp(s_aborted)) {
+    return;
+  }
+#else
+  const uint8_t* bytecode = spms1_sequencer_bytecode;
+#endif
   mrbc_init_alloc(s_memory, sizeof(s_memory));
   mrbc_init_global();
   mrbc_init_class();
@@ -64,7 +87,7 @@ void spms1_sequencer_init(void) {
 #endif
 
   s_vm = mrbc_vm_open(0);
-  if (!s_vm || mrbc_load_mrb(s_vm, BYTECODE) != 0) {
+  if (!s_vm || mrbc_load_mrb(s_vm, bytecode) != 0) {
     g_spms1_sequencer_stopped = 4;
     return;
   }
@@ -74,7 +97,33 @@ void spms1_sequencer_init(void) {
 #endif
 }
 
+#if defined(SPMS1_SCRIPT)
+// The MIDI goes to the synth by itself again
+static void let_go(void) {
+  g_spms1_script_midi_open = 0;
+  spms1_synth_ruby_release();
+}
+
+uint8_t* spms1_sequencer_stop(uint32_t* size) {
+  let_go();
+  spms1_script_port_reset();
+  s_vm = 0;
+  g_spms1_sequencer_stopped = 5;
+  *size = sizeof(s_memory);
+  return s_memory;
+}
+#endif
+
 void spms1_sequencer_run(uint32_t now_us) {
+#if defined(SPMS1_SCRIPT)
+  if (spms1_script_loader_run(now_us)) {
+    return;
+  }
+  if (s_vm && !g_spms1_sequencer_stopped && setjmp(s_aborted)) {
+    let_go();
+    return;
+  }
+#endif
   if (!s_vm) {
     return;
   }
@@ -97,9 +146,8 @@ void spms1_sequencer_run(uint32_t now_us) {
       g_spms1_sequencer_stopped = 1;
     }
 #if defined(SPMS1_SCRIPT)
-    if (g_spms1_sequencer_stopped) {  /* the MIDI goes to the synth by itself again */
-      g_spms1_script_midi_open = 0;
-      spms1_synth_ruby_release();
+    if (g_spms1_sequencer_stopped) {
+      let_go();
     }
     if (g_spms1_script_gave_way) {
       return;

@@ -1897,7 +1897,10 @@
     <button class="btn" id="script-load" title="Load a script from a file, in place of this one">Load .rb</button>
     <input type="file" id="script-file" accept=".rb,text/plain" hidden>
     <button class="btn" id="script-save-mrb" title="Compile the script, with the classes it uses, and save the bytecode to a file, script.mrb">Save .mrb</button>
-    <button class="btn" id="script-save-c" title="Compile the script, and save the bytecode as the C source spms1_script_bytecode.c, for the sketch: put it in the folder spms1 in place of the one there, uncomment SPMS1_USE_TEST_SEQUENCER in spms1.ino, and build">Save .c</button>
+    <button class="btn" id="script-save-c" title="Compile the script, and save the bytecode as the C source spms1_script_bytecode.c, for the sketch: put it in the folder spms1 in place of the one there, uncomment SPMS1_RUN_BUILT_IN_SCRIPT in spms1_sequencer.h, and build (Send to Device needs no build)">Save .c</button>
+    <button class="btn" id="script-send" title="Compile the script, send it to the device by MIDI (SysEx), keep it in the flash there, and run it. It runs again from each power-on. MIDI In and MIDI Out of the device are needed">Send to Device</button>
+    <button class="btn" id="script-clear" title="Stop the script of the device, and erase it from the flash there">Clear Device</button>
+    <button class="btn" id="script-check" title="Show what the script of the device does, and the last line that it printed">Check Device</button>
     <span class="scope-status" id="script-status" role="status"></span>
   </div>
   <div class="script-views">
@@ -4433,7 +4436,7 @@
 
   function onMIDIMessage(event) {
     const data = event.data;
-    if (scriptTakesInput(data)) return;
+    if (scriptTakesAnswer(data) || scriptTakesInput(data)) return;
     if (midiOutput) midiOutput.send(data);
     if (data[0] === 0xF0) {
       receiveName(data);
@@ -6746,7 +6749,7 @@ end
   const SCRIPT_C_STEPS = [
     'To run this script on the device:',
     '1. Put spms1_script_bytecode.c in the folder "spms1" of the sketch, in place of the one there',
-    '2. In "spms1.ino", uncomment the line: #define SPMS1_USE_TEST_SEQUENCER',
+    '2. In "spms1_sequencer.h", uncomment the line: #define SPMS1_RUN_BUILT_IN_SCRIPT',
     '3. Build the sketch, and upload it to the device',
   ];
   const SCRIPT_C_NOTE = '/* A script for SPMS-1 (type-2), compiled by the Script tab of the editor\n\n' +
@@ -7079,6 +7082,135 @@ end
     }
   }
 
+  // The script of the device: SysEx to "spms1_script_loader.c" of the sketch, which answers each
+  const SCRIPT_VERSION = 1;            // What the scripts of this editor can call: SPMS1_SCRIPT_VERSION
+  const SCRIPT_BEGIN = 0x10, SCRIPT_DATA = 0x11, SCRIPT_END = 0x12, SCRIPT_CLEAR = 0x13, SCRIPT_QUERY = 0x14, SCRIPT_ANSWER = 0x18;
+  const SCRIPT_PART_SIZE = 56;
+  const SCRIPT_RESULTS = ['', 'a part is missing', 'the script is too large', 'it did not arrive right', 'the script needs a newer version of the device',
+    'it could not be written to the flash'];
+  const SCRIPT_STATES = ['runs', 'has ended', 'was stopped by an error', 'ran out of memory', 'cannot be loaded', 'is broken, or needs another version of the device'];
+  let scriptAnswer = null;             // Takes the answer to the message sent last
+  let scriptSendingToDevice = false;
+
+  const scriptBits = (value, count) => Array.from({ length: count }, (_, i) => Math.floor(value / 2 ** (7 * i)) & 0x7F);
+
+  function scriptCRC32(data) {
+    let crc = 0xFFFFFFFF;
+    data.forEach(byte => {
+      crc ^= byte;
+      for (let i = 0; i < 8; i++) crc = crc & 1 ? crc >>> 1 ^ 0xEDB88320 : crc >>> 1;
+    });
+    return ~crc >>> 0;
+  }
+
+  // 7 bytes as 8: their bits 7, and then the rest of each
+  function scriptPack(data) {
+    const packed = [];
+    for (let i = 0; i < data.length; i += 7) {
+      const group = Array.from(data.slice(i, i + 7));
+      packed.push(group.reduce((bits, byte, index) => bits | byte >> 7 << index, 0), ...group.map(byte => byte & 0x7F));
+    }
+    return packed;
+  }
+
+  function scriptTakesAnswer(data) {
+    if (data.length < 17 || data[0] !== 0xF0 || data[1] !== 0x7D || data[2] !== 0x53 || data[3] !== 0x31 || data[5] !== SCRIPT_ANSWER) return false;
+    const text = (from, to) => String.fromCharCode(...data.slice(from, to));
+    const nameEnd = 16 + data[15];
+    if (scriptAnswer) {
+      scriptAnswer({
+        command: data[6], result: data[7], part: data[8] | data[9] << 7, version: data[10], state: data[11],
+        size: data[12] | data[13] << 7 | data[14] << 14, name: text(16, nameEnd), line: text(nameEnd, data.length - 1),
+      });
+    }
+    return true;
+  }
+
+  // Sends a message, and gives the answer. One lost is sent again, but for those that take effect
+  async function scriptAsk(command, data, timeout, tries) {
+    for (let i = 0; i < tries; i++) {
+      const answer = await new Promise(resolve => {
+        const timer = setTimeout(() => resolve(null), timeout);
+        scriptAnswer = message => {
+          if (message.command !== command || (command === SCRIPT_DATA && message.result === 0 && message.part !== (data[0] | data[1] << 7))) return;
+          clearTimeout(timer);
+          resolve(message);
+        };
+        midiOutput.send([0xF0, 0x7D, 0x53, 0x31, 0, command, ...data, 0xF7]);
+      });
+      scriptAnswer = null;
+      if (answer) {
+        if (answer.result !== 0) throw new Error(SCRIPT_RESULTS[answer.result] || 'error ' + answer.result);
+        return answer;
+      }
+    }
+    throw new Error(command === SCRIPT_QUERY ? 'no answer: check that MIDI In is the device too, and that the device takes scripts' : 'no answer');
+  }
+
+  function scriptShowDevice(answer) {
+    const what = answer.size > 0 ? `"${answer.name}" (${answer.size} bytes) ` : 'The script built in ';
+    const failed = answer.state >= 2 && answer.state <= 4;
+    scriptEl('status').textContent = 'Device: ' + (answer.state === 5 && answer.size === 0 ? 'No script' : what + (SCRIPT_STATES[answer.state] || 'state ' + answer.state));
+    if (answer.line) scriptPrint('Device> ' + answer.line + (failed ? '' : '\n'), failed);
+  }
+
+  // What it is called on the device: its first comment
+  function scriptName(source) {
+    const line = /^#\s*(.*)$/m.exec(source);
+    return (line ? line[1] : 'script').replace(/[^ -~]/g, '').slice(0, 32).trim() || 'script';
+  }
+
+  async function scriptWithDevice(action) {
+    if (scriptSendingToDevice) return;
+    const status = scriptEl('status');
+    if (!midiOutput || !midiInput || midiOutput.isSpms1WebSynth) {
+      status.textContent = 'Choose the device in both MIDI In and MIDI Out';
+      return;
+    }
+    if (!outputTakesSysEx()) {
+      status.textContent = 'SysEx is not allowed in this browser: a script cannot be sent';
+      return;
+    }
+    scriptSendingToDevice = true;
+    const buttons = ['send', 'clear', 'check'].map(scriptEl);
+    buttons.forEach(button => { button.disabled = true; });
+    try {
+      await action(status);
+      await new Promise(resolve => setTimeout(resolve, 300));  // for it to run into an error, if there is one
+      scriptShowDevice(await scriptAsk(SCRIPT_QUERY, [], 500, 2));
+    } catch (e) {
+      status.textContent = 'Device: ' + e.message;
+    } finally {
+      scriptSendingToDevice = false;
+      buttons.forEach(button => { button.disabled = false; });
+    }
+  }
+
+  function scriptSendToDevice() {
+    return scriptWithDevice(async status => {
+      const source = scriptEl('text').value;
+      const runtime = await scriptLoadRuntime();
+      let data;
+      try {
+        data = await runtime.compile(source, 'mrb');
+      } catch (e) {
+        scriptPrint(e.message, true);
+        throw new Error('not sent, as the script cannot be compiled');
+      }
+      scriptStop();  // the one in the browser, which would play the device too
+      const found = await scriptAsk(SCRIPT_QUERY, [], 500, 2);
+      if (found.version < SCRIPT_VERSION) throw new Error(SCRIPT_RESULTS[4]);
+      await scriptAsk(SCRIPT_BEGIN, [0, SCRIPT_VERSION, ...scriptBits(data.length, 3), ...scriptBits(scriptCRC32(data), 5),
+        ...Array.from(scriptName(source), c => c.charCodeAt(0))], 500, 2);
+      for (let part = 0; part * SCRIPT_PART_SIZE < data.length; part++) {
+        status.textContent = `Sending... ${Math.floor(part * SCRIPT_PART_SIZE / data.length * 100)}%`;
+        await scriptAsk(SCRIPT_DATA, [...scriptBits(part, 2), ...scriptPack(data.slice(part * SCRIPT_PART_SIZE, (part + 1) * SCRIPT_PART_SIZE))], 500, 4);
+      }
+      status.textContent = 'Writing to the flash...';
+      await scriptAsk(SCRIPT_END, [], 8000, 1);
+    });
+  }
+
   function scriptKeep() {
     try { localStorage.setItem(SCRIPT_KEY, scriptEl('text').value); } catch (e) { /* storage unavailable */ }
   }
@@ -7144,6 +7276,9 @@ end
       if (file) scriptInsert((await file.text()).replace(/\r\n/g, '\n'), true);
     });
     scriptEl('save-mrb').addEventListener('click', () => scriptSaveCompiled('mrb', 'script.mrb').catch(() => {}));
+    scriptEl('send').addEventListener('click', () => scriptSendToDevice());
+    scriptEl('clear').addEventListener('click', () => scriptWithDevice(() => scriptAsk(SCRIPT_CLEAR, [], 8000, 1)));
+    scriptEl('check').addEventListener('click', () => scriptWithDevice(async () => {}));
     scriptEl('save-c').addEventListener('click', () => scriptSaveCompiled('c', 'spms1_script_bytecode.c').catch(() => {}));
   }
 

@@ -9,12 +9,15 @@
 #if defined(SPMS1_SCRIPT) && defined(ARDUINO_ARCH_RP2040)
 
 #include "spms1_script.h"
+#include "spms1_synth.h"
 
 #include "hardware/adc.h"
 #include "hardware/clocks.h"
+#include "hardware/flash.h"
 #include "hardware/gpio.h"
 #include "hardware/i2c.h"
 #include "hardware/pwm.h"
+#include "hardware/sync.h"
 #include "pico/time.h"
 
 #define SLICE_US (2000)
@@ -28,10 +31,16 @@
 static uint32_t s_pins = 0;        /* those of the script */
 static uint32_t s_open_drain = 0;
 static uint32_t s_pwm_slices = 0;
+static uint32_t s_i2c_units = 0;
 
 volatile int8_t g_spms1_script_gave_way = 0;
 static volatile int8_t *s_flag_preemption = 0;
 static repeating_timer_t s_timer;
+static bool s_timer_runs = false;
+
+static char s_line[LINE_SIZE] = "";
+static char s_next_line[LINE_SIZE];
+static int s_next_size = 0;
 
 static bool give_way(repeating_timer_t *timer) {
   g_spms1_script_gave_way = 1;
@@ -41,12 +50,44 @@ static bool give_way(repeating_timer_t *timer) {
 
 void spms1_script_port_init(volatile int8_t *flag_preemption) {
   s_flag_preemption = flag_preemption;
-  add_repeating_timer_us(-SLICE_US, give_way, 0, &s_timer);
+  s_next_size = 0;
+  s_line[0] = 0;
+  s_timer_runs = add_repeating_timer_us(-SLICE_US, give_way, 0, &s_timer);
 }
 
-static char s_line[LINE_SIZE] = "";
-static char s_next_line[LINE_SIZE];
-static int s_next_size = 0;
+void spms1_script_port_reset(void) {
+  if (s_timer_runs) {
+    cancel_repeating_timer(&s_timer);
+    s_timer_runs = false;
+  }
+  for (uint slice = 0; slice < NUM_PWM_SLICES; ++slice) {
+    if (s_pwm_slices & (1u << slice)) {
+      pwm_set_enabled(slice, false);
+    }
+  }
+  for (uint unit = 0; unit < 2; ++unit) {
+    if (s_i2c_units & (1u << unit)) {
+      i2c_deinit(unit ? i2c1 : i2c0);
+    }
+  }
+  for (uint pin = 0; pin <= 28; ++pin) {
+    if (!(s_pins & (1u << pin))) {
+      continue;
+    }
+    if (pin == LED_PIN) {  /* on, as the sketch has it */
+      gpio_init(pin);
+      gpio_set_dir(pin, true);
+      gpio_put(pin, true);
+    } else {
+      gpio_deinit(pin);
+      gpio_disable_pulls(pin);
+    }
+  }
+  s_pins = 0;
+  s_open_drain = 0;
+  s_pwm_slices = 0;
+  s_i2c_units = 0;
+}
 
 int mrbc_hal_write(int fd, const void *buf, int nbytes) {
   for (int i = 0; i < nbytes; ++i) {
@@ -168,6 +209,7 @@ int spms1_script_i2c_init(int unit, int frequency, int sda_pin, int scl_pin) {
     return -1;
   }
   i2c_init(unit ? i2c1 : i2c0, (uint)frequency);
+  s_i2c_units |= 1u << unit;
   gpio_set_function((uint)sda_pin, GPIO_FUNC_I2C);
   gpio_set_function((uint)scl_pin, GPIO_FUNC_I2C);
   gpio_pull_up((uint)sda_pin);
@@ -184,6 +226,50 @@ int spms1_script_i2c_write(int unit, int address, const uint8_t *data, int size,
 
 int spms1_script_i2c_read(int unit, int address, uint8_t *data, int size, int timeout_ms) {
   return i2c_read_timeout_us(unit ? i2c1 : i2c0, (uint8_t)address, data, (size_t)size, false, (uint)timeout_ms * 1000);
+}
+
+extern uint8_t __flash_binary_end;
+uint32_t spms1_flash_programs_offset(void);  /* spms1_synth.cpp, not in the API */
+
+const uint8_t *spms1_script_flash(void) {
+  uintptr_t start = (uintptr_t)XIP_BASE + spms1_flash_programs_offset() - SPMS1_SCRIPT_FLASH_SIZE;
+  return ((uintptr_t)&__flash_binary_end <= start) ? (const uint8_t *)start : 0;
+}
+
+/* Each stops this core and its interrupts, for about 50 ms an erase, but not the synth */
+static void flash_erase_sector(uint32_t offset) {
+  spms1_flash_begin();
+  uint32_t interrupts_were = save_and_disable_interrupts();
+  flash_range_erase(offset, FLASH_SECTOR_SIZE);
+  restore_interrupts(interrupts_were);
+  spms1_flash_end();
+}
+
+static void flash_program(uint32_t offset, const uint8_t *data, uint32_t size) {
+  spms1_flash_begin();
+  uint32_t interrupts_were = save_and_disable_interrupts();
+  flash_range_program(offset, data, size);
+  restore_interrupts(interrupts_were);
+  spms1_flash_end();
+}
+
+/* The first page is written last, so that a write cut off leaves no script */
+void spms1_script_flash_write(const uint8_t *page, const uint8_t *data, uint32_t size) {
+  const uint8_t *flash = spms1_script_flash();
+  if (!flash || size > SPMS1_SCRIPT_FLASH_SIZE - FLASH_PAGE_SIZE) {
+    return;
+  }
+  uint32_t offset = (uint32_t)((uintptr_t)flash - (uintptr_t)XIP_BASE);
+  for (uint32_t i = 0; i < FLASH_PAGE_SIZE + size; i += FLASH_SECTOR_SIZE) {
+    flash_erase_sector(offset + i);
+  }
+  if (!page) {
+    return;
+  }
+  for (uint32_t i = 0; i < size; i += FLASH_PAGE_SIZE) {
+    flash_program(offset + FLASH_PAGE_SIZE + i, data + i, FLASH_PAGE_SIZE);
+  }
+  flash_program(offset, page, FLASH_PAGE_SIZE);
 }
 
 #endif  /* SPMS1_SCRIPT, on the board */

@@ -32,13 +32,17 @@ int spms1_script_midi_push(int status, int data_1, int data_2) {
   return 1;
 }
 
+/* The status and the first data byte are followed all the time, as a script may take the MIDI over, or end, between any two
+   bytes. s_sent is the running status that the synth has had of the input itself, or 0. */
 void spms1_script_midi_write(uint8_t port, uint8_t byte) {
-  static uint8_t s_status[SPMS1_MIDI_PORTS];  /* the running status, or 0 */
+  static uint8_t s_status[SPMS1_MIDI_PORTS];
   static int16_t s_data_1[SPMS1_MIDI_PORTS] = {-1, -1, -1};
+  static uint8_t s_sent[SPMS1_MIDI_PORTS];
   if (byte >= 0x80) {
     if (byte < 0xF8) {
       s_status[port] = (byte < 0xF0) ? byte : 0;
       s_data_1[port] = -1;
+      s_sent[port] = 0;
     }
     if (byte >= 0xF0) {
       spms1_midi_write(port, &byte, 1);
@@ -57,12 +61,23 @@ void spms1_script_midi_write(uint8_t port, uint8_t byte) {
   }
   uint8_t data_1 = one ? byte : (uint8_t)s_data_1[port];
   s_data_1[port] = -1;
-  if ((status & 0xF0) == 0xB0 && (data_1 == 6 || (data_1 >= 98 && data_1 <= 101) || data_1 >= 120)) {
-    const uint8_t message[3] = {status, data_1, byte};
-    spms1_midi_write(port, message, 3);
-  } else {
+  int to_synth = !g_spms1_script_midi_open ||
+                 ((status & 0xF0) == 0xB0 && (data_1 == 6 || (data_1 >= 98 && data_1 <= 101) || data_1 >= 120));
+  if (!to_synth) {
     spms1_script_midi_push(status, data_1, one ? -1 : byte);
+    return;
   }
+  uint8_t message[3];
+  uint32_t size = 0;
+  if (s_sent[port] != status) {
+    message[size++] = status;
+    s_sent[port] = status;
+  }
+  message[size++] = data_1;
+  if (!one) {
+    message[size++] = byte;
+  }
+  spms1_midi_write(port, message, size);
 }
 
 static void c_midi_open(mrbc_vm *vm, mrbc_value *v, int argc) {

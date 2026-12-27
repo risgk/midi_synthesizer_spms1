@@ -15,6 +15,7 @@ extern "C" {
 /* What the board has beside the hardware: a flag of the VM set every 2 ms, so that a script that calls sleep_ms seldom, or
    never, gives way to the MIDI; and the last line that the script printed */
 void spms1_script_port_init(volatile int8_t *flag_preemption);
+void spms1_script_port_reset(void);  /* no flag any more, and the pins let go */
 extern volatile int8_t g_spms1_script_gave_way;
 const char *spms1_script_last_line(void);
 
@@ -25,6 +26,21 @@ extern volatile int8_t g_spms1_script_midi_open;
 int spms1_script_midi_push(int status, int data_1, int data_2);  /* a whole message, data_2: -1 for none; 0 if there is no room */
 void spms1_script_midi_write(uint8_t port, uint8_t byte);         /* the bytes of an input, sorted as above */
 int spms1_script_midi_has_room(void);
+
+/* A script sent over MIDI (spms1_script_loader.c), on the device only. The version goes up with what the scripts can call: a
+   script that needs a later one is refused. The bytes of an input go to _write, and what is to be sent back comes from _read, a
+   whole message; _run does what takes time, and gives 0 when there is nothing to wait for before the script is run. */
+#define SPMS1_SCRIPT_VERSION (1)
+void spms1_script_loader_write(uint8_t port, uint8_t byte);
+uint32_t spms1_script_loader_read(uint8_t port, uint8_t *data, uint32_t size);
+int spms1_script_loader_run(uint32_t now_us);
+const uint8_t *spms1_script_kept(void);  /* its bytecode, in the flash, or NULL */
+
+/* Where it is kept: below the programs that Save keeps. NULL if the program of the device reaches it. A write is of a page
+   of 256 bytes, and the bytecode after it, in RAM up to the end of its last page; page NULL only erases. */
+#define SPMS1_SCRIPT_FLASH_SIZE (32 * 1024)
+const uint8_t *spms1_script_flash(void);
+void spms1_script_flash_write(const uint8_t *page, const uint8_t *data, uint32_t size);
 
 /* The port: SPMS-1 Web has the hardware on the screen. Below 0 is an error. */
 int spms1_script_gpio_init(int pin, int flags);  /* the flags of GPIO of PicoRuby */

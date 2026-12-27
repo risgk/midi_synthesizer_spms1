@@ -15,7 +15,7 @@
 #define SPMS1_USE_DEBUG_PRINT
 #define SPMS1_USE_USB_MIDI                  // Select USB Stack: "Adafruit TinyUSB" in the Arduino IDE "Tools" menu
 #define SPMS1_USE_UART_MIDI
-//#define SPMS1_USE_TEST_SEQUENCER          // Runs a script in Ruby beside the MIDI, a phrase as it is, or that of the Script tab of the editor (spms1_sequencer.h)
+#define SPMS1_USE_SCRIPT                    // Runs a script in Ruby that the editor sends ("Send to Device" of the Script tab), on mruby/c (spms1_sequencer.h)
 
 #define SPMS1_UART_MIDI_SPEED               (31250)
 
@@ -47,13 +47,13 @@
 
 #include "spms1_synth.h"
 
-#if defined(SPMS1_USE_TEST_SEQUENCER)
+#if defined(SPMS1_USE_SCRIPT)
 #include "spms1_sequencer.h"
 #if defined(SPMS1_SCRIPT)
 #include "spms1_script.h"
 #endif  // defined(SPMS1_SCRIPT)
 static uint32_t g_sequencer_max_us = 0;  // the longest call since the last report
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER)
+#endif  // defined(SPMS1_USE_SCRIPT)
 
 #if defined(SPMS1_USE_USB_MIDI)
 #include <Adafruit_TinyUSB.h>
@@ -118,15 +118,15 @@ public:
 
   void transfer_in() {
     while (spms1_midi_writable(PORT) >= 3 && m_serial.available() > 0) {
-#if defined(SPMS1_USE_TEST_SEQUENCER) && defined(SPMS1_SCRIPT)
-      if (g_spms1_script_midi_open) {
-        if (!spms1_script_midi_has_room()) { return; }
-        spms1_script_midi_write(PORT, (uint8_t)m_serial.read());
-        continue;
-      }
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER) && defined(SPMS1_SCRIPT)
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+      if (g_spms1_script_midi_open && !spms1_script_midi_has_room()) { return; }
+      uint8_t b = (uint8_t)m_serial.read();
+      spms1_script_loader_write(PORT, b);
+      spms1_script_midi_write(PORT, b);
+#else  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
       uint8_t b = (uint8_t)m_serial.read();
       spms1_midi_write(PORT, &b, 1);
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
     }
   }
 
@@ -134,6 +134,9 @@ public:
   void transfer_out(ROOM has_room) {
     if (m_out_sent == m_out_size) {
       m_out_size = spms1_midi_read(PORT, m_out, sizeof(m_out));
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+      if (m_out_size == 0) { m_out_size = spms1_script_loader_read(PORT, m_out, sizeof(m_out)); }
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
       m_out_sent = 0;
     }
     while (m_out_sent < m_out_size && has_room() && m_serial.write(m_out[m_out_sent]) == 1) {
@@ -192,9 +195,9 @@ void setup() {
   digitalWrite(23, HIGH);
 #endif  // defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_RASPBERRY_PI_PICO_2)
 
-#if defined(SPMS1_USE_TEST_SEQUENCER)
+#if defined(SPMS1_USE_SCRIPT)
   spms1_sequencer_init();
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER)
+#endif  // defined(SPMS1_USE_SCRIPT)
 }
 
 void loop() {
@@ -212,12 +215,12 @@ void loop() {
   g_uart_midi_port.transfer_out([] { return SPMS1_UART_MIDI_SERIAL.availableForWrite() > 0; });
 #endif  // defined(SPMS1_USE_UART_MIDI)
 
-#if defined(SPMS1_USE_TEST_SEQUENCER)
+#if defined(SPMS1_USE_SCRIPT)
   uint32_t sequencer_start_us = micros();
   spms1_sequencer_run(sequencer_start_us);
   uint32_t sequencer_us = micros() - sequencer_start_us;
   if (sequencer_us > g_sequencer_max_us) { g_sequencer_max_us = sequencer_us; }
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER)
+#endif  // defined(SPMS1_USE_SCRIPT)
 
 #if defined(SPMS1_USE_DEBUG_PRINT)
   static uint8_t s_loop_counter = 0;
@@ -253,14 +256,14 @@ void loop() {
     SPMS1_DEBUG_PRINT_SERIAL.print(status.underruns);
     SPMS1_DEBUG_PRINT_SERIAL.print("  clock ");
     SPMS1_DEBUG_PRINT_SERIAL.print(status.system_clock_khz);
-#if defined(SPMS1_USE_TEST_SEQUENCER)
+#if defined(SPMS1_USE_SCRIPT)
     // 0 while it runs (see g_spms1_sequencer_stopped), and its longest call, in us
-    SPMS1_DEBUG_PRINT_SERIAL.print("  seq ");
+    SPMS1_DEBUG_PRINT_SERIAL.print("  script ");
     SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_sequencer_stopped);
     SPMS1_DEBUG_PRINT_SERIAL.print(" ");
     SPMS1_DEBUG_PRINT_SERIAL.print(g_sequencer_max_us);
     g_sequencer_max_us = 0;
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER)
+#endif  // defined(SPMS1_USE_SCRIPT)
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
     // The name of the patch the synth has (channel 1, as the synth plays), and that of one of the
@@ -284,11 +287,11 @@ void loop() {
     SPMS1_DEBUG_PRINT_SERIAL.print(program_line);
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
-#if defined(SPMS1_USE_TEST_SEQUENCER) && defined(SPMS1_SCRIPT)
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
     SPMS1_DEBUG_PRINT_SERIAL.print("\e[16;1H\e[K> ");
     SPMS1_DEBUG_PRINT_SERIAL.print(spms1_script_last_line());
     SPMS1_DEBUG_PRINT_SERIAL.println();
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER) && defined(SPMS1_SCRIPT)
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
 #if defined(SPMS1_DEBUG_PRINT_USE_USB_SERIAL)
 #if defined(SPMS1_USE_USB_MIDI)
     mutex_enter_blocking(&__usb_mutex);

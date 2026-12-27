@@ -203,8 +203,8 @@ the others. The same phrase in three ways, one of which is built; the output is 
 
 - In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_TEST_SEQUENCER=mrubyc` before it for another), then `--test-sequencer`
 - In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_TEST_SEQUENCER` as well), then `Spms1WebSynth.setSequencer(true)` in the console of the browser
-- In the sketch: uncomment `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino" (off by default). With mruby/c, the default there, it runs a script in
-  place of the phrase (see "Scripts in Ruby" below); for the phrase, choose another `SPMS1_TEST_SEQUENCER_VM` in "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
+- In the sketch: choose `..._NONE` or `..._MRUBY` as `SPMS1_TEST_SEQUENCER_VM` in "spms1_sequencer.h". With mruby/c, the default there, it
+  runs a script in place of the phrase (see "Scripts in Ruby" below). `SPMS1_USE_SCRIPT` in "spms1.ino" turns either on (the default) or off. It runs on core 0; Debug Print adds `script`, 0 while it runs, and its longest call in us
 - mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` of the gem
   ("picoruby-spms1/mrblib/spms1.rb", on "spms1_synth_ruby.c")
 - `sleep_ms` gives the time back, by stopping the VM (mruby/c) or by yielding from the Fiber the script runs in
@@ -249,9 +249,16 @@ editor and, the same script, on core 0 of the device.
   messages still go to the synth by themselves, and so does everything without it, or once the script has ended
 - In the editor: compiled by mrbc of mruby 4.1.1, and run by the mruby/c of the sketch, both in WebAssembly
   ("web/spms1_web_script_*"). Knobs, buttons, LEDs, and Unit 8Angle and Unit ByteSwitch of I2C stand in for the parts
-- In the sketch: put the file that "Save .c" of the editor saves in place of "spms1/spms1_script_bytecode.c", uncomment
-  `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino", and build. The one kept here is of "spms1_script_default.rb", which passes the MIDI on
-  as it is; `sh spms1/sequencer_gen.sh` writes it, with the one of the sequencer
+- On the device: "Send to Device" sends the bytecode by SysEx ("spms1_script_loader.c" has the messages), which core 0 checks (CRC-32, and the
+  version of what a script can call, `SPMS1_SCRIPT_VERSION`), writes to the flash, and runs, from each power-on too
+    - One script, of up to about 32 KB, in the 32 KB below the programs that Save keeps. The synth plays on as it is written
+    - The script stops while a new one is received, as the memory of the VM takes it. One that does not come whole is dropped after 3 seconds, and the
+      one kept runs again
+    - A timer has the script give way to the MIDI every 2 ms, and one that runs out of memory only stops, so that another can always be sent, or
+      the one kept be erased ("Clear Device")
+- Without the editor: put the file that "Save .c" saves in place of "spms1/spms1_script_bytecode.c", uncomment `SPMS1_RUN_BUILT_IN_SCRIPT`
+  in "spms1_sequencer.h", and build. It runs while no script is kept in the flash. The one here is of "spms1_script_default.rb", which passes
+  the MIDI on as it is; `sh spms1/sequencer_gen.sh` writes it, with the one of the sequencer
 - The hardware is in "spms1_script_port.c". A pin that the sketch uses is refused, with an `ArgumentError`
 
 

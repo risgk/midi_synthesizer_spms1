@@ -16,7 +16,9 @@ revised.
     - The gem "picoruby-spms1" (trial) for mruby and mruby/c too, without R2P2: "example/pico_sdk", a program on the Pico SDK
         - One class `SPMS1`, that of the gem, for the sequencer in Ruby too
     - **The Script tab of the editor (trial)**: a script in Ruby that plays the synth, compiled and run in the browser, with the MIDI,
-      and with knobs, buttons and LEDs on the screen; and the same script in the sketch, by "Save .c"
+      and with knobs, buttons and LEDs on the screen
+        - "Send to Device" sends the script by MIDI (SysEx) to the device, which keeps it in the flash and runs it, from each power-on too
+        - The UF2 files contain mruby/c for it (about 54 KB of the flash and of RAM). Without a script sent, the MIDI goes to the synth as before
         - Auto Play is removed: "Phrase" of its examples plays instead
 - v0.17.0 (2026-12-27):
     - Not compatible, for a modified sketch: `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h" ("spms1.ino" before),
