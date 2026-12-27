@@ -7,7 +7,7 @@ revised.
 - Unreleased:
     - The factory program #9, Fat Bass Lead: Bass Lead with Osc 2 and the sub oscillator mixed in, and 49 favorites in the editor;
       a program #1 not saved is this one (Initial before)
-    - Editor: 23 favorites in the default patch, Bass Lead (#8), and Initial (49 before), with the same wiring and sound
+    - Editor: 22 favorites in the default patch, Bass Lead (#8), and Initial (49 before), with the same wiring and sound
     - The gem "picoruby-spms1" (trial) for mruby and mruby/c too, without R2P2: "example/pico_sdk", a program on the Pico SDK
     - Editor: Recall Factory, and Recall of an empty user preset, put on the favorites and the layout of the patch too, as Init and
       the other user presets do (kept before)
