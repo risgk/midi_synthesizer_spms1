@@ -4,7 +4,7 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
-- Unreleased:
+- v0.18.0 (2026-12-28):
     - **The factory program #9, Fat Bass Lead**: Bass Lead with Osc 2 and the sub oscillator mixed in
         - A program #1 not saved is this one (Initial before)
     - **Fewer favorites in the editor**: 22 in Bass Lead (#8) and Initial (49 before), with the same wiring and sound;

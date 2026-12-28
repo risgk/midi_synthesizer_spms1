@@ -437,10 +437,10 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.17.0 | 194060 / 194385 cycles, 1294 us (97%) | 193890 / 194085 cycles, 1293 us (97%) |
+| v0.18.0 | 194017 / 194342 cycles, 1293 us (97%) | 193847 / 194042 cycles, 1292 us (97%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.17.0
-5776 instructions, 9243 cycles, 62 us.
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.18.0
+5784 instructions, 9255 cycles, 62 us.
 
 The estimate is above Debug Print on the device, by about 10%, so the tables here are not what a buffer takes on the device;
 `underruns` there (0 at all of these) says whether one runs over:
