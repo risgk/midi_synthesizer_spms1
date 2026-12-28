@@ -5118,7 +5118,7 @@
   const mixText = (a, b, x) => x <= 0 ? a : x >= 1 ? b : `${b} ${percentText(x)}`;
   const noteName = note => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][note % 12] + (Math.floor(note / 12) - 1);
   const switchText = x => x >= 0.5 ? 'On' : 'Off';
-  const driveText = x => `x${fixed(2 ** (5 * x), 1)}`;
+  const driveText = x => `x${fixed(2 ** (5 * x), 1)} (${signedText(30 * x, 1)} dB)`;
   // An amount, its polarity (doubled) and its switch make one depth: full is what an input of +1.0 is worth at the whole of it
   const depthText = (amount, pol, on, full, digits, unit) => {
     if (on !== null && on < 0.5) return 'Off (Sw)';
@@ -5211,12 +5211,12 @@
     CHORUS_1: {
       MIX: x => mixText('Dry', 'Wet', x),
       RATE: x => hzText(0.48 * 2 ** (10 * x - 5)),
-      DEPTH: x => x <= 0 ? 'None' : `±${fixed(5.25 * x, 2)} ms`,
+      DEPTH: x => x <= 0 ? '5.33 ms' : `5.33 ± ${fixed(5.25 * x, 2)} ms`,
     },
     DELAY_1: {
       MIX: x => x <= 0 ? 'Dry' : x >= 1 ? 'Wet' : `Dry ${percentText(Math.min(1, 2 - 2 * x))}, Wet ${percentText(Math.min(1, 2 * x))}`,
       TIME: x => timeText(Math.max(136 / 48, 340 * x)),
-      FEEDBACK: x => percentText(x / 2),
+      FEEDBACK: x => percentText(x / 2) + (x <= 0 ? '' : ` (${gainText(x / 2)})`),
     },
   };
 
