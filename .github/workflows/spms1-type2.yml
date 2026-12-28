@@ -189,6 +189,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Of the files as they are committed: the build below marks its own
+      - name: Check the marks of the files that the editor loads
+        run: node web/spms1_web_stamp.js --check
+
       - name: Install Emscripten
         run: |
           git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
@@ -423,7 +427,8 @@ jobs:
           git checkout -q -B "$branch" "origin/$branch"
           cp "$RUNNER_TEMP"/uf2/*.uf2 bin/
           cp "$RUNNER_TEMP/web/spms1_web_synth.js" "$RUNNER_TEMP/web/spms1_web_script.js" .
-          git add bin spms1_web_synth.js spms1_web_script.js
+          node web/spms1_web_stamp.js
+          git add bin spms1_web_synth.js spms1_web_script.js spms1_editor.html
           if git diff --cached --quiet; then
             echo "The UF2 files and SPMS-1 Web are unchanged"
             exit 0

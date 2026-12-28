@@ -88,3 +88,4 @@ const header = [
 output = header.split("\n").map((line) => ("// " + line).trimEnd()).join("\n") + "\n\n" + output;
 fs.writeFileSync(OUTPUT, output);
 console.log("Generated: " + OUTPUT + " (" + output.length + " bytes; WebAssembly: mrbc " + mrbc.length + ", mruby/c " + vm.length + " bytes)");
+require("./spms1_web_stamp.js")(path.join(ROOT, "spms1_editor.html"));
