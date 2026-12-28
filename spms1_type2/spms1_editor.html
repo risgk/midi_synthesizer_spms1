@@ -8,7 +8,7 @@
        Open Font License), not as text, so that it is the same in every OS; embedded, so that it needs no file beside the page -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='5'%20fill='%23E0115F'/%3E%3Cg%20fill='none'%20stroke='white'%20stroke-width='3'%20stroke-linejoin='round'%3E%3Cpath%20d='M4.5%2014.5V4.5L9%2010.5L13.5%204.5V14.5M27.2%206.6Q26%204.5%2023%204.5Q18.9%204.5%2018.9%207Q18.9%209.1%2023%209.5Q27.6%209.9%2027.6%2012Q27.6%2014.5%2023%2014.5Q19.6%2014.5%2018.4%2012.4'%20transform='matrix(1%200%200%20.92%200%20.1)'/%3E%3Cpath%20d='M8%2017V25Q8%2027.5%2010.5%2027.5H13M4%2020.5H13M19%2020.6Q19.4%2017.5%2023%2017.5Q27%2017.5%2027%2020.4Q27%2022.6%2019.4%2027.5H28'%20transform='matrix(1%200%200%20.92%200%202.5)'/%3E%3C/g%3E%3C/svg%3E">
   <!-- SPMS-1 Web: the synth itself, built into the editor as "SPMS-1 Web (Built-in)" in MIDI Out (optional) -->
-  <script src="spms1_web_synth.js?v=156f19ae"></script>
+  <script src="spms1_web_synth.js?v=e9785d8c"></script>
   <style>
     :root {
       --primary-color: #E0115F;  /* Ruby, 4.8:1 with white */
@@ -7830,7 +7830,7 @@ end
     scriptEl('status').textContent = 'Loading...';
     scriptRuntime = new Promise((resolve, reject) => {
       const element = document.createElement('script');
-      element.src = 'spms1_web_script.js';
+      element.src = 'spms1_web_script.js?v=2bc7a633';
       element.onload = () => {
         scriptEl('status').textContent = '';
         resolve(window.Spms1WebScript);
