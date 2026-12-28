@@ -4,6 +4,8 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- Unreleased:
+    - The example "8Angle and ByteSwitch" of the Script tab starts and stops with the switch of Unit 8Angle
 - v0.18.0 (2026-12-28):
     - **Scripts in Ruby (trial)**: a script plays the synth, in the browser or on the device (see "Scripts in Ruby" in spms1_development.md)
         - The Script tab of the editor compiles a script and runs it with SPMS-1 Web, with knobs, buttons and LEDs on the screen. Among its
