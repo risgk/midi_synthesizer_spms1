@@ -2,7 +2,10 @@
 TRANSPOSE = 0
 
 # These two start the audio and the MIDI: without them, there is no sound
-synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
 midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
 
 loop do
