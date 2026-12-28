@@ -1,6 +1,6 @@
 ```
-  [MIDI Synthesizer]                                              Date: 2026-12-27                      
-  Model: SPMS-1 (type-2)          MIDI Implementation Chart       Version: 0.17.0                       
+  [MIDI Synthesizer]                                              Date: 2026-12-28                      
+  Model: SPMS-1 (type-2)          MIDI Implementation Chart       Version: 0.18.0                       
 +-------------------------------+---------------+---------------+--------------------------------------+
 | Function...                   | Transmitted   | Recognized    | Remarks                              |
 +-------------------------------+---------------+---------------+--------------------------------------+
@@ -83,7 +83,7 @@
 | Program                       | x             | o             | 0-7: kept (Save), 8-15: factory      |
 | Change       : True #         | ************* | 0-15          |                                      |
 +-------------------------------+---------------+---------------+--------------------------------------+
-| System Exclusive              | x             | o             | Patch and name (see Patching)        |
+| System Exclusive              | x             | o             | Patch, name, editor data (Patching)  |
 +-------------------------------+---------------+---------------+--------------------------------------+
 | System       : Song Pos       | x             | x             |                                      |
 | Common       : Song Sel       | x             | x             |                                      |
@@ -101,8 +101,8 @@
 +-------------------------------+---------------+---------------+--------------------------------------+
 | Notes                         | Control Change 4-124, centered on 64. NRPN is 7-bit, CC 6 only.      |
 |                               | Dump (NRPN 117/6) transmits the patch as the editor sends one: NRPN  |
-|                               | (CC 99, 98 and 6), the CC values and the name (SysEx), by the port   |
-|                               | that it came from (see Patching)                                     |
+|                               | (CC 99, 98 and 6), the CC values, and the name and the editor data   |
+|                               | (SysEx), by the port that it came from (see Patching)                |
 +-------------------------------+----------------------------------------------------------------------+
   Mode 1: Omni On,  Poly          Mode 2: Omni On,  Mono          o: Yes                                
   Mode 3: Omni Off, Poly          Mode 4: Omni Off, Mono          x: No                                 

@@ -6,7 +6,7 @@
  * through PortAudio, loaded at run time, and MIDI comes in through WinMM, CoreMIDI, or the ALSA raw
  * MIDI devices (/dev/snd/midiC*D*).
  *
- *   spms1_sim [--list] [--midi-in N|NAME] [--test-sequencer] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]
+ *   spms1_sim [--list] [--midi-in N|NAME] [--test-phrase] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -53,16 +53,16 @@ static void spms1_flush_to_zero(void) {
 /* ---- MIDI state, the sketch's own ---- */
 
 #include "spms1_synth_host.h"
-/* The sequencer, in C or Ruby (spms1_sequencer.h): one more MIDI input, by the clock of the audio written. */
-#include "spms1_sequencer.h"
-static int g_sequencer;
-static void run_sequencer(double frames, double sample_rate) {
+/* The phrase, in C or Ruby (spms1_script_vm.h): one more MIDI input, by the clock of the audio written. */
+#include "spms1_script_vm.h"
+static int g_phrase;
+static void run_phrase(double frames, double sample_rate) {
   static int reported;
-  if (!g_sequencer) return;
-  spms1_sequencer_run((uint32_t)(uint64_t)(frames * 1e6 / sample_rate));
-  if (g_spms1_sequencer_stopped > 1 && !reported) {
+  if (!g_phrase) return;
+  spms1_script_run((uint32_t)(uint64_t)(frames * 1e6 / sample_rate));
+  if (g_spms1_script_stopped > 1 && !reported) {
     reported = 1;
-    fprintf(stderr, "The sequencer stopped (%d)\n", (int)g_spms1_sequencer_stopped);
+    fprintf(stderr, "The phrase stopped (%d)\n", (int)g_spms1_script_stopped);
   }
 }
 
@@ -513,8 +513,8 @@ int main(int argc, char **argv) {
       return 0;
     } else if (!strcmp(argv[i], "--midi-in") && i + 1 < argc) {
       midi_spec = argv[++i];
-    } else if (!strcmp(argv[i], "--test-sequencer")) {
-      g_sequencer = 1;
+    } else if (!strcmp(argv[i], "--test-phrase")) {
+      g_phrase = 1;
     } else if (!strcmp(argv[i], "--frames") && i + 1 < argc) {
       g_frames = strtoul(argv[++i], NULL, 10);
     } else if (!strcmp(argv[i], "--host") && i + 1 < argc) {
@@ -523,7 +523,7 @@ int main(int argc, char **argv) {
                         !strcmp(h, "ds") ? PA_DIRECTSOUND : !strcmp(h, "alsa") ? PA_ALSA :
                         !strcmp(h, "jack") ? PA_JACK : -1;
     } else {
-      fprintf(stderr, "usage: %s [--list] [--midi-in N|NAME] [--test-sequencer] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]\n", argv[0]);
+      fprintf(stderr, "usage: %s [--list] [--midi-in N|NAME] [--test-phrase] [--frames N] [--host wasapi|mme|ds|alsa|jack|default]\n", argv[0]);
       return 1;
     }
   }
@@ -550,11 +550,11 @@ int main(int argc, char **argv) {
   }
 
   spms1_flush_to_zero();
-  if (g_sequencer) spms1_sequencer_init();
+  if (g_phrase) spms1_script_init();
   Spms1_main();
   for (double frames = 0.0;; frames += (double)g_audio_buffer_words) {
     const char *cls, *msg;
-    run_sequencer(frames, (double)g_sample_rate);
+    run_phrase(frames, (double)g_sample_rate);
     if (spms1_process_buffer(&cls, &msg)) {
       fprintf(stderr, "%s (%s)\n", msg, cls);
       return 1;

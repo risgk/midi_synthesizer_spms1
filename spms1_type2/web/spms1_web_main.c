@@ -35,21 +35,21 @@ EMSCRIPTEN_KEEPALIVE void spms1_web_midi_byte(int byte) {
   spms1_midi_write(SPMS1_MIDI_PORT_USB, &b, 1);
 }
 
-/* ---- The sequencer, in C or Ruby (spms1_sequencer.h): one more MIDI input ---- */
+/* ---- The phrase, in C or Ruby (spms1_script_vm.h): one more MIDI input ---- */
 
-#include "spms1_sequencer.h"
+#include "spms1_script_vm.h"
 
-static int g_sequencer_on;
-static uint32_t g_sequencer_frames;  /* its clock, which stops while it is off */
+static int g_phrase_on;
+static uint32_t g_phrase_frames;  /* its clock, which stops while it is off */
 
 /* Turned off, it stops where it is, with the note it left on let go; turned on again, it goes on. */
-EMSCRIPTEN_KEEPALIVE void spms1_web_sequencer(int on) {
+EMSCRIPTEN_KEEPALIVE void spms1_web_phrase(int on) {
   if (on) {
-    spms1_sequencer_init();  /* the first time only */
-  } else if (g_sequencer_on) {
-    spms1_sequencer_release();
+    spms1_script_init();  /* the first time only */
+  } else if (g_phrase_on) {
+    spms1_script_release();
   }
-  g_sequencer_on = on;
+  g_phrase_on = on;
 }
 
 /* ---- Audio, the sketch's side of the ffi_func interface ---- */
@@ -127,9 +127,9 @@ EMSCRIPTEN_KEEPALIVE void spms1_web_begin_block(int numFrames) {
 EMSCRIPTEN_KEEPALIVE void spms1_web_run(void) {
   Spms1_main();
   for (;;) {
-    if (g_sequencer_on) {
-      spms1_sequencer_run((uint32_t)((uint64_t)g_sequencer_frames * 1000000 / g_sample_rate));
-      g_sequencer_frames += g_audio_buffer_words;
+    if (g_phrase_on) {
+      spms1_script_run((uint32_t)((uint64_t)g_phrase_frames * 1000000 / g_sample_rate));
+      g_phrase_frames += g_audio_buffer_words;
     }
     /* Called directly, not through spms1_process_buffer as the sketch does: Spms1_main_try calls
        the entry through a pointer, which Asyncify, built with asyncify-ignore-indirect

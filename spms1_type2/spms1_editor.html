@@ -8,7 +8,7 @@
        Open Font License), not as text, so that it is the same in every OS; embedded, so that it needs no file beside the page -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='5'%20fill='%23E0115F'/%3E%3Cg%20fill='none'%20stroke='white'%20stroke-width='3'%20stroke-linejoin='round'%3E%3Cpath%20d='M4.5%2014.5V4.5L9%2010.5L13.5%204.5V14.5M27.2%206.6Q26%204.5%2023%204.5Q18.9%204.5%2018.9%207Q18.9%209.1%2023%209.5Q27.6%209.9%2027.6%2012Q27.6%2014.5%2023%2014.5Q19.6%2014.5%2018.4%2012.4'%20transform='matrix(1%200%200%20.92%200%20.1)'/%3E%3Cpath%20d='M8%2017V25Q8%2027.5%2010.5%2027.5H13M4%2020.5H13M19%2020.6Q19.4%2017.5%2023%2017.5Q27%2017.5%2027%2020.4Q27%2022.6%2019.4%2027.5H28'%20transform='matrix(1%200%200%20.92%200%202.5)'/%3E%3C/g%3E%3C/svg%3E">
   <!-- SPMS-1 Web: the synth itself, built into the editor as "SPMS-1 Web (Built-in)" in MIDI Out (optional) -->
-  <script src="spms1_web_synth.js"></script>
+  <script src="spms1_web_synth.js?v=e9785d8c"></script>
   <style>
     :root {
       --primary-color: #E0115F;  /* Ruby, 4.8:1 with white */
@@ -611,6 +611,22 @@
       font-size: 0.95rem;
       font-weight: bold;
     }
+    /* What the value of the slider being moved means, over its thumb */
+    #value-bubble {
+      position: fixed;
+      z-index: 60;
+      max-width: min(320px, calc(100vw - 16px));
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: var(--text-color);
+      color: var(--panel-bg);
+      font-size: 0.8rem;
+      line-height: 1.3;
+      text-align: center;
+      pointer-events: none;
+    }
+    #value-bubble[hidden] { display: none; }
+
     .slider-norm {
       min-width: 48px;
       text-align: right;
@@ -1676,6 +1692,51 @@
       grid-template-rows: 1fr 2fr;
       gap: 10px;
     }
+    /* Script: the script beside what it runs with, the devices and its output; sized as the Scope is. */
+    #tab-script:not([hidden]) {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 16px 16px;
+    }
+    .script-views {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: 12px;
+    }
+    #script-text, .script-output {
+      font-family: ui-monospace, Consolas, Menlo, monospace;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--text-color);
+      tab-size: 2;
+    }
+    #script-text { width: 100%; height: 100%; min-height: 0; resize: none; outline: none; }
+    .script-side { display: flex; flex-direction: column; min-height: 0; }
+    .script-devices { flex: 0 1 auto; max-height: 65%; overflow-y: auto; margin-bottom: 8px; font-size: 0.85rem; }
+    .script-device { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+    .script-device .name { flex: 0 0 5.5em; }
+    .script-device .value { flex: 0 0 3em; text-align: right; font-variant-numeric: tabular-nums; }
+    .script-device input[type="range"] { flex: 1 1 auto; min-width: 0; }
+    .script-device .btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+    .script-device .btn.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+    .script-led { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #888; background: #333; }
+    .script-bits { display: flex; flex-wrap: wrap; gap: 4px; }
+    .script-bits .btn { padding: 4px 9px; }
+    .script-output { flex: 1 1 60px; min-height: 60px; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .script-output .error { color: #c0392b; }
+    #script-status { white-space: normal; }
+    @media (max-width: 800px) {
+      .script-views { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 1fr) auto; }
+      .script-devices { max-height: none; }
+      .script-output { max-height: 160px; }
+    }
     /* The Scope beside the controls (Beside Controls, from 801px): the controls on the left, in two
        columns from 1800px, where each has the 430px a slider row needs, and in one below; the Scope
        on the right, as high as the window leaves above the soft keyboard (fitTabArea), kept in
@@ -1719,11 +1780,12 @@
 <body>
 
 <header>
-  <h1>SPMS-1 (type-2) Editor<span class="version">v0.17.0</span><span class="github-link">(<a href="https://github.com/risgk/midi_synthesizer_spms1" target="_blank" rel="noopener">View on GitHub</a>)</span></h1>
+  <h1>SPMS-1 (type-2) Editor<span class="version">v0.18.0</span><span class="github-link">(<a href="https://github.com/risgk/midi_synthesizer_spms1" target="_blank" rel="noopener">View on GitHub</a>)</span></h1>
   <nav class="tabs">
     <button class="tab-btn active" data-tab="controls">Controls</button>
     <button class="tab-btn" data-tab="patch">Patch</button>
     <button class="tab-btn" data-tab="scope">Scope</button>
+    <button class="tab-btn" data-tab="script">Script</button>
   </nav>
 </header>
 
@@ -1732,6 +1794,7 @@
   <button class="tab-btn active" data-tab="controls">Controls</button>
   <button class="tab-btn" data-tab="patch">Patch</button>
   <button class="tab-btn" data-tab="scope">Scope</button>
+  <button class="tab-btn" data-tab="script">Script</button>
 </nav>
 
 <div class="panel midi-panel">
@@ -1754,7 +1817,7 @@
     </div>
     <div class="midi-btns">
     <button class="btn primary" id="btn-send" title="Send the whole patch again: NRPN and CC values, between Mute on and off. Every change is sent as it is made.">Send Patch</button>
-    <button class="btn" id="btn-get" title="Get the patch that the synth has by MIDI In (NRPN Dump): the NRPN entries, the CC values and the name. Undo goes back (and sends it)">Get Patch</button>
+    <button class="btn" id="btn-get" title="Get the patch that the synth has by MIDI In (NRPN Dump): the NRPN entries, the CC values, the name, and the favorites and the layout saved with it. Undo goes back (and sends it)">Get Patch</button>
     <button class="btn" id="btn-mute" aria-pressed="false" title="Mute the synth (NRPN Mute), to change its patch unheard; turned off, it sounds again about 15 ms later">Mute</button>
     </div>
   </div>
@@ -1838,6 +1901,35 @@
   </div>
 </div>
 
+<div class="panel" id="tab-script" hidden>
+  <div class="scope-bar">
+    <button class="btn primary" id="script-run" title="Compile the script, and run it on mruby/c in the browser, in place of the one that runs. Ctrl+Enter in the script">Run</button>
+    <button class="btn" id="script-stop" title="Stop the script, and the notes that it left on" disabled>Stop</button>
+    <div class="form-group">
+      <label for="script-example">Examples</label>
+      <select id="script-example" title="Put an example in place of the script (Ctrl+Z in the script brings it back)"></select>
+    </div>
+    <button class="btn" id="script-save" title="Save the script to a file, script.rb">Save .rb</button>
+    <button class="btn" id="script-load" title="Load a script from a file, in place of this one">Load .rb</button>
+    <input type="file" id="script-file" accept=".rb,text/plain" hidden>
+    <button class="btn" id="script-save-mrb" title="Compile the script, with the classes it uses, and save the bytecode to a file, script.mrb">Save .mrb</button>
+    <button class="btn" id="script-save-c" title="Compile the script, and save the bytecode as the C source spms1_script_bytecode.c, for the sketch: put it in the folder spms1 in place of the one there, uncomment SPMS1_RUN_BUILT_IN_SCRIPT in spms1_script_vm.h, and build (Send to Device needs no build)">Save .c</button>
+    <button class="btn" id="script-send" title="Compile the script, send it to the device by MIDI (SysEx), keep it in the flash there, and run it. It runs again from each power-on. MIDI In and MIDI Out of the device are needed">Send to Device</button>
+    <button class="btn" id="script-clear" title="Stop the script of the device, and erase it from the flash there">Clear Device</button>
+    <button class="btn" id="script-check" title="Show what the script of the device does, and the last line that it printed">Check Device</button>
+    <span class="scope-status" id="script-status" role="status"></span>
+  </div>
+  <div class="script-views">
+    <textarea id="script-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Script, in Ruby"></textarea>
+    <div class="script-side">
+      <div class="field-label">Devices</div>
+      <div class="script-devices" id="script-devices"></div>
+      <div class="field-label">Output</div>
+      <pre class="script-output" id="script-output" tabindex="0" aria-label="Output of the script"></pre>
+    </div>
+  </div>
+</div>
+
 <div class="app" id="tab-patch" hidden>
   <div class="canvas-panel" id="canvas">
     <div class="world" id="world">
@@ -1879,7 +1971,7 @@
         <button class="btn" id="btn-init" title="Put Initial, a neutral patch to start from: Osc 1's sawtooth, the filters open, no effects. The synth's first sound is Bass Lead, Recall Factory #8 (Presets)">Init</button>
       </div>
       <div class="btn-row device-row" style="margin-top: 6px;">
-        <select id="device-program" aria-label="Program" title="The program of the synth that Program Change puts on, and, of #0-7, that Save to Device and Clear act on; #8 is a factory program. The synth loads #0 at power-up, or #8 while #0 is not saved; a program not saved is the factory program 8 above it, or Initial while there is none"></select>
+        <select id="device-program" aria-label="Program" title="The program of the synth that Program Change puts on, and, of #0-7, that Save to Device and Clear act on; #8 and #9 are factory programs. The synth loads #0 at power-up, or #8 while #0 is not saved; a program not saved is the factory program 8 above it, or Initial while there is none"></select>
         <button class="btn" id="btn-save-device" title="Keep the patch in the synth's flash as the program selected (NRPN Program and Save, between Mute on and off), in place of the one kept there, and in the browser as the user preset of the same number. The sound stops for about 0.1 s.">Save to Device</button>
         <button class="btn" id="btn-clear-device" title="Make the program selected not kept in the synth's flash (NRPN Program and Clear, between Mute on and off): a Program Change to it then puts the factory program 8 above it on, or Initial while there is none: with #0 cleared, #8, which the synth then starts with too. The user preset of the number is kept, no longer as on the synth. The sound stops for about 0.1 s.">Clear</button>
         <button class="btn" id="btn-pc-device" title="Send Program Change: the synth puts the program selected on (for one not saved, the factory program 8 above it, or Initial while there is none), fading the sound out and in (wait about 30 ms before sending CCs or NRPN). A factory program is shown here as the synth has it, and so is one that Save to Device saved from here: the user preset of the number, which it wrote too; otherwise the patch shown stays as it is, the changes made here go to that program, and Send Patch puts the patch shown on the synth. Get Patch gets the program put back, as the synth has it.">Program Change</button>
@@ -1956,7 +2048,6 @@
     <button class="btn" id="kbd-oct-up" title="Octave Up">&#9654;</button>
     <span class="kbd-hint">PC Keys: A - K (A = <span id="kbd-hint-octave">C4</span>), Z / X</span>
     <button class="btn kbd-hold" id="kbd-hold" aria-pressed="false" title="The key released keeps its note on, until Hold is turned off">Hold</button>
-    <button class="btn kbd-hold" id="kbd-sequencer" aria-pressed="false" hidden title="A sequencer, playing SPMS-1 Web, merged with the MIDI sent to it">Auto Play</button>
     <button class="btn kbd-panic" id="kbd-panic" title="All Sound Off, Pitch Bend to the center, and the keys held let go">Panic</button>
   </div>
   <div class="keyboard-frame">
@@ -2078,17 +2169,17 @@
     ],
     controls: [
       {"entry":0,"module":"PITCH_1","key":"GLIDE","label":"Glide","bipolar":false,"cc":5,"value":4,"controller":false,"performance":false,"favorite":true,"slots":[["PITCH_1_GLIDE","Glide",false]]},
-      {"entry":1,"module":"PITCH_1","key":"OUT_1_GLIDE_SW","label":"Out 1 Glide Sw","bipolar":false,"cc":34,"value":124,"controller":false,"performance":false,"hint":"Off/On","favorite":true,"slots":[["PITCH_1_OUT_1_GLIDE_SW","Out 1 Glide Sw",false]]},
-      {"entry":2,"module":"PITCH_1","key":"OUT_2_GLIDE_SW","label":"Out 2 Glide Sw","bipolar":false,"cc":34,"value":124,"controller":false,"performance":false,"hint":"Off/On","favorite":true,"slots":[["PITCH_1_OUT_2_GLIDE_SW","Out 2 Glide Sw",false]]},
+      {"entry":1,"module":"PITCH_1","key":"OUT_1_GLIDE_SW","label":"Out 1 Glide Sw","bipolar":false,"cc":34,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["PITCH_1_OUT_1_GLIDE_SW","Out 1 Glide Sw",false]]},
+      {"entry":2,"module":"PITCH_1","key":"OUT_2_GLIDE_SW","label":"Out 2 Glide Sw","bipolar":false,"cc":34,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["PITCH_1_OUT_2_GLIDE_SW","Out 2 Glide Sw",false]]},
       {"entry":3,"module":"PITCH_1","key":"BEND_AMT","label":"Bend Amt","bipolar":false,"cc":57,"value":28,"controller":false,"performance":false,"hint":"Bend Range","favorite":true,"slots":[["PITCH_1_BEND_AMT","Bend Amt",false]]},
       {"entry":4,"module":"PITCH_1","key":"BEND_POL","label":"Bend Pol","bipolar":true,"cc":0,"value":124,"controller":false,"performance":false,"hint":"− to +","slots":[["PITCH_1_BEND_POL","Bend Pol",true]]},
-      {"entry":5,"module":"PITCH_1","key":"OUT_1_BEND_SW","label":"Out 1 Bend Sw","bipolar":false,"cc":119,"value":124,"controller":false,"performance":false,"hint":"Off/On","favorite":true,"slots":[["PITCH_1_OUT_1_BEND_SW","Out 1 Bend Sw",false]]},
+      {"entry":5,"module":"PITCH_1","key":"OUT_1_BEND_SW","label":"Out 1 Bend Sw","bipolar":false,"cc":119,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["PITCH_1_OUT_1_BEND_SW","Out 1 Bend Sw",false]]},
       {"entry":6,"module":"PITCH_1","key":"OUT_2_BEND_SW","label":"Out 2 Bend Sw","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["PITCH_1_OUT_2_BEND_SW","Out 2 Bend Sw",false]]},
-      {"entry":7,"module":"PITCH_1","key":"STRETCH","label":"Stretch","bipolar":false,"cc":22,"value":4,"controller":false,"performance":false,"hint":"x1 to x2","favorite":true,"slots":[["PITCH_1_STRETCH","Stretch",false]]},
+      {"entry":7,"module":"PITCH_1","key":"STRETCH","label":"Stretch","bipolar":false,"cc":22,"value":4,"controller":false,"performance":false,"hint":"x1 to x2","slots":[["PITCH_1_STRETCH","Stretch",false]]},
       {"entry":8,"module":"EG_1","key":"ATTACK","label":"Attack","bipolar":false,"cc":73,"value":4,"controller":false,"performance":false,"hint":"Time","favorite":true,"slots":[["EG_1_ATTACK","Attack",false]]},
       {"entry":9,"module":"EG_1","key":"DECAY","label":"Decay","bipolar":false,"cc":75,"value":88,"controller":false,"performance":false,"hint":"Time","favorite":true,"slots":[["EG_1_DECAY","Decay",false]]},
       {"entry":10,"module":"EG_1","key":"SUSTAIN","label":"Sustain","bipolar":false,"cc":30,"value":124,"controller":false,"performance":false,"hint":"Level","favorite":true,"slots":[["EG_1_SUSTAIN","Sustain",false]]},
-      {"entry":11,"module":"EG_1","key":"RELEASE_SW","label":"Release Sw","bipolar":false,"cc":105,"value":124,"controller":false,"performance":false,"hint":"Off/On","favorite":true,"slots":[["EG_1_RELEASE_SW","Release Sw",false]]},
+      {"entry":11,"module":"EG_1","key":"RELEASE_SW","label":"Release Sw","bipolar":false,"cc":105,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["EG_1_RELEASE_SW","Release Sw",false]]},
       {"entry":12,"module":"EG_1","key":"LEVEL","label":"Level","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"slots":[["EG_1_LEVEL","Level",false]]},
       {"entry":13,"module":"EG_2","key":"ATTACK","label":"Attack","bipolar":false,"cc":52,"value":4,"controller":false,"performance":false,"hint":"Time","slots":[["EG_2_ATTACK","Attack",false]]},
       {"entry":14,"module":"EG_2","key":"DECAY","label":"Decay","bipolar":false,"cc":53,"value":4,"controller":false,"performance":false,"hint":"Time","slots":[["EG_2_DECAY","Decay",false]]},
@@ -2100,7 +2191,7 @@
       {"entry":20,"module":"LFO_1","key":"LEVEL","label":"Level","bipolar":false,"cc":45,"value":124,"controller":false,"performance":false,"favorite":true,"slots":[["LFO_1_LEVEL","Level",false]]},
       {"entry":21,"module":"LFO_1","key":"RATE_MOD_AMT","label":"Rate Mod Amt","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"hintInputs":["RATE_MOD_IN"],"slots":[["LFO_1_RATE_MOD_AMT","Rate Mod Amt",false]]},
       {"entry":22,"module":"LFO_1","key":"LEVEL_MOD_AMT","label":"Level Mod Amt","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"hintInputs":["LEVEL_MOD_IN"],"slots":[["LFO_1_LEVEL_MOD_AMT","Level Mod Amt",false]]},
-      {"entry":23,"module":"LFO_1","key":"RESET_SW","label":"Reset Sw","bipolar":false,"cc":113,"value":4,"controller":false,"performance":false,"hint":"Off/On","favorite":true,"slots":[["LFO_1_RESET_SW","Reset Sw",false]]},
+      {"entry":23,"module":"LFO_1","key":"RESET_SW","label":"Reset Sw","bipolar":false,"cc":113,"value":4,"controller":false,"performance":false,"hint":"Off/On","slots":[["LFO_1_RESET_SW","Reset Sw",false]]},
       {"entry":24,"module":"MIXER_1","key":"LEVEL_1","label":"Level 1","bipolar":false,"cc":0,"value":4,"controller":false,"performance":false,"hintInputs":["IN_1"],"slots":[["MIXER_1_LEVEL_1","Level 1",false]]},
       {"entry":25,"module":"MIXER_1","key":"LEVEL_2","label":"Level 2","bipolar":false,"cc":0,"value":4,"controller":false,"performance":false,"hintInputs":["IN_2"],"slots":[["MIXER_1_LEVEL_2","Level 2",false]]},
       {"entry":26,"module":"MIXER_1","key":"LEVEL_3","label":"Level 3","bipolar":false,"cc":0,"value":4,"controller":false,"performance":false,"hintInputs":["IN_3"],"slots":[["MIXER_1_LEVEL_3","Level 3",false]]},
@@ -2110,37 +2201,37 @@
       {"entry":30,"module":"OSC_1","key":"PW","label":"PW","bipolar":true,"cc":47,"value":64,"controller":false,"performance":false,"hint":"0% to 100%","favorite":true,"slots":[["OSC_1_PW","PW",true]]},
       {"entry":31,"module":"OSC_1","key":"PITCH_COARSE","label":"Pitch Coarse","bipolar":true,"cc":0,"value":64,"controller":false,"performance":false,"hint":"±60 Semi","slots":[["OSC_1_PITCH_COARSE","Pitch Coarse",true]]},
       {"entry":32,"module":"OSC_1","key":"PITCH_FINE","label":"Pitch Fine","bipolar":true,"cc":0,"value":64,"controller":false,"performance":false,"hint":"±50 Cent","slots":[["OSC_1_PITCH_FINE","Pitch Fine",true]]},
-      {"entry":33,"module":"OSC_1","key":"PITCH_MOD_1_AMT","label":"Pitch Mod 1 Amt","bipolar":false,"cc":89,"value":4,"controller":false,"performance":false,"hintInputs":["PITCH_MOD_1_IN"],"favorite":true,"slots":[["OSC_1_PITCH_MOD_1_AMT","Pitch Mod 1 Amt",false]]},
+      {"entry":33,"module":"OSC_1","key":"PITCH_MOD_1_AMT","label":"Pitch Mod 1 Amt","bipolar":false,"cc":89,"value":4,"controller":false,"performance":false,"hintInputs":["PITCH_MOD_1_IN"],"slots":[["OSC_1_PITCH_MOD_1_AMT","Pitch Mod 1 Amt",false]]},
       {"entry":34,"module":"OSC_1","key":"PITCH_MOD_1_POL","label":"Pitch Mod 1 Pol","bipolar":true,"cc":0,"value":76,"controller":false,"performance":false,"hint":"− to +","slots":[["OSC_1_PITCH_MOD_1_POL","Pitch Mod 1 Pol",true]]},
-      {"entry":35,"module":"OSC_1","key":"PITCH_MOD_1_SW","label":"Pitch Mod 1 Sw","bipolar":false,"cc":118,"value":124,"controller":false,"performance":false,"hint":"Off/On","favorite":true,"slots":[["OSC_1_PITCH_MOD_1_SW","Pitch Mod 1 Sw",false]]},
+      {"entry":35,"module":"OSC_1","key":"PITCH_MOD_1_SW","label":"Pitch Mod 1 Sw","bipolar":false,"cc":118,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["OSC_1_PITCH_MOD_1_SW","Pitch Mod 1 Sw",false]]},
       {"entry":36,"module":"OSC_1","key":"PITCH_MOD_2_AMT","label":"Pitch Mod 2 Amt","bipolar":false,"cc":13,"value":4,"controller":false,"performance":false,"hintInputs":["PITCH_MOD_2_IN"],"favorite":true,"slots":[["OSC_1_PITCH_MOD_2_AMT","Pitch Mod 2 Amt",false]]},
       {"entry":37,"module":"OSC_1","key":"PITCH_MOD_2_POL","label":"Pitch Mod 2 Pol","bipolar":true,"cc":0,"value":76,"controller":false,"performance":false,"hint":"− to +","slots":[["OSC_1_PITCH_MOD_2_POL","Pitch Mod 2 Pol",true]]},
       {"entry":38,"module":"OSC_1","key":"PITCH_MOD_2_SW","label":"Pitch Mod 2 Sw","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["OSC_1_PITCH_MOD_2_SW","Pitch Mod 2 Sw",false]]},
-      {"entry":39,"module":"OSC_1","key":"PW_MOD_1_AMT","label":"PW Mod 1 Amt","bipolar":false,"cc":8,"value":4,"controller":false,"performance":false,"hintInputs":["PW_MOD_1_IN"],"favorite":true,"slots":[["OSC_1_PW_MOD_1_AMT","PW Mod 1 Amt",false]]},
+      {"entry":39,"module":"OSC_1","key":"PW_MOD_1_AMT","label":"PW Mod 1 Amt","bipolar":false,"cc":8,"value":4,"controller":false,"performance":false,"hintInputs":["PW_MOD_1_IN"],"slots":[["OSC_1_PW_MOD_1_AMT","PW Mod 1 Amt",false]]},
       {"entry":40,"module":"OSC_1","key":"PW_MOD_1_POL","label":"PW Mod 1 Pol","bipolar":true,"cc":0,"value":124,"controller":false,"performance":false,"hint":"− to +","slots":[["OSC_1_PW_MOD_1_POL","PW Mod 1 Pol",true]]},
       {"entry":41,"module":"OSC_1","key":"PW_MOD_2_AMT","label":"PW Mod 2 Amt","bipolar":false,"cc":103,"value":4,"controller":false,"performance":false,"hintInputs":["PW_MOD_2_IN"],"favorite":true,"slots":[["OSC_1_PW_MOD_2_AMT","PW Mod 2 Amt",false]]},
       {"entry":42,"module":"OSC_1","key":"PW_MOD_2_POL","label":"PW Mod 2 Pol","bipolar":true,"cc":0,"value":124,"controller":false,"performance":false,"hint":"− to +","slots":[["OSC_1_PW_MOD_2_POL","PW Mod 2 Pol",true]]},
-      {"entry":43,"module":"OSC_2","key":"WAVE","label":"Wave","bipolar":false,"cc":104,"value":4,"controller":false,"performance":false,"hint":"Saw to Pulse","favorite":true,"slots":[["OSC_2_WAVE","Wave",false]]},
+      {"entry":43,"module":"OSC_2","key":"WAVE","label":"Wave","bipolar":false,"cc":104,"value":4,"controller":false,"performance":false,"hint":"Saw to Pulse","slots":[["OSC_2_WAVE","Wave",false]]},
       {"entry":44,"module":"OSC_2","key":"PW","label":"PW","bipolar":true,"cc":0,"value":64,"controller":false,"performance":false,"hint":"0% to 100%","slots":[["OSC_2_PW","PW",true]]},
-      {"entry":45,"module":"OSC_2","key":"PITCH_COARSE","label":"Pitch Coarse","bipolar":true,"cc":85,"value":64,"controller":false,"performance":false,"hint":"±60 Semi","favorite":true,"slots":[["OSC_2_PITCH_COARSE","Pitch Coarse",true]]},
-      {"entry":46,"module":"OSC_2","key":"PITCH_FINE","label":"Pitch Fine","bipolar":true,"cc":76,"value":76,"controller":false,"performance":false,"hint":"±50 Cent","favorite":true,"slots":[["OSC_2_PITCH_FINE","Pitch Fine",true]]},
-      {"entry":47,"module":"OSC_2","key":"PITCH_MOD_1_AMT","label":"Pitch Mod 1 Amt","bipolar":false,"cc":89,"value":4,"controller":false,"performance":false,"hintInputs":["PITCH_MOD_1_IN"],"favorite":true,"slots":[["OSC_2_PITCH_MOD_1_AMT","Pitch Mod 1 Amt",false]]},
+      {"entry":45,"module":"OSC_2","key":"PITCH_COARSE","label":"Pitch Coarse","bipolar":true,"cc":85,"value":64,"controller":false,"performance":false,"hint":"±60 Semi","slots":[["OSC_2_PITCH_COARSE","Pitch Coarse",true]]},
+      {"entry":46,"module":"OSC_2","key":"PITCH_FINE","label":"Pitch Fine","bipolar":true,"cc":76,"value":76,"controller":false,"performance":false,"hint":"±50 Cent","slots":[["OSC_2_PITCH_FINE","Pitch Fine",true]]},
+      {"entry":47,"module":"OSC_2","key":"PITCH_MOD_1_AMT","label":"Pitch Mod 1 Amt","bipolar":false,"cc":89,"value":4,"controller":false,"performance":false,"hintInputs":["PITCH_MOD_1_IN"],"slots":[["OSC_2_PITCH_MOD_1_AMT","Pitch Mod 1 Amt",false]]},
       {"entry":48,"module":"OSC_2","key":"PITCH_MOD_1_POL","label":"Pitch Mod 1 Pol","bipolar":true,"cc":0,"value":76,"controller":false,"performance":false,"hint":"− to +","slots":[["OSC_2_PITCH_MOD_1_POL","Pitch Mod 1 Pol",true]]},
       {"entry":49,"module":"OSC_2","key":"PITCH_MOD_1_SW","label":"Pitch Mod 1 Sw","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["OSC_2_PITCH_MOD_1_SW","Pitch Mod 1 Sw",false]]},
-      {"entry":50,"module":"OSC_2","key":"PITCH_MOD_2_AMT","label":"Pitch Mod 2 Amt","bipolar":false,"cc":13,"value":4,"controller":false,"performance":false,"hintInputs":["PITCH_MOD_2_IN"],"favorite":true,"slots":[["OSC_2_PITCH_MOD_2_AMT","Pitch Mod 2 Amt",false]]},
+      {"entry":50,"module":"OSC_2","key":"PITCH_MOD_2_AMT","label":"Pitch Mod 2 Amt","bipolar":false,"cc":13,"value":4,"controller":false,"performance":false,"hintInputs":["PITCH_MOD_2_IN"],"slots":[["OSC_2_PITCH_MOD_2_AMT","Pitch Mod 2 Amt",false]]},
       {"entry":51,"module":"OSC_2","key":"PITCH_MOD_2_POL","label":"Pitch Mod 2 Pol","bipolar":true,"cc":0,"value":76,"controller":false,"performance":false,"hint":"− to +","slots":[["OSC_2_PITCH_MOD_2_POL","Pitch Mod 2 Pol",true]]},
       {"entry":52,"module":"OSC_2","key":"PITCH_MOD_2_SW","label":"Pitch Mod 2 Sw","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["OSC_2_PITCH_MOD_2_SW","Pitch Mod 2 Sw",false]]},
       {"entry":53,"module":"OSC_2","key":"PW_MOD_1_AMT","label":"PW Mod 1 Amt","bipolar":false,"cc":0,"value":4,"controller":false,"performance":false,"hintInputs":["PW_MOD_1_IN"],"slots":[["OSC_2_PW_MOD_1_AMT","PW Mod 1 Amt",false]]},
       {"entry":54,"module":"OSC_2","key":"PW_MOD_1_POL","label":"PW Mod 1 Pol","bipolar":true,"cc":0,"value":124,"controller":false,"performance":false,"hint":"− to +","slots":[["OSC_2_PW_MOD_1_POL","PW Mod 1 Pol",true]]},
       {"entry":55,"module":"OSC_2","key":"PW_MOD_2_AMT","label":"PW Mod 2 Amt","bipolar":false,"cc":0,"value":4,"controller":false,"performance":false,"hintInputs":["PW_MOD_2_IN"],"slots":[["OSC_2_PW_MOD_2_AMT","PW Mod 2 Amt",false]]},
       {"entry":56,"module":"OSC_2","key":"PW_MOD_2_POL","label":"PW Mod 2 Pol","bipolar":true,"cc":0,"value":124,"controller":false,"performance":false,"hint":"− to +","slots":[["OSC_2_PW_MOD_2_POL","PW Mod 2 Pol",true]]},
-      {"entry":57,"module":"OSC_2","key":"SYNC_SW","label":"Sync Sw","bipolar":false,"cc":112,"value":4,"controller":false,"performance":false,"hint":"Off/On","favorite":true,"slots":[["OSC_2_SYNC_SW","Sync Sw",false]]},
-      {"entry":58,"module":"NOISE_1","key":"COLOR","label":"Color","bipolar":false,"cc":115,"value":4,"controller":false,"performance":false,"hint":"White to Red","favorite":true,"slots":[["NOISE_1_COLOR","Color",false]]},
+      {"entry":57,"module":"OSC_2","key":"SYNC_SW","label":"Sync Sw","bipolar":false,"cc":112,"value":4,"controller":false,"performance":false,"hint":"Off/On","slots":[["OSC_2_SYNC_SW","Sync Sw",false]]},
+      {"entry":58,"module":"NOISE_1","key":"COLOR","label":"Color","bipolar":false,"cc":115,"value":4,"controller":false,"performance":false,"hint":"White to Red","slots":[["NOISE_1_COLOR","Color",false]]},
       {"entry":59,"module":"NOISE_1","key":"LEVEL","label":"Level","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"slots":[["NOISE_1_LEVEL","Level",false]]},
-      {"entry":60,"module":"MIXER_2","key":"LEVEL_1","label":"Level 1","bipolar":false,"cc":42,"value":64,"controller":false,"performance":false,"hintInputs":["IN_1"],"favorite":true,"slots":[["MIXER_2_LEVEL_1","Level 1",false]]},
-      {"entry":61,"module":"MIXER_2","key":"LEVEL_2","label":"Level 2","bipolar":false,"cc":20,"value":4,"controller":false,"performance":false,"hintInputs":["IN_2"],"favorite":true,"slots":[["MIXER_2_LEVEL_2","Level 2",false]]},
-      {"entry":62,"module":"MIXER_2","key":"LEVEL_3","label":"Level 3","bipolar":false,"cc":21,"value":4,"controller":false,"performance":false,"hintInputs":["IN_3"],"favorite":true,"slots":[["MIXER_2_LEVEL_3","Level 3",false]]},
-      {"entry":63,"module":"MIXER_2","key":"LEVEL_4","label":"Level 4","bipolar":false,"cc":23,"value":4,"controller":false,"performance":false,"hintInputs":["IN_4"],"favorite":true,"slots":[["MIXER_2_LEVEL_4","Level 4",false]]},
+      {"entry":60,"module":"MIXER_2","key":"LEVEL_1","label":"Level 1","bipolar":false,"cc":42,"value":64,"controller":false,"performance":false,"hintInputs":["IN_1"],"slots":[["MIXER_2_LEVEL_1","Level 1",false]]},
+      {"entry":61,"module":"MIXER_2","key":"LEVEL_2","label":"Level 2","bipolar":false,"cc":20,"value":4,"controller":false,"performance":false,"hintInputs":["IN_2"],"slots":[["MIXER_2_LEVEL_2","Level 2",false]]},
+      {"entry":62,"module":"MIXER_2","key":"LEVEL_3","label":"Level 3","bipolar":false,"cc":21,"value":4,"controller":false,"performance":false,"hintInputs":["IN_3"],"slots":[["MIXER_2_LEVEL_3","Level 3",false]]},
+      {"entry":63,"module":"MIXER_2","key":"LEVEL_4","label":"Level 4","bipolar":false,"cc":23,"value":4,"controller":false,"performance":false,"hintInputs":["IN_4"],"slots":[["MIXER_2_LEVEL_4","Level 4",false]]},
       {"entry":64,"module":"MIXER_2","key":"OUT_LEVEL","label":"Out Level","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"slots":[["MIXER_2_OUT_LEVEL","Out Level",false]]},
       {"entry":65,"module":"FILTER_1","key":"MODE","label":"Mode","bipolar":false,"cc":39,"value":4,"controller":false,"performance":false,"hint":"LP BR HP BP LP","slots":[["FILTER_1_MODE","Mode",false]]},
       {"entry":66,"module":"FILTER_1","key":"CUTOFF","label":"Cutoff","bipolar":false,"cc":74,"value":88,"controller":false,"performance":false,"slots":[["FILTER_1_CUTOFF","Cutoff",false]]},
@@ -2154,29 +2245,29 @@
       {"entry":74,"module":"FILTER_1","key":"MOD_1_POL","label":"Mod 1 Pol","bipolar":true,"cc":117,"value":124,"controller":false,"performance":false,"hint":"− to +","slots":[["FILTER_1_MOD_1_POL","Mod 1 Pol",true]]},
       {"entry":75,"module":"FILTER_1","key":"MOD_2_AMT","label":"Mod 2 Amt","bipolar":false,"cc":25,"value":4,"controller":false,"performance":false,"hintInputs":["MOD_2_IN"],"slots":[["FILTER_1_MOD_2_AMT","Mod 2 Amt",false]]},
       {"entry":76,"module":"FILTER_1","key":"MOD_2_POL","label":"Mod 2 Pol","bipolar":true,"cc":0,"value":76,"controller":false,"performance":false,"hint":"− to +","slots":[["FILTER_1_MOD_2_POL","Mod 2 Pol",true]]},
-      {"entry":77,"module":"FILTER_2","key":"MODE","label":"Mode","bipolar":false,"cc":39,"value":4,"controller":false,"performance":false,"hint":"LP BR HP BP LP","favorite":true,"slots":[["FILTER_2_MODE","Mode",false]]},
+      {"entry":77,"module":"FILTER_2","key":"MODE","label":"Mode","bipolar":false,"cc":39,"value":4,"controller":false,"performance":false,"hint":"LP BR HP BP LP","slots":[["FILTER_2_MODE","Mode",false]]},
       {"entry":78,"module":"FILTER_2","key":"CUTOFF","label":"Cutoff","bipolar":false,"cc":74,"value":88,"controller":false,"performance":false,"favorite":true,"slots":[["FILTER_2_CUTOFF","Cutoff",false]]},
       {"entry":79,"module":"FILTER_2","key":"RESONANCE","label":"Resonance","bipolar":false,"cc":71,"value":64,"controller":false,"performance":false,"favorite":true,"slots":[["FILTER_2_RESONANCE","Resonance",false]]},
-      {"entry":80,"module":"FILTER_2","key":"DRIVE","label":"Drive","bipolar":false,"cc":31,"value":4,"controller":false,"performance":false,"hint":"x1 to x32","favorite":true,"slots":[["FILTER_2_DRIVE","Drive",false]]},
+      {"entry":80,"module":"FILTER_2","key":"DRIVE","label":"Drive","bipolar":false,"cc":31,"value":4,"controller":false,"performance":false,"hint":"x1 to x32","slots":[["FILTER_2_DRIVE","Drive",false]]},
       {"entry":81,"module":"FILTER_2","key":"GAIN_1","label":"Gain 1","bipolar":false,"cc":0,"value":4,"controller":false,"performance":false,"hintInputs":["AUDIO_IN_1"],"slots":[["FILTER_2_GAIN_1","Gain 1",false]]},
       {"entry":82,"module":"FILTER_2","key":"GAIN_2","label":"Gain 2","bipolar":false,"cc":0,"value":64,"controller":false,"performance":false,"hintInputs":["AUDIO_IN_2"],"slots":[["FILTER_2_GAIN_2","Gain 2",false]]},
       {"entry":83,"module":"FILTER_2","key":"PITCH_AMT","label":"Pitch Amt","bipolar":false,"cc":9,"value":4,"controller":false,"performance":false,"hintInputs":["PITCH_IN"],"favorite":true,"slots":[["FILTER_2_PITCH_AMT","Pitch Amt",false]]},
       {"entry":84,"module":"FILTER_2","key":"PITCH_POL","label":"Pitch Pol","bipolar":true,"cc":0,"value":124,"controller":false,"performance":false,"hint":"− to +","slots":[["FILTER_2_PITCH_POL","Pitch Pol",true]]},
       {"entry":85,"module":"FILTER_2","key":"MOD_1_AMT","label":"Mod 1 Amt","bipolar":false,"cc":24,"value":28,"controller":false,"performance":false,"hintInputs":["MOD_1_IN"],"favorite":true,"slots":[["FILTER_2_MOD_1_AMT","Mod 1 Amt",false]]},
-      {"entry":86,"module":"FILTER_2","key":"MOD_1_POL","label":"Mod 1 Pol","bipolar":true,"cc":117,"value":124,"controller":false,"performance":false,"hint":"− to +","favorite":true,"slots":[["FILTER_2_MOD_1_POL","Mod 1 Pol",true]]},
+      {"entry":86,"module":"FILTER_2","key":"MOD_1_POL","label":"Mod 1 Pol","bipolar":true,"cc":117,"value":124,"controller":false,"performance":false,"hint":"− to +","slots":[["FILTER_2_MOD_1_POL","Mod 1 Pol",true]]},
       {"entry":87,"module":"FILTER_2","key":"MOD_2_AMT","label":"Mod 2 Amt","bipolar":false,"cc":25,"value":4,"controller":false,"performance":false,"hintInputs":["MOD_2_IN"],"favorite":true,"slots":[["FILTER_2_MOD_2_AMT","Mod 2 Amt",false]]},
       {"entry":88,"module":"FILTER_2","key":"MOD_2_POL","label":"Mod 2 Pol","bipolar":true,"cc":0,"value":76,"controller":false,"performance":false,"hint":"− to +","slots":[["FILTER_2_MOD_2_POL","Mod 2 Pol",true]]},
       {"entry":89,"module":"AMP_1","key":"GAIN_1","label":"Gain 1","bipolar":false,"cc":0,"value":4,"controller":false,"performance":false,"hintInputs":["AUDIO_IN_1"],"slots":[["AMP_1_GAIN_1","Gain 1",false]]},
       {"entry":90,"module":"AMP_1","key":"GAIN_2","label":"Gain 2","bipolar":false,"cc":15,"value":46,"controller":false,"performance":false,"hintInputs":["AUDIO_IN_2"],"favorite":true,"slots":[["AMP_1_GAIN_2","Gain 2",false]]},
       {"entry":91,"module":"AMP_1","key":"DISTORTION","label":"Distortion","bipolar":false,"cc":95,"value":4,"controller":false,"performance":false,"hint":"x1 to x32","favorite":true,"slots":[["AMP_1_DISTORTION","Distortion",false]]},
-      {"entry":92,"module":"AMP_1","key":"MOD_1_2_MIX","label":"Mod 1/2 Mix","bipolar":false,"cc":36,"value":4,"controller":false,"performance":false,"hintInputs":["MOD_1_IN","MOD_2_IN"],"favorite":true,"slots":[["AMP_1_MOD_1_2_MIX","Mod 1/2 Mix",false]]},
+      {"entry":92,"module":"AMP_1","key":"MOD_1_2_MIX","label":"Mod 1/2 Mix","bipolar":false,"cc":36,"value":4,"controller":false,"performance":false,"hintInputs":["MOD_1_IN","MOD_2_IN"],"slots":[["AMP_1_MOD_1_2_MIX","Mod 1/2 Mix",false]]},
       {"entry":93,"module":"AMP_1","key":"LIMITER_SW","label":"Limiter Sw","bipolar":false,"cc":0,"value":124,"controller":false,"performance":false,"hint":"Off/On","slots":[["AMP_1_LIMITER_SW","Limiter Sw",false]]},
       {"entry":94,"module":"CHORUS_1","key":"MIX","label":"Mix","bipolar":false,"cc":93,"value":64,"controller":false,"performance":false,"hint":"Dry to Wet","favorite":true,"slots":[["CHORUS_1_MIX","Mix",false]]},
-      {"entry":95,"module":"CHORUS_1","key":"RATE","label":"Rate","bipolar":false,"cc":58,"value":64,"controller":false,"performance":false,"favorite":true,"slots":[["CHORUS_1_RATE","Rate",false]]},
-      {"entry":96,"module":"CHORUS_1","key":"DEPTH","label":"Depth","bipolar":false,"cc":59,"value":64,"controller":false,"performance":false,"favorite":true,"slots":[["CHORUS_1_DEPTH","Depth",false]]},
+      {"entry":95,"module":"CHORUS_1","key":"RATE","label":"Rate","bipolar":false,"cc":58,"value":64,"controller":false,"performance":false,"slots":[["CHORUS_1_RATE","Rate",false]]},
+      {"entry":96,"module":"CHORUS_1","key":"DEPTH","label":"Depth","bipolar":false,"cc":59,"value":64,"controller":false,"performance":false,"slots":[["CHORUS_1_DEPTH","Depth",false]]},
       {"entry":97,"module":"DELAY_1","key":"MIX","label":"Mix","bipolar":false,"cc":94,"value":34,"controller":false,"performance":false,"hint":"Dry to Wet","favorite":true,"slots":[["DELAY_1_MIX","Mix",false]]},
       {"entry":98,"module":"DELAY_1","key":"TIME","label":"Time","bipolar":false,"cc":90,"value":64,"controller":false,"performance":false,"favorite":true,"slots":[["DELAY_1_TIME","Time",false]]},
-      {"entry":99,"module":"DELAY_1","key":"FEEDBACK","label":"Feedback","bipolar":false,"cc":92,"value":64,"controller":false,"performance":false,"favorite":true,"slots":[["DELAY_1_FEEDBACK","Feedback",false]]},
+      {"entry":99,"module":"DELAY_1","key":"FEEDBACK","label":"Feedback","bipolar":false,"cc":92,"value":64,"controller":false,"performance":false,"slots":[["DELAY_1_FEEDBACK","Feedback",false]]},
       {"entry":100,"key":"MOD_WHEEL","label":"Mod Wheel","bipolar":false,"cc":1,"value":4,"controller":true,"performance":true,"slots":[["MOD_WHEEL","Mod Wheel",false],["MOD_WHEEL_REV","Mod Wheel Rev",false,"rev"],["MOD_WHEEL_INV","Mod Wheel Inv",false,"inv"],["MOD_WHEEL_REV_INV","Mod Wheel Rev Inv",false,"rev_inv"]]},
       {"entry":101,"key":"BREATH","label":"Breath","bipolar":false,"cc":2,"value":4,"controller":true,"performance":true,"slots":[["BREATH","Breath",false],["BREATH_REV","Breath Rev",false,"rev"],["BREATH_INV","Breath Inv",false,"inv"],["BREATH_REV_INV","Breath Rev Inv",false,"rev_inv"]]},
       {"entry":102,"key":"GENERAL_1","label":"General 1","bipolar":false,"cc":16,"value":4,"controller":true,"performance":false,"slots":[["GENERAL_1","General 1",false],["GENERAL_1_REV","General 1 Rev",false,"rev"],["GENERAL_1_INV","General 1 Inv",false,"inv"],["GENERAL_1_REV_INV","General 1 Rev Inv",false,"rev_inv"],["GENERAL_1_BIPOLAR","General 1 Bipolar",true,"bipolar"],["GENERAL_1_BIPOLAR_INV","General 1 Bipolar Inv",true,"bipolar_inv"],["GENERAL_1_COS","General 1 Cos",false,"cos"],["GENERAL_1_SIN","General 1 Sin",false,"sin"],["GENERAL_1_LO","General 1 Lo",false,"lo"],["GENERAL_1_HI","General 1 Hi",false,"hi"],["GENERAL_1_NEG","General 1 Neg",false,"neg"],["GENERAL_1_MID","General 1 Mid",false,"mid"],["GENERAL_1_POS","General 1 Pos",false,"pos"]]},
@@ -2277,6 +2368,7 @@
     defaultOrder: ["PITCH_1","EG_1","EG_2","LFO_1","MIXER_1","OSC_1","OSC_2","NOISE_1","MIXER_2","FILTER_1","FILTER_2","AMP_1","CHORUS_1","DELAY_1"],
     factoryPrograms: [
       {"program":8,"name":"Bass Lead","values":{}},
+      {"program":9,"name":"Fat Bass Lead","values":{"MIXER_2_LEVEL_1":46,"MIXER_2_LEVEL_2":46,"MIXER_2_LEVEL_3":28},"more_favorites":["PITCH_1_OUT_1_GLIDE_SW","PITCH_1_OUT_2_GLIDE_SW","PITCH_1_OUT_1_BEND_SW","PITCH_1_STRETCH","EG_1_RELEASE_SW","LFO_1_RESET_SW","OSC_1_PITCH_MOD_1_AMT","OSC_1_PITCH_MOD_1_SW","OSC_1_PW_MOD_1_AMT","OSC_2_WAVE","OSC_2_PITCH_COARSE","OSC_2_PITCH_FINE","OSC_2_PITCH_MOD_1_AMT","OSC_2_PITCH_MOD_2_AMT","OSC_2_SYNC_SW","NOISE_1_COLOR","MIXER_2_LEVEL_1","MIXER_2_LEVEL_2","MIXER_2_LEVEL_3","MIXER_2_LEVEL_4","FILTER_2_MODE","FILTER_2_DRIVE","FILTER_2_MOD_1_POL","AMP_1_MOD_1_2_MIX","CHORUS_1_RATE","CHORUS_1_DEPTH","DELAY_1_FEEDBACK"]},
     ],
     initialPatch: [
       {"name":"Initial","values":{"EG_1_DECAY":4,"FILTER_1_CUTOFF":124,"FILTER_2_CUTOFF":124,"FILTER_2_RESONANCE":4,"FILTER_1_MOD_1_AMT":4,"FILTER_2_MOD_1_AMT":4,"CHORUS_1_MIX":4,"DELAY_1_MIX":4}},
@@ -2388,6 +2480,7 @@
       if (key in s.paramValues) s.paramValues[key] = patch.values[key];
       if (s.cc[key]) s.values[s.cc[key]] = patch.values[key];
     }
+    (patch.more_favorites || []).forEach(key => s.favorites.add(key));
     return s;
   }
   // Initial, the neutral patch that Init, a Reset and a program with nothing put on.
@@ -2944,11 +3037,15 @@
       valIn.title = cc
         ? `Value of CC#${cc}, shared by every slot on it`
         : !holdsValue(c) ? 'No CC: the slot holds 0.0' : 'No CC: the slot holds this value, sent as NRPN';
+      const meaning = valueTooltip(c);
+      if (meaning) valIn.title = `${meaning}\n${valIn.title}`;
     });
     world.querySelectorAll('.norm[data-slot]').forEach(norm => {
       const own = signalNorm(norm.dataset.slot);
       norm.textContent = own ? own.text : '—';
-      norm.title = 'The value the synth sees in the slot';
+      const slot = SLOT[norm.dataset.slot];
+      const meaning = slot && !slot.form ? valueTooltip(slot.c) : '';
+      norm.title = (meaning ? meaning + '\n' : '') + 'The value the synth sees in the slot';
     });
     refreshSourceValues();
   }
@@ -3237,6 +3334,7 @@
       if (drag.moved) {
         pushHistory(drag.snapshot);
         saveLocal();
+        sendChanges();
       }
     }
     canvas.classList.remove('panning');
@@ -3640,6 +3738,7 @@
       if (drag.moved) {
         pushHistory(drag.snapshot);
         saveLocal();
+        sendChanges();  // the layout, as SysEx (see sendPanels)
       }
     } else if (drag.mode === 'pan' && drag.armed && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 4) {
       disarm();
@@ -3798,8 +3897,7 @@
 
   // Eight patches kept in the browser, #0-7, the user presets: Store keeps
   // the patch shown as one, with a name asked for (that of the patch, which it becomes), and User
-  // Preset puts one back as Load does (an empty one as the synth has a program not saved, keeping the
-  // favorites and the layout).
+  // Preset puts one back as Load does (an empty one as the synth has a program not saved).
   const PRESET_KEY = 'spms1-type2-editor-preset-';
   const PRESET_NAME_LENGTH_MAX = 32;  // as the synth keeps a name
   const PRESET_ORDER = [4, 5, 6, 7, 0, 1, 2, 3];
@@ -3926,6 +4024,7 @@
       showFixed(fixed);
       if (midiOutput) lastSent = snapshotTable();
       nameOnSynth = nameBytes(state.name);  // the synth names it so too
+      panelsOnSynth = panelBytes(state);  // none there, for which the editor has the patch's own
       markProgramPutBack(false);
       renderAll();
       fitView();
@@ -3943,6 +4042,7 @@
     setBaseline();
     if (midiOutput) lastSent = snapshotTable();
     nameOnSynth = nameBytes(state.name);  // as Save to Device sent it
+    panelsOnSynth = panelBytes(state);
     markProgramPutBack(false);
     renderAll();
     fitView();
@@ -3962,8 +4062,7 @@
     fitView();
   }
 
-  // The factory programs, which the synth has too: put back as the user presets are, with the
-  // favorites and the layout kept, as those are the user's.
+  // The factory programs, which the synth has too: put back as the user presets are.
   function recallFactory(number) {
     pushHistory(undefined, true);
     showFixed(FACTORY[number]);
@@ -3972,10 +4071,9 @@
     fitView();
   }
 
-  // Shows a factory program or Initial, with the favorites and the layout kept.
+  // Shows a factory program or Initial, with its favorites and layout, as those of any patch.
   function showFixed(patch) {
-    const panels = { favorites: state.favorites, layout: state.layout };
-    state = Object.assign(fixedState(patch), panels);
+    state = fixedState(patch);
     setBaseline();
   }
 
@@ -4351,15 +4449,18 @@
   function sendBend(bend) {
     const ch = exportOptions().ch;
     const raw = bend + 8192;
+    if (scriptTakesInput([0xE0 | ch, raw & 0x7F, raw >> 7])) return;
     if (midiOutput) midiOutput.send([0xE0 | ch, raw & 0x7F, raw >> 7]);
     trackNote(ch, 0xE0, raw & 0x7F, raw >> 7);
   }
 
   function onMIDIMessage(event) {
     const data = event.data;
+    if (scriptTakesAnswer(data) || scriptTakesInput(data)) return;
     if (midiOutput) midiOutput.send(data);
     if (data[0] === 0xF0) {
       receiveName(data);
+      receivePanels(data);
       return;
     }
     const cmd = data[0] & 0xF0;
@@ -4431,13 +4532,30 @@
     markProgramPutBack(false);  // The patch shown is the synth's
   }
 
+  // What a SysEx of a command from MIDI In carries, for the channel and this sketch's numbers, or null.
+  function sysexData(command, data) {
+    const head = sysexHead(exportOptions().ch, command);
+    if (data.length < head.length + 1 || data[data.length - 1] !== 0xF7 || head.some((b, i) => data[i] !== b)) return null;
+    return data.slice(head.length, -1);
+  }
+
+  // The favorites and the layout from MIDI In (SysEx command 03, by Get Patch): those that Save to Device or
+  // Send Patch gave the synth. A synth with none sends none, and those shown stay.
+  function receivePanels(data) {
+    const bytes = sysexData(0x03, data);
+    if (!bytes || !putPanels(state, bytes)) return;
+    panelsOnSynth = panelBytes(state);
+    renderAll();
+    fitView();
+    updateExport();
+    saveLocal();
+  }
+
   // The name of the patch from MIDI In (SysEx command 02, e.g. by Get Patch), for this sketch's numbers
   function receiveName(data) {
-    const ch = exportOptions().ch;
-    const hash = SPEC.specHash;
-    const head = [0xF0, 0x7D, 0x53, 0x31, ch, 0x02, hash & 0x7F, (hash >>> 7) & 0x7F, (hash >>> 14) & 0x7F, (hash >>> 21) & 0x7F, (hash >>> 28) & 0x7F];
-    if (data.length < head.length + 1 || data[data.length - 1] !== 0xF7 || head.some((b, i) => data[i] !== b)) return;
-    const name = String.fromCharCode(...data.slice(head.length, -1));
+    const bytes = sysexData(0x02, data);
+    if (!bytes) return;
+    const name = String.fromCharCode(...bytes);
     state.name = name;
     nameInput.value = name;
     nameOnSynth = nameBytes(name);
@@ -4468,12 +4586,14 @@
   }
 
   // The wiring, the CCs, the values and the name to those of Initial, as Init sets them; the
-  // favorites and the layout are kept. The synth already has it, so nothing is sent.
+  // favorites and the layout are kept, as a patch sent by another program may follow, which has none. The
+  // synth already has it, so nothing is sent.
   function receiveReset() {
     pushHistory(undefined, true);
     const d = initialState();
     for (const k of ['order', 'inputs', 'params', 'cc', 'values', 'paramValues', 'name']) state[k] = d[k];
     nameOnSynth = nameBytes(state.name);  // the synth names it so too
+    panelsOnSynth = panelBytes(state);
     setBaseline();
     orderMirror = new Array(MODULES_SIZE).fill(0);
     orderWritten = new Array(MODULES_SIZE).fill(0);
@@ -4615,6 +4735,7 @@
     buildMessages(opts).forEach(l => midiOutput.send(l.bytes));
     lastSent = snapshotTable();
     sendName();
+    sendPanels();
     markProgramPutBack(false);
   }
 
@@ -4636,8 +4757,20 @@
     nameOnSynth = nameBytes(state.name);
   }
 
+  // The favorites and the layout on the synth, as SysEx command 03 (see panelsSysex), which it only keeps, for
+  // Get Patch from any browser: sent when the name is, by the same rules.
+  let panelsOnSynth = null;
+  function panelBytes(s) {
+    return panelsSysex(0, s).slice(11, -1).join(',');
+  }
+  function sendPanels() {
+    if (!midiOutput || !outputTakesSysEx()) return;
+    midiOutput.send(panelsSysex(exportOptions().ch, state));
+    panelsOnSynth = panelBytes(state);
+  }
+
   function markProgramPutBack(on) {
-    if (on) nameOnSynth = null;
+    if (on) nameOnSynth = panelsOnSynth = null;
     const button = document.getElementById('btn-send');
     button.classList.toggle('differs', on);
     button.title = on
@@ -4676,6 +4809,7 @@
       return;
     }
     if (nameOnSynth !== null && nameOnSynth !== nameBytes(state.name)) sendName();
+    if (panelsOnSynth !== null && panelsOnSynth !== panelBytes(state)) sendPanels();
     const st = 0xB0 | exportOptions().ch;
     const now = snapshotTable();
     const messages = [];
@@ -4728,11 +4862,10 @@
     buildMessages(opts).forEach(l => midiOutput.send(l.bytes));
     lastSent = snapshotTable();
     const program = devicePrograms.selectedIndex;
-    // The name goes with it as SysEx; the synth keeps 32 bytes of printable ASCII.
-    if (opts.sysex) {
-      midiOutput.send(nameSysex(opts.ch, state.name));
-      nameOnSynth = nameBytes(state.name);
-    }
+    // The name goes with it as SysEx (the synth keeps 32 bytes of printable ASCII), and so do the
+    // favorites and the layout.
+    sendName();
+    sendPanels();
     const save = [st, 99, NRPN_SYSTEM_MSB, st, 98, 4, st, 6, program, st, 98, 2, st, 6, 127];
     midiOutput.send([...save, ...(userMuted ? [] : muteLine(st, false).bytes), st, 101, 127, st, 100, 127]);
     // The same patch as the user preset of the number, marked as on the synth, so that a Program
@@ -4786,9 +4919,45 @@
   // SysEx command 02, the name of the patch (see spms1_patching.md): 32 bytes at most, printable
   // ASCII, any other character as "?".
   function nameSysex(ch, name) {
-    const hash = SPEC.specHash;
     const bytes = [...String(name)].slice(0, 32).map(c => { const b = c.codePointAt(0); return (b >= 0x20 && b <= 0x7E) ? b : 0x3F; });
-    return [0xF0, 0x7D, 0x53, 0x31, ch, 0x02, hash & 0x7F, (hash >>> 7) & 0x7F, (hash >>> 14) & 0x7F, (hash >>> 21) & 0x7F, (hash >>> 28) & 0x7F, ...bytes, 0xF7];
+    return [...sysexHead(ch, 0x02), ...bytes, 0xF7];
+  }
+
+  function sysexHead(ch, command) {
+    const hash = SPEC.specHash;
+    return [0xF0, 0x7D, 0x53, 0x31, ch, command, hash & 0x7F, (hash >>> 7) & 0x7F, (hash >>> 14) & 0x7F, (hash >>> 21) & 0x7F, (hash >>> 28) & 0x7F];
+  }
+
+  // SysEx command 03, the editor's data of the patch, 7-bit bytes that only the editor reads (116 at most):
+  //   0      the version of what follows, 1
+  //   1-19   the favorites, a bit for each control's NRPN entry (category 3), 7 a byte, the lowest first
+  //   20-    x and y of each node, in the order of DEFAULT_LAYOUT (a node added goes to its end), each plus
+  //          PANEL_ORIGIN in 14 bits, the low 7 first
+  const PANELS_VERSION = 1;
+  const PANEL_FAVORITES_SIZE = 19;
+  const PANEL_ORIGIN = 8192;
+  function panelsSysex(ch, s) {
+    const favorites = new Array(PANEL_FAVORITES_SIZE).fill(0);
+    CONTROL_ITEMS.forEach(c => { if (s.favorites.has(c.key)) favorites[Math.floor(c.entry / 7)] |= 1 << (c.entry % 7); });
+    const layout = Object.keys(DEFAULT_LAYOUT).flatMap(k => [s.layout[k].x, s.layout[k].y]).flatMap(v => {
+      const n = Math.min(Math.max(Math.round(v) + PANEL_ORIGIN, 0), 16383);
+      return [n & 0x7F, n >> 7];
+    });
+    return [...sysexHead(ch, 0x03), PANELS_VERSION, ...favorites, ...layout, 0xF7];
+  }
+
+  // Puts the favorites and the layout of such bytes on a patch; false for ones that are not this editor's.
+  function putPanels(s, bytes) {
+    const from = 1 + PANEL_FAVORITES_SIZE;
+    if (bytes[0] !== PANELS_VERSION || bytes.length < from) return false;
+    s.favorites.clear();
+    CONTROL_ITEMS.forEach(c => { if (bytes[1 + Math.floor(c.entry / 7)] & (1 << (c.entry % 7))) s.favorites.add(c.key); });
+    Object.keys(DEFAULT_LAYOUT).forEach((k, i) => {
+      const at = from + i * 4;
+      if (at + 4 > bytes.length) return;
+      s.layout[k] = { x: bytes[at] + (bytes[at + 1] << 7) - PANEL_ORIGIN, y: bytes[at + 2] + (bytes[at + 3] << 7) - PANEL_ORIGIN };
+    });
+    return true;
   }
 
   // ---- Export panel --------------------------------------------------------------------------
@@ -4930,6 +5099,193 @@
     const v = FORMS[form](Math.max(0, Math.min(1, (value - 4) / 120)));
     return ['rev', 'sin', 'cos', 'lo', 'hi', 'neg', 'pos', 'mid'].includes(form) ? v.toFixed(3) : (v < 0 ? '-' : '+') + Math.abs(v).toFixed(3);
   }
+
+  // ---- What a value means ------------------------------------------------------------------
+
+  // The tooltips of the values: what a parameter's value comes to in the synth, in its unit, worked out as the module's
+  // setter in spms1/spms1_*.rb does (change them together). x is the value the synth sees: 0.0 to 1.0, or -0.5 to +0.5
+  // of a bipolar one. get(key) is that of another parameter of the module, or null if the editor cannot know it.
+  const fixed = (v, digits) => {
+    const text = v.toFixed(digits);
+    return Number(text) === 0 ? text.replace('-', '') : text;
+  };
+  const signedText = (v, digits) => (Number(v.toFixed(digits)) > 0 ? '+' : '') + fixed(v, digits);
+  const percentText = v => fixed(v * 100, 0) + '%';
+  const timeText = ms => ms < 100 ? `${fixed(ms, 1)} ms` : ms < 1000 ? `${fixed(ms, 0)} ms` : `${fixed(ms / 1000, 2)} s`;
+  const hzText = hz => hz < 1 ? `${fixed(hz, 3)} Hz` : hz < 10 ? `${fixed(hz, 2)} Hz` : hz < 100 ? `${fixed(hz, 1)} Hz`
+    : hz < 1000 ? `${fixed(hz, 0)} Hz` : `${fixed(hz / 1000, 2)} kHz`;
+  const gainText = gain => gain <= 0 ? 'Off' : `${signedText(20 * Math.log10(gain), 1)} dB`;
+  const mixText = (a, b, x) => x <= 0 ? a : x >= 1 ? b : `${b} ${percentText(x)}`;
+  const noteName = note => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][note % 12] + (Math.floor(note / 12) - 1);
+  const switchText = x => x >= 0.5 ? 'On' : 'Off';
+  const driveText = x => `x${fixed(2 ** (5 * x), 1)} (${signedText(30 * x, 1)} dB)`;
+  // An amount, its polarity (doubled) and its switch make one depth: full is what an input of +1.0 is worth at the whole of it
+  const depthText = (amount, pol, on, full, digits, unit) => {
+    if (on !== null && on < 0.5) return 'Off (Sw)';
+    if (pol === null || amount === null) return '';
+    const depth = amount * pol * 2 * full;
+    return Number(depth.toFixed(digits)) === 0 ? 'None' : `${signedText(depth, digits)}${unit} at +1.0`;
+  };
+  // A polarity: what it multiplies by, and the depth that makes, if any
+  const polText = (x, depth) => `x${signedText(x * 2, 2)}` + (/\d/.test(depth) ? ` (${depth.replace(' at +1.0', '')})` : '');
+  const amountAndPol = (name, full, digits, unit, hasSwitch) => ({
+    [`${name}_AMT`]: (x, get) => depthText(x, get(`${name}_POL`), hasSwitch ? get(`${name}_SW`) : null, full, digits, unit),
+    [`${name}_POL`]: (x, get) => polText(x, depthText(get(`${name}_AMT`), x, hasSwitch ? get(`${name}_SW`) : null, full, digits, unit)),
+  });
+  const bendText = (amount, pol) => amount === null || pol === null ? '' :
+    Number((amount * pol * 120).toFixed(1)) === 0 ? 'None' : `${amount * pol < 0 ? '∓' : '±'}${fixed(Math.abs(amount * pol) * 120, 1).replace(/\.0$/, '')} semitones`;
+
+  const EG_MEANINGS = {
+    ATTACK: x => `${timeText(2.5 * 2 ** (10 * x))}`,
+    DECAY: x => `${timeText(10 * 2 ** (10 * x))}`,
+    SUSTAIN: percentText,
+    RELEASE_SW: (x, get) => x < 0.5 ? 'Off (10 ms)'
+      : get('DECAY') === null ? 'On' : `On (${timeText(10 * 2 ** (10 * get('DECAY')))})`,
+    LEVEL: percentText,
+  };
+  const MIXER_MEANINGS = { LEVEL_1: gainText, LEVEL_2: gainText, LEVEL_3: gainText, LEVEL_4: gainText, OUT_LEVEL: gainText };
+  const OSC_MEANINGS = {
+    WAVE: x => mixText('Saw', 'Pulse', x),
+    PW: x => `${fixed(50 + 100 * x, 1).replace(/\.0$/, '')}%` + (Math.abs(x) >= 0.5 ? ' (silent)' : ''),
+    PITCH_COARSE: x => `${signedText(120 * x, 1).replace(/\.0$/, '')} semitones`,
+    PITCH_FINE: x => `${signedText(100 * x, 1)} cents`,
+    ...amountAndPol('PITCH_MOD_1', 120, 1, ' semitones', true),
+    ...amountAndPol('PITCH_MOD_2', 120, 1, ' semitones', true),
+    ...amountAndPol('PW_MOD_1', 100, 0, '%', false),
+    ...amountAndPol('PW_MOD_2', 100, 0, '%', false),
+    PITCH_MOD_1_SW: switchText, PITCH_MOD_2_SW: switchText, SYNC_SW: switchText,
+  };
+  const FILTER_MODES = ['LP', 'BR', 'HP', 'BP', 'LP'];
+  const squaredGainText = x => gainText(4 * x * x);
+  const FILTER_MEANINGS = {
+    MODE: x => {
+      const at = Math.min(3, Math.floor(x * 4)), part = x * 4 - at;
+      return part < 0.005 ? FILTER_MODES[at] : part > 0.995 ? FILTER_MODES[at + 1]
+        : `${FILTER_MODES[at]} to ${FILTER_MODES[at + 1]} ${percentText(part)}`;
+    },
+    CUTOFF: x => {
+      const note = 12 + 120 * x, whole = Math.round(note);
+      return hzText(440 * 2 ** ((note - 69) / 12)) + (Math.abs(note - whole) < 0.07 ? `, ${noteName(whole)}` : '');
+    },
+    RESONANCE: x => {
+      const i = x * 120;
+      if (i > 114.05) return 'Self-oscillation';
+      const d = Math.max(0, i - 90);
+      const q = 2 ** (i / 24 - 0.5 + (8 - (114 / 24 - 0.5)) / (24 * 24) * d * d);
+      return `Q ${fixed(q, q < 10 ? 2 : q < 100 ? 1 : 0)}`;
+    },
+    DRIVE: driveText,
+    GAIN_1: squaredGainText,
+    GAIN_2: squaredGainText,
+    PITCH_AMT: (x, get) => get('PITCH_POL') === null ? '' : `Key follow ${signedText(x * get('PITCH_POL') * 200, 0)}%`,
+    PITCH_POL: (x, get) => polText(x, get('PITCH_AMT') ? `${signedText(x * get('PITCH_AMT') * 200, 0)}%` : ''),
+    ...amountAndPol('MOD_1', 120, 1, ' semitones', false),
+    ...amountAndPol('MOD_2', 120, 1, ' semitones', false),
+  };
+  const MEANINGS = {
+    PITCH_1: {
+      GLIDE: x => x <= 0 ? 'Off' : `${timeText(10 * 2 ** (10 * x))}`,
+      OUT_1_GLIDE_SW: switchText, OUT_2_GLIDE_SW: switchText,
+      BEND_AMT: (x, get) => bendText(x, get('BEND_POL')),
+      BEND_POL: (x, get) => polText(x, bendText(get('BEND_AMT'), x)),
+      OUT_1_BEND_SW: switchText, OUT_2_BEND_SW: switchText,
+      STRETCH: x => x <= 0 ? 'Off' : `+${fixed(1200 * 2 ** (10 * x - 10), 1)} cents/octave`,
+    },
+    EG_1: EG_MEANINGS, EG_2: EG_MEANINGS,
+    LFO_1: {
+      WAVE: x => mixText('Triangle', 'Square', x),
+      RATE: x => hzText(440 * 2 ** ((120 * x - 141) / 12)),
+      LEVEL: percentText,
+      RATE_MOD_AMT: x => x <= 0 ? 'None' : `${signedText(10 * x, 2)} octaves at +1.0`,
+      LEVEL_MOD_AMT: x => x <= 0 ? 'None' : `${signedText(100 * x, 0)}% at +1.0`,
+      RESET_SW: switchText,
+    },
+    MIXER_1: MIXER_MEANINGS, MIXER_2: MIXER_MEANINGS,
+    OSC_1: OSC_MEANINGS, OSC_2: OSC_MEANINGS,
+    NOISE_1: { COLOR: x => mixText('White', 'Red', x), LEVEL: gainText },
+    FILTER_1: FILTER_MEANINGS, FILTER_2: FILTER_MEANINGS,
+    AMP_1: {
+      GAIN_1: squaredGainText, GAIN_2: squaredGainText, DISTORTION: driveText,
+      MOD_1_2_MIX: x => mixText('Mod 1', 'Mod 2', x), LIMITER_SW: switchText,
+    },
+    CHORUS_1: {
+      MIX: x => mixText('Dry', 'Wet', x),
+      RATE: x => hzText(0.48 * 2 ** (10 * x - 5)),
+      DEPTH: x => x <= 0 ? '5.33 ms' : `5.33 ± ${fixed(5.25 * x, 2)} ms`,
+    },
+    DELAY_1: {
+      MIX: x => x <= 0 ? 'Dry' : x >= 1 ? 'Wet' : `Dry ${percentText(Math.min(1, 2 - 2 * x))}, Wet ${percentText(Math.min(1, 2 * x))}`,
+      TIME: x => timeText(Math.max(136 / 48, 340 * x)),
+      FEEDBACK: x => percentText(x / 2) + (x <= 0 ? '' : ` (${gainText(x / 2)})`),
+    },
+  };
+
+  // The value of a signal, as signalNorm gives it but not rounded, or null where the editor cannot know it
+  function signalNumber(sig) {
+    const slot = SLOT[sig];
+    if (!slot) {
+      const v = signalNorm(sig);
+      return v && Number.isFinite(parseFloat(v.text)) ? parseFloat(v.text) : null;
+    }
+    const v = slotValue(slot.c, slot.form ? false : slot.bipolar);
+    if (v == null) return null;
+    const unipolar = Math.max(0, Math.min(1, (v - 4) / 120));
+    return slot.form ? FORMS[slot.form](unipolar) : slot.bipolar ? Math.max(-0.5, Math.min(0.5, (v - 64) / 120)) : unipolar;
+  }
+
+  function meaningOf(c, number) {
+    const meaning = c.module && MEANINGS[c.module] && MEANINGS[c.module][c.key.slice(c.module.length + 1)];
+    if (!meaning || number === null) return '';
+    const held = (item, x) => item.bipolar ? Math.max(-0.5, Math.min(0.5, x)) : Math.max(0, Math.min(1, x));
+    const get = name => {
+      const other = CONTROL[`${c.module}_${name}`];
+      const x = signalNumber(state.params[other.key] ?? other.key);
+      return x === null ? null : held(other, x);
+    };
+    return meaning(held(c, number), get);
+  }
+
+  // The tooltip of the value of a parameter: what its own slot's comes to, and if it reads another signal, what that does
+  function valueTooltip(c) {
+    const src = state.params[c.key];
+    const routed = src !== undefined && src !== c.key;
+    const own = meaningOf(c, signalNumber(c.slots[0][0]));
+    if (!routed) return own;
+    const read = meaningOf(c, signalNumber(src));
+    return `Reads ${sigLabel(src)}` + (read ? `: ${read}` : '');
+  }
+
+  // The same while a slider is moved, when the Web browser shows no tooltip, and on a touch screen, which has none: over
+  // its thumb, until it is let go; moved by a key, for a moment after. A screen reader has it in the slider's value.
+  const valueBubble = document.createElement('div');
+  valueBubble.id = 'value-bubble';
+  valueBubble.hidden = true;
+  valueBubble.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(valueBubble);
+  const VALUE_BUBBLE_MS = 1200;
+  let valueBubbleTimer = 0;
+
+  function hideValueBubble() {
+    clearTimeout(valueBubbleTimer);
+    valueBubble.hidden = true;
+  }
+
+  function showValueBubble(slider, c) {
+    clearTimeout(valueBubbleTimer);
+    const meaning = valueTooltip(c);
+    valueBubble.textContent = slider.value + (meaning ? `: ${meaning}` : '');
+    valueBubble.hidden = false;
+    const box = slider.getBoundingClientRect();
+    const thumb = 16;
+    const x = box.left + thumb / 2 + (box.width - thumb) * (slider.value - slider.min) / (slider.max - slider.min);
+    const { offsetWidth: width, offsetHeight: height } = valueBubble;
+    const above = box.top - height - 10;
+    valueBubble.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - width - 8, x - width / 2)) + 'px';
+    valueBubble.style.top = (above >= 4 ? above : box.bottom + 10) + 'px';
+    if (heldRange !== slider) valueBubbleTimer = setTimeout(hideValueBubble, VALUE_BUBBLE_MS);
+  }
+  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, hideValueBubble);
+  window.addEventListener('scroll', hideValueBubble, true);
 
   let sliderBefore = null;
 
@@ -5123,6 +5479,7 @@
         const cc = state.cc[c.key];
         if (ccInUse(cc)) setCCValue(cc, parseInt(slider.value), true);
         else if (!cc && holdsValue(c)) setParamValue(c.key, parseInt(slider.value), true);
+        showValueBubble(slider, c);
       });
       slider.addEventListener('change', () => {
         if (sliderBefore && sliderBefore !== JSON.stringify(serialize(state))) pushHistory(sliderBefore);
@@ -5187,8 +5544,10 @@
       norm.textContent = own ? own.text : '';
       // For a screen reader: the name of the parameter, and the value with what the synth sees, as shown.
       slider.setAttribute('aria-label', c.full);
-      slider.setAttribute('aria-valuetext', usable ? (own ? `${value}, ${own.text}` : String(value)) : 'no CC');
-      norm.title = 'The value the synth sees in the slot';
+      const meaning = valueTooltip(c);
+      slider.setAttribute('aria-valuetext', usable ? [value, own && own.text, meaning].filter(Boolean).join(', ') : 'no CC');
+      zone.querySelector('.slider-value').title = meaning;
+      norm.title = (meaning ? meaning + '\n' : '') + 'The value the synth sees in the slot';
     });
     refreshModWheel();
     world.querySelectorAll('.row.ctrl .lbl').forEach(lbl => {
@@ -5304,6 +5663,7 @@
 
   function sendNote(status, note, velocity) {
     const ch = exportOptions().ch;
+    if (scriptTakesInput([(status & 0xF0) | ch, note, velocity])) return;
     if (midiOutput) midiOutput.send([(status & 0xF0) | ch, note, velocity]);
     setKeyActive(note, (status & 0xF0) === 0x90 && velocity > 0);
     trackNote(ch, status, note, velocity);
@@ -5635,15 +5995,6 @@
     document.getElementById('kbd-oct-up').addEventListener('click', () => kbShiftOctave(1));
     document.getElementById('kbd-hold').addEventListener('click', () => kbSetHold(!kbHold));
     document.getElementById('kbd-panic').addEventListener('click', kbPanic);
-    const sequencerButton = document.getElementById('kbd-sequencer');
-    if (window.Spms1WebSynth && window.Spms1WebSynth.setSequencer) {
-      sequencerButton.hidden = false;
-      sequencerButton.addEventListener('click', () => {
-        const on = sequencerButton.getAttribute('aria-pressed') !== 'true';
-        sequencerButton.setAttribute('aria-pressed', String(on));
-        window.Spms1WebSynth.setSequencer(on);
-      });
-    }
 
     // The position is kept as the center of the visible area, so it stays put in another window
     // width or key size.
@@ -6280,7 +6631,7 @@
   // Where the page was scrolled on each tab, put back on coming back to it: the Controls tab and
   // the Patch tab scroll; the Scope tab is fitted to the window, at the top. Not kept past the
   // page.
-  const tabScroll = { controls: 0, patch: 0, scope: 0 };
+  const tabScroll = { controls: 0, patch: 0, scope: 0, script: 0 };
   let sideScroll = 0;
 
   function showTab(name) {
@@ -6294,6 +6645,7 @@
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.getElementById('tab-controls').hidden = name !== 'controls';
     document.getElementById('tab-patch').hidden = name !== 'patch';
+    document.getElementById('tab-script').hidden = name !== 'script';
     currentTab = name;
     scopePlace();
     if (name === 'patch') {
@@ -6304,6 +6656,7 @@
       window.scrollTo(0, tabScroll[name] || 0);
       if (name === 'patch') side.scrollTop = sideScroll;
     }
+    if (name === 'script') scriptLoadRuntime().catch(() => {});  // shown there
     try { localStorage.setItem(TAB_KEY, name); } catch (e) { /* storage unavailable */ }
   }
 
@@ -6325,7 +6678,9 @@
     canvas.style.height = '';
     scopeTab.style.height = '';
     // In one column the patch area has no box of its own, but the canvas starts where it would.
-    const shown = !controls.hidden ? controls : (!scopeTab.hidden ? scopeTab : canvas);
+    const scriptTab = document.getElementById('tab-script');
+    scriptTab.style.height = '';
+    const shown = !controls.hidden ? controls : (!scopeTab.hidden ? scopeTab : (!scriptTab.hidden ? scriptTab : canvas));
     const top = shown.getBoundingClientRect().top + window.scrollY;
     const keyboard = document.getElementById('kbd-panel').offsetHeight;
     // The gap above the keyboard and the margin under the page, as the window size sets them.
@@ -6340,6 +6695,8 @@
       scopeFitBeside();
     } else if (!scopeTab.hidden) {
       scopeTab.style.height = Math.max(320, height) + 'px';
+    } else if (!scriptTab.hidden) {
+      if (!narrow) scriptTab.style.height = Math.max(320, height) + 'px';
     } else if (!app.hidden) {
       if (app.classList.contains('wide') || narrow) {
         // On a phone the header, the MIDI settings and the keyboard leave little of the window,
@@ -6455,6 +6812,1556 @@
   }
 
 
+  // ---- Script --------------------------------------------------------------------------------
+
+  // A script of the user, in Ruby, that plays the synth (a trial): compiled and run in the browser by
+  // "spms1_web_script.js", which is loaded as the tab is opened first. Its MIDI is taken as that of MIDI In is.
+  // The hardware that it asks for (GPIO, ADC, PWM, and Unit 8Angle and Unit ByteSwitch by I2C) shows up under Devices.
+  const SCRIPT_KEY = 'spms1-type2-editor-script';
+  const SCRIPT_OUTPUT_MAX = 20000;
+  const scriptEl = name => document.getElementById('script-' + name);
+  const SCRIPT_EXAMPLES = [
+    ['MIDI Through (the default)', `# Passes the MIDI on to the synth, in Ruby: what comes can be changed on its way
+TRANSPOSE = 0
+
+# These two start the audio and the MIDI: without them, there is no sound
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+
+loop do
+  while message = midi_in.read
+    status, data_1, data_2 = message
+    data_1 += TRANSPOSE if (status & 0xE0) == 0x80  # Note On and Note Off
+    synth.message(status, data_1, data_2)
+  end
+  sleep_ms 1
+end
+`],
+    ['Phrase', `# Plays a phrase; the keyboard still plays too
+NOTES = [48, 55, 60, 64, 67, 64, 60, 55]  # C3, G3, C4, E4, G4, E4, C4, G3
+
+# These two start the audio and the MIDI: without them, there is no sound
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+
+# Waits, and passes the MIDI on to the synth meanwhile
+def wait_ms(ms, midi_in, synth)
+  ms.times do
+    while message = midi_in.read
+      status, data_1, data_2 = message
+      synth.message(status, data_1, data_2)
+    end
+    sleep_ms 1
+  end
+end
+
+loop do
+  NOTES.each do |note|
+    synth.note_on(note)
+    wait_ms(125, midi_in, synth)
+    synth.note_off(note)
+    wait_ms(125, midi_in, synth)
+  end
+end
+`],
+    ['Arpeggiator', `# Keep a chord pressed (the PC keys A, D and G, for one): its notes are played one by one, up
+STEP_MS = 125
+
+# These two start the audio and the MIDI: without them, there is no sound
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+held    = []
+index   = 0
+
+loop do
+  while message = midi_in.read
+    status, data_1, data_2 = message
+    command = status & 0xF0
+    if command == 0x90 && data_2 > 0
+      held << data_1 unless held.include?(data_1)
+      held.sort!
+    elsif command == 0x80 || command == 0x90
+      index_of = held.index(data_1)
+      held.delete_at(index_of) if index_of
+    else
+      synth.message(status, data_1, data_2)  # the rest as it is
+    end
+  end
+
+  if held.empty?
+    index = 0
+    sleep_ms 5
+  else
+    note = held[index % held.size]
+    index += 1
+    synth.note_on(note)
+    sleep_ms STEP_MS * 3 / 4
+    synth.note_off(note)
+    sleep_ms STEP_MS / 4
+  end
+end
+`],
+    ['Knob, Button and LED', `# The knob turns the cutoff, the button plays a note, and the LED shows it
+# On Grove Shield for Pi Pico: the knob on A0, the button (Unit Dual Button, blue) on D18; the LED is the one on the board
+# These two start the audio and the MIDI: without them, there is no sound
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio (on D20 of Grove Shield)
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+
+knob   = ADC.new(26)
+button = GPIO.new(18, GPIO::IN | GPIO::PULL_UP)  # 0 while it is pressed
+led    = GPIO.new(25, GPIO::OUT)
+
+cutoff  = -1
+playing = false
+
+loop do
+  value = 4 + knob.read_raw * 120 / 4095  # 4 to 124
+  if value != cutoff
+    cutoff = value
+    synth.control_change(74, cutoff)
+    puts "Cutoff #{cutoff}"
+  end
+
+  pressed = button.low?
+  if pressed != playing
+    playing = pressed
+    playing ? synth.note_on(48) : synth.note_off(48)
+    led.write(playing ? 1 : 0)
+  end
+
+  while message = midi_in.read  # the keyboard still plays too
+    status, data_1, data_2 = message
+    synth.message(status, data_1, data_2)
+  end
+  sleep_ms 10
+end
+`],
+    ['Glowing LED', `# A slow sweep of the filter, which the LED on the board glows with
+# These two start the audio and the MIDI: without them, there is no sound
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+led     = PWM.new(25, frequency: 1000, duty: 0)
+
+# Waits, and passes the MIDI on to the synth meanwhile
+def wait_ms(ms, midi_in, synth)
+  ms.times do
+    while message = midi_in.read
+      status, data_1, data_2 = message
+      synth.message(status, data_1, data_2)
+    end
+    sleep_ms 1
+  end
+end
+
+synth.note_on(36)
+loop do
+  level = 0
+  200.times do |i|
+    level = i < 100 ? i : 200 - i
+    synth.control_change(74, 40 + level * 84 / 100)
+    led.duty(level * level / 100)
+    wait_ms(10, midi_in, synth)
+  end
+end
+`],
+    ['8Angle and ByteSwitch', `# A sequencer of 8 steps: the knobs of Unit 8Angle are the notes, and the switches of Unit ByteSwitch turn them on
+# Both on I2C1 of Grove Shield for Pi Pico, as those of PRMC-1 are
+ANGLE8      = 0x43
+BYTE_SWITCH = 0x46
+SCALE       = [0, 2, 4, 7, 9]  # C, D, E, G, A
+
+# These two start the audio and the MIDI: without them, there is no sound
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio (on D20 of Grove Shield)
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+i2c     = I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2)
+
+# Again until it succeeds: the units take a while to start after the power-on
+def try_i2c
+  yield
+rescue IOError
+  sleep_ms 10
+  retry
+end
+
+# Waits, and passes the MIDI on to the synth meanwhile
+def wait_ms(ms, midi_in, synth)
+  ms.times do
+    while message = midi_in.read
+      status, data_1, data_2 = message
+      synth.message(status, data_1, data_2)
+    end
+    sleep_ms 1
+  end
+end
+
+loop do
+  8.times do |step|
+    knob     = 255 - try_i2c { i2c.read(ANGLE8, 1, 0x10 + step).getbyte(0) }  # it reads 255 to 0
+    switches = try_i2c { i2c.read(BYTE_SWITCH, 1, 0x00).getbyte(0) }
+    on       = switches[step] == 1
+    degree   = knob * 15 / 256
+    note     = 36 + degree / 5 * 12 + SCALE[degree % 5]
+
+    try_i2c { i2c.write(BYTE_SWITCH, 0x50 + step, 0xE0) }  # the LED of the step, red
+    synth.note_on(note) if on
+    wait_ms(80, midi_in, synth)
+    synth.note_off(note) if on
+    try_i2c { i2c.write(BYTE_SWITCH, 0x50 + step, 0x00) }
+    wait_ms(45, midi_in, synth)
+  end
+end
+`, [64, 128, 100, 160, 196, 128, 160, 100]],
+    ['PRMC-1 (type-9) + SPMS-1', `# PRMC-1 (type-9) + SPMS-1: PRMC-1 (type-9) with SPMS-1 (type-2) as its own sound source, beside MIDI OUT
+# The switch of Unit 8Angle starts and stops it. The sequencer and MIDI IN (UART1) go to both MIDI OUT (UART1) and SPMS-1;
+# USB MIDI goes to SPMS-1 alone, not to MIDI OUT. What differs from PRMC-1 (type-9) is marked with [SPMS-1]
+require 'i2c'
+require 'uart'
+require 'spms1_type2'  # [SPMS-1] SPMS-1 (type-2) on core 1
+
+# [SPMS-1] PRMC-1 calls flush after a series of writes; the synth needs none
+class SPMS1
+  def flush
+  end
+end
+
+# only in PicoRuby (FemtoRuby has no USB CDC MIDI)
+begin
+  require 'usb/cdc/midi'
+  usb_cdc_midi_available = true
+rescue LoadError
+  usb_cdc_midi_available = false
+end
+
+# options
+MIDI_CHANNEL = 1
+MIDI_CHANNEL_ALT = 2  # used when the red button is pressed at the app startup
+SEND_RECV_START_STOP = true  # inverted when the blue button is pressed at the app startup
+TRANSPOSE = 0  # min: -24, max: +24
+GATE_TIME = 5  # min: 1, max: 6
+NOTE_ON_VELOCITY = 100
+NOTE_OFF_VELOCITY = 64
+LED_ON_VALUE = 1
+FOR_SAM2695 = true  # [SPMS-1] on MIDI OUT; SPMS-1 ignores these settings
+USB_CDC_MIDI_OUT = true  # sends the same data as MIDI OUT to the USB serial port "PicoRuby CDC MIDI" (PicoRuby only)
+
+# Retries I2C transfers until they succeed (IOError such as timeout may occur)
+# The sequencer is processed before each transfer (not before each retry) to keep its timing
+class RetryingI2C
+  def initialize(i2c:, sequencer:)
+    @i2c = i2c
+    @sequencer = sequencer
+  end
+
+  def write_register(addr, reg)
+    @sequencer.process_sequencer
+    begin
+      @i2c.write(addr, reg)
+    rescue IOError => e
+      p e
+      retry
+    end
+  end
+
+  def write_register_value(addr, reg, value)
+    @sequencer.process_sequencer
+    begin
+      @i2c.write(addr, reg, value)
+    rescue IOError => e
+      p e
+      retry
+    end
+  end
+
+  def read_byte(addr)
+    @sequencer.process_sequencer
+    begin
+      @i2c.read(addr, 1).getbyte(0)
+    rescue IOError => e
+      p e
+      retry
+    end
+  end
+end
+
+class M5UnitAngle8
+  # refs https://github.com/m5stack/M5Unit-8Angle
+  ANGLE8_I2C_ADDR            = 0x43
+  ANGLE8_ANALOG_INPUT_8B_REG = 0x10
+  ANGLE8_DIGITAL_INPUT_REG   = 0x20
+  ANGLE8_RGB_24B_REG         = 0x30
+
+  def initialize(i2c:)
+    @i2c = i2c
+  end
+
+  def prepare_to_get_analog_input(ch)
+    @i2c.write_register(ANGLE8_I2C_ADDR, ANGLE8_ANALOG_INPUT_8B_REG + ch)
+  end
+
+  def get_analog_input
+    @i2c.read_byte(ANGLE8_I2C_ADDR)
+  end
+
+  def prepare_to_get_digital_input
+    @i2c.write_register(ANGLE8_I2C_ADDR, ANGLE8_DIGITAL_INPUT_REG)
+  end
+
+  def get_digital_input
+    @i2c.read_byte(ANGLE8_I2C_ADDR)
+  end
+
+  def set_red_led(ch, value)
+    @i2c.write_register_value(ANGLE8_I2C_ADDR, ANGLE8_RGB_24B_REG + ch * 4 + 0, value)
+  end
+
+  def set_green_led(ch, value)
+    @i2c.write_register_value(ANGLE8_I2C_ADDR, ANGLE8_RGB_24B_REG + ch * 4 + 1, value)
+  end
+
+  def set_blue_led(ch, value)
+    @i2c.write_register_value(ANGLE8_I2C_ADDR, ANGLE8_RGB_24B_REG + ch * 4 + 2, value)
+  end
+end
+
+class M5UnitDualButton
+  def initialize(gpio_blue_button:, gpio_red_button:)
+    @button_blue = GPIO.new(gpio_blue_button, GPIO::IN)
+    @button_red = GPIO.new(gpio_red_button, GPIO::IN)
+  end
+
+  def get_blue_button_input
+    @button_blue.read == 1 ? 0 : 1
+  end
+
+  def get_red_button_input
+    @button_red.read == 1 ? 0 : 1
+  end
+end
+
+class M5UnitByteSwitch
+  # refs https://github.com/m5stack/M5Unit-ByteButton/tree/main/examples/unit-byteSwitch
+  BYTE_SWITCH_I2C_ADDR = 0x46
+  UNIT_BYTE_STATUS_REG = 0x00
+  UNIT_BYTE_RGB233_REG = 0x50
+
+  def initialize(i2c:)
+    @i2c = i2c
+  end
+
+  def prepare_to_get_switch_status
+    @i2c.write_register(BYTE_SWITCH_I2C_ADDR, UNIT_BYTE_STATUS_REG)
+  end
+
+  def get_switch_status
+    @i2c.read_byte(BYTE_SWITCH_I2C_ADDR)
+  end
+
+  def set_led(ch, value)
+    @i2c.write_register_value(BYTE_SWITCH_I2C_ADDR, UNIT_BYTE_RGB233_REG + 7 - ch, (value > 0) ? 0x80 : 0x00)
+  end
+end
+
+# Sends raw MIDI bytes to the USB CDC interface 2 of R2P2 without waiting, to keep the sequencer timing
+# USB::CDC::MIDIOutput is not used because it accepts events only (not raw bytes for MIDI Thru)
+# and may cut a message in the middle on timeout
+class UsbCdcMidiOut
+  MAX_PENDING_BYTES = 256
+
+  def initialize
+    @pending = ""
+  end
+
+  # Data is discarded while the port is not opened by the host
+  # While the host is not reading, data is kept up to MAX_PENDING_BYTES, and then discarded in units of write
+  def write(data)
+    return if !flush
+
+    if @pending.bytesize == 0
+      written = USB::CDC._midi_write(data, 0)
+      @pending = data.byteslice(written, data.bytesize - written) if written < data.bytesize
+    elsif @pending.bytesize + data.bytesize <= MAX_PENDING_BYTES
+      @pending << data
+    end
+  end
+
+  # Returns false if the port is not opened by the host
+  def flush
+    if !USB::CDC._midi_connected?
+      @pending = "" if @pending.bytesize > 0
+      return false
+    end
+
+    if @pending.bytesize > 0
+      written = USB::CDC._midi_write(@pending, 0)
+      @pending = @pending.byteslice(written, @pending.bytesize - written) if written > 0
+    end
+
+    true
+  end
+end
+
+class Midi
+  # refs https://github.com/FortySevenEffects/arduino_midi_library
+  SYSEX_TIMEOUT_USEC = 100_000
+
+  def initialize(uart:, usb_out: nil)
+    @uart = uart
+    @usb_out = usb_out
+    @status = nil
+    @running_status = nil
+    @data_bytes = ""
+    @data_length = 0
+    @in_sysex = false
+    @sysex_idle_usec = 0
+    @usec = Time.now.usec
+    @thru_output = ""
+    @pending_output = ""
+  end
+
+  def send_note_on(note_number, velocity, channel)
+    send_message((0x90 + channel - 1).chr + note_number.chr + velocity.chr)
+  end
+
+  def send_note_off(note_number, velocity, channel)
+    send_message((0x80 + channel - 1).chr + note_number.chr + velocity.chr)
+  end
+
+  def send_control_change(control_number, control_value, channel)
+    send_message((0xB0 + channel - 1).chr + control_number.chr + control_value.chr)
+  end
+
+  def send_program_change(program_number, channel)
+    send_message((0xC0 + channel - 1).chr + program_number.chr)
+  end
+
+  # NRPN with Data Entry MSB only
+  def send_nrpn(parameter_number_msb, parameter_number_lsb, value, channel)
+    send_control_change(0x63, parameter_number_msb, channel)
+    send_control_change(0x62, parameter_number_lsb, channel)
+    send_control_change(0x06, value, channel)
+  end
+
+  # System Real-Time messages may be sent at any time (even during SysEx)
+  def send_clock
+    write_output(0xF8.chr)
+  end
+
+  def send_start
+    write_output(0xFA.chr)
+  end
+
+  def send_stop
+    write_output(0xFC.chr)
+  end
+
+  def receive_byte
+    @uart.read(1)&.getbyte(0)
+  end
+
+  # Receives all available bytes and forwards them to MIDI OUT (MIDI Thru with merge)
+  # Clock is not forwarded but yielded to the block
+  # Start, Continue, and Stop are forwarded if forward_start_stop is true, otherwise yielded to the block
+  def receive_and_forward(forward_start_stop)
+    @usb_out.flush if @usb_out
+
+    usec = Time.now.usec
+    elapsed_usec = (usec - @usec + 1_000_000) % 1_000_000
+    @usec = usec
+    sysex_data_received = false
+
+    while (byte = receive_byte)
+      if byte >= 0xF8
+        if byte == 0xF8 || (!forward_start_stop && (byte == 0xFA || byte == 0xFB || byte == 0xFC))
+          flush_thru_output
+          yield byte
+        elsif byte != 0xF9 && byte != 0xFD
+          @thru_output << byte.chr
+        end
+      elsif @in_sysex
+        if byte < 0x80
+          @thru_output << byte.chr
+          sysex_data_received = true
+        else
+          # SysEx is terminated by EOX (0xF7) or any other status byte
+          end_sysex
+          receive_message_byte(byte) if byte != 0xF7
+        end
+      else
+        receive_message_byte(byte)
+      end
+    end
+
+    if @in_sysex
+      if sysex_data_received
+        @sysex_idle_usec = 0
+      else
+        @sysex_idle_usec += elapsed_usec
+        end_sysex if @sysex_idle_usec >= SYSEX_TIMEOUT_USEC
+      end
+    end
+
+    flush_thru_output
+  end
+
+  # private
+
+  def write_output(data)
+    @uart.write(data)
+    @usb_out.write(data) if @usb_out
+  end
+
+  # Channel messages are not inserted into an incoming SysEx (they are sent after the SysEx)
+  def send_message(message)
+    if @in_sysex
+      @pending_output << message
+    else
+      write_output(message)
+    end
+  end
+
+  def receive_message_byte(byte)
+    if byte >= 0x80
+      @data_bytes = ""
+
+      if byte < 0xF0
+        @running_status = byte
+        @data_length = (byte >= 0xC0 && byte <= 0xDF) ? 1 : 2
+      else
+        @running_status = nil
+
+        case byte
+        when 0xF0
+          @in_sysex = true
+          @sysex_idle_usec = 0
+          @thru_output << byte.chr
+        when 0xF1, 0xF3
+          @status = byte
+          @data_length = 1
+          return
+        when 0xF2
+          @status = byte
+          @data_length = 2
+          return
+        when 0xF6
+          @thru_output << byte.chr
+        end
+
+        @status = nil
+        return
+      end
+
+      @status = byte
+    elsif !@status.nil?
+      @data_bytes << byte.chr
+
+      if @data_bytes.length == @data_length
+        @thru_output << @status.chr + @data_bytes
+        @data_bytes = ""
+        # keep the status for running status (channel messages only)
+        @status = @running_status
+      end
+    end
+  end
+
+  def end_sysex
+    @thru_output << 0xF7.chr
+    @in_sysex = false
+    flush_thru_output
+    write_output(@pending_output) if @pending_output.length > 0
+    @pending_output = ""
+  end
+
+  def flush_thru_output
+    return if @thru_output.length == 0
+    write_output(@thru_output)
+    @thru_output = ""
+  end
+end
+
+class Prmc1Core
+  # keys of change_parameter
+  KEY_ROOT_DEGREE_1         = 0
+  KEY_ROOT_DEGREE_2         = 1
+  KEY_ROOT_DEGREE_3         = 2
+  KEY_ROOT_DEGREE_4         = 3
+  KEY_ARPEGGIO_PATTERN      = 4
+  KEY_FILTER_CUTOFF         = 5
+  KEY_FILTER_RESONANCE      = 6
+  KEY_BPM                   = 7
+  KEY_PLAYING               = 8
+  KEY_TRANSPOSE_DOWN        = 9
+  KEY_TRANSPOSE_UP          = 10
+  KEY_SUB_STEPS_OF_ON_BITS  = 11
+
+  NUMBER_OF_STEPS = 4
+  CLOCKS_PER_STEP = 96
+  SCALE_NOTES = [nil,  48,  50,  52,  53,  55,  57,  59,
+                       60,  62,  64,  65,  67,  69,  71,
+                       72,  74,  76,  77,  79,  81,  83,
+                       84,  86,  88,  89,  91,  93,  95,
+                       96,  98, 100, 101, 103, 105, 107,
+                      108, 110, 112, 113, 115, 117, 119,
+                      120, 122, 124, 125, 127]
+  SCALE_NOTES_PENTATONIC = [nil,  48,  50,  52,  55,  57,
+                                  60,  62,  64,  67,  69,
+                                  72,  74,  76,  79,  81,
+                                  84,  86,  88,  91,  93,
+                                  96,  98, 100, 103, 105,
+                                 108, 110, 112, 115, 117,
+                                 120, 122, 124, 127]
+  # root degree (1 - 16) in major scale -> root degree in major pentatonic scale
+  PENTATONIC_ROOT_DEGREES = [nil, 1, 2, 3, 3, 4, 5, 6, 6, 7, 8, 8, 9, 10, 11, 11, 12]
+  ONE_HOT_BITS = [0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80]
+  # arpeggio intervals (scale degrees) for every two arpeggio patterns (1 - 2, 3 - 4, ..., 15 - 16)
+  # they are repeated during a step
+  ARPEGGIO_INTERVALS_UP = [
+    [1, 3, 5, 7], [1, 3, 5], [1, 5, 7, 10], [1, 5, 10],  # major scale
+    [1, 3, 5, 7], [1, 3, 5], [1, 4, 7, 10], [1, 4, 7]    # major pentatonic scale
+  ]
+  ARPEGGIO_INTERVALS_UP_AND_DOWN = [
+    [1, 3, 5, 7, 5, 3], [1, 3, 5, 3], [1, 5, 7, 10, 7, 5], [1, 5, 10, 5],  # major scale
+    [1, 3, 5, 7, 5, 3], [1, 3, 5, 3], [1, 4, 7, 10, 7, 4], [1, 4, 7, 4]    # major pentatonic scale
+  ]
+  TRANSPOSE_STATUS_BITS = [0x01, 0x03, 0x02, 0x06, 0x04, 0x08, 0x18, 0x10, 0x30, 0x20, 0x60, 0x40]
+
+  def initialize(midi:, midi_channel:, send_recv_start_stop:)
+    @midi = midi
+    @midi_channel = midi_channel
+    @send_recv_start_stop = send_recv_start_stop
+    @bpm = 120
+    @root_degrees_candidate = []
+    @root_degrees = []  # a different object from the candidate (updated at each step)
+    @alternative_patterns_candidate = []
+    @alternative_patterns = []
+    @arpeggio_intervals_candidate = ARPEGGIO_INTERVALS_UP[0]
+    @arpeggio_intervals = @arpeggio_intervals_candidate
+    @alternative_arpeggio_intervals_candidate = ARPEGGIO_INTERVALS_UP_AND_DOWN[0]
+    @alternative_arpeggio_intervals = @alternative_arpeggio_intervals_candidate
+    @step_division_candidate = 8
+    @step_division = @step_division_candidate
+    @sub_steps_of_on_bits_candidate = 0x00
+    @sub_steps_of_on_bits = @sub_steps_of_on_bits_candidate
+    @scale_is_pentatonic_candidate = false
+    @scale_is_pentatonic = @scale_is_pentatonic_candidate
+    @playing = false
+    @playing_note = nil
+    @step = 0
+    @clock = 0
+    @usec = Time.now.usec
+    @usec_remain = 0
+    @step_status_bits = 0x0
+    @sub_step_status_bits = 0x0
+    @parameter_status_bits = 0x0
+    @transpose_candidate = TRANSPOSE
+    @transpose = @transpose_candidate
+    @synced_to_ext_clock = false
+  end
+
+  def process_sequencer
+    @midi.receive_and_forward(!@send_recv_start_stop) do |byte|
+      case byte
+      when 0xFA
+        start
+      when 0xFC
+        stop
+      when 0xF8
+        @synced_to_ext_clock = true
+        on_midi_clock
+      end
+    end
+
+    return if @synced_to_ext_clock
+
+    usec = Time.now.usec
+    @usec_remain += (usec - @usec + 1_000_000) % 1_000_000
+    @usec = usec
+    usec_per_clock = 2_500_000 / @bpm
+    while @usec_remain >= usec_per_clock
+      @usec_remain -= usec_per_clock
+      on_midi_clock
+    end
+  end
+
+  def change_parameter(key, value)
+    case key
+    when KEY_ROOT_DEGREE_1, KEY_ROOT_DEGREE_2, KEY_ROOT_DEGREE_3, KEY_ROOT_DEGREE_4  # not a Range to avoid allocation
+      change_root_degree(key - KEY_ROOT_DEGREE_1, value)
+    when KEY_ARPEGGIO_PATTERN
+      change_arpeggio_pattern(value)
+    when KEY_FILTER_CUTOFF
+      change_filter_parameter(0x4A, 0x20, value)
+    when KEY_FILTER_RESONANCE
+      change_filter_parameter(0x47, 0x21, value)
+    when KEY_BPM
+      change_bpm(value)
+    when KEY_PLAYING
+      if value > 0
+        start
+      else
+        stop
+      end
+    when KEY_TRANSPOSE_DOWN
+      @transpose_candidate -= 1 if @transpose_candidate > -24 && value == 1
+      set_parameter_status_for_transpose(@transpose_candidate)
+    when KEY_TRANSPOSE_UP
+      @transpose_candidate += 1 if @transpose_candidate < +24 && value == 1
+      set_parameter_status_for_transpose(@transpose_candidate)
+    when KEY_SUB_STEPS_OF_ON_BITS
+      # bit 7 of the Byte Switch is Sub-Step 1, so reverse the bits
+      @sub_steps_of_on_bits_candidate = reverse_bits(value)
+      @parameter_status_bits = @sub_steps_of_on_bits_candidate
+    end
+  end
+
+  def step_status_bits
+    @step_status_bits
+  end
+
+  def sub_step_status_bits
+    @sub_step_status_bits
+  end
+
+  def parameter_status_bits
+    @parameter_status_bits
+  end
+
+  # private
+
+  def change_root_degree(step, value)
+    @root_degrees_candidate[step] = ((value / 4) % 16) + 1
+    @alternative_patterns_candidate[step] = (value >= 64)
+    set_parameter_status_with_flag((@root_degrees_candidate[step] - 1) % 7 + 1, @alternative_patterns_candidate[step])
+  end
+
+  def change_arpeggio_pattern(value)
+    arpeggio_pattern = value / 4 + 1
+    pattern_index = (arpeggio_pattern - 1) % 16
+
+    # odd patterns: Up (alternative: Up & Down), even patterns: Up & Down (alternative: Up)
+    if pattern_index % 2 == 0
+      @arpeggio_intervals_candidate             = ARPEGGIO_INTERVALS_UP[pattern_index / 2]
+      @alternative_arpeggio_intervals_candidate = ARPEGGIO_INTERVALS_UP_AND_DOWN[pattern_index / 2]
+    else
+      @arpeggio_intervals_candidate             = ARPEGGIO_INTERVALS_UP_AND_DOWN[pattern_index / 2]
+      @alternative_arpeggio_intervals_candidate = ARPEGGIO_INTERVALS_UP[pattern_index / 2]
+    end
+
+    @scale_is_pentatonic_candidate = (pattern_index >= 8)
+    @step_division_candidate = (arpeggio_pattern <= 16) ? 8 : 16
+
+    set_parameter_status((arpeggio_pattern - 1) % 8 + 1)
+  end
+
+  def change_filter_parameter(control_number, sam2695_nrpn_lsb, value)
+    @midi.send_control_change(control_number, value, @midi_channel)
+    @midi.send_nrpn(0x01, sam2695_nrpn_lsb, value, @midi_channel) if FOR_SAM2695
+    set_parameter_status_with_center_mark(value)
+  end
+
+  def change_bpm(value)
+    if @synced_to_ext_clock
+      # Back to the internal clock from now, not with the time passed while synced to the external clock
+      @usec = Time.now.usec
+      @usec_remain = 0
+      @synced_to_ext_clock = false
+    end
+    @bpm = value * 2 - 8
+    @bpm = 240 if @bpm > 240
+    @bpm = 30 if @bpm < 30
+    set_parameter_status_with_center_mark(value)
+  end
+
+  def start
+    @midi.send_start if @send_recv_start_stop
+    @playing = true
+    @playing_note = nil
+    @step = NUMBER_OF_STEPS - 1
+    @clock = CLOCKS_PER_STEP - 1
+  end
+
+  def stop
+    @midi.send_stop if @send_recv_start_stop
+    @playing = false
+    @midi.send_note_off(@playing_note, NOTE_OFF_VELOCITY, @midi_channel) if !@playing_note.nil?
+    set_step_status(0)
+    set_sub_step_status(0)
+  end
+
+  def reverse_bits(value)
+    value = ((value & 0xF0) >> 4) | ((value & 0x0F) << 4)
+    value = ((value & 0xCC) >> 2) | ((value & 0x33) << 2)
+    value = ((value & 0xAA) >> 1) | ((value & 0x55) << 1)
+    value & 0xFF
+  end
+
+  def on_midi_clock
+    @midi.send_clock
+    return if !@playing
+    @clock += 1
+
+    if @clock == CLOCKS_PER_STEP
+      @clock = 0
+      @root_degrees_candidate.each_with_index {|item, index| @root_degrees[index] = item }
+      @alternative_patterns_candidate.each_with_index {|item, index| @alternative_patterns[index] = item }
+      @arpeggio_intervals = @arpeggio_intervals_candidate
+      @alternative_arpeggio_intervals = @alternative_arpeggio_intervals_candidate
+      @step_division = @step_division_candidate
+      @sub_steps_of_on_bits = @sub_steps_of_on_bits_candidate
+      @scale_is_pentatonic = @scale_is_pentatonic_candidate
+      @transpose = @transpose_candidate
+      @step += 1
+      @step = 0 if @step == NUMBER_OF_STEPS
+      set_step_status(@step + 1)
+    end
+
+    clocks_per_sub_step = CLOCKS_PER_STEP / @step_division
+
+    # Note Off is processed before Note On, so that the new note is not stopped
+    # when both occur at the same clock (GATE_TIME = 6)
+    if @clock % clocks_per_sub_step == clocks_per_sub_step * GATE_TIME / 6 % clocks_per_sub_step
+      @midi.send_note_off(@playing_note, NOTE_OFF_VELOCITY, @midi_channel) if !@playing_note.nil?
+    end
+
+    if @clock % clocks_per_sub_step == 0
+      sub_step = @clock / clocks_per_sub_step
+      set_sub_step_status((sub_step & 0x07) + 1)
+      @playing_note = note_of_sub_step(sub_step)
+      @midi.send_note_on(@playing_note, NOTE_ON_VELOCITY, @midi_channel) if !@playing_note.nil?
+    end
+  end
+
+  # returns nil if no note is played
+  def note_of_sub_step(sub_step)
+    return nil if ((1 << (sub_step % 8)) & @sub_steps_of_on_bits) == 0
+    root = @root_degrees[@step]
+    return nil if root.nil?
+
+    arpeggio_intervals = @arpeggio_intervals
+    arpeggio_intervals = @alternative_arpeggio_intervals if @alternative_patterns[@step]
+    interval = arpeggio_intervals[sub_step % arpeggio_intervals.length]
+
+    if @scale_is_pentatonic
+      note = SCALE_NOTES_PENTATONIC[PENTATONIC_ROOT_DEGREES[root] + interval - 1]
+    else
+      note = SCALE_NOTES[root + interval - 1]
+    end
+
+    note += @transpose
+    note = 127 if note > 127
+    note
+  end
+
+  def set_step_status(value)
+    @step_status_bits = ONE_HOT_BITS[value]
+  end
+
+  def set_sub_step_status(value)
+    @sub_step_status_bits = ONE_HOT_BITS[value]
+  end
+
+  def set_parameter_status(value)
+    @parameter_status_bits = ONE_HOT_BITS[value]
+  end
+
+  def set_parameter_status_with_flag(value, flag)
+    @parameter_status_bits = ONE_HOT_BITS[value] + (flag ? 0x80 : 0x00)
+  end
+
+  def set_parameter_status_with_center_mark(value)
+    set_parameter_status(value / 16 + 1)
+    @parameter_status_bits = 0x18 if value == 64
+  end
+
+  def set_parameter_status_for_transpose(value)
+    @parameter_status_bits = TRANSPOSE_STATUS_BITS[(value + 12) % 12]
+  end
+end
+
+# setup
+dual_button = M5UnitDualButton.new(gpio_blue_button: 18, gpio_red_button: 19)
+uart1 = UART.new(unit: :RP2040_UART1, txd_pin: 4, rxd_pin: 5, baudrate: 31_250)
+# [SPMS-1] The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio (on D20 of Grove Shield)
+usb_out = SPMS1.new  # [SPMS-1] in place of USB CDC MIDI Out: it takes the same bytes as UART1
+# usb_out = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# usb_out = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+midi = Midi.new(uart: uart1, usb_out: usb_out)
+current_inputs = [nil, nil, nil, nil, nil, nil, nil, nil, 0, 0, 0, 0]
+current_inputs[9] = dual_button.get_blue_button_input
+current_inputs[10] = dual_button.get_red_button_input
+midi_channel = MIDI_CHANNEL
+midi_channel = MIDI_CHANNEL_ALT if current_inputs[10] == 1
+send_recv_start_stop = SEND_RECV_START_STOP
+send_recv_start_stop = !send_recv_start_stop if current_inputs[9] == 1
+prmc1_core = Prmc1Core.new(midi: midi, midi_channel: midi_channel, send_recv_start_stop: send_recv_start_stop)
+i2c1 = RetryingI2C.new(i2c: I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2),
+                       sequencer: prmc1_core)
+angle8 = M5UnitAngle8.new(i2c: i2c1)
+byte_switch = M5UnitByteSwitch.new(i2c: i2c1)
+
+current_program = 0
+
+if FOR_SAM2695
+  midi.send_program_change(0x51, midi_channel)
+
+  # envelope release time
+  midi.send_nrpn(0x01, 0x66, 0x60, midi_channel)
+end
+
+led_builtin = GPIO.new(25, GPIO::OUT)
+led_builtin.write(1)
+report_ms = Machine.board_millis  # [SPMS-1]
+
+# loop
+# (the sequencer is processed in each I2C transfer, see RetryingI2C)
+loop do
+  [6, 0, 1, 2, 3, 4, 5, 6, 7].each do |ch|
+    angle8.prepare_to_get_analog_input(ch)
+    analog_input = angle8.get_analog_input
+
+    if current_inputs[ch].nil? ||
+       analog_input > current_inputs[ch] + 1 ||
+       analog_input < current_inputs[ch] - 1
+      current_inputs[ch] = analog_input
+      prmc1_core.change_parameter(ch, 127 - current_inputs[ch] / 2)
+    end
+  end
+
+  angle8.prepare_to_get_digital_input
+  digital_input = angle8.get_digital_input
+
+  if current_inputs[8] != digital_input
+    current_inputs[8] = digital_input
+    prmc1_core.change_parameter(8, current_inputs[8])
+  end
+
+  blue_button_input = dual_button.get_blue_button_input
+
+  if current_inputs[9] != blue_button_input
+    current_inputs[9] = blue_button_input
+    prmc1_core.change_parameter(9, current_inputs[9])
+  end
+
+  red_button_input = dual_button.get_red_button_input
+
+  if current_inputs[10] != red_button_input
+    current_inputs[10] = red_button_input
+    prmc1_core.change_parameter(10, current_inputs[10])
+
+    if red_button_input == 1 && blue_button_input == 1
+      current_program = (current_program + 1) & 0x07
+      midi.send_program_change(current_program, midi_channel)
+    end
+  end
+
+  byte_switch.prepare_to_get_switch_status
+  switch_status = byte_switch.get_switch_status
+
+  if current_inputs[11] != switch_status
+    current_inputs[11] = switch_status
+    prmc1_core.change_parameter(11, current_inputs[11])
+  end
+
+  # workaround for CH1 blue LED flickering issue
+  angle8.set_blue_led(7, 0)
+
+  (0..3).each do |ch|
+    angle8.set_blue_led(ch, (prmc1_core.step_status_bits >> ch & 0x01) * LED_ON_VALUE)
+  end
+
+  (0..7).each do |ch|
+    byte_switch.set_led(ch, prmc1_core.sub_step_status_bits >> ch & 0x01)
+  end
+
+  (0..7).each do |ch|
+    angle8.set_green_led(ch, (prmc1_core.parameter_status_bits >> ch & 0x01) * LED_ON_VALUE)
+  end
+
+  # [SPMS-1] the load of the synth, about every 4 s
+  now_ms = Machine.board_millis
+  if now_ms - report_ms >= 4000
+    report_ms = now_ms
+    status = usb_out.status
+    puts "max: #{status[:max_us]} of #{status[:budget_us]} us, underruns: #{status[:underruns]}"
+  end
+end
+`, [20, 44, 12, 36, 4, 128, 128, 128]],  // As PRMC-1 (type-9) Web starts with
+  ];
+
+  const SCRIPT_C_STEPS = [
+    'To run this script on the device:',
+    '1. Put spms1_script_bytecode.c in the folder "spms1" of the sketch, in place of the one there',
+    '2. In "spms1_script_vm.h", uncomment the line: #define SPMS1_RUN_BUILT_IN_SCRIPT',
+    '3. Build the sketch, and upload it to the device',
+  ];
+  const SCRIPT_C_NOTE = '/* A script for SPMS-1 (type-2), compiled by the Script tab of the editor\n\n' +
+    SCRIPT_C_STEPS.map(line => '   ' + line + '\n').join('') + '*/\n';
+
+  let scriptRuntime = null;            // The promise of window.Spms1WebScript
+  const scriptInputs = new Map();      // What the devices are set to, by "pin" or "address:register", kept from one run to the next
+  let scriptNextAngles = null;         // Those of an example chosen, for the next run
+  let scriptLeds = new Map();          // By pin or "address:number": the element
+  let scriptNotes = new Set();         // The notes that the script left on, as "channel:note"
+  let scriptMidi = [];                 // A message that has not come whole yet
+  let scriptMidiStatus = 0;
+  let scriptMidiHeld = false;          // The script has not started the MIDI yet (SPMS1::MIDIIn.new or UART.new)
+  let scriptMidiOpen = false;          // The script passes the MIDI on (SPMS1::MIDIIn.new), not the editor
+  let scriptSending = false;
+
+  function scriptLoadRuntime() {
+    if (scriptRuntime) return scriptRuntime;
+    scriptEl('status').textContent = 'Loading...';
+    scriptRuntime = new Promise((resolve, reject) => {
+      const element = document.createElement('script');
+      element.src = 'spms1_web_script.js?v=2bc7a633';
+      element.onload = () => {
+        scriptEl('status').textContent = '';
+        resolve(window.Spms1WebScript);
+      };
+      element.onerror = () => {
+        scriptRuntime = null;
+        element.remove();
+        scriptEl('status').textContent = 'spms1_web_script.js is not found beside this page: a script cannot be run';
+        reject(new Error('spms1_web_script.js is not found'));
+      };
+      document.head.appendChild(element);
+    });
+    return scriptRuntime;
+  }
+
+  function scriptPrint(text, isError) {
+    const output = scriptEl('output');
+    const atEnd = output.scrollTop + output.clientHeight >= output.scrollHeight - 4;
+    const last = output.lastChild;
+    if (!isError && last && last.nodeType === Node.TEXT_NODE) {
+      last.data = (last.data + text).slice(-SCRIPT_OUTPUT_MAX);
+    } else if (isError) {
+      const span = document.createElement('span');
+      span.className = 'error';
+      span.textContent = text + '\n';
+      output.appendChild(span);
+    } else {
+      output.appendChild(document.createTextNode(text.slice(-SCRIPT_OUTPUT_MAX)));
+    }
+    if (atEnd) output.scrollTop = output.scrollHeight;
+  }
+
+  function scriptShowRunning(running, text) {
+    scriptEl('stop').disabled = !running;
+    scriptEl('status').textContent = text;
+  }
+
+  // The MIDI of the script, by the message, as if it came from MIDI In: the synth, the keyboard and the sliders follow it
+  function scriptTakeMidi(bytes) {
+    bytes.forEach(byte => {
+      if (byte >= 0xF8) return;
+      if (byte >= 0x80) {
+        if (byte === 0xF7 && scriptMidi[0] === 0xF0) {
+          scriptSend([...scriptMidi, byte]);
+          scriptMidi = [];
+          return;
+        }
+        scriptMidiStatus = byte < 0xF0 ? byte : 0;
+        scriptMidi = [byte];
+      } else if (scriptMidi.length > 0) {
+        scriptMidi.push(byte);
+      } else if (scriptMidiStatus) {
+        scriptMidi = [scriptMidiStatus, byte];
+      }
+      const status = scriptMidi[0];
+      if (status >= 0xF0 || status === undefined) return;
+      if (scriptMidi.length < ((status & 0xE0) === 0xC0 ? 2 : 3)) return;
+      const message = scriptMidi;
+      scriptMidi = [];
+      const command = status & 0xF0;
+      if (command === 0x80 || command === 0x90) {
+        const key = (status & 0x0F) + ':' + message[1];
+        if (command === 0x90 && message[2] > 0) scriptNotes.add(key);
+        else scriptNotes.delete(key);
+      }
+      scriptSend(message);
+    });
+  }
+
+  // What MIDI In and the soft keyboard send goes to a script that has asked for it, and what the script sends to the synth.
+  // As in the sketch, SysEx, NRPN and RPN, and the Channel Mode messages still go to the synth by themselves.
+  function scriptTakesInput(data) {
+    if (scriptMidiHeld && !scriptSending && (data[0] & 0xF0) === 0x90 && data[2] > 0) return true;  // No sound without it
+    const realTime = data[0] === 0xF8 || data[0] >= 0xFA && data[0] <= 0xFC;  // Clock, Start, Continue and Stop
+    if (!scriptMidiOpen || scriptSending || data[0] < 0x80 || data[0] >= 0xF0 && !realTime) return false;
+    if ((data[0] & 0xF0) === 0xB0 && (data[1] === 6 || data[1] >= 98 && data[1] <= 101 || data[1] >= 120)) return false;
+    window.Spms1WebScript.input({ midi: Array.from(data) });
+    return true;
+  }
+
+  function scriptSend(message) {
+    scriptSending = true;
+    try {
+      onMIDIMessage({ data: Uint8Array.from(message) });
+    } finally {
+      scriptSending = false;
+    }
+  }
+
+  function scriptLetGo() {
+    scriptMidiHeld = false;
+    scriptMidiOpen = false;
+    scriptNotes.forEach(key => {
+      const [ch, note] = key.split(':').map(Number);
+      scriptSend([0x80 | ch, note, 64]);
+    });
+    scriptNotes = new Set();
+    scriptMidi = [];
+    scriptMidiStatus = 0;
+  }
+
+  function scriptSetInput(key, message) {
+    scriptInputs.set(key, message);
+    if (window.Spms1WebScript) window.Spms1WebScript.input(message);
+  }
+
+  // A knob of 8Angle, 0 to 255: its registers fall as it is turned clockwise; those of 12 bits are below the 8-bit ones
+  function scriptSetAngle(index, value) {
+    const raw = 4095 - Math.round(value / 255 * 4095);
+    scriptSetInput('67:' + (0x10 + index), { address: 0x43, register: 0x10 + index, value: 255 - value });
+    scriptSetInput('67:' + index * 2, { address: 0x43, register: index * 2, value: raw & 0xFF });
+    scriptSetInput('67:' + (index * 2 + 1), { address: 0x43, register: index * 2 + 1, value: raw >> 8 });
+  }
+
+  // What an example starts with: the knobs of 8Angle, with its switch off, and those of ByteSwitch on
+  function scriptSetUnits(angles) {
+    angles.forEach((value, index) => scriptSetAngle(index, value));
+    scriptInputs.set('67:32', { address: 0x43, register: 0x20, value: 0 });
+    scriptInputs.set('70:0', { address: 0x46, register: 0, value: 0xFF });
+    try { localStorage.setItem(SCRIPT_KEY + '-angles', JSON.stringify(angles)); } catch (e) { /* storage unavailable */ }
+  }
+
+  function scriptDeviceRow(id, name) {
+    const row = document.createElement('div');
+    row.className = 'script-device';
+    row.id = id;
+    const label = document.createElement('span');
+    label.className = 'name';
+    label.textContent = name;
+    row.appendChild(label);
+    scriptEl('devices').appendChild(row);
+    return row;
+  }
+
+  // send takes the value of the slider, turned to that of the device
+  function scriptKnob(row, name, max, value, send) {
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = 0;
+    slider.max = max;
+    slider.value = value;
+    slider.setAttribute('aria-label', name);
+    const text = document.createElement('span');
+    text.className = 'value';
+    text.textContent = value;
+    slider.addEventListener('input', () => {
+      text.textContent = slider.value;
+      send(Number(slider.value));
+    });
+    row.append(slider, text);
+  }
+
+  function scriptLed(row, key) {
+    const led = document.createElement('span');
+    led.className = 'script-led';
+    row.appendChild(led);
+    scriptLeds.set(key, led);
+  }
+
+  function scriptAddDevice(message) {
+    const { kind, pin } = message;
+    const id = 'script-device-' + (kind === 'i2c' ? 'i2c-' + message.address : pin);
+    const old = document.getElementById(id);
+    if (old && old.dataset.kind === kind) return;
+    if (old) old.remove();
+    if (kind === 'knob') {
+      const row = scriptDeviceRow(id, 'GP' + pin);
+      row.dataset.kind = kind;
+      scriptKnob(row, 'GP' + pin, 4095, message.value, value => scriptSetInput(String(pin), { pin, value }));
+    } else if (kind === 'button') {
+      const row = scriptDeviceRow(id, 'GP' + pin);
+      row.dataset.kind = kind;
+      const button = document.createElement('button');
+      button.className = 'btn';
+      button.textContent = 'Button';
+      button.title = 'Reads ' + (1 - message.idle) + ' while it is pressed';
+      const press = down => {
+        button.classList.toggle('on', down);
+        scriptSetInput(String(pin), { pin, value: down ? 1 - message.idle : message.idle });
+        scriptInputs.delete(String(pin));  // let go in the next run
+      };
+      button.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        button.setPointerCapture(e.pointerId);
+        press(true);
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, () => press(false)));
+      button.addEventListener('contextmenu', e => e.preventDefault());
+      row.appendChild(button);
+    } else if (kind === 'led') {
+      const row = scriptDeviceRow(id, 'GP' + pin);
+      row.dataset.kind = kind;
+      scriptLed(row, String(pin));
+    } else if (kind === 'i2c' && message.address === 0x43) {
+      const group = document.createElement('div');
+      group.id = id;
+      group.dataset.kind = kind;
+      scriptEl('devices').appendChild(group);
+      for (let i = 0; i < 8; i++) {
+        const row = scriptDeviceRow(id + '-' + i, '8Angle ' + (i + 1));
+        scriptKnob(row, '8Angle ' + (i + 1), 255, 255 - scriptInputs.get('67:' + (0x10 + i)).value, value => scriptSetAngle(i, value));
+        scriptLed(row, '67:' + i);
+        group.appendChild(row);
+      }
+      const row = scriptDeviceRow(id + '-switch', '8Angle SW');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.setAttribute('aria-label', '8Angle SW');
+      check.checked = (scriptInputs.get('67:32') || { value: 0 }).value === 1;
+      check.addEventListener('change', () => scriptSetInput('67:32', { address: 0x43, register: 0x20, value: check.checked ? 1 : 0 }));
+      row.appendChild(check);
+      scriptLed(row, '67:8');
+      group.appendChild(row);
+    } else if (kind === 'i2c' && message.address === 0x46) {
+      const row = scriptDeviceRow(id, 'ByteSwitch');
+      row.dataset.kind = kind;
+      const bits = document.createElement('div');
+      bits.className = 'script-bits';
+      row.appendChild(bits);
+      for (let i = 0; i < 8; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'script-device';
+        cell.style.gap = '3px';
+        const button = document.createElement('button');
+        button.className = 'btn';
+        button.textContent = String(i + 1);
+        const show = () => {
+          const on = (scriptInputs.get('70:0').value >> i & 1) === 1;
+          button.classList.toggle('on', on);
+          button.setAttribute('aria-pressed', String(on));
+        };
+        show();
+        button.addEventListener('click', () => {
+          scriptSetInput('70:0', { address: 0x46, register: 0, value: scriptInputs.get('70:0').value ^ 1 << i });
+          show();
+        });
+        cell.appendChild(button);
+        scriptLed(cell, '70:' + i);
+        bits.appendChild(cell);
+      }
+    }
+  }
+
+  function scriptLight(key, color) {
+    const led = scriptLeds.get(key);
+    if (led) led.style.background = color;
+  }
+
+  // The LEDs of the I2C units: 4 bytes each of R, G, B and brightness, or a byte of RGB233
+  const scriptAngleLeds = new Uint8Array(36);
+  function scriptWriteI2C({ address, register, data }) {
+    data.forEach((value, index) => {
+      const at = register + index;
+      if (address === 0x43 && at >= 0x30 && at < 0x30 + 36) {
+        const led = at - 0x30 >> 2;
+        scriptAngleLeds[at - 0x30] = value;
+        const [r, g, b] = scriptAngleLeds.slice(led * 4, led * 4 + 3);
+        const max = Math.max(r, g, b);  // the brightest at full, as a dim LED is still seen
+        scriptLight('67:' + led, max > 0 ? `rgb(${[r, g, b].map(v => Math.round(v / max * 255)).join(',')})` : '');
+      } else if (address === 0x46 && at >= 0x50 && at < 0x58) {
+        const rgb = [(value >> 5 & 7) / 7, (value >> 2 & 7) / 7, (value & 3) / 3];
+        const max = Math.max(...rgb);
+        scriptLight('70:' + (at - 0x50), max > 0 ? `rgb(${rgb.map(v => Math.round(v / max * 255)).join(',')})` : '');
+      }
+    });
+  }
+
+  function scriptMessage(message) {
+    if (message.type === 'midi') scriptTakeMidi(message.data);
+    else if (message.type === 'midi-in') scriptMidiOpen = true;
+    else if (message.type === 'midi-started') scriptMidiHeld = false;
+    else if (message.type === 'print') scriptPrint(message.text);
+    else if (message.type === 'device') scriptAddDevice(message);
+    else if (message.type === 'output') scriptLight(String(message.pin), message.level > 0 ? `rgba(255, 60, 40, ${(0.25 + message.level * 0.75).toFixed(2)})` : '');
+    else if (message.type === 'i2c') scriptWriteI2C(message);
+    else if (message.type === 'started') {
+      scriptMidiHeld = true;
+      scriptShowRunning(true, `Running (bytecode ${message.size} bytes, memory ${(message.memory / 1024).toFixed(1)} of 32 KB at the start)`);
+    } else if (message.type === 'ended' || message.type === 'error') {
+      if (message.type === 'error') scriptPrint(message.text, true);
+      scriptLetGo();
+      scriptShowRunning(false, message.type === 'error' || message.failed ? 'Stopped by an error' : 'Ended');
+    }
+  }
+
+  async function scriptRun() {
+    const runtime = await scriptLoadRuntime();
+    scriptStop();
+    if (scriptNextAngles) scriptSetUnits(scriptNextAngles);
+    scriptNextAngles = null;
+    scriptEl('output').textContent = '';
+    scriptEl('devices').textContent = '';
+    scriptLeds = new Map();
+    scriptAngleLeds.fill(0);
+    if (!midiOutput) scriptPrint('MIDI Out is (None): choose SPMS-1 Web or a synth in it to hear the script', true);
+    scriptShowRunning(true, 'Compiling...');
+    runtime.run(scriptEl('text').value, [...scriptInputs.values()], scriptMessage);
+  }
+
+  function scriptStop() {
+    if (!window.Spms1WebScript || !window.Spms1WebScript.isRunning()) return;
+    window.Spms1WebScript.stop();
+    scriptLetGo();
+    scriptShowRunning(false, 'Stopped');
+  }
+
+  function scriptDownload(data, name) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  async function scriptSaveCompiled(format, name) {
+    const runtime = await scriptLoadRuntime();
+    try {
+      const data = await runtime.compile(scriptEl('text').value, format);
+      scriptDownload(format === 'c' ? new Blob([SCRIPT_C_NOTE, data]) : data, name);
+      scriptEl('status').textContent = `Saved ${name}`;
+      if (format === 'c') scriptPrint(SCRIPT_C_STEPS.join('\n') + '\n');
+    } catch (e) {
+      scriptPrint(e.message, true);
+      scriptEl('status').textContent = 'Not saved: the script cannot be compiled';
+    }
+  }
+
+  // The script of the device: SysEx to "spms1_script_loader.c" of the sketch, which answers each
+  const SCRIPT_VERSION = 1;            // What the scripts of this editor can call: SPMS1_SCRIPT_VERSION
+  const SCRIPT_BEGIN = 0x10, SCRIPT_DATA = 0x11, SCRIPT_END = 0x12, SCRIPT_CLEAR = 0x13, SCRIPT_QUERY = 0x14, SCRIPT_ANSWER = 0x18;
+  const SCRIPT_PART_SIZE = 56;
+  const SCRIPT_RESULTS = ['', 'a part is missing', 'the script is too large', 'it did not arrive right', 'the script needs a newer version of the device',
+    'it could not be written to the flash'];
+  const SCRIPT_STATES = ['runs', 'has ended', 'was stopped by an error', 'ran out of memory', 'cannot be loaded', 'is broken, or needs another version of the device',
+    'made the device crash, and does not run: send another, or clear it'];
+  let scriptAnswer = null;             // Takes the answer to the message sent last
+  let scriptSendingToDevice = false;
+
+  const scriptBits = (value, count) => Array.from({ length: count }, (_, i) => Math.floor(value / 2 ** (7 * i)) & 0x7F);
+
+  function scriptCRC32(data) {
+    let crc = 0xFFFFFFFF;
+    data.forEach(byte => {
+      crc ^= byte;
+      for (let i = 0; i < 8; i++) crc = crc & 1 ? crc >>> 1 ^ 0xEDB88320 : crc >>> 1;
+    });
+    return ~crc >>> 0;
+  }
+
+  // 7 bytes as 8: their bits 7, and then the rest of each
+  function scriptPack(data) {
+    const packed = [];
+    for (let i = 0; i < data.length; i += 7) {
+      const group = Array.from(data.slice(i, i + 7));
+      packed.push(group.reduce((bits, byte, index) => bits | byte >> 7 << index, 0), ...group.map(byte => byte & 0x7F));
+    }
+    return packed;
+  }
+
+  function scriptTakesAnswer(data) {
+    if (data.length < 17 || data[0] !== 0xF0 || data[1] !== 0x7D || data[2] !== 0x53 || data[3] !== 0x31 || data[5] !== SCRIPT_ANSWER) return false;
+    const text = (from, to) => String.fromCharCode(...data.slice(from, to));
+    const nameEnd = 16 + data[15];
+    if (scriptAnswer) {
+      scriptAnswer({
+        command: data[6], result: data[7], part: data[8] | data[9] << 7, version: data[10], state: data[11],
+        size: data[12] | data[13] << 7 | data[14] << 14, name: text(16, nameEnd), line: text(nameEnd, data.length - 1),
+      });
+    }
+    return true;
+  }
+
+  // Sends a message, and gives the answer. One lost is sent again, but for those that take effect
+  async function scriptAsk(command, data, timeout, tries) {
+    for (let i = 0; i < tries; i++) {
+      const answer = await new Promise(resolve => {
+        const timer = setTimeout(() => resolve(null), timeout);
+        scriptAnswer = message => {
+          if (message.command !== command || (command === SCRIPT_DATA && message.result === 0 && message.part !== (data[0] | data[1] << 7))) return;
+          clearTimeout(timer);
+          resolve(message);
+        };
+        midiOutput.send([0xF0, 0x7D, 0x53, 0x31, 0, command, ...data, 0xF7]);
+      });
+      scriptAnswer = null;
+      if (answer) {
+        if (answer.result !== 0) throw new Error(SCRIPT_RESULTS[answer.result] || 'error ' + answer.result);
+        return answer;
+      }
+    }
+    throw new Error(command === SCRIPT_QUERY ? 'no answer: check that MIDI In is the device too, and that the device takes scripts' : 'no answer');
+  }
+
+  function scriptShowDevice(answer) {
+    const what = answer.size > 0 ? `"${answer.name}" (${answer.size} bytes) ` : 'The script built in ';
+    const failed = answer.state >= 2 && answer.state <= 4;
+    scriptEl('status').textContent = 'Device: ' + (answer.state === 5 && answer.size === 0 ? 'No script' : what + (SCRIPT_STATES[answer.state] || 'state ' + answer.state));
+    if (answer.line) scriptPrint('Device> ' + answer.line + (failed ? '' : '\n'), failed);
+  }
+
+  // What it is called on the device: its first comment
+  function scriptName(source) {
+    const line = /^#\s*(.*)$/m.exec(source);
+    return (line ? line[1] : 'script').replace(/[^ -~]/g, '').slice(0, 32).trim() || 'script';
+  }
+
+  async function scriptWithDevice(action) {
+    if (scriptSendingToDevice) return;
+    const status = scriptEl('status');
+    if (!midiOutput || !midiInput || midiOutput.isSpms1WebSynth) {
+      status.textContent = 'Choose the device in both MIDI In and MIDI Out';
+      return;
+    }
+    if (!outputTakesSysEx()) {
+      status.textContent = 'SysEx is not allowed in this browser: a script cannot be sent';
+      return;
+    }
+    scriptSendingToDevice = true;
+    const buttons = ['send', 'clear', 'check'].map(scriptEl);
+    buttons.forEach(button => { button.disabled = true; });
+    try {
+      await action(status);
+      await new Promise(resolve => setTimeout(resolve, 300));  // for it to run into an error, if there is one
+      scriptShowDevice(await scriptAsk(SCRIPT_QUERY, [], 500, 2));
+    } catch (e) {
+      status.textContent = 'Device: ' + e.message;
+    } finally {
+      scriptSendingToDevice = false;
+      buttons.forEach(button => { button.disabled = false; });
+    }
+  }
+
+  function scriptSendToDevice() {
+    return scriptWithDevice(async status => {
+      const source = scriptEl('text').value;
+      const runtime = await scriptLoadRuntime();
+      let data;
+      try {
+        data = await runtime.compile(source, 'mrb');
+      } catch (e) {
+        scriptPrint(e.message, true);
+        throw new Error('not sent, as the script cannot be compiled');
+      }
+      scriptStop();  // the one in the browser, which would play the device too
+      const found = await scriptAsk(SCRIPT_QUERY, [], 500, 2);
+      if (found.version < SCRIPT_VERSION) throw new Error(SCRIPT_RESULTS[4]);
+      await scriptAsk(SCRIPT_BEGIN, [0, SCRIPT_VERSION, ...scriptBits(data.length, 3), ...scriptBits(scriptCRC32(data), 5),
+        ...Array.from(scriptName(source), c => c.charCodeAt(0))], 500, 2);
+      for (let part = 0; part * SCRIPT_PART_SIZE < data.length; part++) {
+        status.textContent = `Sending... ${Math.floor(part * SCRIPT_PART_SIZE / data.length * 100)}%`;
+        await scriptAsk(SCRIPT_DATA, [...scriptBits(part, 2), ...scriptPack(data.slice(part * SCRIPT_PART_SIZE, (part + 1) * SCRIPT_PART_SIZE))], 500, 4);
+      }
+      status.textContent = 'Writing to the flash...';
+      await scriptAsk(SCRIPT_END, [], 8000, 1);
+    });
+  }
+
+  function scriptKeep() {
+    try { localStorage.setItem(SCRIPT_KEY, scriptEl('text').value); } catch (e) { /* storage unavailable */ }
+  }
+
+  // In place of the selection, or of all, as if typed, so that Ctrl+Z of the browser takes it back
+  function scriptInsert(text, all) {
+    const area = scriptEl('text');
+    area.focus();
+    if (all) area.select();
+    if (!document.execCommand || !document.execCommand('insertText', false, text)) {
+      area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
+    }
+    if (all) {
+      area.setSelectionRange(0, 0);
+      area.scrollTop = 0;
+    }
+    scriptKeep();
+  }
+
+  function initScript() {
+    let angles = null;
+    try { angles = JSON.parse(localStorage.getItem(SCRIPT_KEY + '-angles')); } catch (e) { /* storage unavailable */ }
+    scriptSetUnits(Array.isArray(angles) && angles.length === 8 ? angles : SCRIPT_EXAMPLES.find(([, , of]) => of)[2]);
+
+    const area = scriptEl('text');
+    let kept = null;
+    try { kept = localStorage.getItem(SCRIPT_KEY); } catch (e) { /* storage unavailable */ }
+    area.value = kept === null ? SCRIPT_EXAMPLES[0][1] : kept;
+    area.addEventListener('input', scriptKeep);
+    area.addEventListener('keydown', e => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        scriptRun().catch(() => {});
+      } else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+        // The indent of the line goes on
+        const line = area.value.slice(area.value.lastIndexOf('\n', area.selectionStart - 1) + 1, area.selectionStart);
+        e.preventDefault();
+        scriptInsert('\n' + /^ */.exec(line)[0]);
+      } else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        scriptInsert('  ');
+      }
+    });
+
+    const example = scriptEl('example');
+    example.add(new Option('(Choose)', ''));
+    SCRIPT_EXAMPLES.forEach(([name], index) => example.add(new Option(name, String(index))));
+    example.addEventListener('change', () => {
+      if (example.value !== '') {
+        const [, source, angles] = SCRIPT_EXAMPLES[Number(example.value)];
+        scriptInsert(source, true);
+        if (angles) scriptNextAngles = angles;
+      }
+      example.value = '';
+    });
+
+    scriptEl('run').addEventListener('click', () => scriptRun().catch(() => {}));
+    scriptEl('stop').addEventListener('click', scriptStop);
+    scriptEl('save').addEventListener('click', () => scriptDownload(area.value, 'script.rb'));
+    scriptEl('load').addEventListener('click', () => scriptEl('file').click());
+    scriptEl('file').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (file) scriptInsert((await file.text()).replace(/\r\n/g, '\n'), true);
+    });
+    scriptEl('save-mrb').addEventListener('click', () => scriptSaveCompiled('mrb', 'script.mrb').catch(() => {}));
+    scriptEl('send').addEventListener('click', () => scriptSendToDevice());
+    scriptEl('clear').addEventListener('click', () => scriptWithDevice(() => scriptAsk(SCRIPT_CLEAR, [], 8000, 1)));
+    scriptEl('check').addEventListener('click', () => scriptWithDevice(async () => {}));
+    scriptEl('save-c').addEventListener('click', () => scriptSaveCompiled('c', 'spms1_script_bytecode.c').catch(() => {}));
+  }
+
+
   // ---- Start ---------------------------------------------------------------------------------
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -6471,7 +8378,8 @@
     try { wide = localStorage.getItem(WIDE_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     setWide(wide);
     initScope();
-    showTab(['patch', 'scope'].includes(tab) ? tab : 'controls');
+    initScript();
+    showTab(['patch', 'scope', 'script'].includes(tab) ? tab : 'controls');
     initMIDI();
   });
 </script>

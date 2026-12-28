@@ -312,10 +312,10 @@ examples below give each edit both ways.
 - Edits are kept only until power-off, unless the patch is saved (Save, below) as one of the
   programs #0-7: at power-on the synth loads program #0, or the factory program #8 if none is saved
   there. Reset (below) puts Initial on; to have the synth start with #8 again, Clear #0
-- Program Change #0-15 puts a program on: of #0-7, the one saved; #8, the factory program Bass Lead,
-  which is the default patch and cannot be written; a #0-7 not saved, the
-  factory program 8 above it, so that #0 is #8, as at power-on; and for one with nothing, #9-15 and so
-  #1-7 not saved, Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
+- Program Change #0-15 puts a program on: of #0-7, the one saved; the factory programs, which cannot be written, #8,
+  Bass Lead, the default patch, and #9, Fat Bass Lead, with Osc 2 and the sub oscillator mixed in; a #0-7 not saved, the
+  factory program 8 above it, so that #0 is #8, as at power-on, and #1 is #9; and for one with nothing, #10-15 and so
+  #2-7 not saved, Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
   no resonance, no envelope on the cutoff, EG 1's decay and release at the shortest, and no effects). It fades the output out and in (about 20 ms
   of silence between). #16-127 are ignored. There is no
   program the synth is "on": a program put back is the patch, edited from there as any patch is
@@ -356,7 +356,11 @@ F0 7D 53 31 ch 01 h0 h1 h2 h3 h4 category entry value ... F7
 - Command `02`, the name of the patch, which Save keeps with it: `F0 7D 53 31 ch 02 h0 h1 h2 h3 h4
   name ... F7`, the name 0-32 bytes of printable ASCII (20-7E), in place of the name before (none
   for 0 bytes). Reset names it Initial, and a program put on brings its own. The synth does not
-  show it; it is kept for a later editor to read
+  show it; Dump sends it back
+- Command `03`, the editor's data of the patch, which Save keeps with it too: `F0 7D 53 31 ch 03 h0 h1 h2 h3
+  h4 data ... F7`, 0-116 bytes, in place of those before (none for 0 bytes). They are the favorites and the
+  places of the nodes, as the editor packs them (see `panelsSysex` in "spms1_editor.html"); the synth only
+  keeps them, for Dump to send back. Reset, a factory program and Initial have none
 
 ### Categories (CC#99)
 
@@ -395,7 +399,7 @@ Category 5 has the system entries, which act on the synth rather than set a part
   written once the output is silent, which stops the synth and the MIDI input for about 0.1 s:
   MIDI sent meanwhile may be lost, so send Mute off after it and wait before the next. A patch
   the same as the one saved is not written again. Taken only while Mute is on, so that no stray
-  CC#6 saves; the editor's Save to Device sends Mute on, the whole patch, the name (as
+  CC#6 saves; the editor's Save to Device sends Mute on, the whole patch, the name and the editor's data (as
   SysEx), Program, Save and Mute off. A patch saved before v0.8.0, which had one, is read as
   program #0 until #0 is saved
 - Entry 3, Load: 64-127, while Mute is on, puts the program that entry 4 gives on, as a
@@ -410,7 +414,7 @@ Category 5 has the system entries, which act on the synth rather than set a part
   or UART MIDI), as the editor sends a patch, so that the editor's Get Patch takes it: the run order
   (the slots never written first, and then the others in the order that they were written, so that
   the last write still wins), every other entry of categories 0-4 by NRPN, the values of the CCs
-  that the controls have (not CC#6, 38 and 98-101, nor 120-127), and the name (SysEx command 02),
+  that the controls have (not CC#6, 38 and 98-101, nor 120-127), the name (SysEx command 02) and the editor's data, if any (command 03),
   a part a loop of the sketch (about 1 ms; about 0.5 s in all, more by UART MIDI, which it waits
   for). No Mute: what comes back to the synth (through the editor's MIDI Out) is the same patch,
   which changes nothing. One asked while one is being sent is ignored; SPMS-1 Web sends none
@@ -1045,7 +1049,7 @@ sweep while Osc 1 holds the note.
 
 Each is given as what to do in the editor, then as the MIDI that does the same, which is what the
 editor sends. They start from the default patch, Bass Lead (Recall Factory #8 in the editor, or
-Program Change #8). A slider is on the Controls tab, and so is a parameter with no CC, with "Show
+Program Change #8). A slider is on the Controls tab, with "Show favorites only" cleared for one that is no favorite, and so is a parameter with no CC, with "Show
 parameters with no CC" ticked (it has a value on the Patch tab too); a wire, a CC# field and a run
 order are on the Patch tab, where a wire ends on an input or on a parameter, and a parameter
 unplugged reads its own CC or value again. A value is the 4 to 124 the editor shows.

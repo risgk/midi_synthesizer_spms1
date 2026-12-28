@@ -59,16 +59,16 @@ char *crypt(const char *key, const char *salt) {
 /* ---- MIDI state, the sketch's own ---- */
 
 #include "spms1_synth_host.h"
-/* The sequencer, in C or Ruby (spms1_sequencer.h): one more MIDI input, by the clock of the audio written. */
-#include "spms1_sequencer.h"
-static int g_sequencer;
-static void run_sequencer(double frames, double sample_rate) {
+/* The phrase, in C or Ruby (spms1_script_vm.h): one more MIDI input, by the clock of the audio written. */
+#include "spms1_script_vm.h"
+static int g_phrase;
+static void run_phrase(double frames, double sample_rate) {
   static int reported;
-  if (!g_sequencer) return;
-  spms1_sequencer_run((uint32_t)(uint64_t)(frames * 1e6 / sample_rate));
-  if (g_spms1_sequencer_stopped > 1 && !reported) {
+  if (!g_phrase) return;
+  spms1_script_run((uint32_t)(uint64_t)(frames * 1e6 / sample_rate));
+  if (g_spms1_script_stopped > 1 && !reported) {
     reported = 1;
-    fprintf(stderr, "The sequencer stopped (%d)\n", (int)g_spms1_sequencer_stopped);
+    fprintf(stderr, "The phrase stopped (%d)\n", (int)g_spms1_script_stopped);
   }
 }
 
@@ -325,7 +325,7 @@ void write_to_audio_buffer(float l, float r) {
 /* ---- Entry ---- */
 
 static void usage(const char *name) {
-  fprintf(stderr, "usage: %s [--patch FILE] [--score FILE] [--test-sequencer] [--seconds N] [--out FILE]\n", name);
+  fprintf(stderr, "usage: %s [--patch FILE] [--score FILE] [--test-phrase] [--seconds N] [--out FILE]\n", name);
   exit(1);
 }
 
@@ -336,8 +336,8 @@ int main(int argc, char **argv) {
       load_patch(argv[++i]);
     } else if (!strcmp(argv[i], "--score") && i + 1 < argc) {
       score = argv[++i];
-    } else if (!strcmp(argv[i], "--test-sequencer")) {
-      g_sequencer = 1;
+    } else if (!strcmp(argv[i], "--test-phrase")) {
+      g_phrase = 1;
     } else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) {
       double seconds = strtod(argv[++i], NULL);
       if (!(seconds > 0.0)) usage(argv[0]);
@@ -352,19 +352,19 @@ int main(int argc, char **argv) {
 
   if (score) {
     load_score(score);
-  } else if (!g_sequencer) {
+  } else if (!g_phrase) {
     static const uint8_t note_on[] = {0x90, 60, 100};
     static const uint8_t note_off[] = {0x80, 60, 64};
     add_event(0.0, note_on, sizeof(note_on));
     add_event(1.0, note_off, sizeof(note_off));
   }
 
-  if (g_sequencer) spms1_sequencer_init();
+  if (g_phrase) spms1_script_init();
 
   spms1_flush_to_zero();
   Spms1_main();
   for (;;) {
-    run_sequencer((double)g_frames, (double)g_sample_rate);
+    run_phrase((double)g_frames, (double)g_sample_rate);
     const char *cls, *msg;
     if (spms1_process_buffer(&cls, &msg)) {
       fprintf(stderr, "%s (%s)\n", msg, cls);

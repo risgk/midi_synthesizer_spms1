@@ -152,7 +152,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 - テーブルと、パッチ全体の処理 (Reset、Save、Load、フラッシュ) は C に残し、ハンドラはモジュール `Host`
   ("spms1/spms1_control_host.rb" で `ffi_func` で宣言) から呼びます。そのメソッドは "spms1_midi_state.h" にある
   同じ名前の C の関数です
-- ポート (USB、UART、シーケンサー) はメッセージ単位でマージします。キューとパーサーはポートごとにあり、あるポートの
+- ポート (USB、UART、スクリプト) はメッセージ単位でマージします。キューとパーサーはポートごとにあり、あるポートの
   メッセージの途中に別のポートのメッセージが来てもかまいません
 - "sim_cruby" も同じ .rb ファイルを CRuby で動かします。テーブルと `Host` は Ruby で書いたもの
   ("sim_cruby/spms1_c_midi.rb") です。.rb ファイルを変えたら、シンセのものと同じく "spms1/spms1_main.c" を作り直します
@@ -166,10 +166,10 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 - 実機 (Arduino-Pico) では "spms1/spms1_synth.cpp" が実装し、"spms1/spms1.ino" はその上のプログラムです (USB MIDI、
   UART MIDI、デバッグプリント)。シミュレーターと SPMS-1 Web では "spms1/spms1_synth_host.h" が実装します
-- Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` ("spms1/spms1_synth.rb") があります。
-  "spms1/spms1_synth_mrubyc.c" は、それが呼ぶ関数の mruby/c 版です。"spms1/spms1_synth_midibase.rb" を足すと
+- Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` (gem の "picoruby-spms1_type2/mrblib/spms1.rb") があります。
+  それが呼ぶ関数は "spms1/spms1_synth_ruby.c" (mruby と mruby/c) で、gem とスケッチで共通です。"picoruby-spms1_type2/example/midibase.rb" を足すと
   picoruby-midibase の出力先になります
-- "picoruby-spms1" は、シンセを PicoRuby と FemtoRuby (R2P2) の gem にしたもの (試作) です ("picoruby-spms1/README.ja.md" を参照)
+- "picoruby-spms1_type2" は、シンセを PicoRuby と FemtoRuby (R2P2) の gem にしたもの (試作) で、Pico SDK の上の mruby と mruby/c でも使えます ("picoruby-spms1_type2/README.ja.md" を参照)
 - 自分でフラッシュに書き込むプログラムは、`spms1_flash_begin` と `spms1_flash_end` の間で書き込みます。その間、シンセは
   RAM にあるものだけで動き、MIDI は待ちます
 - Arduino なしで、Pico SDK だけでもビルドできます。"pico_sdk/CMakeLists.txt" が、"spms1_synth.cpp" を "pico_sdk/main.c"
@@ -182,34 +182,33 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
   フラッシュには触りません
 
 
-## C か Ruby のシーケンサー
+## C か Ruby のフレーズ
 
-フレーズを演奏するシーケンサーで、API を使うプログラムの試作です。MIDI を 1 つのポートとして送り、他の MIDI と
+フレーズを演奏する、API を使うプログラムの試作です。MIDI を 1 つのポートとして送り、他の MIDI と
 マージされます。同じフレーズを 3 通りで用意し、そのうち 1 つをビルドします。出力はビット単位で同じです:
 
-| `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
+| `SPMS1_SCRIPT_VM` | `SPMS1_SCRIPT_VM` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
 | :-- | :-- | :-- | --: | --: | --: |
-| `..._NONE` (デフォルト) | `c` | "spms1_sequencer_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
-| `..._MRUBYC` | `mrubyc` | mruby/c で "spms1_sequencer.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
-| `..._MRUBY` | `mruby` | mruby で "spms1_sequencer.rb" | 164 KB | 0.5 KB と、ヒープの 33 KB | 約 10,000 命令 (GC が入ると 60,000) |
+| `..._NONE` (デフォルト) | `c` | "spms1_phrase_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
+| `..._MRUBYC` | `mrubyc` | mruby/c で "spms1_phrase.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
+| `..._MRUBY` | `mruby` | mruby で "spms1_phrase.rb" | 210 KB | 129 KB (うち 128 KB は VM のメモリ) | 約 10,000 命令 (GC が入ると 60,000) |
 
 (RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
 
-- シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_TEST_SEQUENCER=mrubyc` など) のあと `--test-sequencer`
-- SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_TEST_SEQUENCER` も同じ) のあと、エディタの "Auto Play"
-- スケッチ: "spms1.ino" の `SPMS1_USE_TEST_SEQUENCER` のコメントを外し (デフォルトはオフ)、"spms1_sequencer.h" で
-  `SPMS1_TEST_SEQUENCER_VM` を選びます。core 0 で動きます。デバッグプリントには `seq` (動いていれば 0) と、最長の呼び出し
-  時間 (us) が加わります
-- mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` はそれぞれに定義します
-  ("spms1_synth_mrubyc.c"、"spms1_synth_mruby.c")
-- `sleep_ms` は、mruby/c では VM を止め、mruby ではスクリプトを動かす Fiber から yield して時間を返します。ホストが
-  繰り返し呼ぶ `spms1_sequencer_run` が、時間になると再開します
+- シミュレーター: `sh sim_render/build.sh` (または "sim_spinel/build.sh"。ほかのものは前に `SPMS1_SCRIPT_VM=mrubyc` など) のあと `--test-phrase`
+- SPMS-1 Web: `node spms1_web_build.js` (`SPMS1_SCRIPT_VM` も同じ) のあと、ブラウザのコンソールで `Spms1WebSynth.setPhrase(true)`
+- 試験用で、スケッチには入りません。スケッチでは、プログラムを C++ で "spms1.ino" の `loop()` に書くか、Ruby のスクリプトで書きます (下の「Ruby の
+  スクリプト」を参照)。
+- mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` は gem のものです
+  ("picoruby-spms1_type2/mrblib/spms1.rb" と "spms1_synth_ruby.c")
+- `sleep_ms` は、VM を命令と命令の間で止めて時間を返します (mruby では gem の mruby-task を使います)。ホストが
+  繰り返し呼ぶ `spms1_script_run` が、時間になると再開します
 - mruby は "spms1/src/mruby" に、1 つにまとめたもの (amalgamation、2 ファイル) を置いています。mruby 4.1.1 から
   `sh mruby_mcu/update.sh <mruby のフォルダ>` で作りました。設定は "spms1_mruby_config.h"、gem は
   "mruby_mcu/build_config.rb" にあります
-- "spms1_sequencer.rb" か "spms1_synth.rb" を変えたら `sh spms1/sequencer_gen.sh` を実行します (mruby 4.x の
+- "spms1_phrase.rb" か gem のクラスを変えたら `sh spms1/script_gen.sh` を実行します (mruby 4.x の
   mrbc を PATH に置くか `MRBC=...`。置いてあるものは 4.1.1 で作りました)。バイトコード
-  "spms1/spms1_sequencer_bytecode.c" を書き出します。ここに置いておくので、ビルドに mrbc は要りません
+  "spms1/spms1_phrase_bytecode.c" を書き出します。ここに置いておくので、ビルドに mrbc は要りません
     - mrbc は、Ruby をバイトコードに変換する [mruby](https://github.com/mruby/mruby) のコンパイラです。GitHub Actions の
       ワークフロー (Linux) と同じく、Git、Ruby (rake を含む)、C コンパイラでソースからビルドします:
 
@@ -219,18 +218,76 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
       rake
       ```
 
-      そのあと "spms1_type2" で `MRBC=<mruby のフォルダ>/build/host/bin/mrbc sh spms1/sequencer_gen.sh` を実行します
+      そのあと "spms1_type2" で `MRBC=<mruby のフォルダ>/build/host/bin/mrbc sh spms1/script_gen.sh` を実行します
     - macOS では `brew install mruby` に mrbc が入っています (2026 年 12 月時点で 4.1.1)。Windows 向けは、mruby のリリースは
       ソースで、MSYS2 のパッケージは 3.4.0 (2026 年 12 月時点) です。3.4.0 のバイトコードは、ここの mruby/c が読む形式
       (mruby 4.x の RITE0400) より古いものです。ビルドを試したのは Linux だけです
     - Windows では、WSL の中で Linux と同じく mrbc をビルドし (Ubuntu なら先に `sudo apt install git ruby rake build-essential`)、
-      `sequencer_gen.sh` も WSL の中で、同じチェックアウトの "spms1_type2" (例: "/mnt/c/" の下) から実行します。Windows 用の mrbc は
+      `script_gen.sh` も WSL の中で、同じチェックアウトの "spms1_type2" (例: "/mnt/c/" の下) から実行します。Windows 用の mrbc は
       要りません。Spinel も WSL の中のものを使えます (上の "sim_spinel" を参照)
 - mruby/c は "spms1/src/mrubyc" に取り込んでいます。どのコミットか、何を変えたか ("vm_config.h" の先頭の設定と
   "hal.h") は、その README にあります。更新したら `ruby mrubyc_mcu/mark_ram.rb` を実行します。スクリプトが core 0 で通る
   mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。実機で使うときのためです。フラッシュ上では
   core 1 と共有する XIP キャッシュを通るため、v0.16.0 の MIDI ハンドラでは core 1 の `max` が約 17 us 増え、RAM に置くと
   約 6 us でした
+
+
+## Ruby のスクリプト
+
+試作です。ユーザーの Ruby のスクリプトを mruby/c か mruby で動かし、シンセを鳴らしたり、MIDI を受け取ったりします。
+エディタの Script タブと、実機の core 0 で、同じスクリプトが動きます。
+
+- "spms1.ino" の `SPMS1_USE_SCRIPT` でオン (デフォルト) とオフを切り替えます。C++ だけで書くならオフにします。core 0 で動きます。デバッグプリントには
+  `script` (動いていれば 0) と、最長の呼び出し時間 (us)、最後に表示した行が加わります
+- クラス: `SPMS1` ("picoruby-spms1_type2/mrblib/spms1.rb") と、`SPMS1::MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C`、`UART`、`Time`、`Machine` ("spms1/spms1_script.rb" と "spms1_script.c")。
+  `SPMS1::MIDIIn` 以外の名前は PicoRuby に合わせ、メソッドはその一部です。クラスは、スクリプトと一緒に毎回コンパイルします
+- `SPMS1.new` で、音声出力 (I2S か PWM Audio) とピンを選べます ("picoruby-spms1_type2/README.ja.md" を参照)。`audio` を省くと、スケッチの出力になります。
+  スケッチには両方が入っていて (`SPMS1_PWM_AUDIO_BY_CONFIG`)、`SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` は、どちらをスケッチの出力にするかです
+    - 今と違う出力を選ぶと、シンセが動いたまま切り替わります (`spms1_set_audio`)。その間、core 1 はバッファとバッファの間で待ちます
+    - 電源を入れた後、シンセを始めるのはスクリプトの `SPMS1.new` です。それまで、音声出力のピンには何も出しません。
+      そのため、`SPMS1.new` を呼ばないスクリプトでは、止まった後も音が出ません。スクリプトがないときは、スケッチが自分の出力で始めます
+    - スクリプトがすでに使っているピンや、UART MIDI のピンは選べず、例外になります。`SPMS1.new` は、GPIO などより先に書いてください
+- `SPMS1::MIDIIn.new` から、すべての入力の MIDI (クロック、スタート、コンティニュー、ストップも) をスクリプトが受け取り、シンセに渡します。SysEx、NRPN と RPN、チャンネルモードメッセージは、
+  いつも直接シンセに届きます。スクリプトが終わった後は、すべて直接届きます。スクリプトが `SPMS1::MIDIIn.new` か `UART.new` を呼ぶまで、ノートオンはシンセに届きません (MIDI を始めないと音が出ません)
+- `UART.new` は UART MIDI を使います。入力はスクリプトだけに生のバイトで届き、書いたものは出力に出ます。
+  USB MIDI は、今までどおりシンセ (または `SPMS1::MIDIIn`) に届きます
+- `SPMS1::MIDIIn` と `UART` の使い分け: どちらも UART MIDI を始めるので、片方で足ります
+    - `SPMS1::MIDIIn` は SPMS-1 だけのクラスです。USB MIDI と UART MIDI の両方を、1 メッセージずつ `[status, data_1, data_2]` で受け取ります。出力はありません。
+      弾いたものを加工したり、何かを加えたりするスクリプトに使います
+    - `UART` は PicoRuby に合わせたクラスです。UART MIDI だけを、生のバイトで送受信します。MIDI OUT に音源をつなぐときや、PicoRuby でも動かすスクリプトに使います
+    - 両方を使うと、UART MIDI の入力は `UART` に、USB MIDI は `SPMS1::MIDIIn` に届きます
+- スクリプトが動いている間、UART MIDI を始めるのは `SPMS1::MIDIIn.new` か `UART.new` です。ピンは GP4 (TX) と GP5 (RX) で、`SPMS1::MIDIIn.new(txd_pin: 12, rxd_pin: 13)` のように選べます。
+  どちらも使わないスクリプトでは、止まった後も GP4 と GP5 が空きます。スクリプトがないときは、スケッチが自分のピンで始めます
+    - そのため、どちらも使わないスクリプトが動いている間は、別のスクリプトを USB でしか送れません
+- エディタ: mruby 4.1.1 の mrbc でコンパイルし、スケッチの mruby/c で動かします。どちらも WebAssembly です ("web/spms1_web_script_*")。
+  部品の代わりに、つまみ、ボタン、LED と、I2C の Unit 8Angle と Unit ByteSwitch が画面に出ます
+- 実機: "Send to Device" で、バイトコードを SysEx で送ります (メッセージは "spms1_script_loader.c" を参照)。core 0 が、CRC-32 と、スクリプトから
+  呼べるもののバージョン (`SPMS1_SCRIPT_VERSION`) を確かめ、フラッシュに書き込んで動かします。電源を入れたときにも動きます
+    - スクリプトは 1 つで、約 32 KB までです。Save で保存した音色の手前の 32 KB に置きます。書き込み中もシンセは鳴り続けます
+    - 受信中は、VM のメモリを受信に使うため、スクリプトは止まります。最後まで届かないと 3 秒後に捨て、保存してあるものが再び動きます
+    - タイマーで 2 ms ごとに MIDI の処理へ戻り、メモリ不足のときは止まるだけなので、いつでも別のものを送ったり、消したり ("Clear Device") できます
+    - スクリプトの実行中に実機がクラッシュしたときや、C の処理が 10 秒続いたときは、スクリプトなしで再起動します。スクリプトはフラッシュに残り、次に電源を
+      入れたときにまた動きます。それまでは、スクリプトがピンに何をつないでいたか分からないため、オーディオ出力と UART MIDI は始まりません。別のスクリプトの送信と
+      "Clear Device" は USB MIDI でできます
+- エディタを使わない場合: "Save .c" で保存したファイルを "spms1/spms1_script_bytecode.c" と置き換え、"spms1_script_vm.h" の
+  `SPMS1_RUN_BUILT_IN_SCRIPT` のコメントを外してビルドします。フラッシュにスクリプトがないときに動きます。置いてあるものは、MIDI をそのまま渡す
+  "spms1_script_default.rb" のものです。`sh spms1/script_gen.sh` が、フレーズのものと一緒に書き出します
+- 実機の VM は mruby/c です。"spms1_script_vm.h" で、スケッチの `SPMS1_SCRIPT_VM` を `SPMS1_SCRIPT_VM_MRUBY` にすると mruby になります。スクリプト、バイトコード、
+  クラス、"Send to Device" はどちらも同じです
+
+  | | mruby/c (デフォルト) | mruby |
+  | :-- | --: | --: |
+  | フラッシュ | 54 KB | 220 KB |
+  | RAM | 64 KB | 154 KB |
+  | スクリプト用のメモリ | 32 KB | 128 KB |
+  | sleep するだけのスクリプトの使用量 | 6 KB | 49 KB |
+  | PRMC-1 (type-9) + SPMS-1 の使用量 | 16 KB | 67 KB |
+
+    - mruby は使える Ruby の範囲が広く、mruby/c では動かない、名前がとても多いスクリプトや長いメソッドも動きます
+    - mruby は、`Array#sort` や `Array.new` のように C から呼ばれるブロックの中では止まれません。そこでの `sleep_ms` は、終わった後に待ちます。10 秒続くと
+      クラッシュの扱いです。mruby には専用のスタック (16 KB) があり、使い切ったときもクラッシュの扱いです
+    - ブラウザでは mruby/c で動かします
+- ハードウェアは "spms1_script_port.c" で扱います。スケッチが使っているピンは `ArgumentError` になります
 
 
 ## モジュールの追加
@@ -361,17 +418,18 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 
 | 版 | ノートあり (平均 / 最大) | ノートなし (平均 / 最大) |
 | :-- | --: | --: |
-| v0.17.0 | 194060 / 194385 サイクル、1294 us (97%) | 193890 / 194085 サイクル、1293 us (97%) |
+| v0.18.0 | 194017 / 194342 サイクル、1293 us (97%) | 193847 / 194042 サイクル、1292 us (97%) |
 
-プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.17.0
-で 5776 命令、9243 サイクル、62 us です。
+プログラム・チェンジでのプログラムの読み込み (`--program-load`、無音の間に 1 回、バッファの計測範囲の外): v0.18.0
+で 5784 命令、9255 サイクル、62 us です。
 
 見積もりは実機の Debug Print より 10% ほど大きめなので、ここの表の値は実機でバッファにかかる時間そのものではありません。
 持ち時間を超えているかは実機の `underruns` で分かります (次の表ではすべて 0):
 
 | 版 | 見積もり (平均) | 実機、I2S (min / max) | 実機、PWM Audio (min / max) | I2S の max / 1333 us |
 | :-- | --: | --: | --: | --: |
-| v0.17.0、150 MHz (下の行は 153.6 MHz) | 1295 us | 1155 / 1161 us | - | 87% |
+| v0.18.0、150 MHz (v0.17.0 も。その下の行は 153.6 MHz) | 1293 us | - | 1155 / 1162 us | 87% (PWM Audio) |
+| v0.17.0 | 1295 us | 1155 / 1161 us | - | 87% |
 | v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
@@ -386,7 +444,7 @@ patch_gen は、モジュールのファイルの `require_relative`、インス
 
 負荷は実機で 90% ほど (1333 us のうち 1200 us) に抑えます。実機でときどき加わる処理 (コア 0、割り込み、出力への
 書き込み) の分の余裕を残すためです。実機は見積もりより 10% ほど小さいので、見積もりではおよそ 100% (1333 us) に
-あたり、負荷を増やす変更はこれを目安に確かめます。v0.17.0 はこれに収まり、
+あたり、負荷を増やす変更はこれを目安に確かめます。v0.18.0 はこれに収まり、
 実機での余裕は約 170 us (13%) です (v0.16.0 は少し超えていました)。
 
 `max` は 1333 us まで使えるわけではありません。バッファごとに core 1 が行う、出力への書き込みを含まないためです。
@@ -460,8 +518,8 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
   Linux では CRuby とのレンダリングの比較もします (デフォルトのパッチ、例のスコア (例のパッチあり・なし)、プログラムの
   スコア "sim_render/examples/score_programs_example.txt": Save と、それを呼び出すプログラム・チェンジ、保存のない
   プログラムへのもの、連続したもの、クリアしたプログラムへのもの、ファクトリー・プログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
-  ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、シーケンサーのバイトコードが "spms1_sequencer.rb" と "spms1_synth.rb" を
-  mrbc (mruby 4.1.1、ビルドしてキャッシュ) で変換したものと同じか ("spms1/sequencer_gen.sh")、"mrubyc_mcu/mark_ram.rb" で
+  ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、フレーズのバイトコードが "spms1_phrase.rb" と gem のクラスを
+  mrbc (mruby 4.1.1、ビルドしてキャッシュ) で変換したものと同じか ("spms1/script_gen.sh")、"mrubyc_mcu/mark_ram.rb" で
   付け足す印がないかを確認します。また、ランタイムの関数と変数がどこで宣言されても
   同じ型かも確認します ("spinel_mcu/lto_type_check.sh")。片側で float、もう片側で double と宣言された関数は、
   ほかでは気づけません (MCU 向けに `sp_float` でランタイムを float にしているため、起こりやすい誤りです)
@@ -482,7 +540,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 4. 負荷を見積もり (`sh sim_load/estimate.sh`、ノートありと `--gate 0`、`--modules`)、「処理負荷の見積もり」の表を置き換えます。
    オシレーター、フィルター、アンプのディストーションの音が変わったときは、エイリアシングも測り
    (前のリリースの worktree を付けて `sh sim_aliasing/spms1_aliasing.sh`)、"sim_aliasing/README.md" の表 (と結果) を置き換えます
-   デフォルトのパッチか番号付けが変わったときは、"patches/Bass_Lead-spms1_type2.json" (Recall Factory の #8) と "patches/Initial-spms1_type2.json" (Init) をエディタから保存し直します
+   デフォルトのパッチか番号付けが変わったときは、"patches/Bass_Lead-spms1_type2.json" (Recall Factory の #8) と "patches/Initial-spms1_type2.json" (Init) をエディタから保存し直し、"patches/Factory_Presets-spms1_type2.json" のプリセットもファクトリー・プログラム (#8 から) に合わせます
    (Init のあと Patch パネルの Save)
 5. "type-2: Version X.Y.Z" としてコミットします
 6. develop でワークフロー (上記) を "commit_package" 付きで実行し、UF2 ファイルと SPMS-1 Web を更新します
@@ -497,9 +555,10 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
    リリースでは、"Set as the latest release" を最新として見せたい type のものにします
 
 - 管理者向け: リリース後、公式ページ ([risgk.github.io](https://github.com/risgk/risgk.github.io)) の SPMS-1 (type-2) Editor と
-  SPMS-1 (type-2) Web を更新します。main の "spms1_editor.html" と "spms1_web_synth.js" をそこの "midi-synthesizer-spms-1/spms1_type2"
-  にコピーし、開発版 "spms1_editor_dev.html" ("spms1_web_synth.js" を "spms1_web_synth_dev.js" に替えたもの) と
-  "spms1_web_synth_dev.js" も更新します (フォークでは不要です)
+  SPMS-1 (type-2) Web を更新します。main の "spms1_editor.html"、"spms1_web_synth.js"、"spms1_web_script.js" をそこの "midi-synthesizer-spms-1/spms1_type2"
+  にコピーし、開発版 "spms1_editor_dev.html" ("spms1_web_synth.js" と "spms1_web_script.js" を "spms1_web_synth_dev.js" と
+  "spms1_web_script_dev.js" に替えたもの) と、その 2 つのファイルも更新します (フォークでは不要です)。そのあと
+  `node web/spms1_web_stamp.js <そこのエディタ>` で、それぞれのエディタが読むファイルに印を付けます
 
 
 ## Ruby と違うところ

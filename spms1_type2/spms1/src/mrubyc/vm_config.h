@@ -16,11 +16,19 @@
 #define MRBC_SRC_VM_CONFIG_H_
 
 // SPMS-1: the settings of the sketch, here as the Arduino IDE gives a sketch no flags of its own.
-// One VM, run by spms1_sequencer_mrubyc.c without the scheduler's timer, and no Float: the
+// One VM, run by spms1_script_mrubyc.c without the scheduler's timer, and no Float: the
 // script it runs is integers only. The rest as mruby/c ships it.
 #define MRBC_NO_TIMER
 #define MAX_VM_COUNT 1
+#include "../../spms1_script_vm.h"
+#if defined(SPMS1_SCRIPT)  // a script of the user (spms1_script.h)
+#define MRBC_USE_FLOAT 1
+#define MRBC_USE_MATH 1
+#define MAX_SYMBOLS_COUNT 1000  // 12 bytes each
+#define MRBC_SYMBOLS_OVERFLOW() mrbc_hal_abort("Too many names")  // or else it goes on, into a crash
+#else
 #define MRBC_USE_FLOAT 0
+#endif
 #if !defined(NDEBUG)
 #define NDEBUG
 #endif
@@ -31,6 +39,10 @@
 #define MRBC_RAM_FUNC __attribute__((section(".time_critical.mrbc")))
 #else
 #define MRBC_RAM_FUNC
+#endif
+
+#if !defined(MRBC_SYMBOLS_OVERFLOW)
+#define MRBC_SYMBOLS_OVERFLOW() ((void)0)
 #endif
 
 // maximum number of VMs

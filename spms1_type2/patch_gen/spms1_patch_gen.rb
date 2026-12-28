@@ -177,6 +177,10 @@ class Spec
     fail_spec('the factory programs are #8-15, #8 the default patch') if @factory_programs.any? { |f| !f['program'].between?(8, 15) } || @factory_programs[0]['program'] != 8 || !@factory_programs[0]['values'].empty?
     (@factory_programs + [@initial_patch]).each do |f|
       fail_spec("the name #{f['name'].inspect} is not 1-32 printable ASCII characters") unless f['name'].match?(/\A[ -~]{1,32}\z/)
+      (f['more_favorites'] || []).each do |key|
+        c = @control[key] or fail_spec("#{f['name']} has #{key} as a favorite, no control")
+        fail_spec("#{f['name']} has #{key} as one of more_favorites, a favorite already") if c['favorite']
+      end
       f['values'].each do |key, value|
         c = @control[key] or fail_spec("#{f['name']} gives a value to #{key}, no control")
         fail_spec("#{f['name']} gives #{key} #{value}, not 4-124") unless value.between?(4, 124)
@@ -434,7 +438,7 @@ def editor_js
       { id: sig['id'], key: sig['key'], label: label }.compact
     end,
     defaultOrder: s.default_order,
-    # The factory programs and Initial: the default patch with `values` in place of its values
+    # The factory programs and Initial: the default patch with `values` in place of its values, and `more_favorites`
     factoryPrograms: s.factory_programs,
     initialPatch: [s.initial_patch],
     # SPMS1_PATCH_SPEC_HASH, which a SysEx carries, so that a sketch numbered otherwise ignores it.
@@ -724,7 +728,7 @@ def main_rb(content)
   content
 end
 
-# ---- picoruby-spms1/example/app.rb ----
+# ---- picoruby-spms1_type2/example/app.rb ----
 
 # The default patch as tables of a Ruby script, which sends it as MIDI
 def picoruby_example_rb(content)
@@ -740,7 +744,7 @@ def picoruby_example_rb(content)
   abort 'spms1_patch_gen.rb: a parameter with a source, which example/app.rb does not send' if s.params.any? { |c| c['source'] }
   out << "PARAMETERS_SIZE = #{s.params.size}  # the controls that are parameters of modules, first in CONTROLS\n"
   out << "PLAYED = [#{s.controls.select { |c| c['performance'] }.map { |c| c['entry'] }.sort.join(', ')}]  # Mod Wheel and Breath: no value kept\n"
-  replace_block(content, 'picoruby-spms1/example/app.rb', 'patch', out)
+  replace_block(content, 'picoruby-spms1_type2/example/app.rb', 'patch', out)
 end
 
 # ---- writing -----------------------------------------------------------------------------------
@@ -756,7 +760,7 @@ end
 outputs = {}
 outputs['spms1/spms1_patch.rb'] = patch_rb
 outputs['spms1/spms1_default_patch.h'] = default_patch_h
-outputs['picoruby-spms1/example/app.rb'] = picoruby_example_rb(File.read(File.join(DIR, 'picoruby-spms1/example/app.rb')))
+outputs['picoruby-spms1_type2/example/app.rb'] = picoruby_example_rb(File.read(File.join(DIR, 'picoruby-spms1_type2/example/app.rb')))
 outputs['spms1/spms1_parameters.h'] = parameters_h
 outputs['spms1/spms1_main.rb'] = main_rb(File.read(File.join(DIR, 'spms1/spms1_main.rb')))
 editor = File.read(File.join(DIR, 'spms1_editor.html'))

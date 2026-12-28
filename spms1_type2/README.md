@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.17.0
+MIDI Synthesizer SPMS-1 (type-2) v0.18.0
 ========================================
 
 - MIDI Synthesizer made with Spinel (Ruby AOT Compiler)
@@ -37,6 +37,7 @@ Required Hardware
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC Module)
     - Or PWM Audio output, without a DAC: uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` in "spms1_synth.h"
+        - Or a script sent to the device chooses it, and the pins (see "Scripts in Ruby" in spms1_development.md)
         - L on GP28 and R on GP27, as on the Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553)
         - Connect the pins to a line input of an amplifier or an active speaker. Do not connect headphones or a
           passive speaker to the pins: a large current may flow and damage the Pico or the devices
@@ -87,7 +88,7 @@ Required Software for Modification
       ```
 
     - Options, for the first command: `-DSPMS1_PWM_AUDIO=ON` for PWM Audio, `-DSPMS1_NO_SAVE=ON` for no Save, and
-      `-DSPMS1_TEST_SEQUENCER=ON` to have a phrase played, for a test with no MIDI device
+      `-DSPMS1_TEST_PHRASE=ON` to have a phrase played, for a test with no MIDI device
     - The pins are at the top of "pico_sdk/main.c"
 - Spinel
     - Release: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
@@ -121,11 +122,11 @@ Required Software for Modification
       why they are needed
 - mruby/c (vendored in "spms1/src/mrubyc"; nothing to install)
     - Commit: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
-    - One of the VMs that can run the sequencer in Ruby, "spms1_sequencer.rb"; by default the sequencer is the one in C, with no VM, and is off in the
-      sketch. To change the one in Ruby, mrbc from mruby is needed too (see [Sequencer in C or Ruby](./spms1_development.md#sequencer-in-c-or-ruby))
+    - The VM of the scripts in Ruby (see [Scripts in Ruby](./spms1_development.md#scripts-in-ruby)), and one of those that can run the phrase in Ruby,
+      "spms1_phrase.rb"; by default the phrase is the one in C, with no VM, and is not in the sketch. To change the one in Ruby, mrbc from mruby is needed too (see [Phrase in C or Ruby](./spms1_development.md#phrase-in-c-or-ruby))
 - mruby (vendored in "spms1/src/mruby"; nothing to install)
     - Release: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
-    - The other VM that can run the sequencer
+    - The other VM that can run the phrase
 - Ruby (CRuby), to change the patch's numbers or the default patch, or to add a module: they are
   kept in "spms1_patch.yaml", and `ruby patch_gen/spms1_patch_gen.rb` writes them out to
   "spms1/spms1_patch.rb" (read by "spms1/spms1_main.rb"), the default patch of "spms1/spms1_default_patch.h"
@@ -153,10 +154,12 @@ A path from the sound the synth powers up with to a patch of your own, a step at
 editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (see
 [Web Editor](#web-editor)) and choose the synth, or SPMS-1 Web (Built-in), in "MIDI Out".
 
-1. Favorites: the Controls tab opens with "Show favorites only" ticked, showing the 49 parameters
+1. Favorites: the Controls tab opens with "Show favorites only" ticked, showing the 22 parameters
    the default patch marks as favorites:
-   Pitch 1 Glide, Out 1 Glide Sw, Out 2 Glide Sw, Bend Amt, Out 1 Bend Sw and Stretch; EG 1 Attack, Decay, Sustain and Release Sw; LFO 1 Wave, Rate, Level and Reset Sw; Osc 1 Wave, PW, Pitch Mod 1 Amt,
-   Pitch Mod 1 Sw, Pitch Mod 2 Amt, PW Mod 1 Amt and PW Mod 2 Amt; Osc 2 Wave, Pitch Coarse, Pitch Fine, Pitch Mod 1 Amt, Pitch Mod 2 Amt and Sync Sw; Noise 1 Color; Mixer 2 Level 1 to 4; Filter 2 Cutoff, Resonance, Drive, Mode, Pitch Amt, Mod 1 Amt, Mod 1 Pol and Mod 2 Amt; Amp 1 Gain 2, Distortion and Mod 1/2 Mix; Chorus 1 Mix, Rate and Depth; and Delay 1 Mix, Time and Feedback.
+   Pitch 1 Glide and Bend Amt; EG 1 Attack, Decay and Sustain; LFO 1 Wave, Rate and Level; Osc 1 Wave, PW, Pitch Mod 2 Amt and PW Mod 2 Amt (by LFO 1);
+   Filter 2 Cutoff, Resonance, Pitch Amt, Mod 1 Amt (by EG 1) and Mod 2 Amt (by LFO 1);
+   Amp 1 Gain 2 and Distortion; Chorus 1 Mix; and Delay 1 Mix and Time.
+   Recall Factory #9, Fat Bass Lead, has 49 of them, for more to turn, with Osc 2 and the sub oscillator mixed in.
    Mark more with the star as you find them. Osc 2's Pitch Mod Amts are on Osc 1's CCs, and each
    parameter of Filter 1 on Filter 2's but its Resonance, which has no CC, so a slider of one moves
    the other's with it, whether or not that one is shown
@@ -171,7 +174,7 @@ editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (
    [Examples](./spms1_patching.md#examples) of Patching give ideas, each with what to wire
 
 Undo takes a change back, Reset Values puts the values back and keeps the wiring, and Init
-puts Initial on, a neutral patch to start from; Recall Factory #8, Bass Lead, is the sound at power-up. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
+puts Initial on, a neutral patch to start from; Recall Factory #8, Bass Lead, is the sound at power-up, and #9, Fat Bass Lead, a thicker one. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
 its programs #0-7, which Program Change #0-7 puts back.
 
 
@@ -199,9 +202,14 @@ its programs #0-7, which Program Change #0-7 puts back.
       Noise 1 Color, or, on a level or a modulation amount, what the patch routes to the input it
       scales, as "(Osc 1 Sub)" on Mixer 2 Level 3, kept up to date as the routing changes. On the
       Patch tab it is in the name's tooltip
+    - What a value comes to in the synth, as "2.09 kHz, C7" on Filter 1 Cutoff or "Q 4.00" on Filter 1 Resonance, is in the
+      tooltip of the value on both tabs, and shown over the thumb of a slider while it is moved. "at +1.0" on a modulation
+      amount is what an input of +1.0 is worth, with its Pol and its Sw
     - A click on the faint star left of a parameter's name marks it as a favorite, and the star turns
       the color of its module and its row a light tint of it; on the Patch tab its row is tinted too. The favorites are saved
-      in the patch (JSON) and undone like any other change, but not sent to the synth
+      in the patch (JSON) and undone like any other change. Where SysEx is allowed they go to the synth as the name does, which makes no sound of them but
+      keeps them with the patch by Save, for Get Patch to put them back. Load, Recall, Recall Factory and Init
+      put on those of the patch, and the places of its nodes; a patch or a Reset arriving at MIDI In, but by Get Patch, leaves them
     - On its Patch tab a value is dragged up or down like a knob, with Shift for fine steps, or
       stepped by the wheel while it is being edited
     - On the Patch tab, far nodes are wired without zooming out: a wire dragged near an edge of the
@@ -239,9 +247,9 @@ its programs #0-7, which Program Change #0-7 puts back.
     - Saves and loads patches as JSON ("patches/Bass_Lead-spms1_type2.json" is Bass Lead, the default patch, and "patches/Initial-spms1_type2.json" Initial, as the editor's Save saves them; "patches/Factory_Presets-spms1_type2.json" has the factory programs from #8 as the user presets from #0, for Load All, which replaces all of these)
     - Keeps 8 patches in the browser, the user presets #0-7 (Presets panel): Store (to Browser)
       keeps the patch shown with a name (up to 32 ASCII characters, which the patch takes), and Recall (from
-      Browser) puts one back (an empty one as the factory program 8 above it, so #0 as #8, or as Initial while there is none); Clear empties one; Undo Store brings back the one the last Store,
+      Browser) puts one back (an empty one as the factory program 8 above it, so #0 as #8 and #1 as #9, or as Initial while there is none); Clear empties one; Undo Store brings back the one the last Store,
       Clear (or Save to Device) replaced, in the browser only (again to redo it); Save All and Load All save them to a JSON file and put them back.
-      Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch
+      Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch, or #9, Fat Bass Lead
     - A patch saved as JSON or copied keeps a CC that only the Mod Wheel or Breath has at what it
       powers up at, 0.0, as Save to Device does: they are played rather than set; Send Patch sends
       where they are
@@ -256,8 +264,8 @@ its programs #0-7, which Program Change #0-7 puts back.
       arriving at MIDI In; a Reset (NRPN) arriving at MIDI In puts Initial on the patch shown too
     - Its Save to Device keeps the patch in the synth's flash as the program selected, #0-7 (NRPN Program and Save), with
       its name (32 characters, as SysEx), and in the browser as the user preset of the same number; the synth loads #0
-      at power-on (#8 if it is not saved). Program Change sends Program Change #0-8, which puts the program on the synth (if
-      it is not saved, the factory program 8 above it, so #8 for #0, or Initial while there is none), and so does one arriving at MIDI In: a factory program, or the user preset of the number, if Save to Device wrote it (and Store has not written it
+      at power-on (#8 if it is not saved). Program Change sends Program Change #0-9, which puts the program on the synth (if
+      it is not saved, the factory program 8 above it, so #8 for #0 and #9 for #1, or Initial while there is none), and so does one arriving at MIDI In: a factory program, or the user preset of the number, if Save to Device wrote it (and Store has not written it
       since, and with an editor of the same version or one numbered alike), is shown as the synth has it, with nothing sent, so that the patch is edited from there; otherwise the
       patch shown stays as it is, the changes made after it go to that program, and Send Patch, marked with a dashed line
       until it is pressed, puts the patch shown on the synth; Get Patch gets the synth's instead, also where the patch shown
@@ -266,10 +274,12 @@ its programs #0-7, which Program Change #0-7 puts back.
     - It sends the name of the patch (as SysEx) with the whole patch and whenever it changes, so that the synth's,
       which its Debug Print shows, is the one shown; not after a Program Change it does not follow, until Send Patch
     - Get Patch gets the patch that the synth has (e.g. the one saved, which the synth loads at power-on, or after a
-      Program Change) by MIDI In (NRPN Dump, and the name by SysEx); Undo goes back, and sends it.
+      Program Change) by MIDI In (NRPN Dump, and the name, the favorites and the places of the nodes by SysEx); Undo goes back, and sends it.
       Otherwise the synth takes the editor's when a device is chosen in "MIDI Out", or by Send Patch, in place of its own
     - The side panels (Patch, Run Order, Export) fold to their headings with a click, each remembered;
       with all three folded, the canvas takes the width they leave
+    - Its Script tab (a trial) runs a script in Ruby that plays the synth, in the browser or sent to the device ("Send to Device"), from the
+      examples or of your own; see [Scripts in Ruby](./spms1_development.md#scripts-in-ruby)
 - SPMS-1 (type-2) Web (SPMS-1 Web for short): the synth itself, built into the editor ("spms1_web_synth.js")
     - Select "SPMS-1 Web (Built-in)" in "MIDI Out", and play the soft keyboard (or a MIDI keyboard in "MIDI In")
     - "Browser MIDI Link" in "MIDI In" takes the MIDI messages from another page of the same Web browser which supports it (e.g.
@@ -411,7 +421,7 @@ bend range, half a semitone a step: on CC#57, 2 semitones either way at value 8,
 value 28, where it powers up, and 5 octaves at value 124; Bend Pol, with no CC, powers up at
 +1.0, and set below value 64 runs the bend the other way.
 
-For example, a sync sound swept from the pitch bend wheel, all among the favorites on the editor's
+For example, a sync sound swept from the pitch bend wheel, all among the favorites of Recall Factory #9 on the editor's
 Controls tab: Mixer 2 Level 1 down and Level 2 up (CC#42 = 4, CC#20 = 124) put Osc 2 alone on the
 mixer, Osc 2 Sync Sw on (CC#112 = 124) syncs it to Osc 1, and Pitch 1 Out 1 Bend Sw off (CC#119 = 4)
 keeps Osc 1 on the note while the wheel bends Osc 2 alone, an octave up at the top at the power-up
@@ -480,7 +490,7 @@ To view a copy of this license, visit https://creativecommons.org/publicdomain/z
 
 - Target files: all the files in this folder ("spms1_type2"), except those of the other software listed below
   (Spinel, mruby, and mruby/c) and the license texts ("bin/licenses" and "web/licenses")
-    - "spms1_web_synth.js" and the UF2 files in "bin" are built from these files, and also contain other software under their own
+    - "spms1_web_synth.js", "spms1_web_script.js" and the UF2 files in "bin" are built from these files, and also contain other software under their own
       licenses (see below)
 
 
@@ -583,8 +593,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Target files: `spms1/src/mrubyc/*`
     - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
       go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
-    - The UF2 files and SPMS-1 Web up to v0.16.0 contain mruby/c. Those since v0.17.0 do not, unless built with the
-      sequencer run on it
+    - The UF2 files and SPMS-1 Web up to v0.16.0 contain mruby/c, and so do the UF2 files
+      since v0.18.0, for the scripts, and "spms1_web_script.js"
 
 
 Licenses of Other Software in the UF2 Files
@@ -597,4 +607,7 @@ Licenses of Other Software in the UF2 Files
     - [newlib](https://sourceware.org/newlib/): BSD and others
     - They can be built again with other versions of these, from the sketch (see [Required Software for Modification](#required-software-for-modification))
 - SPMS-1 Web ("spms1_web_synth.js") also contains parts of the C library of Emscripten (Emscripten and musl). Their licenses are in
+  "web/licenses", and at the beginning of the file
+
+- "spms1_web_script.js" also contains the compiler of mruby (mruby-compiler and Prism, MIT), and the same parts. Their licenses are in
   "web/licenses", and at the beginning of the file

@@ -23,4 +23,6 @@ module Host
   ffi_func :request_midi_program,     [:uint8, :uint8],         :void
   ffi_func :request_midi_dump,        [:uint8],                 :void
   ffi_func :set_midi_patch_name,      [:uint8, :int32, :uint8], :void
+  ffi_func :set_midi_editor_size,     [:uint8, :int32],         :void
+  ffi_func :set_midi_editor_data,     [:uint8, :int32, :uint8], :void
 end

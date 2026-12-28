@@ -44,6 +44,12 @@ uint8_t  g_midi_nrpn_values[16][SPMS1_NRPN_SIZE] = {{0}};
 // patch image): printable ASCII, 0 after it, all 0 for none.
 #define SPMS1_PATCH_NAME_SIZE (32)
 uint8_t  g_spms1_patch_name[16][SPMS1_PATCH_NAME_SIZE] = {{0}};
+// The editor's data of the patch (its favorites and the places of its nodes), which the synth does not
+// read, but keeps as it does the name: 7-bit bytes, as many as a SysEx of 128 bytes has room for,
+// and how many there are, 0 for none.
+#define SPMS1_EDITOR_DATA_SIZE (116)
+uint8_t  g_spms1_editor_data[16][SPMS1_EDITOR_DATA_SIZE] = {{0}};
+uint8_t  g_spms1_editor_size[16]                         = {0};
 uint32_t g_midi_run_order_writes[16]                       = {0};
 uint32_t g_midi_run_order_written[16][SPMS1_RUN_ORDER_SIZE] = {{0}};
 
@@ -211,6 +217,7 @@ static void spms1_put_fixed_patch(uint8_t midi_ch, const spms1_fixed_patch_t* pa
     }
   }
   spms1_set_fixed_patch_name(midi_ch, patch);
+  g_spms1_editor_size[midi_ch] = 0;
 }
 
 // Reset: Initial. The synth may read the tables while they are rewritten, so a reset is sent
@@ -239,6 +246,9 @@ void reset_midi_patch(uint8_t midi_ch) {
 //          CCs the controls have, but a performance control's (the Mod Wheel's and Breath's), and 0 for the
 //          rest; for each of the 32 run order slots, when it was written as a rank (1 the first, 0
 //          never); and the name, 32 bytes, printable ASCII, 0 after it (see the SysEx below)
+// After the payload, from 896, the editor's data, apart from it so that a sketch before it reads the image
+// too, and a sketch with it an image without:
+//   896    its size, 1-116; 897-899 "EDT"; 900-903 the FNV-1a hash of it; 904-1019 the data
 // The rest of the 4 KB is 0, room for a later layout. An image is loaded only by a sketch with the
 // same layout and the same SPMS1_PATCH_SPEC_HASH, which a sketch numbered otherwise does not have:
 // its numbers would read the patch as another. Such a sketch starts with the default patch, and
@@ -248,6 +258,7 @@ void reset_midi_patch(uint8_t midi_ch) {
 #define SPMS1_PATCH_IMAGE_HEADER     (32)
 #define SPMS1_PATCH_IMAGE_CATEGORIES (SPMS1_NRPN_SIZE / 128)
 #define SPMS1_PATCH_IMAGE_TAIL       (128 + SPMS1_RUN_ORDER_SIZE + SPMS1_PATCH_NAME_SIZE)
+#define SPMS1_PATCH_IMAGE_EDITOR     (896)
 #define SPMS1_PROGRAMS               (8)
 #define SPMS1_PROGRAMS_ALL           (16)  // with the factory programs, from #8
 
@@ -355,6 +366,18 @@ void spms1_make_patch_image(uint8_t midi_ch) {
   spms1_put_u32(image + 8, payload);
   spms1_put_u32(image + 12, spms1_fnv1a(image + SPMS1_PATCH_IMAGE_HEADER, payload));
   spms1_put_u32(image + 16, SPMS1_PATCH_SPEC_HASH);
+  const uint8_t size = g_spms1_editor_size[midi_ch];
+  if (size > 0) {
+    uint8_t* editor = image + SPMS1_PATCH_IMAGE_EDITOR;
+    editor[0] = size;
+    editor[1] = 'E';
+    editor[2] = 'D';
+    editor[3] = 'T';
+    for (int32_t i = 0; i < size; ++i) {
+      editor[8 + i] = g_spms1_editor_data[midi_ch][i];
+    }
+    spms1_put_u32(editor + 4, spms1_fnv1a(editor + 8, size));
+  }
 }
 
 // Whether an image is one this sketch can read: not a patch never saved, an image damaged, or one
@@ -412,6 +435,16 @@ int32_t spms1_apply_patch_image(uint8_t midi_ch, const uint8_t* image) {
   const uint8_t* name = ranks + SPMS1_RUN_ORDER_SIZE;
   for (int32_t i = 0; i < SPMS1_PATCH_NAME_SIZE; ++i) {
     g_spms1_patch_name[midi_ch][i] = name[i];
+  }
+  const uint8_t* editor = image + SPMS1_PATCH_IMAGE_EDITOR;
+  const uint8_t size = editor[0];
+  g_spms1_editor_size[midi_ch] = 0;
+  if (size > 0 && size <= SPMS1_EDITOR_DATA_SIZE && editor[1] == 'E' && editor[2] == 'D' && editor[3] == 'T' &&
+      spms1_get_u32(editor + 4) == spms1_fnv1a(editor + 8, size)) {
+    for (int32_t i = 0; i < size; ++i) {
+      g_spms1_editor_data[midi_ch][i] = editor[8 + i];
+    }
+    g_spms1_editor_size[midi_ch] = size;
   }
   return 1;
 }
@@ -492,7 +525,7 @@ SPMS1_RAM_FUNC int32_t get_midi_save_count(uint8_t midi_ch) {
 // so that the editor can get it: the run order, the slots never written first and then the others
 // in the order that they were written (so that the last write still wins where two name one module),
 // the other entries of the patch (g_spms1_patch_entries) by NRPN, the values of the CCs that the
-// controls have (but those of the NRPN and the Channel Mode), and the name by SysEx. The sketch
+// controls have (but those of the NRPN and the Channel Mode), and the name and the editor's data, if any, by SysEx. The sketch
 // sends them by the port that Dump came from (see spms1.ino); the simulators and SPMS-1 Web, which
 // send no MIDI, do nothing.
 void spms1_request_dump(uint8_t midi_ch);
@@ -560,8 +593,11 @@ void clear_midi_program(uint8_t midi_ch, uint8_t program) {
 // takes a SysEx of 128 bytes at most, F0 and F7 included, so 114 values at most a message.
 // Command 02, the name of the patch: F0 7D 53 31, ch, 02, the hash as above, and the name, 0-32
 // bytes of printable ASCII (20-7E), and F7; it replaces the name, which a Save keeps (none for 0).
+// Command 03, the editor's data: F0 7D 53 31, ch, 03, the hash as above, and the data, 0-116 bytes, and F7;
+// it replaces the data, which a Save keeps (none for 0).
 #define SPMS1_SYSEX_NAME_HEADER (11)
 #define SPMS1_SYSEX_CMD_NAME   (2)
+#define SPMS1_SYSEX_CMD_EDITOR (3)
 
 // The spec hash a SysEx carries, 7 bits a byte, the lowest first, for the handlers in Ruby.
 SPMS1_RAM_FUNC int32_t get_patch_spec_hash_byte(int32_t i) {
@@ -574,6 +610,21 @@ SPMS1_RAM_FUNC void set_midi_patch_name(uint8_t midi_ch, int32_t i, uint8_t c) {
     return;
   }
   g_spms1_patch_name[midi_ch][i] = c;
+}
+
+// The editor's data, for the handlers in Ruby: how many bytes, and then each.
+SPMS1_RAM_FUNC void set_midi_editor_size(uint8_t midi_ch, int32_t size) {
+  if (midi_ch >= 16 || size < 0 || size > SPMS1_EDITOR_DATA_SIZE) {
+    return;
+  }
+  g_spms1_editor_size[midi_ch] = (uint8_t)size;
+}
+
+SPMS1_RAM_FUNC void set_midi_editor_data(uint8_t midi_ch, int32_t i, uint8_t value) {
+  if (midi_ch >= 16 || i < 0 || i >= SPMS1_EDITOR_DATA_SIZE) {
+    return;
+  }
+  g_spms1_editor_data[midi_ch][i] = value;
 }
 
 // The rest of Host, the C functions the handlers in Ruby call (see spms1_control.rb), by the names

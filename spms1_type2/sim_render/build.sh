@@ -78,24 +78,24 @@ for src in spms1/spms1_main.c spms1/sp_*.c spms1/re_*.c spms1/unicase.c $win32_s
       -DSP_GC_ROOT_OVERFLOW_CHECK -c "$src" -o "$obj"
   fi
 done
-# The sequencer (spms1/spms1_sequencer.h): in C, or with SPMS1_TEST_SEQUENCER=mrubyc in Ruby on mruby/c, or =mruby on mruby,
+# The phrase (spms1/spms1_script_vm.h): in C, or with SPMS1_SCRIPT_VM=mrubyc in Ruby on mruby/c, or =mruby on mruby,
 # each built in a folder of its own, rebuilt as the runtime is.
-sequencer=${SPMS1_TEST_SEQUENCER:-c}
-case $sequencer in
-  c)      sequencer_vm=0; sequencer_src= ;;
-  mrubyc) sequencer_vm=1; sequencer_src="spms1/spms1_synth_mrubyc.c spms1/spms1_sequencer_bytecode.c $(echo spms1/src/mrubyc/*.c)" ;;
-  mruby)  sequencer_vm=2; sequencer_src="spms1/spms1_synth_mruby.c spms1/spms1_sequencer_bytecode.c spms1/src/mruby/mruby.c" ;;
-  *)      echo "SPMS1_TEST_SEQUENCER is c, mrubyc or mruby" >&2; exit 1 ;;
+script=${SPMS1_SCRIPT_VM:-c}
+case $script in
+  c)      script_vm=0; script_src=spms1/spms1_phrase_c.c ;;
+  mrubyc) script_vm=1; script_src="spms1/spms1_script_$script.c spms1/spms1_synth_ruby.c spms1/spms1_phrase_bytecode.c $(echo spms1/src/mrubyc/*.c)" ;;
+  mruby)  script_vm=2; script_src="spms1/spms1_script_$script.c spms1/spms1_synth_ruby.c spms1/spms1_phrase_bytecode.c spms1/src/mruby/mruby.c" ;;
+  *)      echo "SPMS1_SCRIPT_VM is c, mrubyc or mruby" >&2; exit 1 ;;
 esac
-sequencer_dir=build/sim_render/sequencer_$sequencer
-mkdir -p "$sequencer_dir"
-for src in spms1/spms1_sequencer_$sequencer.c $sequencer_src; do
-  obj="$sequencer_dir/$(basename "$src" .c).o"
+script_dir=build/sim_render/script_$script
+mkdir -p "$script_dir"
+for src in $script_src; do
+  obj="$script_dir/$(basename "$src" .c).o"
   if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ "$newest_header" -nt "$obj" ]; then
-    "$cc" -O2 -w -ffunction-sections -fdata-sections -DSPMS1_TEST_SEQUENCER_VM=$sequencer_vm -c "$src" -o "$obj"
+    "$cc" -O2 -w -ffunction-sections -fdata-sections -DSPMS1_SCRIPT_VM=$script_vm -c "$src" -o "$obj"
   fi
 done
 "$cc" -O2 -Wall -Ispms1 -c sim_render/spms1_render.c -o build/sim_render/spms1_render_host.o
-"$cc" -o "$exe" build/sim_render/*.o "$sequencer_dir"/*.o $libs -lm $strip_unused
+"$cc" -o "$exe" build/sim_render/*.o "$script_dir"/*.o $libs -lm $strip_unused
 
-echo "Built $exe (the sequencer: $sequencer)"
+echo "Built $exe (the phrase: $script)"

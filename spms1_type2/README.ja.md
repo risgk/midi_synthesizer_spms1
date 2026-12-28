@@ -1,4 +1,4 @@
-MIDI Synthesizer SPMS-1 (type-2) v0.17.0
+MIDI Synthesizer SPMS-1 (type-2) v0.18.0
 ========================================
 
 - Spinel (Ruby AOT コンパイラ) で作った MIDI シンセサイザー
@@ -37,6 +37,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC モジュール)
     - または PWM Audio 出力 (DAC 不要): "spms1_synth.h" の `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` のコメントを外してください
+        - または、実機に送ったスクリプトで、出力とピンを選べます (spms1_development.ja.md の「Ruby のスクリプト」を参照)
         - L は GP28、R は GP27 で、Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553) と同じです
         - ピンはアンプかアクティブスピーカーのライン入力につないでください。ピンにヘッドホンやパッシブスピーカーはつながないで
           ください: 大きな電流が流れ、Pico や機器を傷めることがあります
@@ -87,7 +88,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
       ```
 
     - 1 つ目のコマンドのオプション: `-DSPMS1_PWM_AUDIO=ON` で PWM Audio、`-DSPMS1_NO_SAVE=ON` で Save なし、
-      `-DSPMS1_TEST_SEQUENCER=ON` でフレーズを自動演奏します (MIDI 機器なしのテスト用)
+      `-DSPMS1_TEST_PHRASE=ON` でフレーズを自動演奏します (MIDI 機器なしのテスト用)
     - ピンは "pico_sdk/main.c" の先頭にあります
 - Spinel
     - リリース: 2026.12.22.1 <https://github.com/matz/spinel/tree/2026.12.22.1>
@@ -119,12 +120,12 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
       にあります
 - mruby/c ("spms1/src/mrubyc" に同梱。インストールは不要です)
     - コミット: 1060f51 <https://github.com/mrubyc/mrubyc/tree/1060f51>
-    - Ruby のシーケンサー "spms1_sequencer.rb" を動かせる VM の 1 つです。シーケンサーはデフォルトでは VM を使わない C のもので、
-      スケッチではオフです。Ruby のものを変更するには、mruby の mrbc も必要です
-      ([C か Ruby のシーケンサー](./spms1_development.ja.md#c-か-ruby-のシーケンサー) を参照)
+    - Ruby のスクリプトの VM です ([Ruby のスクリプト](./spms1_development.ja.md#ruby-のスクリプト) を参照)。Ruby のフレーズ "spms1_phrase.rb" も
+      動かせます。フレーズはデフォルトでは VM を使わない C のもので、スケッチには入りません。Ruby のものを変更するには、mruby の mrbc も必要です
+      ([C か Ruby のフレーズ](./spms1_development.ja.md#c-か-ruby-のフレーズ) を参照)
 - mruby ("spms1/src/mruby" に同梱。インストールは不要です)
     - リリース: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
-    - シーケンサーを動かせる、もう 1 つの VM です
+    - フレーズを動かせる、もう 1 つの VM です
 - Ruby (CRuby): パッチの番号や初期パッチを変えるとき、モジュールを追加するとき。これらは
   "spms1_patch.yaml" にまとめてあり、`ruby patch_gen/spms1_patch_gen.rb` が "spms1/spms1_patch.rb"
   ("spms1/spms1_main.rb" が読み込みます)、"spms1/spms1_default_patch.h" の初期パッチ (Reset 用に
@@ -153,10 +154,11 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
 "spms1_editor.html" を開き（[Web エディタ](#web-エディタ)を参照）、"MIDI Out" でシンセか SPMS-1 Web (Built-in) を選びます。
 
 1. お気に入り: Controls タブは "Show favorites only" にチェックが入った状態で開き、デフォルトのパッチで
-   お気に入りになっている 49 個のパラメータを表示します:
-   Pitch 1 Glide・Out 1 Glide Sw・Out 2 Glide Sw・Bend Amt・Out 1 Bend Sw・Stretch、EG 1 Attack・Decay・Sustain・Release Sw、LFO 1 Wave・Rate・Level・Reset Sw、Osc 1 Wave・PW・Pitch Mod 1 Amt・Pitch Mod 1 Sw・Pitch Mod 2 Amt・PW Mod 1 Amt・PW Mod 2 Amt、Osc 2 Wave・Pitch Coarse・Pitch Fine・Pitch Mod 1 Amt・Pitch Mod 2 Amt・Sync Sw、Noise 1 Color、Mixer 2 Level 1〜4、
-   Filter 2 Cutoff・Resonance・Drive・Mode・Pitch Amt・Mod 1 Amt・Mod 1 Pol・Mod 2 Amt、
-   Amp 1 Gain 2・Distortion・Mod 1/2 Mix、Chorus 1 Mix・Rate・Depth、Delay 1 Mix・Time・Feedback。
+   お気に入りになっている 22 個のパラメータを表示します:
+   Pitch 1 Glide・Bend Amt、EG 1 Attack・Decay・Sustain、LFO 1 Wave・Rate・Level、Osc 1 Wave・PW・Pitch Mod 2 Amt・PW Mod 2 Amt (LFO 1)、
+   Filter 2 Cutoff・Resonance・Pitch Amt・Mod 1 Amt (EG 1)・Mod 2 Amt (LFO 1)、
+   Amp 1 Gain 2・Distortion、Chorus 1 Mix、Delay 1 Mix・Time。
+   Recall Factory の #9、Fat Bass Lead は、Osc 2 とサブ・オシレータも混ぜた音で、お気に入りが 49 個あり、もっといろいろ動かせます。
    気に入ったものは星で追加できます。Osc 2 の各 Pitch Mod Amt は Osc 1 と、Filter 1 の Resonance（CC なし）以外の
    各パラメータは Filter 2 と同じ CC なので、片方のスライダーを動かすと、表示されているかどうかに関わらず相手も一緒に動きます
 2. CC のあるパラメータ: "Show favorites only" のチェックを外すと、CC のあるパラメータがすべて表示されます。
@@ -170,7 +172,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.17.0
    [例](./spms1_patching.ja.md#例)に、配線の仕方付きのアイデアがあります
 
 Undo で変更を戻せます。Reset Values は値を戻して配線は保ち、Init は音作りの出発点になるニュートラルなパッチ、Initial にします。
-起動時の音は Recall Factory の #8、Bass Lead です。
+起動時の音は Recall Factory の #8、Bass Lead で、#9、Fat Bass Lead はより厚い音です。
 パッチは Save (JSON ファイル) で、またはシンセ本体に Save to Device でプログラム #0-7 として保存でき、プログラム・チェンジ #0-7 で呼び出せます。
 
 
@@ -196,9 +198,13 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - そこではパラメータ名の後ろにカッコで補足が付きます。Noise 1 Color の "(White to Red)" のような範囲か、
       レベルやモジュレーション量では、Mixer 2 Level 3 の "(Osc 1 Sub)" のように、それが掛かる入力に
       パッチでつながっているものです。後者は結線を変えるとそれに従います。Patch タブでは名前のツールチップに出ます
+    - 値がシンセでどうなるか (Filter 1 Cutoff の "2.09 kHz, C7"、Filter 1 Resonance の "Q 4.00" など) が、どちらのタブでも値の
+      ツールチップに出ます。スライダーを動かしている間は、つまみの上にも出ます。モジュレーション量の "at +1.0" は、入力が +1.0 のときの深さで、
+      Pol と Sw も含みます
     - パラメータ名の左にある薄い星をクリックすると、お気に入りになり、星がそのモジュールの色に、行の背景がその色の淡い色になります。
       Patch タブでも、その行の背景が淡い色になります。お気に入りはパッチ（JSON）に保存され、他の変更と同じく
-      Undo できます。シンセには送りません
+      Undo できます。名前と同じく、SysEx が使えればシンセにも送り、シンセは音には使わず、Save でパッチと一緒に保存します (Get Patch で戻ります)。Load、Recall、Recall Factory、Init では、お気に入りとノードの配置も、そのパッチのものに替わります。
+      Get Patch でなく MIDI In に届いたパッチとリセットには含まれないので、そのままです
     - Patch タブでは、値をつまみのように上下にドラッグして変えられます。Shift を押すと細かく動き、
       編集中の値はホイールでも 1 ずつ動かせます
     - Patch タブでは、離れたノードどうしも縮小せずにつなげます。結線をドラッグしてキャンバスの端に寄せると、
@@ -233,9 +239,9 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - パッチを JSON で保存・読み込みします ("patches/Bass_Lead-spms1_type2.json" は Bass Lead (デフォルトのパッチ) を、"patches/Initial-spms1_type2.json" は Initial をエディタの Save で保存したものです。"patches/Factory_Presets-spms1_type2.json" は、ファクトリー・プログラム (#8 から) をユーザー・プリセット (#0 から) にしたもので、Load All で読み込みます。ユーザー・プリセットはすべて置き換わります)
     - ブラウザーにパッチを 8 つ (ユーザー・プリセット #0-7、Presets パネル) 保存できます。
       Store (to Browser) で名前 (ASCII 32 文字まで、パッチの名前になります) を付けて保存し、Recall (from Browser)
-      で読み込みます (空のものは、番号が 8 つ上のファクトリー・プログラム (#0 なら #8)、それもなければ Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
+      で読み込みます (空のものは、番号が 8 つ上のファクトリー・プログラム (#0 なら #8、#1 なら #9)、それもなければ Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
       ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます。
-      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead、デフォルトのパッチ) を読み込みます
+      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead (デフォルトのパッチ)、#9 の Fat Bass Lead) を読み込みます
     - JSON で保存したりコピーしたりするパッチでは、Save to Device と同じく、Mod Wheel か Breath だけに割り当てた CC を起動時の値 (0.0) にします。
       どちらも設定するものではなく演奏で動かすものだからです。Send Patch は今の位置を送ります
     - パッチを MIDI バイト列 (NRPN か SysEx) または NRPN リストとしてコピーするか、Web MIDI で送信します
@@ -248,8 +254,8 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       ボタンに表示します。MIDI In に届いたリセット (NRPN の Reset) では、エディタのパッチも Initial になります
     - Save to Device で、パッチをシンセのフラッシュに、選んだプログラム #0-7 として名前 (32 文字、SysEx) と一緒に
       保存し (NRPN の Program と Save)、ブラウザーにも同じ番号のユーザー・プリセットとして保存します。シンセは電源投入時に
-      #0 (保存がなければ #8) を読み込みます。Program Change ボタンでプログラム・チェンジ #0-8 を送ると (MIDI In に届いたときも)、シンセが
-      そのプログラムを呼び出します (保存がなければ、番号が 8 つ上のファクトリー・プログラム (#0 なら #8)、それもなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
+      #0 (保存がなければ #8) を読み込みます。Program Change ボタンでプログラム・チェンジ #0-9 を送ると (MIDI In に届いたときも)、シンセが
+      そのプログラムを呼び出します (保存がなければ、番号が 8 つ上のファクトリー・プログラム (#0 なら #8、#1 なら #9)、それもなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
       書き換えていなければ。番号付けの同じ版のエディタのとき)、エディタにもそれを表示し、何も送らずにそこから編集を続けられます。そうでなければエディタの
       パッチはそのままで、その後の変更は呼び出したプログラムに送られます。エディタのパッチをシンセに送るには Send Patch を
       押します (押すまで点線で示します)。代わりに Get Patch でシンセのパッチを取り込むこともでき、表示がシンセと違うかもしれない
@@ -258,10 +264,12 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - パッチの名前 (SysEx) を、パッチ全体と一緒に、また名前が変わるたびに送るので、シンセの名前 (デバッグプリントに表示) は
       エディタの名前と同じになります。エディタが追従しないプログラム・チェンジの後は、Send Patch まで送りません
     - Get Patch で、シンセのパッチ (電源投入時に読み込んだ保存パッチや、プログラム・チェンジの後のものなど) を MIDI In で取り込みます
-      (NRPN の Dump。名前は SysEx で)。Undo で取り込む前に戻り、それをシンセにも送ります。
+      (NRPN の Dump。名前、お気に入り、ノードの配置は SysEx で)。Undo で取り込む前に戻り、それをシンセにも送ります。
       それ以外では、"MIDI Out" でデバイスを選んだときや Send Patch で、エディタのパッチがシンセのパッチに置き換わります
     - サイドパネル (Patch、Run Order、Export) は見出しのクリックで畳め、それぞれの状態を覚えておきます。
       3 つとも畳むと、空いた幅まで配線図が広がります
+    - Script タブ (試作) では、シンセを演奏する Ruby のスクリプトを、ブラウザで動かすか、デバイスに送って ("Send to Device") 動かします。例を選ぶか、
+      自分で書きます。[Ruby のスクリプト](./spms1_development.ja.md#ruby-のスクリプト) を参照してください
 - SPMS-1 (type-2) Web (略して SPMS-1 Web): エディタに組み込まれたシンセサイザー本体 ("spms1_web_synth.js")
     - "MIDI Out" で "SPMS-1 Web (Built-in)" を選び、ソフトウェア鍵盤 (または "MIDI In" の MIDI キーボード) で演奏します
     - "MIDI In" の "Browser MIDI Link" は、対応する別のページ ([PRMC-1](https://github.com/risgk/midi_controller_prmc1) Web など) の
@@ -399,7 +407,7 @@ Osc 2 だけをベンドできます。ホイールでシンク音色を Osc 1 �
 Pitch 1 Bend Amt（CC#57）がベンドレンジで、1 目盛り半音ずつです。値 8 で上下 2 半音、値 28 で 1 オクターブ、
 値 124 で 5 オクターブで、起動時は値 28 です。CC のない Bend Pol は起動時 +1.0 で、値 64 より下にするとベンドが逆向きになります。
 
-例えば、ピッチベンドホイールでスイープするシンク音色は、エディタの Controls タブのお気に入りだけで作れます。
+例えば、ピッチベンドホイールでスイープするシンク音色は、エディタの Controls タブで、Recall Factory の #9 のお気に入りだけで作れます。
 Mixer 2 Level 1 を下げ Level 2 を上げて（CC#42 = 4、CC#20 = 124）ミキサーを Osc 2 だけにし、Osc 2 Sync Sw をオンにして
 （CC#112 = 124）Osc 1 にシンクさせ、Pitch 1 Out 1 Bend Sw をオフにします（CC#119 = 4）。Osc 1 はノートを保ち、
 ホイールは Osc 2 だけをベンドします（起動時の Bend Amt では上端で 1 オクターブ上）。Osc 2 Pitch Coarse（CC#85）で
@@ -459,7 +467,7 @@ To view a copy of this license, visit https://creativecommons.org/publicdomain/z
 
 - 対象ファイル: このフォルダー ("spms1_type2") のすべてのファイル。ただし、下に挙げる他のソフトウェア (Spinel、mruby、mruby/c) の
   ファイルと、ライセンス文 ("bin/licenses" と "web/licenses") を除きます
-    - "spms1_web_synth.js" と "bin" の UF2 ファイルは、これらのファイルからビルドしたもので、それぞれのライセンスの他のソフトウェアも
+    - "spms1_web_synth.js"、"spms1_web_script.js" と "bin" の UF2 ファイルは、これらのファイルからビルドしたもので、それぞれのライセンスの他のソフトウェアも
       含みます (下記を参照)
 
 
@@ -562,8 +570,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - 対象ファイル: `spms1/src/mrubyc/*`
     - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
       一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
-    - v0.16.0 までの UF2 ファイルと SPMS-1 Web には mruby/c が含まれます。v0.17.0 からのものには、シーケンサーを
-      mruby/c で動かすようにビルドしない限り含まれません
+    - v0.16.0 までの UF2 ファイルと SPMS-1 Web には mruby/c が含まれます。v0.18.0 からの UF2 ファイル (スクリプト用) と、
+      "spms1_web_script.js" にも含まれます
 
 
 UF2 ファイルに含まれる他のソフトウェアのライセンス
@@ -576,4 +584,7 @@ UF2 ファイルに含まれる他のソフトウェアのライセンス
     - [newlib](https://sourceware.org/newlib/): BSD など
     - スケッチから、これらの別の版でビルドし直せます
 - SPMS-1 Web ("spms1_web_synth.js") には、Emscripten の C ライブラリの一部 (Emscripten と musl) も含まれています。ライセンスは
+  "web/licenses" と、ファイルの先頭にあります
+
+- "spms1_web_script.js" には、mruby のコンパイラ (mruby-compiler と Prism、MIT) と、上と同じライブラリも含まれています。ライセンスは
   "web/licenses" と、ファイルの先頭にあります

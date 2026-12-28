@@ -166,7 +166,10 @@ MRBC_RAM_FUNC static int search_index( uint16_t hash, const char *str )
 */
 static int add_index( uint16_t hash, const char *str )
 {
-  if( sym_index_pos >= MAX_SYMBOLS_COUNT ) return -1;	// check overflow.
+  if( sym_index_pos >= MAX_SYMBOLS_COUNT ) {	// check overflow.
+    MRBC_SYMBOLS_OVERFLOW();  // SPMS-1
+    return -1;
+  }
 
   int idx = sym_index_pos++;
 

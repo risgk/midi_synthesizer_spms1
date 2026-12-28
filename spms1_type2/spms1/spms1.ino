@@ -15,7 +15,7 @@
 #define SPMS1_USE_DEBUG_PRINT
 #define SPMS1_USE_USB_MIDI                  // Select USB Stack: "Adafruit TinyUSB" in the Arduino IDE "Tools" menu
 #define SPMS1_USE_UART_MIDI
-//#define SPMS1_USE_TEST_SEQUENCER          // For tests: plays a phrase beside the MIDI, in Ruby on mruby/c or mruby, or in C (spms1_sequencer.h)
+#define SPMS1_USE_SCRIPT                    // Runs a script in Ruby that the editor sends ("Send to Device" of the Script tab); comment out for C++ alone (see loop())
 
 #define SPMS1_UART_MIDI_SPEED               (31250)
 
@@ -47,10 +47,13 @@
 
 #include "spms1_synth.h"
 
-#if defined(SPMS1_USE_TEST_SEQUENCER)
-#include "spms1_sequencer.h"
-static uint32_t g_sequencer_max_us = 0;  // the longest call since the last report
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER)
+#if defined(SPMS1_USE_SCRIPT)
+#include "spms1_script_vm.h"
+#if defined(SPMS1_SCRIPT)
+#include "spms1_script.h"
+#endif  // defined(SPMS1_SCRIPT)
+static uint32_t g_script_max_us = 0;  // the longest call since the last report
+#endif  // defined(SPMS1_USE_SCRIPT)
 
 #if defined(SPMS1_USE_USB_MIDI)
 #include <Adafruit_TinyUSB.h>
@@ -65,7 +68,39 @@ extern mutex_t __usb_mutex;
 #endif  // defined(SPMS1_USE_USB_MIDI)
 
 #if defined(SPMS1_USE_UART_MIDI)
-SerialPIO g_uart_midi_serial(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, 256);  // FIFO: 256 bytes, to absorb bursts
+// UART MIDI, which a script can start on other pins, or do without
+class SPMS1_UartMidi {
+  SerialPIO* m_serial = nullptr;
+  int        m_tx_pin = -1;
+  int        m_rx_pin = -1;
+
+public:
+  void begin(int tx_pin, int rx_pin) {
+    end();
+    m_tx_pin = tx_pin;
+    m_rx_pin = rx_pin;
+    m_serial = new SerialPIO(tx_pin, rx_pin, 256);  // FIFO: 256 bytes, to absorb bursts
+    m_serial->begin(SPMS1_UART_MIDI_SPEED);
+    gpio_pull_up(rx_pin);  // After the begin, which leaves the RX pin without pulls
+  }
+
+  void end() {
+    if (!m_serial) { return; }
+    m_serial->flush();
+    delete m_serial;
+    m_serial = nullptr;
+    for (int pin : {m_tx_pin, m_rx_pin}) {
+      gpio_deinit(pin);
+      gpio_pull_up(pin);  // The line stays idle, should it be started again
+    }
+  }
+
+  int available() { return m_serial ? m_serial->available() : 0; }
+  int read() { return m_serial ? m_serial->read() : -1; }
+  int availableForWrite() { return m_serial ? m_serial->availableForWrite() : 0; }
+  size_t write(uint8_t c) { return m_serial ? m_serial->write(c) : 0; }
+};
+SPMS1_UartMidi g_uart_midi_serial;
 #endif
 
 #if defined(SPMS1_USE_DEBUG_PRINT) && defined(SPMS1_DEBUG_PRINT_USE_USB_SERIAL)
@@ -114,9 +149,16 @@ public:
   SPMS1_MidiPort(T& serial) : m_serial(serial) {}
 
   void transfer_in() {
-    while (spms1_midi_writable(PORT) > 0 && m_serial.available() > 0) {
+    while (spms1_midi_writable(PORT) >= 3 && m_serial.available() > 0) {
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+      if (!spms1_script_midi_has_room(PORT)) { return; }
+      uint8_t b = (uint8_t)m_serial.read();
+      spms1_script_loader_write(PORT, b);
+      spms1_script_midi_write(PORT, b);
+#else  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
       uint8_t b = (uint8_t)m_serial.read();
       spms1_midi_write(PORT, &b, 1);
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
     }
   }
 
@@ -124,6 +166,14 @@ public:
   void transfer_out(ROOM has_room) {
     if (m_out_sent == m_out_size) {
       m_out_size = spms1_midi_read(PORT, m_out, sizeof(m_out));
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+      if (m_out_size == 0) { m_out_size = spms1_script_loader_read(PORT, m_out, sizeof(m_out)); }
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+      if (PORT == SPMS1_MIDI_PORT_UART && m_out_size == 0) {
+        for (int b; m_out_size < sizeof(m_out) && (b = spms1_script_uart_out()) >= 0; ) { m_out[m_out_size++] = (uint8_t)b; }
+      }
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
       m_out_sent = 0;
     }
     while (m_out_sent < m_out_size && has_room() && m_serial.write(m_out[m_out_sent]) == 1) {
@@ -136,7 +186,7 @@ public:
 SPMS1_MidiPort<Adafruit_USBD_MIDI, SPMS1_MIDI_PORT_USB> g_usb_midi_port(usbd_midi);
 #endif  // defined(SPMS1_USE_USB_MIDI)
 #if defined(SPMS1_USE_UART_MIDI)
-SPMS1_MidiPort<SerialPIO, SPMS1_MIDI_PORT_UART> g_uart_midi_port(SPMS1_UART_MIDI_SERIAL);
+SPMS1_MidiPort<SPMS1_UartMidi, SPMS1_MIDI_PORT_UART> g_uart_midi_port(SPMS1_UART_MIDI_SERIAL);
 #endif  // defined(SPMS1_USE_UART_MIDI)
 
 #if defined(SPMS1_USE_DEBUG_PRINT)
@@ -149,8 +199,12 @@ void setup() {
 
   // First, as it may set the system clock, which the UART's speed comes from
   const spms1_config_t config = {SPMS1_I2S_DATA_PIN, SPMS1_I2S_BCLK_PIN, SPMS1_I2S_DAC_MUTE_OFF_PIN,
-                                 SPMS1_PWM_AUDIO_L_PIN, SPMS1_PWM_AUDIO_R_PIN, SPMS1_KEEP_SYSTEM_CLOCK, 0};
+                                 SPMS1_PWM_AUDIO_L_PIN, SPMS1_PWM_AUDIO_R_PIN, SPMS1_KEEP_SYSTEM_CLOCK, SPMS1_PWM_AUDIO_DEFAULT};
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+  spms1_script_audio_default(&config);  // Started by SPMS1.new of the script, or without a script, by loop() with this
+#else  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
   spms1_start(&config);
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
 
 #if defined(SPMS1_USE_DEBUG_PRINT) && !defined(SPMS1_DEBUG_PRINT_USE_USB_SERIAL)
   pinMode(SPMS1_DEBUG_PRINT_RX_PIN, INPUT_PULLUP);
@@ -170,8 +224,15 @@ void setup() {
 #endif  // defined(SPMS1_USE_USB_MIDI)
 
 #if defined(SPMS1_USE_UART_MIDI)
-  SPMS1_UART_MIDI_SERIAL.begin(SPMS1_UART_MIDI_SPEED);  // Only once: SerialPIO cannot take a second begin
-  gpio_pull_up(SPMS1_UART_MIDI_RX_PIN);  // After the begin, which leaves the RX pin without pulls
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+  static_assert(SPMS1_UART_MIDI_SPEED == SPMS1_SCRIPT_UART_SPEED, "a script takes it for that of MIDI");
+  // Started by SPMS1::MIDIIn.new or UART.new of the script, or without a script, by loop() on these pins
+  spms1_script_uart_midi(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, [](int tx_pin, int rx_pin) {
+    if (tx_pin >= 0) { SPMS1_UART_MIDI_SERIAL.begin(tx_pin, rx_pin); } else { SPMS1_UART_MIDI_SERIAL.end(); }
+  });
+#else  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+  SPMS1_UART_MIDI_SERIAL.begin(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN);
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
 #endif  // defined(SPMS1_USE_UART_MIDI)
 
 #if defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_RASPBERRY_PI_PICO_2)
@@ -182,9 +243,9 @@ void setup() {
   digitalWrite(23, HIGH);
 #endif  // defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_RASPBERRY_PI_PICO_2)
 
-#if defined(SPMS1_USE_TEST_SEQUENCER)
-  spms1_sequencer_init();
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER)
+#if defined(SPMS1_USE_SCRIPT)
+  spms1_script_init();
+#endif  // defined(SPMS1_USE_SCRIPT)
 }
 
 void loop() {
@@ -202,12 +263,18 @@ void loop() {
   g_uart_midi_port.transfer_out([] { return SPMS1_UART_MIDI_SERIAL.availableForWrite() > 0; });
 #endif  // defined(SPMS1_USE_UART_MIDI)
 
-#if defined(SPMS1_USE_TEST_SEQUENCER)
-  uint32_t sequencer_start_us = micros();
-  spms1_sequencer_run(sequencer_start_us);
-  uint32_t sequencer_us = micros() - sequencer_start_us;
-  if (sequencer_us > g_sequencer_max_us) { g_sequencer_max_us = sequencer_us; }
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER)
+  // A program of yours in C++ goes here: it plays the synth by spms1_midi_write(SPMS1_MIDI_PORT_SCRIPT, ...) (spms1_synth.h), and must
+  // not wait. To change the MIDI on its way to the synth, see SPMS1_MidiPort::transfer_in() above.
+
+#if defined(SPMS1_USE_SCRIPT)
+  uint32_t script_start_us = micros();
+  spms1_script_run(script_start_us);
+#if defined(SPMS1_SCRIPT)
+  spms1_script_ports_run();
+#endif  // defined(SPMS1_SCRIPT)
+  uint32_t script_us = micros() - script_start_us;
+  if (script_us > g_script_max_us) { g_script_max_us = script_us; }
+#endif  // defined(SPMS1_USE_SCRIPT)
 
 #if defined(SPMS1_USE_DEBUG_PRINT)
   static uint8_t s_loop_counter = 0;
@@ -243,14 +310,14 @@ void loop() {
     SPMS1_DEBUG_PRINT_SERIAL.print(status.underruns);
     SPMS1_DEBUG_PRINT_SERIAL.print("  clock ");
     SPMS1_DEBUG_PRINT_SERIAL.print(status.system_clock_khz);
-#if defined(SPMS1_USE_TEST_SEQUENCER)
-    // 0 while it runs (see g_spms1_sequencer_stopped), and its longest call, in us
-    SPMS1_DEBUG_PRINT_SERIAL.print("  seq ");
-    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_sequencer_stopped);
+#if defined(SPMS1_USE_SCRIPT)
+    // 0 while it runs (see g_spms1_script_stopped), and its longest call, in us
+    SPMS1_DEBUG_PRINT_SERIAL.print("  script ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_spms1_script_stopped);
     SPMS1_DEBUG_PRINT_SERIAL.print(" ");
-    SPMS1_DEBUG_PRINT_SERIAL.print(g_sequencer_max_us);
-    g_sequencer_max_us = 0;
-#endif  // defined(SPMS1_USE_TEST_SEQUENCER)
+    SPMS1_DEBUG_PRINT_SERIAL.print(g_script_max_us);
+    g_script_max_us = 0;
+#endif  // defined(SPMS1_USE_SCRIPT)
     SPMS1_DEBUG_PRINT_SERIAL.println();
 
     // The name of the patch the synth has (channel 1, as the synth plays), and that of one of the
@@ -273,6 +340,12 @@ void loop() {
     spms1_get_patch_name(s_shown_program, &program_line[program_name_at]);
     SPMS1_DEBUG_PRINT_SERIAL.print(program_line);
     SPMS1_DEBUG_PRINT_SERIAL.println();
+
+#if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
+    SPMS1_DEBUG_PRINT_SERIAL.print("\e[16;1H\e[K> ");
+    SPMS1_DEBUG_PRINT_SERIAL.print(spms1_script_last_line());
+    SPMS1_DEBUG_PRINT_SERIAL.println();
+#endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
 #if defined(SPMS1_DEBUG_PRINT_USE_USB_SERIAL)
 #if defined(SPMS1_USE_USB_MIDI)
     mutex_enter_blocking(&__usb_mutex);

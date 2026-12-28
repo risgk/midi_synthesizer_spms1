@@ -31,6 +31,7 @@ SYSEX_HEADER      = 13
 SYSEX_NAME_HEADER = 11
 SYSEX_CMD_NRPN    = 1
 SYSEX_CMD_NAME    = 2
+SYSEX_CMD_EDITOR  = 3
 NAME_SIZE         = 32
 
 # By channel: the note held before the one sounding, NO_NOTE for none; the NRPN selected by CC 99
@@ -175,6 +176,8 @@ def midi_sysex(base, size)
     midi_sysex_name(ch, base + SYSEX_NAME_HEADER, size - 1 - SYSEX_NAME_HEADER)
   elsif command == SYSEX_CMD_NRPN && size >= SYSEX_HEADER + 1
     midi_sysex_nrpn(ch, bytes[base + 11], bytes[base + 12], base + SYSEX_HEADER, size - 1 - SYSEX_HEADER)
+  elsif command == SYSEX_CMD_EDITOR
+    midi_sysex_editor(ch, base + SYSEX_NAME_HEADER, size - 1 - SYSEX_NAME_HEADER)
   end
 end
 
@@ -202,4 +205,17 @@ def midi_sysex_nrpn(ch, category, entry, from, count)
   rx.values_nrpn = (category << 7) + entry
   rx.values_from = from
   rx.values_left = count
+  rx.values_editor = false
+end
+
+# The editor's data, which the synth only keeps: as many bytes as a SysEx has room for, written a part a
+# buffer as the NRPN values are.
+def midi_sysex_editor(ch, from, count)
+  rx = MIDI_RX
+  Host.set_midi_editor_size(ch, count)
+  rx.values_ch = ch
+  rx.values_nrpn = 0
+  rx.values_from = from
+  rx.values_left = count
+  rx.values_editor = true
 end

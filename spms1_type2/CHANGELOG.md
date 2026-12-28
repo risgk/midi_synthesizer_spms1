@@ -4,6 +4,34 @@ MIDI Synthesizer SPMS-1 (type-2) Changelog
 The main changes of each version, newest first, gathered before each release. The format may be
 revised.
 
+- v0.18.0 (2026-12-28):
+    - **The factory program #9, Fat Bass Lead**: Bass Lead with Osc 2 and the sub oscillator mixed in
+        - A program #1 not saved is this one (Initial before)
+    - **Fewer favorites in the editor**: 22 in Bass Lead (#8) and Initial (49 before), with the same wiring and sound;
+      Fat Bass Lead (#9) has the 49
+    - **The favorites and the layout belong to the patch**
+        - The synth keeps them with a patch (Save to Device; SysEx command 03), and Get Patch puts them back; the programs saved
+          before are read as they were
+        - Recall Factory, and Recall of an empty user preset, put them on too, as Init and the other user presets do (kept before)
+    - The gem "picoruby-spms1_type2" (trial) for mruby and mruby/c too, without R2P2: "example/pico_sdk", a program on the Pico SDK
+        - One class `SPMS1`, that of the gem, for the sequencer in Ruby too
+        - It was "picoruby-spms1" in v0.17.0: `require 'spms1_type2'` now, and run "install.rb" again. The class is still `SPMS1`
+    - **The Script tab of the editor (trial)**: a script in Ruby that plays the synth, compiled and run in the browser, with the MIDI,
+      and with knobs, buttons and LEDs on the screen
+        - "Send to Device" sends the script by MIDI (SysEx) to the device, which keeps it in the flash and runs it, from each power-on too
+        - The classes are named after those of PicoRuby (GPIO, ADC, PWM, I2C, UART, Time and Machine), beside `SPMS1` and `SPMS1::MIDIIn`; PRMC-1 (type-9) + SPMS-1 is among the examples
+        - The UF2 files contain mruby/c for it (about 54 KB of the flash and 64 KB of RAM). Without a script sent, the MIDI goes to the synth as before
+        - `SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)` or `SPMS1.new(audio: :i2s)` chooses the audio output and its pins, with either
+          UF2 file, which now has both; without `audio`, it is the one that the file is for
+        - UART MIDI starts with `SPMS1::MIDIIn.new` or `UART.new` of the script, on GP4 and GP5 or other pins (`txd_pin:`, `rxd_pin:`);
+          without `SPMS1.new`, and one of these, a script makes no sound
+        - Or, with `SPMS1_SCRIPT_VM` in "spms1_script_vm.h", mruby, for the same scripts, with more of Ruby and more memory
+        - In the names, the sequencer of v0.17.0 is now the phrase, or the script (`--test-phrase`, `SPMS1_SCRIPT_VM`, `SPMS1_MIDI_PORT_SCRIPT`)
+        - A script that makes the device crash does not run again until one is sent, and its audio and UART MIDI stay off; USB MIDI still works
+        - Auto Play is removed: "Phrase" of its examples plays instead
+    - **What a value comes to, in the editor**: Hz, ms, dB, semitones, Q and so on, in the tooltip of the value, and over the thumb of a slider
+      while it is moved
+    - The editor does not load an older "spms1_web_synth.js" that the Web browser kept: the files that it loads have a mark of what is in them
 - v0.17.0 (2026-12-27):
     - Not compatible, for a modified sketch: `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h" ("spms1.ino" before),
       and `SPMS1_PWM_AUDIO_SUBPERIODS` is 1 or 5 (1, 2, 4 or 8 before)

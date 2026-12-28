@@ -12,7 +12,7 @@ on:
   workflow_dispatch:  # Manual runs only (e.g. at a release)
     inputs:
       commit_package:
-        description: 'Commit the UF2 files (spms1_type2/bin/) and spms1_web_synth.js on the selected branch'
+        description: 'Commit the UF2 files (spms1_type2/bin/), spms1_web_synth.js, and spms1_web_script.js on the selected branch'
         type: boolean
         default: false
 
@@ -25,7 +25,7 @@ env:
   ARDUINO_PICO_INDEX_URL: 'https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json'
   PICO_SDK_VERSION: '2.3.1'  # The same as the README names
   ARM_GCC_VERSION: '15.2.1-1.1'
-  PICORUBY_VERSION: '4.1.0'  # The same as spms1_type2/picoruby-spms1/README.md names
+  PICORUBY_VERSION: '4.1.0'  # The same as spms1_type2/picoruby-spms1_type2/README.md names
   EMSDK_VERSION: '6.0.12'  # Emscripten, for SPMS-1 Web (the version spms1_type2/web/README.md names)
   EMSDK_QUIET: '1'
   UF2_FQBN: 'rp2040:rp2040:rpipico2:usbstack=tinyusb'
@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        options: ['', '-DSPMS1_PWM_AUDIO=ON -DSPMS1_NO_SAVE=ON -DSPMS1_TEST_SEQUENCER=ON']
+        options: ['', '-DSPMS1_PWM_AUDIO=ON -DSPMS1_NO_SAVE=ON -DSPMS1_TEST_PHRASE=ON']
     steps:
       - uses: actions/checkout@v6
 
@@ -110,7 +110,7 @@ jobs:
           pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
           python3 sim_load/spms1_load_estimate.py build/pico_sdk/spms1_pico_sdk.elf --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
 
-  # The gem of PicoRuby and FemtoRuby ("picoruby-spms1", a trial), in R2P2 for Pico 2: only to see that it builds. The
+  # The gem of PicoRuby and FemtoRuby ("picoruby-spms1_type2", a trial), in R2P2 for Pico 2: only to see that it builds. The
   # commit job does not wait for it
   picoruby-gem:
     runs-on: ubuntu-latest
@@ -134,13 +134,54 @@ jobs:
 
       - name: Add the gem, and build
         run: |
-          ruby picoruby-spms1/install.rb "$RUNNER_TEMP/picoruby"
+          ruby picoruby-spms1_type2/install.rb "$RUNNER_TEMP/picoruby"
           cd "$RUNNER_TEMP/picoruby"
           PATH="$RUNNER_TEMP/gcc/bin:$PATH" CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" rake r2p2:${{ matrix.vm }}:pico2:prod
           "$RUNNER_TEMP/gcc/bin/arm-none-eabi-nm" build/r2p2/${{ matrix.vm }}/pico2/prod/R2P2-*.elf > symbols.txt
           grep -w spms1_start symbols.txt && grep -w __wrap_flash_range_erase symbols.txt
 
-  # SPMS-1 Web ("spms1_web_synth.js", for "spms1_editor.html")
+  # The same gem on mruby and mruby/c, on the Pico SDK alone ("picoruby-spms1_type2/example/pico_sdk"): that it builds, and that the synth in it
+  # does what the sketch does. The commit job does not wait for it
+  mruby-gem:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        vm: [mruby, mrubyc]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install the Pico SDK and GCC (arm-none-eabi)
+        run: |
+          git clone -q --depth 1 -b "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
+          mkdir "$RUNNER_TEMP/gcc"
+          curl -fsSL "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v$ARM_GCC_VERSION/xpack-arm-none-eabi-gcc-$ARM_GCC_VERSION-linux-x64.tar.gz" | tar -xz -C "$RUNNER_TEMP/gcc" --strip-components 1
+
+      - uses: actions/cache@v6
+        id: mruby-cache
+        with:
+          path: ~/mruby
+          key: mruby-4.1.1-${{ runner.os }}
+
+      - name: Build mrbc (mruby 4.1.1)
+        if: steps.mruby-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 -b 4.1.1 https://github.com/mruby/mruby.git ~/mruby
+          cd ~/mruby
+          rake -j"$(nproc)"
+
+      - name: Build
+        run: |
+          cmake -S picoruby-spms1_type2/example/pico_sdk -B build/mruby_gem -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" -DPICO_TOOLCHAIN_PATH="$RUNNER_TEMP/gcc" \
+            -DMRBC="$HOME/mruby/build/host/bin/mrbc" -DSPMS1_VM=${{ matrix.vm }}
+          cmake --build build/mruby_gem -j"$(nproc)"
+
+      - name: Compare the sound, the registers, and the load in an emulator
+        run: |
+          pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
+          python3 sim_load/spms1_load_estimate.py build/mruby_gem/spms1_script.elf --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
+
+  # SPMS-1 Web ("spms1_web_synth.js" and "spms1_web_script.js", for "spms1_editor.html")
   web:
     runs-on: ubuntu-latest
     outputs:
@@ -148,11 +189,29 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Of the files as they are committed: the build below marks its own
+      - name: Check the marks of the files that the editor loads
+        run: node web/spms1_web_stamp.js --check
+
       - name: Install Emscripten
         run: |
           git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
           "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+
+      # mruby 4.1.1 built, for the compiler of the scripts (web/spms1_web_script_build.js)
+      - uses: actions/cache@v6
+        id: mruby-cache
+        with:
+          path: ~/mruby
+          key: mruby-4.1.1-${{ runner.os }}
+
+      - name: Build mrbc (mruby 4.1.1)
+        if: steps.mruby-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 -b 4.1.1 https://github.com/mruby/mruby.git ~/mruby
+          cd ~/mruby
+          rake -j"$(nproc)"
 
       - name: Build
         id: build
@@ -160,17 +219,20 @@ jobs:
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           version=$(sed -n '1s/.* v\([0-9.]*\)$/\1/p' README.md)
           echo "name=SPMS-1-type-2-Web-v$version" >> "$GITHUB_OUTPUT"
-          (cd web && node spms1_web_build.js)
+          (cd web && node spms1_web_build.js && MRUBY="$HOME/mruby" node spms1_web_script_build.js)
 
       - name: Test
         run: |
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           (cd web && node spms1_web_test.js)
+          node --check spms1_web_script.js
 
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ steps.build.outputs.name }}
-          path: spms1_type2/spms1_web_synth.js
+          path: |
+            spms1_type2/spms1_web_synth.js
+            spms1_type2/spms1_web_script.js
 
   simulators-linux:
     runs-on: ubuntu-latest
@@ -183,7 +245,7 @@ jobs:
       - name: Check that the files generated from spms1_patch.yaml are up to date
         run: ruby patch_gen/spms1_patch_gen.rb --check
 
-      # mrbc, for the bytecode of the sequencer in Ruby (spms1/sequencer_gen.sh): mruby 4.1.1, the
+      # mrbc, for the bytecode of the phrase in Ruby (spms1/script_gen.sh): mruby 4.1.1, the
       # version the one committed was made with
       - uses: actions/cache@v6
         id: mruby-cache
@@ -198,11 +260,11 @@ jobs:
           cd ~/mruby
           rake -j"$(nproc)"
 
-      - name: Check that the bytecode of the sequencer is up to date
+      - name: Check that the bytecode of the phrase and of the default script is up to date
         run: |
-          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/sequencer_gen.sh
-          if ! git diff --exit-code --stat -- spms1/spms1_sequencer_bytecode.c; then
-            echo "::error file=spms1_type2/spms1/spms1_sequencer_bytecode.c::spms1_sequencer_bytecode.c is not what mrbc makes of spms1_synth.rb and spms1_sequencer.rb: run spms1/sequencer_gen.sh and commit it"
+          MRBC="$HOME/mruby/build/host/bin/mrbc" sh spms1/script_gen.sh
+          if ! git diff --exit-code --stat -- spms1/spms1_phrase_bytecode.c spms1/spms1_script_bytecode.c; then
+            echo "::error::spms1_phrase_bytecode.c or spms1_script_bytecode.c is not what mrbc makes of the .rb files: run spms1/script_gen.sh and commit them"
             exit 1
           fi
 
@@ -222,14 +284,14 @@ jobs:
       - name: Build sim_render
         run: sh sim_render/build.sh --no-spinel
 
-      - name: Check that the sequencer plays the same in C, and in Ruby on mruby/c and mruby
+      - name: Check that the phrase plays the same in C, and in Ruby on mruby/c and mruby
         run: |
           for vm in c mruby mrubyc; do
-            SPMS1_TEST_SEQUENCER=$vm sh sim_render/build.sh --no-spinel
-            build/sim_render/spms1_render --test-sequencer --seconds 2 --out "build/sequencer_$vm.wav"
+            SPMS1_SCRIPT_VM=$vm sh sim_render/build.sh --no-spinel
+            build/sim_render/spms1_render --test-phrase --seconds 2 --out "build/phrase_$vm.wav"
           done
-          cmp build/sequencer_c.wav build/sequencer_mrubyc.wav
-          cmp build/sequencer_c.wav build/sequencer_mruby.wav
+          cmp build/phrase_c.wav build/phrase_mrubyc.wav
+          cmp build/phrase_c.wav build/phrase_mruby.wav
 
       - name: Check that types agree across the runtime (LTO)
         run: sh spinel_mcu/lto_type_check.sh
@@ -354,7 +416,7 @@ jobs:
           git fetch -q origin "$branch"
 
           # Not committed if the sources were changed after this build (the binaries would be older than the sources)
-          changed=$(git diff --name-only "${{ github.sha }}" "origin/$branch" -- . ":(exclude)bin" ":(exclude)spms1_web_synth.js")
+          changed=$(git diff --name-only "${{ github.sha }}" "origin/$branch" -- . ":(exclude)bin" ":(exclude)spms1_web_synth.js" ":(exclude)spms1_web_script.js")
           if [ -n "$changed" ]; then
             echo "::warning::Not committed: the sources were changed after ${{ github.sha }} (run this workflow again)"
             echo "$changed" | sed 's/^/  /'
@@ -364,10 +426,11 @@ jobs:
           # Committed on the latest branch (e.g. after the binaries committed by another run)
           git checkout -q -B "$branch" "origin/$branch"
           cp "$RUNNER_TEMP"/uf2/*.uf2 bin/
-          cp "$RUNNER_TEMP/web/spms1_web_synth.js" .
-          git add bin spms1_web_synth.js
+          cp "$RUNNER_TEMP/web/spms1_web_synth.js" "$RUNNER_TEMP/web/spms1_web_script.js" .
+          node web/spms1_web_stamp.js
+          git add bin spms1_web_synth.js spms1_web_script.js spms1_editor.html
           if git diff --cached --quiet; then
-            echo "The UF2 files and spms1_web_synth.js are unchanged"
+            echo "The UF2 files and SPMS-1 Web are unchanged"
             exit 0
           fi
           git config user.name "github-actions[bot]"

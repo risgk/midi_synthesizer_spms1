@@ -159,7 +159,7 @@ device, and the same in sim_spinel, sim_render and SPMS-1 Web. The host only pas
 - The tables, and the work on whole patches (Reset, Save, Load, the flash), stay in C, which the handlers
   call through the module `Host`, declared in "spms1/spms1_control_host.rb" (`ffi_func`): its methods are the
   C functions of the same names in "spms1_midi_state.h"
-- The ports (USB, UART, and the sequencer) are merged by the message: each has a queue and a parser of its own, so
+- The ports (USB, UART, and the script) are merged by the message: each has a queue and a parser of its own, so
   a message on one may come while another's is not complete
 - "sim_cruby" runs the same .rb files on CRuby, with the tables and `Host` in Ruby ("sim_cruby/spms1_c_midi.rb"). After a
   change to the .rb files, regenerate "spms1/spms1_main.c" as after any change to the synth's
@@ -173,10 +173,10 @@ That is all a program needs, as everything the synth does is asked for in MIDI. 
 
 - "spms1/spms1_synth.cpp" has it for the device, on Arduino-Pico, and "spms1/spms1.ino" is a program on it: USB
   MIDI, UART MIDI and Debug Print. "spms1/spms1_synth_host.h" has it for the simulators and SPMS-1 Web
-- For a program in Ruby, "spms1/spms1_synth.rb" is a class, `SPMS1`, with `write` as that of PicoRuby's UART has it,
-  and "spms1/spms1_synth_mrubyc.c" what it calls, for mruby/c. "spms1/spms1_synth_midibase.rb" makes it a sink of
-  picoruby-midibase
-- "picoruby-spms1" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), a trial (see "picoruby-spms1/README.md")
+- For a program in Ruby, the class `SPMS1` of the gem, "picoruby-spms1_type2/mrblib/spms1.rb", has `write` as that of PicoRuby's UART,
+  and "spms1/spms1_synth_ruby.c" is what it calls, for mruby and mruby/c, in the gem and the sketch alike.
+  "picoruby-spms1_type2/example/midibase.rb" makes it a sink of picoruby-midibase
+- "picoruby-spms1_type2" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), and for mruby and mruby/c on the Pico SDK, a trial (see "picoruby-spms1_type2/README.md")
 - A program that writes the flash itself does it between `spms1_flash_begin` and `spms1_flash_end`: the synth then keeps
   to what is in RAM, and the MIDI waits
 - Without Arduino, on the Pico SDK alone, "pico_sdk/CMakeLists.txt" builds "spms1_synth.cpp" with "pico_sdk/main.c", a
@@ -188,32 +188,30 @@ That is all a program needs, as everything the synth does is asked for in MIDI. 
   system, build with `SPMS1_NO_SAVE` ("spms1_synth.h", or `-DSPMS1_NO_SAVE=ON` with the Pico SDK): no Save, and the flash is not touched
 
 
-## Sequencer in C or Ruby
+## Phrase in C or Ruby
 
-A sequencer that plays a phrase, a trial of a program on the API: it sends MIDI as one more port, merged with
+A phrase, a trial of a program on the API: it sends MIDI as one more port, merged with
 the others. The same phrase in three ways, one of which is built; the output is the same to the bit:
 
-| `SPMS1_TEST_SEQUENCER_VM` | `SPMS1_TEST_SEQUENCER` | File | Flash | RAM | A note, on or off |
+| `SPMS1_SCRIPT_VM` | `SPMS1_SCRIPT_VM` | File | Flash | RAM | A note, on or off |
 | :-- | :-- | :-- | --: | --: | --: |
-| `..._NONE` (the default) | `c` | "spms1_sequencer_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
-| `..._MRUBYC` | `mrubyc` | "spms1_sequencer.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
-| `..._MRUBY` | `mruby` | "spms1_sequencer.rb" on mruby | 164 KB | 0.5 KB, and 33 KB of the heap | about 10,000 (60,000 with a GC) |
+| `..._NONE` (the default) | `c` | "spms1_phrase_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
+| `..._MRUBYC` | `mrubyc` | "spms1_phrase.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
+| `..._MRUBY` | `mruby` | "spms1_phrase.rb" on mruby | 210 KB | 129 KB (128 KB of it the VM's memory) | about 10,000 (60,000 with a GC) |
 
 (On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
 
-- In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_TEST_SEQUENCER=mrubyc` before it for another), then `--test-sequencer`
-- In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_TEST_SEQUENCER` as well), then "Auto Play" of the editor
-- In the sketch: uncomment `SPMS1_USE_TEST_SEQUENCER` in "spms1.ino" (off by default), and choose `SPMS1_TEST_SEQUENCER_VM` in
-  "spms1_sequencer.h". It runs on core 0; Debug Print adds `seq`, 0 while it runs, and its longest call in us
-- mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` defined for each
-  ("spms1_synth_mrubyc.c", "spms1_synth_mruby.c")
-- `sleep_ms` gives the time back, by stopping the VM (mruby/c) or by yielding from the Fiber the script runs in
-  (mruby), and `spms1_sequencer_run`, which the host calls over and over, resumes it once the time has come
+- In the simulators: `sh sim_render/build.sh` (or "sim_spinel/build.sh"; `SPMS1_SCRIPT_VM=mrubyc` before it for another), then `--test-phrase`
+- In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_SCRIPT_VM` as well), then `Spms1WebSynth.setPhrase(true)` in the console of the browser
+- It is for tests, not in the sketch, where a program is in C++, in `loop()` of "spms1.ino", or a script in Ruby (see "Scripts in Ruby" below).
+- mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` of the gem
+  ("picoruby-spms1_type2/mrblib/spms1.rb", on "spms1_synth_ruby.c")
+- `sleep_ms` gives the time back, by stopping the VM between two instructions (on mruby, by its gem mruby-task), and `spms1_script_run`, which the host calls over and over, resumes it once the time has come
 - mruby is in "spms1/src/mruby", as its amalgamation (two files), made by `sh mruby_mcu/update.sh MRUBY_FOLDER` of
   mruby 4.1.1, with the settings of "spms1_mruby_config.h" and the gems of "mruby_mcu/build_config.rb"
-- After a change to "spms1_sequencer.rb" or "spms1_synth.rb", run `sh spms1/sequencer_gen.sh`
+- After a change to "spms1_phrase.rb" or the class of the gem, run `sh spms1/script_gen.sh`
   (mrbc from mruby 4.x on the PATH, or `MRBC=...`; 4.1.1 made the one kept): it writes the bytecode,
-  "spms1/spms1_sequencer_bytecode.c", kept here so that a build needs no mrbc
+  "spms1/spms1_phrase_bytecode.c", kept here so that a build needs no mrbc
     - mrbc is the compiler of [mruby](https://github.com/mruby/mruby), from Ruby to the bytecode. Built from the source,
       as the GitHub Actions workflow does on Linux, with Git, Ruby (with rake) and a C compiler:
 
@@ -223,12 +221,12 @@ the others. The same phrase in three ways, one of which is built; the output is 
       rake
       ```
 
-      then, from "spms1_type2", `MRBC=<mruby folder>/build/host/bin/mrbc sh spms1/sequencer_gen.sh`
+      then, from "spms1_type2", `MRBC=<mruby folder>/build/host/bin/mrbc sh spms1/script_gen.sh`
     - On macOS, `brew install mruby` has mrbc (4.1.1 as of December 2026). For Windows, mruby's releases are of the source; the
       package of MSYS2 is 3.4.0 (as of December 2026), whose bytecode is of an older format than mruby/c reads here
       (RITE0400, of mruby 4.x). Only the build on Linux has been tried
     - On Windows, build mrbc inside WSL, as on Linux (e.g. on Ubuntu, `sudo apt install git ruby rake build-essential` first),
-      and run `sequencer_gen.sh` there too, from "spms1_type2" of the same checkout (e.g. under "/mnt/c/"): no mrbc for
+      and run `script_gen.sh` there too, from "spms1_type2" of the same checkout (e.g. under "/mnt/c/"): no mrbc for
       Windows itself is needed, as Spinel is found inside WSL too (see "sim_spinel" above)
 - mruby/c is vendored in "spms1/src/mrubyc" (its README says which commit, and what is changed:
   the settings at the top of "vm_config.h", and "hal.h"). After updating it, run
@@ -236,6 +234,67 @@ the others. The same phrase in three ways, one of which is built; the output is 
   (`MRBC_RAM_FUNC`) to go in RAM on the device, for when it is used there: from the flash they go through the
   XIP cache that core 1 shares, and core 1's `max` grew by about 17 us with the MIDI handlers of v0.16.0; in RAM, by
   about 6 us
+
+
+## Scripts in Ruby
+
+A trial: a script in Ruby of the user, on mruby/c or mruby, that plays the synth and takes the MIDI, in the Script tab of the editor and, the same
+script, on core 0 of the device.
+
+- `SPMS1_USE_SCRIPT` in "spms1.ino" turns it on (the default) or off, for a program in C++ alone. It runs on core 0; Debug Print adds `script`, 0 while it runs, and
+  its longest call in us, and the last line that it printed
+- The classes: `SPMS1` ("picoruby-spms1_type2/mrblib/spms1.rb"), and `SPMS1::MIDIIn`, `GPIO`, `ADC`, `PWM`, `I2C`, `UART`, `Time` and `Machine` ("spms1/spms1_script.rb",
+  on "spms1_script.c"). The names of all but `SPMS1::MIDIIn` are those of PicoRuby; they have a part of its methods. The classes are compiled with each script
+- `SPMS1.new` chooses the audio output, I2S or PWM Audio, and its pins (see "picoruby-spms1_type2/README.md"); without `audio`, it is that of the sketch. The sketch has
+  both (`SPMS1_PWM_AUDIO_BY_CONFIG`), and `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is which one is its own
+    - A script that asks for another one changes it while the synth runs (`spms1_set_audio`): core 1 waits meanwhile, between two buffers
+    - After a power-on, it is the `SPMS1.new` of the script that starts the synth, and no pin of the audio is driven before. So a script
+      without it makes no sound, also once it has stopped. Without a script, the sketch starts the synth, with its own output
+    - A pin that the script has taken, or UART MIDI, is refused, with an exception. So make it before the GPIO and so on
+- `SPMS1::MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
+  messages still go to the synth by themselves, and so does everything once the script has ended. Until a script calls `SPMS1::MIDIIn.new` or `UART.new`, Note On
+  does not go to the synth: there is no sound without starting the MIDI
+- `UART.new` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
+  USB MIDI still goes to the synth (or to `SPMS1::MIDIIn`)
+- Which of the two: either starts UART MIDI, and one is enough
+    - `SPMS1::MIDIIn`, which only SPMS-1 has, takes both USB MIDI and UART MIDI, a message at a time as `[status, data_1, data_2]`. It has no output. For a script that
+      changes what is played, or adds to it
+    - `UART`, as in PicoRuby, takes and sends the raw bytes of UART MIDI alone. For a synth on MIDI OUT, and for a script that is to run on PicoRuby too
+    - With both, the input of UART MIDI goes to `UART`, and USB MIDI to `SPMS1::MIDIIn`
+- While a script runs, it is `SPMS1::MIDIIn.new` or `UART.new` that starts UART MIDI, on GP4 (TX) and GP5 (RX), or on the pins told: `SPMS1::MIDIIn.new(txd_pin: 12, rxd_pin: 13)`.
+  A script with neither has GP4 and GP5 free, also once it has stopped. Without a script, the sketch starts UART MIDI, on its own pins
+    - So with such a script, another one can only be sent by USB
+- In the editor: compiled by mrbc of mruby 4.1.1, and run by the mruby/c of the sketch, both in WebAssembly
+  ("web/spms1_web_script_*"). Knobs, buttons, LEDs, and Unit 8Angle and Unit ByteSwitch of I2C stand in for the parts
+- On the device: "Send to Device" sends the bytecode by SysEx ("spms1_script_loader.c" has the messages), which core 0 checks (CRC-32, and the
+  version of what a script can call, `SPMS1_SCRIPT_VERSION`), writes to the flash, and runs, from each power-on too
+    - One script, of up to about 32 KB, in the 32 KB below the programs that Save keeps. The synth plays on as it is written
+    - The script stops while a new one is received, as the memory of the VM takes it. One that does not come whole is dropped after 3 seconds, and the
+      one kept runs again
+    - A timer has the script give way to the MIDI every 2 ms, and one that runs out of memory only stops, so that another can always be sent, or
+      the one kept be erased ("Clear Device")
+    - If the device crashes while a script runs, or one goes on in C for 10 seconds, it starts again without the script, which stays in the flash and runs again
+      from the next power-on. Until then, the audio and UART MIDI do not start, as what the script had on the pins is not known: USB MIDI takes another
+      script, or "Clear Device"
+- Without the editor: put the file that "Save .c" saves in place of "spms1/spms1_script_bytecode.c", uncomment `SPMS1_RUN_BUILT_IN_SCRIPT`
+  in "spms1_script_vm.h", and build. It runs while no script is kept in the flash. The one here is of "spms1_script_default.rb", which passes
+  the MIDI on as it is; `sh spms1/script_gen.sh` writes it, with the one of the phrase
+- The VM on the device is mruby/c, or mruby, with `SPMS1_SCRIPT_VM_MRUBY` as the `SPMS1_SCRIPT_VM` of the sketch in "spms1_script_vm.h". The scripts, their bytecode and
+  the classes are the same, and so is "Send to Device"
+
+  | | mruby/c (the default) | mruby |
+  | :-- | --: | --: |
+  | Flash | 54 KB | 220 KB |
+  | RAM | 64 KB | 154 KB |
+  | Memory for scripts | 32 KB | 128 KB |
+  | Used of it by one that only sleeps | 6 KB | 49 KB |
+  | PRMC-1 (type-9) + SPMS-1 | 16 KB | 67 KB |
+
+    - mruby has more of Ruby, and scripts with many names or long methods, which mruby/c does not take, run on it
+    - mruby cannot stop in a block that C calls, as that of `Array#sort` or `Array.new`: a `sleep_ms` there waits after it, and one that goes on
+      for 10 seconds is a crash. mruby has a stack of its own (16 KB), and going over it is a crash too
+    - The browser runs mruby/c
+- The hardware is in "spms1_script_port.c". A pin that the sketch uses is refused, with an `ArgumentError`
 
 
 ## Adding a Module
@@ -378,17 +437,18 @@ or not, as the modules are meant to:
 
 | Version | Note held (avg / max) | No note (avg / max) |
 | :-- | --: | --: |
-| v0.17.0 | 194060 / 194385 cycles, 1294 us (97%) | 193890 / 194085 cycles, 1293 us (97%) |
+| v0.18.0 | 194017 / 194342 cycles, 1293 us (97%) | 193847 / 194042 cycles, 1292 us (97%) |
 
-Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.17.0
-5776 instructions, 9243 cycles, 62 us.
+Putting a program back at a Program Change (`--program-load`, once, while silent, outside the buffer's span): v0.18.0
+5784 instructions, 9255 cycles, 62 us.
 
 The estimate is above Debug Print on the device, by about 10%, so the tables here are not what a buffer takes on the device;
 `underruns` there (0 at all of these) says whether one runs over:
 
 | Version | Estimate (avg) | Device, I2S (min / max) | Device, PWM Audio (min / max) | Max, I2S, of 1333 us |
 | :-- | --: | --: | --: | --: |
-| v0.17.0, at 150 MHz (153.6 MHz in the rows below) | 1295 us | 1155 / 1161 us | - | 87% |
+| v0.18.0, at 150 MHz (and v0.17.0; 153.6 MHz in the rows below) | 1293 us | - | 1155 / 1162 us | 87% (PWM Audio) |
+| v0.17.0 | 1295 us | 1155 / 1161 us | - | 87% |
 | v0.16.0 | 1358 us | - | - | - |
 | v0.15.0, v0.15.1 | 1358 us | 1232 / 1238 us | - | 93% |
 | v0.14.0 | 1317 us | - / 1188 us | - / 1197 us | 89% |
@@ -404,7 +464,7 @@ The estimate is above Debug Print on the device, by about 10%, so the tables her
 The load is to stay at about 90% on the device (1200 us of 1333 us), leaving room for what
 the device adds now and then (core 0, the interrupts, the writes to the output): as the device takes
 about 10% less than the estimate, that is about 100% in the estimate (1333 us), against which a change
-that adds to the load is checked. v0.17.0 is under it, and leaves
+that adds to the load is checked. v0.18.0 is under it, and leaves
 about 170 us (13%) on the device (v0.16.0 was a little over it).
 
 `max` cannot go up to 1333 us: it leaves out the writes to the output, which core 1 does after each buffer.
@@ -479,8 +539,8 @@ that one's too, to compare.
   the renders with CRuby on Linux: the default patch, the example score with and without the example
   patch, and the programs' score ("sim_render/examples/score_programs_example.txt": Save, and
   Program Change back, to a program not saved, in a row, to one cleared, and to the factory one). On Linux it first checks that the files generated from
-  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the sequencer is what
-  mrbc (mruby 4.1.1, built and cached) makes of "spms1_sequencer.rb" and "spms1_synth.rb" ("spms1/sequencer_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
+  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the phrase is what
+  mrbc (mruby 4.1.1, built and cached) makes of "spms1_phrase.rb" and the class of the gem ("spms1/script_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
   has nothing more to mark. On Linux it also checks that every function and variable of the
   runtime has the same type wherever it is declared ("spinel_mcu/lto_type_check.sh"): a function
   declared with float on one side and double on the other goes unnoticed otherwise, which the
@@ -506,7 +566,7 @@ Basically, a release goes as follows (the dates in JST):
    if the sound of the oscillators, the filters, or the amp's distortion changed, also measure the aliasing
    (`sh sim_aliasing/spms1_aliasing.sh` with the worktree of the last release), and replace the tables (and the results) in
    "sim_aliasing/README.md"
-   If the default patch or the numbering changed, save "patches/Bass_Lead-spms1_type2.json" (Recall Factory #8) and "patches/Initial-spms1_type2.json" (Init) again from the editor
+   If the default patch or the numbering changed, save "patches/Bass_Lead-spms1_type2.json" (Recall Factory #8) and "patches/Initial-spms1_type2.json" (Init) again from the editor, and the factory programs, from #8, as the presets of "patches/Factory_Presets-spms1_type2.json"
    (Init, then Save in the Patch panel)
 5. Commit as "type-2: Version X.Y.Z"
 6. Run the workflow (above) on develop with "commit_package", for the UF2 files and SPMS-1 Web
@@ -522,9 +582,10 @@ Basically, a release goes as follows (the dates in JST):
    left to the type that is to show as the latest
 
 - For the maintainer: after a release, update SPMS-1 (type-2) Editor and SPMS-1 (type-2) Web on the official page
-  ([risgk.github.io](https://github.com/risgk/risgk.github.io)): copy "spms1_editor.html" and "spms1_web_synth.js" of main
+  ([risgk.github.io](https://github.com/risgk/risgk.github.io)): copy "spms1_editor.html", "spms1_web_synth.js" and "spms1_web_script.js" of main
   to "midi-synthesizer-spms-1/spms1_type2" there, and the development version too, "spms1_editor_dev.html" (the copy
-  with "spms1_web_synth_dev.js" in place of "spms1_web_synth.js") and "spms1_web_synth_dev.js" (not needed for a fork)
+  with "spms1_web_synth_dev.js" and "spms1_web_script_dev.js" in place of "spms1_web_synth.js" and "spms1_web_script.js") and those two files (not needed
+  for a fork). Then mark the files that each editor loads: `node web/spms1_web_stamp.js <the editor there>`
 
 
 ## Where It Departs from Ruby

@@ -9,6 +9,11 @@
 #ifndef MRUBY_AMALGAM_H
 #define MRUBY_AMALGAM_H
 
+/* Build configuration defines */
+#ifndef MRB_USE_TASK_SCHEDULER
+#define MRB_USE_TASK_SCHEDULER
+#endif
+
 #ifdef __cplusplus
 #define __STDC_LIMIT_MACROS
 #define __STDC_CONSTANT_MACROS
@@ -3912,451 +3917,647 @@ enum mruby_presym {
   MRB_OPSYM__div = 7,
   MRB_OPSYM__lt = 8,
   MRB_OPSYM__gt = 9,
-  MRB_OPSYM__xor = 10,
-  MRB_OPSYM__tick = 11,
-  MRB_SYM__a = 12,
-  MRB_SYM__b = 13,
-  MRB_SYM__c = 14,
-  MRB_SYM__e = 15,
-  MRB_SYM__h = 16,
-  MRB_SYM__i = 17,
-  MRB_SYM__k = 18,
-  MRB_SYM__n = 19,
-  MRB_SYM__p = 20,
-  MRB_SYM__s = 21,
-  MRB_SYM__v = 22,
-  MRB_SYM__x = 23,
-  MRB_SYM__y = 24,
-  MRB_OPSYM__or = 25,
-  MRB_OPSYM__neg = 26,
-  MRB_OPSYM__neq = 27,
-  MRB_OPSYM__nmatch = 28,
-  MRB_OPSYM__pow = 29,
-  MRB_OPSYM__plus = 30,
-  MRB_OPSYM__minus = 31,
-  MRB_OPSYM__lshift = 32,
-  MRB_OPSYM__le = 33,
-  MRB_OPSYM__eq = 34,
-  MRB_OPSYM__match = 35,
-  MRB_OPSYM__ge = 36,
-  MRB_OPSYM__rshift = 37,
-  MRB_SYM__GC = 38,
-  MRB_OPSYM__aref = 39,
-  MRB_SYM__bi = 40,
-  MRB_SYM__bs = 41,
-  MRB_SYM__cp = 42,
-  MRB_SYM__ei = 43,
-  MRB_SYM__sv = 44,
-  MRB_SYM__tr = 45,
-  MRB_OPSYM__cmp = 46,
-  MRB_OPSYM__eqq = 47,
-  MRB_SYM__NAN = 48,
-  MRB_OPSYM__aset = 49,
-  MRB_SYM__abs = 50,
-  MRB_SYM__ary = 51,
-  MRB_SYM__blk = 52,
-  MRB_SYM__chr = 53,
-  MRB_SYM__cmp = 54,
-  MRB_SYM__div = 55,
-  MRB_SYM__dup = 56,
-  MRB_SYM__end = 57,
-  MRB_SYM__hex = 58,
-  MRB_SYM__idx = 59,
-  MRB_SYM__key = 60,
-  MRB_SYM__len = 61,
-  MRB_SYM__lim = 62,
-  MRB_SYM__map = 63,
-  MRB_SYM__max = 64,
-  MRB_SYM__mid = 65,
-  MRB_SYM__min = 66,
-  MRB_SYM__new = 67,
-  MRB_SYM__num = 68,
-  MRB_SYM__obj = 69,
-  MRB_SYM__oct = 70,
-  MRB_SYM__ord = 71,
-  MRB_SYM__pop = 72,
-  MRB_SYM__pos = 73,
-  MRB_SYM__quo = 74,
-  MRB_SYM__str = 75,
-  MRB_SYM__sub = 76,
-  MRB_SYM__sym = 77,
-  MRB_SYM_B__tr = 78,
-  MRB_SYM__val = 79,
-  MRB_SYM__Hash = 80,
-  MRB_SYM__NONE = 81,
-  MRB_SYM__Proc = 82,
-  MRB_SYM_Q__all = 83,
-  MRB_SYM_Q__any = 84,
-  MRB_SYM__args = 85,
-  MRB_SYM__attr = 86,
-  MRB_SYM__bsiz = 87,
-  MRB_SYM__call = 88,
-  MRB_SYM__ceil = 89,
-  MRB_SYM__chop = 90,
-  MRB_SYM__debt = 91,
-  MRB_SYM__dump = 92,
-  MRB_SYM__each = 93,
-  MRB_SYM_Q__eql = 94,
-  MRB_SYM__fdiv = 95,
-  MRB_SYM__find = 96,
-  MRB_SYM__flag = 97,
-  MRB_SYM__full = 98,
-  MRB_SYM__grep = 99,
-  MRB_SYM__gsub = 100,
-  MRB_SYM__hash = 101,
-  MRB_SYM__join = 102,
-  MRB_SYM_Q__key = 103,
-  MRB_SYM__keys = 104,
-  MRB_SYM__last = 105,
-  MRB_SYM__line = 106,
-  MRB_SYM__live = 107,
-  MRB_SYM__loop = 108,
-  MRB_SYM_B__map = 109,
-  MRB_SYM__name = 110,
-  MRB_SYM_Q__nan = 111,
-  MRB_SYM__next = 112,
-  MRB_SYM_Q__nil = 113,
-  MRB_SYM__opts = 114,
-  MRB_SYM__plen = 115,
-  MRB_SYM__push = 116,
-  MRB_SYM__repl = 117,
-  MRB_SYM__size = 118,
-  MRB_SYM__sort = 119,
-  MRB_SYM__stat = 120,
-  MRB_SYM__step = 121,
-  MRB_SYM_B__sub = 122,
-  MRB_SYM__succ = 123,
-  MRB_SYM__to_a = 124,
-  MRB_SYM__to_f = 125,
-  MRB_SYM__to_i = 126,
-  MRB_SYM__to_s = 127,
-  MRB_SYM__tr_s = 128,
-  MRB_SYM__upto = 129,
-  MRB_SYM__vals = 130,
-  MRB_IVSYM__args = 131,
-  MRB_IVSYM__name = 132,
-  MRB_SYM__Array = 133,
-  MRB_SYM__Class = 134,
-  MRB_SYM__Fiber = 135,
-  MRB_SYM__Float = 136,
-  MRB_SYM__Range = 137,
-  MRB_SYM___keys = 138,
-  MRB_SYM__arity = 139,
-  MRB_SYM__ary_F = 140,
-  MRB_SYM__ary_T = 141,
-  MRB_SYM__assoc = 142,
-  MRB_SYM__begin = 143,
-  MRB_SYM__block = 144,
-  MRB_SYM__bytes = 145,
-  MRB_SYM__chars = 146,
-  MRB_SYM__chomp = 147,
-  MRB_SYM_B__chop = 148,
-  MRB_SYM__class = 149,
-  MRB_SYM__clear = 150,
-  MRB_SYM__clone = 151,
-  MRB_SYM__count = 152,
-  MRB_SYM__first = 153,
-  MRB_SYM__floor = 154,
-  MRB_SYM__found = 155,
-  MRB_SYM_B__gsub = 156,
-  MRB_SYM__index = 157,
-  MRB_SYM_Q__is_a = 158,
-  MRB_SYM__lines = 159,
-  MRB_SYM__ljust = 160,
-  MRB_SYM__merge = 161,
-  MRB_SYM_B__next = 162,
-  MRB_SYM__other = 163,
-  MRB_SYM__print = 164,
-  MRB_SYM__raise = 165,
-  MRB_SYM__rjust = 166,
-  MRB_SYM__round = 167,
-  MRB_SYM__scrub = 168,
-  MRB_SYM__shift = 169,
-  MRB_SYM__slice = 170,
-  MRB_SYM_B__sort = 171,
-  MRB_SYM__split = 172,
-  MRB_SYM__start = 173,
-  MRB_SYM__state = 174,
-  MRB_SYM__store = 175,
-  MRB_SYM__strip = 176,
-  MRB_SYM_B__succ = 177,
-  MRB_SYM__times = 178,
-  MRB_SYM_B__tr_s = 179,
-  MRB_SYM__yield = 180,
-  MRB_SYM__Fixnum = 181,
-  MRB_SYM__Kernel = 182,
-  MRB_SYM__Module = 183,
-  MRB_SYM__Object = 184,
-  MRB_SYM__String = 185,
-  MRB_SYM__Symbol = 186,
-  MRB_SYM____id__ = 187,
-  MRB_SYM_Q__alive = 188,
-  MRB_SYM__center = 189,
-  MRB_SYM_B__chomp = 190,
-  MRB_SYM__chunks = 191,
-  MRB_SYM__concat = 192,
-  MRB_SYM__delete = 193,
-  MRB_SYM__detect = 194,
-  MRB_SYM__divmod = 195,
-  MRB_SYM__downto = 196,
-  MRB_SYM_Q__empty = 197,
-  MRB_SYM__enable = 198,
-  MRB_SYM_Q__equal = 199,
-  MRB_SYM__extend = 200,
-  MRB_SYM__freeze = 201,
-  MRB_SYM__ifnone = 202,
-  MRB_SYM__inject = 203,
-  MRB_SYM__insert = 204,
-  MRB_SYM__intern = 205,
-  MRB_SYM__lambda = 206,
-  MRB_SYM__length = 207,
-  MRB_SYM__lstrip = 208,
-  MRB_SYM__maxlen = 209,
-  MRB_SYM__offset = 210,
-  MRB_SYM__others = 211,
-  MRB_SYM__public = 212,
-  MRB_SYM__rassoc = 213,
-  MRB_SYM__reduce = 214,
-  MRB_SYM__rehash = 215,
-  MRB_SYM__reject = 216,
-  MRB_SYM__result = 217,
-  MRB_SYM__resume = 218,
-  MRB_SYM__rindex = 219,
-  MRB_SYM__rstrip = 220,
-  MRB_SYM__select = 221,
-  MRB_SYM_B__slice = 222,
-  MRB_SYM__string = 223,
-  MRB_SYM_B__strip = 224,
-  MRB_SYM__to_int = 225,
-  MRB_SYM__to_str = 226,
-  MRB_SYM__to_sym = 227,
-  MRB_SYM__upcase = 228,
-  MRB_SYM_Q__value = 229,
-  MRB_SYM__values = 230,
-  MRB_SYM__Integer = 231,
-  MRB_SYM__Numeric = 232,
-  MRB_SYM____chars = 233,
-  MRB_SYM____lines = 234,
-  MRB_SYM____merge = 235,
-  MRB_SYM____scrub = 236,
-  MRB_SYM__casecmp = 237,
-  MRB_SYM__collect = 238,
-  MRB_SYM__current = 239,
-  MRB_SYM__default = 240,
-  MRB_SYM_B__delete = 241,
-  MRB_SYM__disable = 242,
-  MRB_SYM__entries = 243,
-  MRB_SYM_Q__finite = 244,
-  MRB_SYM_Q__frozen = 245,
-  MRB_SYM__getbyte = 246,
-  MRB_SYM__include = 247,
-  MRB_SYM__inspect = 248,
-  MRB_SYM_B__lstrip = 249,
-  MRB_SYM_Q__member = 250,
-  MRB_SYM__message = 251,
-  MRB_SYM__pattern = 252,
-  MRB_SYM__pointer = 253,
-  MRB_SYM__prepend = 254,
-  MRB_SYM__private = 255,
-  MRB_SYM_B__reject = 256,
-  MRB_SYM__replace = 257,
-  MRB_SYM__reverse = 258,
-  MRB_SYM_B__rstrip = 259,
-  MRB_SYM_B__select = 260,
-  MRB_SYM__sep_len = 261,
-  MRB_SYM__setbyte = 262,
-  MRB_SYM__squeeze = 263,
-  MRB_SYM__to_enum = 264,
-  MRB_SYM__to_hash = 265,
-  MRB_SYM__to_proc = 266,
-  MRB_SYM__unshift = 267,
-  MRB_SYM_B__upcase = 268,
-  MRB_SYM__INFINITY = 269,
-  MRB_SYM__KeyError = 270,
-  MRB_SYM__NilClass = 271,
-  MRB_SYM____delete = 272,
-  MRB_SYM____ensure = 273,
-  MRB_SYM____except = 274,
-  MRB_SYM____send__ = 275,
-  MRB_SYM____svalue = 276,
-  MRB_SYM__allocate = 277,
-  MRB_SYM_Q__between = 278,
-  MRB_SYM__bytesize = 279,
-  MRB_SYM_Q__casecmp = 280,
-  MRB_SYM_B__collect = 281,
-  MRB_SYM_E__default = 282,
-  MRB_SYM__downcase = 283,
-  MRB_SYM__each_key = 284,
-  MRB_SYM__extended = 285,
-  MRB_SYM__find_all = 286,
-  MRB_SYM_Q__has_key = 287,
-  MRB_SYM_Q__include = 288,
-  MRB_SYM__included = 289,
-  MRB_SYM_Q__kind_of = 290,
-  MRB_SYM_B__reverse = 291,
-  MRB_SYM__self_len = 292,
-  MRB_SYM_B__squeeze = 293,
-  MRB_SYM__str_each = 294,
-  MRB_SYM__swapcase = 295,
-  MRB_SYM__transfer = 296,
-  MRB_SYM__truncate = 297,
-  MRB_SYM__Exception = 298,
-  MRB_SYM__NameError = 299,
-  MRB_SYM__TrueClass = 300,
-  MRB_SYM__TypeError = 301,
-  MRB_SYM____compact = 302,
-  MRB_SYM____outer__ = 303,
-  MRB_SYM___sys_fail = 304,
-  MRB_SYM__ancestors = 305,
-  MRB_SYM__backtrace = 306,
-  MRB_SYM__byteindex = 307,
-  MRB_SYM__byteslice = 308,
-  MRB_SYM__const_get = 309,
-  MRB_SYM__const_set = 310,
-  MRB_SYM__delete_at = 311,
-  MRB_SYM_B__downcase = 312,
-  MRB_SYM__each_byte = 313,
-  MRB_SYM__each_char = 314,
-  MRB_SYM__each_line = 315,
-  MRB_SYM_Q__end_with = 316,
-  MRB_SYM__exception = 317,
-  MRB_SYM__exclusive = 318,
-  MRB_SYM_Q__infinite = 319,
-  MRB_SYM__inherited = 320,
-  MRB_SYM_Q__iterator = 321,
-  MRB_SYM__object_id = 322,
-  MRB_SYM__partition = 323,
-  MRB_SYM__prepended = 324,
-  MRB_SYM__protected = 325,
-  MRB_SYM__separator = 326,
-  MRB_SYM_B__swapcase = 327,
-  MRB_SYM__Comparable = 328,
-  MRB_SYM__Enumerable = 329,
-  MRB_SYM__FalseClass = 330,
-  MRB_SYM__FiberError = 331,
-  MRB_SYM__IndexError = 332,
-  MRB_SYM__RangeError = 333,
-  MRB_SYM____case_eqq = 334,
-  MRB_SYM____num_to_a = 335,
-  MRB_SYM__byterindex = 336,
-  MRB_SYM__bytesplice = 337,
-  MRB_SYM__capitalize = 338,
-  MRB_SYM__class_eval = 339,
-  MRB_SYM__codepoints = 340,
-  MRB_SYM__each_index = 341,
-  MRB_SYM__each_value = 342,
-  MRB_SYM_Q__has_value = 343,
-  MRB_SYM__initialize = 344,
-  MRB_SYM__rpartition = 345,
-  MRB_SYM__step_limit = 346,
-  MRB_SYM__step_ratio = 347,
-  MRB_SYM__superclass = 348,
-  MRB_SYM__BasicObject = 349,
-  MRB_SYM__FrozenError = 350,
-  MRB_SYM__RUBY_ENGINE = 351,
-  MRB_SYM__RegexpError = 352,
-  MRB_SYM__ScriptError = 353,
-  MRB_SYM__SyntaxError = 354,
-  MRB_SYM_Q__ascii_only = 355,
-  MRB_SYM__attr_reader = 356,
-  MRB_SYM__attr_writer = 357,
-  MRB_SYM_B__capitalize = 358,
-  MRB_SYM__const_added = 359,
-  MRB_SYM__deconstruct = 360,
-  MRB_SYM__module_eval = 361,
-  MRB_SYM_Q__respond_to = 362,
-  MRB_SYM_Q__start_with = 363,
-  MRB_SYM_E__step_limit = 364,
-  MRB_SYM_E__step_ratio = 365,
-  MRB_SYM__RUBY_VERSION = 366,
-  MRB_SYM__RuntimeError = 367,
-  MRB_SYM____ENCODING__ = 368,
-  MRB_SYM____attached__ = 369,
-  MRB_SYM____codepoints = 370,
-  MRB_SYM____pat_values = 371,
-  MRB_SYM__alias_method = 372,
-  MRB_SYM_Q__block_given = 373,
-  MRB_SYM__default_proc = 374,
-  MRB_SYM_Q__exclude_end = 375,
-  MRB_SYM__generational = 376,
-  MRB_SYM_Q__instance_of = 377,
-  MRB_SYM__method_added = 378,
-  MRB_SYM__remove_const = 379,
-  MRB_SYM__symbol_count = 380,
-  MRB_SYM__undef_method = 381,
-  MRB_SYM__ArgumentError = 382,
-  MRB_SYM__MRUBY_VERSION = 383,
-  MRB_SYM__NoMemoryError = 384,
-  MRB_SYM__NoMethodError = 385,
-  MRB_SYM__StandardError = 386,
-  MRB_SYM__StopIteration = 387,
-  MRB_SYM____classname__ = 388,
-  MRB_SYM____sub_replace = 389,
-  MRB_SYM____update_hash = 390,
-  MRB_SYM__attr_accessor = 391,
-  MRB_SYM__const_missing = 392,
-  MRB_SYM_E__default_proc = 393,
-  MRB_SYM__define_method = 394,
-  MRB_SYM__delete_prefix = 395,
-  MRB_SYM__delete_suffix = 396,
-  MRB_SYM__instance_eval = 397,
-  MRB_SYM__set_backtrace = 398,
-  MRB_SYM__LocalJumpError = 399,
-  MRB_SYM__MRUBY_PLATFORM = 400,
-  MRB_SYM__MRUBY_REVISION = 401,
-  MRB_SYM____scrub_chunks = 402,
-  MRB_SYM____upto_endless = 403,
-  MRB_SYM_Q__const_defined = 404,
-  MRB_SYM_B__delete_prefix = 405,
-  MRB_SYM_B__delete_suffix = 406,
-  MRB_SYM__each_codepoint = 407,
-  MRB_SYM__interval_ratio = 408,
-  MRB_SYM__method_missing = 409,
-  MRB_SYM__method_removed = 410,
-  MRB_SYM__paragraph_mode = 411,
-  MRB_SYM__MRUBY_COPYRIGHT = 412,
-  MRB_SYM__SystemCallError = 413,
-  MRB_SYM_Q____defined_cvar = 414,
-  MRB_SYM_Q____defined_gvar = 415,
-  MRB_SYM_Q____defined_ivar = 416,
-  MRB_SYM__append_as_bytes = 417,
-  MRB_SYM__each_with_index = 418,
-  MRB_SYM__initialize_copy = 419,
-  MRB_SYM_E__interval_ratio = 420,
-  MRB_SYM__malloc_increase = 421,
-  MRB_SYM_Q__method_defined = 422,
-  MRB_SYM__module_function = 423,
-  MRB_SYM__FloatDomainError = 424,
-  MRB_SYM__MRUBY_RELEASE_NO = 425,
-  MRB_SYM__SystemStackError = 426,
-  MRB_SYM_Q____defined_const = 427,
-  MRB_SYM_Q____defined_super = 428,
-  MRB_SYM_Q____defined_yield = 429,
-  MRB_SYM__deconstruct_keys = 430,
-  MRB_SYM__malloc_threshold = 431,
-  MRB_SYM__method_undefined = 432,
-  MRB_SYM__MRUBY_DESCRIPTION = 433,
-  MRB_SYM__ZeroDivisionError = 434,
-  MRB_SYM_Q____defined_method = 435,
-  MRB_SYM__generational_mode = 436,
-  MRB_SYM_E__malloc_threshold = 437,
-  MRB_SYM__MRUBY_RELEASE_DATE = 438,
-  MRB_SYM_E__generational_mode = 439,
-  MRB_SYM__NotImplementedError = 440,
-  MRB_SYM__RUBY_ENGINE_VERSION = 441,
-  MRB_SYM_Q____method_recursive = 442,
-  MRB_SYM_Q__respond_to_missing = 443,
-  MRB_SYM__dynamic_symbol_count = 444,
-  MRB_SYM____coerce_step_counter = 445,
-  MRB_SYM_Q____defined_const_path = 446,
-  MRB_SYM__NoMatchingPatternError = 447,
-  MRB_SYM__singleton_method_added = 448,
-  MRB_SYM__remove_instance_variable = 449,
-  MRB_SYM__singleton_method_removed = 450,
-  MRB_SYM__singleton_method_undefined = 451,
+  MRB_SYM__E = 10,
+  MRB_OPSYM__xor = 11,
+  MRB_OPSYM__tick = 12,
+  MRB_SYM__a = 13,
+  MRB_SYM__b = 14,
+  MRB_SYM__c = 15,
+  MRB_SYM__e = 16,
+  MRB_SYM__h = 17,
+  MRB_SYM__i = 18,
+  MRB_SYM__k = 19,
+  MRB_SYM__n = 20,
+  MRB_SYM__p = 21,
+  MRB_SYM__s = 22,
+  MRB_SYM__v = 23,
+  MRB_SYM__x = 24,
+  MRB_SYM__y = 25,
+  MRB_OPSYM__or = 26,
+  MRB_OPSYM__neg = 27,
+  MRB_OPSYM__neq = 28,
+  MRB_OPSYM__nmatch = 29,
+  MRB_OPSYM__pow = 30,
+  MRB_OPSYM__plus = 31,
+  MRB_OPSYM__minus = 32,
+  MRB_OPSYM__lshift = 33,
+  MRB_OPSYM__le = 34,
+  MRB_OPSYM__eq = 35,
+  MRB_OPSYM__match = 36,
+  MRB_OPSYM__ge = 37,
+  MRB_OPSYM__rshift = 38,
+  MRB_SYM__GC = 39,
+  MRB_SYM__PI = 40,
+  MRB_OPSYM__aref = 41,
+  MRB_SYM__at = 42,
+  MRB_SYM__bi = 43,
+  MRB_SYM__bs = 44,
+  MRB_SYM__cp = 45,
+  MRB_SYM__ei = 46,
+  MRB_SYM__nv = 47,
+  MRB_SYM__sv = 48,
+  MRB_SYM__tr = 49,
+  MRB_OPSYM__cmp = 50,
+  MRB_OPSYM__eqq = 51,
+  MRB_SYM__DIG = 52,
+  MRB_SYM__MAX = 53,
+  MRB_SYM__MIN = 54,
+  MRB_SYM__NAN = 55,
+  MRB_OPSYM__aset = 56,
+  MRB_SYM__abs = 57,
+  MRB_SYM__ary = 58,
+  MRB_SYM__blk = 59,
+  MRB_SYM__chr = 60,
+  MRB_SYM__cmp = 61,
+  MRB_SYM__cos = 62,
+  MRB_SYM__deq = 63,
+  MRB_SYM__dig = 64,
+  MRB_SYM__div = 65,
+  MRB_SYM__dup = 66,
+  MRB_SYM__end = 67,
+  MRB_SYM__enq = 68,
+  MRB_SYM__erf = 69,
+  MRB_SYM__exp = 70,
+  MRB_SYM__gcd = 71,
+  MRB_SYM__gen = 72,
+  MRB_SYM__get = 73,
+  MRB_SYM__hex = 74,
+  MRB_SYM__idx = 75,
+  MRB_SYM__key = 76,
+  MRB_SYM__lcm = 77,
+  MRB_SYM__len = 78,
+  MRB_SYM__lim = 79,
+  MRB_SYM__log = 80,
+  MRB_SYM__low = 81,
+  MRB_SYM__map = 82,
+  MRB_SYM__max = 83,
+  MRB_SYM__mid = 84,
+  MRB_SYM__min = 85,
+  MRB_SYM__new = 86,
+  MRB_SYM__num = 87,
+  MRB_SYM__obj = 88,
+  MRB_SYM__oct = 89,
+  MRB_SYM__ord = 90,
+  MRB_SYM__pop = 91,
+  MRB_SYM__pos = 92,
+  MRB_SYM__pow = 93,
+  MRB_SYM__quo = 94,
+  MRB_SYM__res = 95,
+  MRB_SYM__row = 96,
+  MRB_SYM__run = 97,
+  MRB_SYM__sin = 98,
+  MRB_SYM__str = 99,
+  MRB_SYM__sub = 100,
+  MRB_SYM__sym = 101,
+  MRB_SYM__tan = 102,
+  MRB_SYM__tap = 103,
+  MRB_SYM__tmp = 104,
+  MRB_SYM_B__tr = 105,
+  MRB_SYM__val = 106,
+  MRB_SYM__Hash = 107,
+  MRB_SYM__Math = 108,
+  MRB_SYM__NONE = 109,
+  MRB_SYM__Proc = 110,
+  MRB_SYM__Task = 111,
+  MRB_SYM__acos = 112,
+  MRB_SYM_Q__all = 113,
+  MRB_SYM_Q__any = 114,
+  MRB_SYM__arg0 = 115,
+  MRB_SYM__arg1 = 116,
+  MRB_SYM__arg2 = 117,
+  MRB_SYM__args = 118,
+  MRB_SYM__arys = 119,
+  MRB_SYM__asin = 120,
+  MRB_SYM__atan = 121,
+  MRB_SYM__attr = 122,
+  MRB_SYM__bsiz = 123,
+  MRB_SYM__call = 124,
+  MRB_SYM__cbrt = 125,
+  MRB_SYM__ceil = 126,
+  MRB_SYM__chop = 127,
+  MRB_SYM__cosh = 128,
+  MRB_SYM__debt = 129,
+  MRB_SYM__dump = 130,
+  MRB_SYM__each = 131,
+  MRB_SYM__elem = 132,
+  MRB_SYM_Q__eql = 133,
+  MRB_SYM__erfc = 134,
+  MRB_SYM__fdiv = 135,
+  MRB_SYM__fill = 136,
+  MRB_SYM__find = 137,
+  MRB_SYM__flag = 138,
+  MRB_SYM__full = 139,
+  MRB_SYM__grep = 140,
+  MRB_SYM__gsub = 141,
+  MRB_SYM__hash = 142,
+  MRB_SYM__high = 143,
+  MRB_SYM__join = 144,
+  MRB_SYM_Q__key = 145,
+  MRB_SYM__keys = 146,
+  MRB_SYM__last = 147,
+  MRB_SYM__line = 148,
+  MRB_SYM__list = 149,
+  MRB_SYM__live = 150,
+  MRB_SYM__log2 = 151,
+  MRB_SYM__loop = 152,
+  MRB_SYM_B__map = 153,
+  MRB_SYM__mask = 154,
+  MRB_SYM__mode = 155,
+  MRB_SYM__name = 156,
+  MRB_SYM_Q__nan = 157,
+  MRB_SYM__next = 158,
+  MRB_SYM_Q__nil = 159,
+  MRB_SYM__none = 160,
+  MRB_SYM_Q__odd = 161,
+  MRB_SYM__opts = 162,
+  MRB_SYM__pass = 163,
+  MRB_SYM__plen = 164,
+  MRB_SYM__push = 165,
+  MRB_SYM__repl = 166,
+  MRB_SYM__sinh = 167,
+  MRB_SYM__size = 168,
+  MRB_SYM__sort = 169,
+  MRB_SYM__sqrt = 170,
+  MRB_SYM__stat = 171,
+  MRB_SYM__step = 172,
+  MRB_SYM_B__sub = 173,
+  MRB_SYM__succ = 174,
+  MRB_SYM__tanh = 175,
+  MRB_SYM__then = 176,
+  MRB_SYM__tick = 177,
+  MRB_SYM__to_a = 178,
+  MRB_SYM__to_f = 179,
+  MRB_SYM__to_h = 180,
+  MRB_SYM__to_i = 181,
+  MRB_SYM__to_s = 182,
+  MRB_SYM__tr_s = 183,
+  MRB_SYM__uniq = 184,
+  MRB_SYM__upto = 185,
+  MRB_SYM__vals = 186,
+  MRB_IVSYM__args = 187,
+  MRB_IVSYM__name = 188,
+  MRB_SYM__Array = 189,
+  MRB_SYM__Class = 190,
+  MRB_SYM__Error = 191,
+  MRB_SYM__Float = 192,
+  MRB_SYM__Queue = 193,
+  MRB_SYM__RADIX = 194,
+  MRB_SYM__READY = 195,
+  MRB_SYM__Range = 196,
+  MRB_SYM____max = 197,
+  MRB_SYM____min = 198,
+  MRB_SYM___keys = 199,
+  MRB_SYM__acosh = 200,
+  MRB_SYM__arity = 201,
+  MRB_SYM__ary_F = 202,
+  MRB_SYM__ary_T = 203,
+  MRB_SYM__asinh = 204,
+  MRB_SYM__assoc = 205,
+  MRB_SYM__atan2 = 206,
+  MRB_SYM__atanh = 207,
+  MRB_SYM__begin = 208,
+  MRB_SYM__block = 209,
+  MRB_SYM__bytes = 210,
+  MRB_SYM__chars = 211,
+  MRB_SYM__chomp = 212,
+  MRB_SYM_B__chop = 213,
+  MRB_SYM__class = 214,
+  MRB_SYM__clear = 215,
+  MRB_SYM__clone = 216,
+  MRB_SYM__close = 217,
+  MRB_SYM__count = 218,
+  MRB_SYM_Q__even = 219,
+  MRB_SYM__expm1 = 220,
+  MRB_SYM__fetch = 221,
+  MRB_SYM__first = 222,
+  MRB_SYM__floor = 223,
+  MRB_SYM__found = 224,
+  MRB_SYM__frexp = 225,
+  MRB_SYM__group = 226,
+  MRB_SYM_B__gsub = 227,
+  MRB_SYM__hypot = 228,
+  MRB_SYM__index = 229,
+  MRB_SYM_Q__is_a = 230,
+  MRB_SYM__ldexp = 231,
+  MRB_SYM__level = 232,
+  MRB_SYM__lines = 233,
+  MRB_SYM__ljust = 234,
+  MRB_SYM__log10 = 235,
+  MRB_SYM__log1p = 236,
+  MRB_SYM__merge = 237,
+  MRB_SYM_E__name = 238,
+  MRB_SYM_B__next = 239,
+  MRB_SYM__other = 240,
+  MRB_SYM__print = 241,
+  MRB_SYM__raise = 242,
+  MRB_SYM__ready = 243,
+  MRB_SYM__rfind = 244,
+  MRB_SYM__rjust = 245,
+  MRB_SYM__round = 246,
+  MRB_SYM__scrub = 247,
+  MRB_SYM__shift = 248,
+  MRB_SYM__sleep = 249,
+  MRB_SYM__slice = 250,
+  MRB_SYM_B__sort = 251,
+  MRB_SYM__split = 252,
+  MRB_SYM__start = 253,
+  MRB_SYM__state = 254,
+  MRB_SYM__store = 255,
+  MRB_SYM__strip = 256,
+  MRB_SYM_B__succ = 257,
+  MRB_SYM__tasks = 258,
+  MRB_SYM__times = 259,
+  MRB_SYM_B__tr_s = 260,
+  MRB_SYM__union = 261,
+  MRB_SYM_B__uniq = 262,
+  MRB_SYM__value = 263,
+  MRB_SYM_Q__zero = 264,
+  MRB_IVSYM__items = 265,
+  MRB_SYM__Fixnum = 266,
+  MRB_SYM__Kernel = 267,
+  MRB_SYM__Module = 268,
+  MRB_SYM__Object = 269,
+  MRB_SYM__String = 270,
+  MRB_SYM__Symbol = 271,
+  MRB_SYM____id__ = 272,
+  MRB_SYM____push = 273,
+  MRB_SYM____uniq = 274,
+  MRB_SYM__append = 275,
+  MRB_SYM__center = 276,
+  MRB_SYM_B__chomp = 277,
+  MRB_SYM__chunks = 278,
+  MRB_SYM__concat = 279,
+  MRB_SYM_Q__cover = 280,
+  MRB_SYM__delete = 281,
+  MRB_SYM__detect = 282,
+  MRB_SYM__digits = 283,
+  MRB_SYM__divmod = 284,
+  MRB_SYM__downto = 285,
+  MRB_SYM_Q__empty = 286,
+  MRB_SYM__enable = 287,
+  MRB_SYM_Q__equal = 288,
+  MRB_SYM__except = 289,
+  MRB_SYM__extend = 290,
+  MRB_SYM__filter = 291,
+  MRB_SYM__format = 292,
+  MRB_SYM__freeze = 293,
+  MRB_SYM__ifnone = 294,
+  MRB_SYM__inject = 295,
+  MRB_SYM__insert = 296,
+  MRB_SYM__intern = 297,
+  MRB_SYM__invert = 298,
+  MRB_SYM__itself = 299,
+  MRB_SYM__lambda = 300,
+  MRB_SYM__length = 301,
+  MRB_SYM__lstrip = 302,
+  MRB_SYM__maxlen = 303,
+  MRB_SYM_B__merge = 304,
+  MRB_SYM__modulo = 305,
+  MRB_SYM__offset = 306,
+  MRB_SYM__others = 307,
+  MRB_SYM__public = 308,
+  MRB_SYM__rassoc = 309,
+  MRB_SYM__reduce = 310,
+  MRB_SYM__rehash = 311,
+  MRB_SYM__reject = 312,
+  MRB_SYM__result = 313,
+  MRB_SYM__resume = 314,
+  MRB_SYM__rindex = 315,
+  MRB_SYM__rotate = 316,
+  MRB_SYM__rstrip = 317,
+  MRB_SYM__select = 318,
+  MRB_SYM_B__slice = 319,
+  MRB_SYM__status = 320,
+  MRB_SYM__string = 321,
+  MRB_SYM_B__strip = 322,
+  MRB_SYM__to_int = 323,
+  MRB_SYM__to_str = 324,
+  MRB_SYM__to_sym = 325,
+  MRB_SYM__upcase = 326,
+  MRB_SYM__update = 327,
+  MRB_SYM__usleep = 328,
+  MRB_SYM_Q__value = 329,
+  MRB_SYM__values = 330,
+  MRB_SYM__DORMANT = 331,
+  MRB_SYM__EPSILON = 332,
+  MRB_SYM__Integer = 333,
+  MRB_SYM__MAX_EXP = 334,
+  MRB_SYM__MIN_EXP = 335,
+  MRB_SYM__Numeric = 336,
+  MRB_SYM__RUNNING = 337,
+  MRB_SYM__UNKNOWN = 338,
+  MRB_SYM__WAITING = 339,
+  MRB_SYM____chars = 340,
+  MRB_SYM____fetch = 341,
+  MRB_SYM____lines = 342,
+  MRB_SYM____merge = 343,
+  MRB_SYM____scrub = 344,
+  MRB_SYM_B____uniq = 345,
+  MRB_SYM__bsearch = 346,
+  MRB_SYM__casecmp = 347,
+  MRB_SYM__ceildiv = 348,
+  MRB_SYM_Q__closed = 349,
+  MRB_SYM__collect = 350,
+  MRB_SYM__compact = 351,
+  MRB_SYM__current = 352,
+  MRB_SYM__default = 353,
+  MRB_SYM_B__delete = 354,
+  MRB_SYM__disable = 355,
+  MRB_SYM__dormant = 356,
+  MRB_SYM__entries = 357,
+  MRB_SYM_B__filter = 358,
+  MRB_SYM_Q__finite = 359,
+  MRB_SYM__flatten = 360,
+  MRB_SYM_Q__frozen = 361,
+  MRB_SYM__getbyte = 362,
+  MRB_SYM__include = 363,
+  MRB_SYM__inspect = 364,
+  MRB_SYM__keep_if = 365,
+  MRB_SYM_B__lstrip = 366,
+  MRB_SYM_Q__member = 367,
+  MRB_SYM__message = 368,
+  MRB_SYM__new_key = 369,
+  MRB_SYM_Q__nobits = 370,
+  MRB_SYM__pattern = 371,
+  MRB_SYM__pointer = 372,
+  MRB_SYM__prepend = 373,
+  MRB_SYM__private = 374,
+  MRB_SYM__product = 375,
+  MRB_SYM_B__reject = 376,
+  MRB_SYM__replace = 377,
+  MRB_SYM__reverse = 378,
+  MRB_SYM_B__rotate = 379,
+  MRB_SYM_B__rstrip = 380,
+  MRB_SYM_B__select = 381,
+  MRB_SYM__sep_len = 382,
+  MRB_SYM__setbyte = 383,
+  MRB_SYM__sprintf = 384,
+  MRB_SYM__squeeze = 385,
+  MRB_SYM__suspend = 386,
+  MRB_SYM__to_enum = 387,
+  MRB_SYM__to_hash = 388,
+  MRB_SYM__to_proc = 389,
+  MRB_SYM__unshift = 390,
+  MRB_SYM_B__upcase = 391,
+  MRB_SYM__waiting = 392,
+  MRB_SYM__INFINITY = 393,
+  MRB_SYM__KeyError = 394,
+  MRB_SYM__MANT_DIG = 395,
+  MRB_SYM__NilClass = 396,
+  MRB_SYM____delete = 397,
+  MRB_SYM____ensure = 398,
+  MRB_SYM____except = 399,
+  MRB_SYM____send__ = 400,
+  MRB_SYM____svalue = 401,
+  MRB_SYM_Q__allbits = 402,
+  MRB_SYM__allocate = 403,
+  MRB_SYM_Q__anybits = 404,
+  MRB_SYM_Q__between = 405,
+  MRB_SYM__bytesize = 406,
+  MRB_SYM_Q__casecmp = 407,
+  MRB_SYM_B__collect = 408,
+  MRB_SYM_B__compact = 409,
+  MRB_SYM__deadline = 410,
+  MRB_SYM_E__default = 411,
+  MRB_SYM__downcase = 412,
+  MRB_SYM__each_key = 413,
+  MRB_SYM__extended = 414,
+  MRB_SYM__find_all = 415,
+  MRB_SYM_B__flatten = 416,
+  MRB_SYM_Q__has_key = 417,
+  MRB_SYM_Q__include = 418,
+  MRB_SYM__included = 419,
+  MRB_SYM_Q__integer = 420,
+  MRB_SYM_Q__kind_of = 421,
+  MRB_SYM_Q__nonzero = 422,
+  MRB_SYM_Q__overlap = 423,
+  MRB_SYM__priority = 424,
+  MRB_SYM_B__reverse = 425,
+  MRB_SYM__self_end = 426,
+  MRB_SYM__self_len = 427,
+  MRB_SYM__sleep_ms = 428,
+  MRB_SYM_B__squeeze = 429,
+  MRB_SYM__str_each = 430,
+  MRB_SYM__swapcase = 431,
+  MRB_SYM__truncate = 432,
+  MRB_SYM__Exception = 433,
+  MRB_SYM__NameError = 434,
+  MRB_SYM__SUSPENDED = 435,
+  MRB_SYM__TrueClass = 436,
+  MRB_SYM__TypeError = 437,
+  MRB_SYM____compact = 438,
+  MRB_SYM____outer__ = 439,
+  MRB_SYM____pop_try = 440,
+  MRB_SYM___sys_fail = 441,
+  MRB_SYM__ancestors = 442,
+  MRB_SYM__backtrace = 443,
+  MRB_SYM__byteindex = 444,
+  MRB_SYM__byteslice = 445,
+  MRB_SYM__const_get = 446,
+  MRB_SYM__const_set = 447,
+  MRB_SYM__delete_at = 448,
+  MRB_SYM__delete_if = 449,
+  MRB_SYM_B__downcase = 450,
+  MRB_SYM__each_byte = 451,
+  MRB_SYM__each_char = 452,
+  MRB_SYM__each_line = 453,
+  MRB_SYM__each_pair = 454,
+  MRB_SYM_Q__end_with = 455,
+  MRB_SYM__exception = 456,
+  MRB_SYM__exclusive = 457,
+  MRB_SYM_Q__infinite = 458,
+  MRB_SYM__inherited = 459,
+  MRB_SYM_Q__iterator = 460,
+  MRB_SYM_Q__negative = 461,
+  MRB_SYM__non_block = 462,
+  MRB_SYM__object_id = 463,
+  MRB_SYM__other_end = 464,
+  MRB_SYM__partition = 465,
+  MRB_SYM_Q__positive = 466,
+  MRB_SYM__prepended = 467,
+  MRB_SYM_E__priority = 468,
+  MRB_SYM__protected = 469,
+  MRB_SYM__remainder = 470,
+  MRB_SYM__satisfied = 471,
+  MRB_SYM__self_excl = 472,
+  MRB_SYM__separator = 473,
+  MRB_SYM__suspended = 474,
+  MRB_SYM_B__swapcase = 475,
+  MRB_SYM__terminate = 476,
+  MRB_SYM__transpose = 477,
+  MRB_SYM__values_at = 478,
+  MRB_SYM__Comparable = 479,
+  MRB_SYM__Enumerable = 480,
+  MRB_SYM__FalseClass = 481,
+  MRB_SYM__IndexError = 482,
+  MRB_SYM__MAX_10_EXP = 483,
+  MRB_SYM__MIN_10_EXP = 484,
+  MRB_SYM__RangeError = 485,
+  MRB_SYM__WAIT_RETRY = 486,
+  MRB_SYM____case_eqq = 487,
+  MRB_SYM____deadline = 488,
+  MRB_SYM____num_to_a = 489,
+  MRB_SYM__bit_length = 490,
+  MRB_SYM__byterindex = 491,
+  MRB_SYM__bytesplice = 492,
+  MRB_SYM__capitalize = 493,
+  MRB_SYM__class_eval = 494,
+  MRB_SYM__codepoints = 495,
+  MRB_SYM__debt_limit = 496,
+  MRB_SYM__difference = 497,
+  MRB_SYM__each_index = 498,
+  MRB_SYM__each_value = 499,
+  MRB_SYM_Q__has_value = 500,
+  MRB_SYM__initialize = 501,
+  MRB_SYM_Q__intersect = 502,
+  MRB_SYM__other_excl = 503,
+  MRB_SYM__rpartition = 504,
+  MRB_SYM__self_begin = 505,
+  MRB_SYM__step_limit = 506,
+  MRB_SYM__step_ratio = 507,
+  MRB_SYM__superclass = 508,
+  MRB_SYM__timeout_ms = 509,
+  MRB_SYM__yield_self = 510,
+  MRB_SYM__BasicObject = 511,
+  MRB_SYM__DomainError = 512,
+  MRB_SYM__FrozenError = 513,
+  MRB_SYM__RUBY_ENGINE = 514,
+  MRB_SYM__RegexpError = 515,
+  MRB_SYM__ScriptError = 516,
+  MRB_SYM__SyntaxError = 517,
+  MRB_SYM____fill_exec = 518,
+  MRB_SYM_Q__ascii_only = 519,
+  MRB_SYM__attr_reader = 520,
+  MRB_SYM__attr_writer = 521,
+  MRB_SYM_B__capitalize = 522,
+  MRB_SYM__combination = 523,
+  MRB_SYM__const_added = 524,
+  MRB_SYM_E__debt_limit = 525,
+  MRB_SYM__deconstruct = 526,
+  MRB_SYM__module_eval = 527,
+  MRB_SYM__num_waiting = 528,
+  MRB_SYM__other_begin = 529,
+  MRB_SYM__permutation = 530,
+  MRB_SYM_Q__respond_to = 531,
+  MRB_SYM_Q__start_with = 532,
+  MRB_SYM_E__step_limit = 533,
+  MRB_SYM_E__step_ratio = 534,
+  MRB_SYM__wakeup_tick = 535,
+  MRB_SYM__RUBY_VERSION = 536,
+  MRB_SYM__RuntimeError = 537,
+  MRB_SYM__WAIT_TIMEOUT = 538,
+  MRB_SYM____ENCODING__ = 539,
+  MRB_SYM____attached__ = 540,
+  MRB_SYM____codepoints = 541,
+  MRB_SYM____pat_values = 542,
+  MRB_SYM__alias_method = 543,
+  MRB_SYM_Q__block_given = 544,
+  MRB_SYM__column_count = 545,
+  MRB_SYM__column_index = 546,
+  MRB_SYM__default_proc = 547,
+  MRB_SYM_Q__exclude_end = 548,
+  MRB_SYM__fetch_values = 549,
+  MRB_SYM__generational = 550,
+  MRB_SYM_Q__instance_of = 551,
+  MRB_SYM__intersection = 552,
+  MRB_SYM__method_added = 553,
+  MRB_SYM__remove_const = 554,
+  MRB_SYM__reverse_each = 555,
+  MRB_SYM__symbol_count = 556,
+  MRB_SYM__undef_method = 557,
+  MRB_SYM__ArgumentError = 558,
+  MRB_SYM__MRUBY_VERSION = 559,
+  MRB_SYM__NoMemoryError = 560,
+  MRB_SYM__NoMethodError = 561,
+  MRB_SYM__StandardError = 562,
+  MRB_SYM__StopIteration = 563,
+  MRB_SYM____classname__ = 564,
+  MRB_SYM____combination = 565,
+  MRB_SYM____sub_replace = 566,
+  MRB_SYM____update_hash = 567,
+  MRB_SYM__attr_accessor = 568,
+  MRB_SYM__bsearch_index = 569,
+  MRB_SYM__const_missing = 570,
+  MRB_SYM_E__default_proc = 571,
+  MRB_SYM__define_method = 572,
+  MRB_SYM__delete_prefix = 573,
+  MRB_SYM__delete_suffix = 574,
+  MRB_SYM__in_lower_half = 575,
+  MRB_SYM__instance_eval = 576,
+  MRB_SYM__instance_exec = 577,
+  MRB_SYM__set_backtrace = 578,
+  MRB_SYM__LocalJumpError = 579,
+  MRB_SYM__MRUBY_PLATFORM = 580,
+  MRB_SYM__MRUBY_REVISION = 581,
+  MRB_SYM_Q____empty_range = 582,
+  MRB_SYM____product_next = 583,
+  MRB_SYM____scrub_chunks = 584,
+  MRB_SYM____upto_endless = 585,
+  MRB_SYM_Q__const_defined = 586,
+  MRB_SYM_B__delete_prefix = 587,
+  MRB_SYM_B__delete_suffix = 588,
+  MRB_SYM__each_codepoint = 589,
+  MRB_SYM__interval_ratio = 590,
+  MRB_SYM__method_missing = 591,
+  MRB_SYM__method_removed = 592,
+  MRB_SYM__paragraph_mode = 593,
+  MRB_SYM__transform_keys = 594,
+  MRB_SYM__MRUBY_COPYRIGHT = 595,
+  MRB_SYM__SystemCallError = 596,
+  MRB_SYM_Q____defined_cvar = 597,
+  MRB_SYM_Q____defined_gvar = 598,
+  MRB_SYM_Q____defined_ivar = 599,
+  MRB_SYM__append_as_bytes = 600,
+  MRB_SYM__each_with_index = 601,
+  MRB_SYM__initialize_copy = 602,
+  MRB_SYM_E__interval_ratio = 603,
+  MRB_SYM__malloc_increase = 604,
+  MRB_SYM_Q__method_defined = 605,
+  MRB_SYM__module_function = 606,
+  MRB_SYM_B__transform_keys = 607,
+  MRB_SYM__FloatDomainError = 608,
+  MRB_SYM__MRUBY_RELEASE_NO = 609,
+  MRB_SYM__SystemStackError = 610,
+  MRB_SYM_Q____defined_const = 611,
+  MRB_SYM_Q____defined_super = 612,
+  MRB_SYM_Q____defined_yield = 613,
+  MRB_SYM____fill_parse_arg = 614,
+  MRB_SYM__deconstruct_keys = 615,
+  MRB_SYM__malloc_threshold = 616,
+  MRB_SYM__method_undefined = 617,
+  MRB_SYM__normalized_index = 618,
+  MRB_SYM__scheduler_driven = 619,
+  MRB_SYM__transform_values = 620,
+  MRB_SYM__MRUBY_DESCRIPTION = 621,
+  MRB_SYM__ZeroDivisionError = 622,
+  MRB_SYM_Q____defined_method = 623,
+  MRB_SYM____normalize_index = 624,
+  MRB_SYM__generational_mode = 625,
+  MRB_SYM_E__malloc_threshold = 626,
+  MRB_SYM_E__scheduler_driven = 627,
+  MRB_SYM_B__transform_values = 628,
+  MRB_SYM__MRUBY_RELEASE_DATE = 629,
+  MRB_SYM____combination_init = 630,
+  MRB_SYM____combination_next = 631,
+  MRB_SYM____product_generate = 632,
+  MRB_SYM_E__generational_mode = 633,
+  MRB_SYM__NotImplementedError = 634,
+  MRB_SYM__RUBY_ENGINE_VERSION = 635,
+  MRB_SYM_Q____method_recursive = 636,
+  MRB_SYM_Q__respond_to_missing = 637,
+  MRB_SYM__dynamic_symbol_count = 638,
+  MRB_SYM__repeated_combination = 639,
+  MRB_SYM__repeated_permutation = 640,
+  MRB_SYM____coerce_step_counter = 641,
+  MRB_SYM_Q____defined_const_path = 642,
+  MRB_SYM__NoMatchingPatternError = 643,
+  MRB_SYM__singleton_method_added = 644,
+  MRB_SYM__remove_instance_variable = 645,
+  MRB_SYM__singleton_method_removed = 646,
+  MRB_SYM__singleton_method_undefined = 647,
 };
 
-#define MRB_PRESYM_MAX 451
+#define MRB_PRESYM_MAX 647
 
 
 /*
@@ -7949,5 +8150,431 @@ MRB_END_DECL
 
 /* mruby/presym.h - already included */
 /* mruby/compile.h - already included */
+
+/* ======== mruby-task: task_hal.h ======== */
+/*
+** task_hal.h - Task scheduler Hardware Abstraction Layer (HAL)
+**
+** See Copyright Notice in mruby.h
+**
+** This header defines the HAL interface that platform-specific implementations
+** must provide. The HAL separates platform-specific timer and interrupt handling
+** from the core task scheduler logic.
+*/
+
+#define MRUBY_TASK_HAL_H
+
+// #include <mruby.h> - in amalgam
+
+MRB_BEGIN_DECL
+
+/*
+ * Configuration - can be overridden in platform-specific build configs
+ */
+
+/* Tick period in milliseconds - how often the timer fires */
+#ifndef MRB_TICK_UNIT
+#define MRB_TICK_UNIT 4
+#endif
+
+/* Number of timer ticks per task timeslice */
+#ifndef MRB_TIMESLICE_TICK_COUNT
+#define MRB_TIMESLICE_TICK_COUNT 3
+#endif
+
+/* Maximum number of concurrent mrb_state instances with task scheduler */
+#ifndef MRB_TASK_MAX_VMS
+#define MRB_TASK_MAX_VMS 8
+#endif
+
+/*
+ * HAL Interface Functions
+ *
+ * The port directory under mruby-task/ports/<port_name>/ provides
+ * these functions. See README.md for adding a new port.
+ */
+
+/**
+ * Initialize hardware timer and interrupt system
+ *
+ * Called once during mruby-task gem initialization. Should set up a periodic
+ * timer that calls mrb_tick(mrb) every MRB_TICK_UNIT milliseconds.
+ *
+ * Requirements:
+ * - Initialize platform-specific timer hardware/APIs
+ * - Set up timer to fire every MRB_TICK_UNIT milliseconds
+ * - Register mrb_state for multi-VM support if needed
+ * - Initialize interrupt protection mechanisms (mutexes, signal masks, etc.)
+ * - Timer should call mrb_tick() on each tick for all registered VMs
+ *
+ * @param mrb The mruby state to associate with the timer
+ */
+void mrb_hal_task_init(mrb_state *mrb);
+
+/**
+ * Cleanup timer and interrupt resources
+ *
+ * Called during mruby-task gem finalization. Should clean up all resources
+ * allocated by mrb_hal_task_init().
+ *
+ * Requirements:
+ * - Stop and cleanup platform timer
+ * - Unregister mrb_state from multi-VM support
+ * - Free any allocated HAL resources
+ * - If last VM, cleanup global HAL state
+ *
+ * @param mrb The mruby state to disassociate from the timer
+ */
+void mrb_hal_task_final(mrb_state *mrb);
+
+/**
+ * Enable timer interrupts (exit critical section)
+ *
+ * Called when it's safe to allow timer interrupts again. Should enable
+ * the timer interrupts/callbacks that were disabled by
+ * mrb_task_disable_irq().
+ *
+ * HAL implementers: this primitive is NOT required to nest — the
+ * scheduler only ever calls it at the outermost exclusion level.
+ * Scheduler/gem code must NOT call it directly: use the counted
+ * helpers mrb_task_excl_enter()/mrb_task_excl_exit() from task.h,
+ * which guarantee that property (see the invariant comment there).
+ *
+ * Typical implementations:
+ * - On POSIX: unmask signals
+ * - On Windows: leave critical section
+ * - On embedded: enable timer interrupts
+ */
+void mrb_task_enable_irq(void);
+
+/**
+ * Disable timer interrupts (enter critical section)
+ *
+ * Called before shared task state is modified. Should disable timer
+ * interrupts/callbacks to prevent concurrent access.
+ *
+ * HAL implementers: this primitive is NOT required to nest — the
+ * scheduler only ever calls it at the outermost exclusion level.
+ * Scheduler/gem code must NOT call it directly: use the counted
+ * helpers mrb_task_excl_enter()/mrb_task_excl_exit() from task.h,
+ * which guarantee that property (see the invariant comment there).
+ *
+ * Typical implementations:
+ * - On POSIX: block signals
+ * - On Windows: enter critical section
+ * - On embedded: disable timer interrupts
+ */
+void mrb_task_disable_irq(void);
+
+/**
+ * Put CPU in low-power/idle mode
+ *
+ * Called by the scheduler when no tasks are ready to run but some tasks
+ * are waiting or suspended. Should briefly idle the CPU or sleep for
+ * approximately MRB_TICK_UNIT milliseconds to allow timer to fire.
+ *
+ * Requirements:
+ * - Should return when timer fires or after ~MRB_TICK_UNIT milliseconds
+ * - Must allow timer interrupts to occur during idle
+ * - On POSIX: usleep() or nanosleep()
+ * - On Windows: Sleep()
+ * - On embedded: platform-specific sleep/wait-for-interrupt instruction
+ *
+ * @param mrb The mruby state (for context, may be unused)
+ */
+void mrb_hal_task_idle_cpu(mrb_state *mrb);
+
+/**
+ * Sleep for specified microseconds in wall-clock time
+ *
+ * Called by sleep functions when in root context (not in a task).
+ * Should sleep for the specified number of microseconds in real wall-clock
+ * time, allowing timer interrupts to occur during the sleep.
+ *
+ * Requirements:
+ * - Sleep for approximately usec microseconds in wall-clock time
+ * - Must allow timer interrupts/callbacks during sleep
+ * - Should handle interruptions gracefully and complete full sleep duration
+ * - On POSIX: use clock_gettime + nanosleep loop for accuracy
+ * - On Windows: use Sleep() with millisecond conversion
+ * - On embedded: platform-specific delay with interrupt support
+ *
+ * @param mrb The mruby state (for context, may be unused)
+ * @param usec Number of microseconds to sleep
+ */
+void mrb_hal_task_sleep_us(mrb_state *mrb, mrb_int usec);
+
+/*
+ * Core scheduler function (implemented in task.c, called by HAL)
+ */
+
+/**
+ * Tick handler - advances scheduler time and wakes sleeping tasks
+ *
+ * HAL timer callback must call this function every MRB_TICK_UNIT milliseconds
+ * for each registered mrb_state. This function:
+ * - Increments the global tick counter
+ * - Decrements running task's timeslice
+ * - Wakes tasks whose sleep time has expired
+ * - Triggers context switches when needed
+ *
+ * @param mrb The mruby state to tick
+ */
+void mrb_tick(mrb_state *mrb);
+
+MRB_END_DECL
+
+
+/* ======== mruby-task: task.h ======== */
+/*
+** task.h - Task scheduler
+**
+** See Copyright Notice in mruby.h
+*/
+
+#define MRUBY_TASK_H
+
+// #include <mruby.h> - in amalgam
+
+MRB_BEGIN_DECL
+
+/*
+ * Task status values (bit-mapped)
+ */
+enum {
+  MRB_TASK_STATUS_DORMANT   = 0x00,  /* Not started or finished */
+  MRB_TASK_STATUS_READY     = 0x02,  /* Ready to run */
+  MRB_TASK_STATUS_RUNNING   = 0x03,  /* Currently executing */
+  MRB_TASK_STATUS_WAITING   = 0x04,  /* Waiting for condition */
+  MRB_TASK_STATUS_SUSPENDED = 0x08,  /* Manually suspended */
+};
+
+/*
+ * Task wait reason
+ */
+enum {
+  MRB_TASK_REASON_NONE  = 0x00,  /* No specific reason */
+  MRB_TASK_REASON_SLEEP = 0x01,  /* Sleeping for time */
+  MRB_TASK_REASON_MUTEX = 0x02,  /* Waiting for mutex (reserved) */
+  MRB_TASK_REASON_JOIN  = 0x04,  /* Waiting for another task */
+  MRB_TASK_REASON_QUEUE = 0x08,  /* Waiting for queue item */
+};
+
+struct mrb_task_queue;
+
+/*
+ * Task structure - represents a single task in the scheduler
+ *
+ * Memory-optimized layout:
+ * - Removed priority_preemption (always equals priority): 1 byte
+ * - Removed started flag (inferred from c.status): 1 byte
+ * - Unified wait-specific state into a single union
+ * - Removed redundant proc field (stored in c.ci->proc): 8 bytes
+ * Total savings on 32-bit targets: ~14 bytes per task
+ */
+typedef struct mrb_task {
+  struct mrb_task *next;           /* Linked list pointer */
+  uint8_t priority;                /* Priority (0-255, 0=highest) */
+  uint8_t status;                  /* Current status (TASKSTATUS enum) */
+  uint8_t reason;                  /* Wait reason (TASKREASON enum) */
+  volatile uint8_t timeslice;      /* Remaining ticks while RUNNING */
+  mrb_value name;                  /* Optional task name */
+
+  /* Wait-specific data - mutually exclusive based on reason field */
+  union {
+    uint32_t wakeup_tick;          /* Tick count to wake up (REASON_SLEEP) */
+    const struct mrb_task *join;   /* Task being waited on (REASON_JOIN) */
+    void *mutex;                   /* Mutex pointer (REASON_MUTEX, reserved) */
+    struct {
+      struct mrb_task_queue *target;
+      uint32_t wakeup_tick;        /* UINT32_MAX when no timeout */
+    } queue;                       /* Queue wait state (REASON_QUEUE) */
+  } wait;
+
+  mrb_value self;                  /* Ruby Task object reference */
+
+  mrb_value result;                /* Task return value */
+
+  struct mrb_context c;            /* Execution context (stack, callinfo, etc) */
+} mrb_task;
+
+/* Normalize a freshly computed wakeup deadline so it can never equal the
+ * UINT32_MAX "no timed wakeup" sentinel used in the wait.wakeup_tick /
+ * wait.queue.wakeup_tick slots. The wrapping tick counter can, once every
+ * 2^32 ticks, produce a real deadline of exactly UINT32_MAX; left as-is the
+ * scheduler would mistake it for "no timeout" and never wake the task. Pulling
+ * it back by one tick removes the collision at a cost of at most one tick. */
+static inline uint32_t
+mrb_task_normalize_wakeup(uint32_t deadline)
+{
+  return deadline == UINT32_MAX ? UINT32_MAX - 1 : deadline;
+}
+
+/*
+ * Task queue configuration
+ * (mrb_task_state is defined in mruby.h)
+ */
+#define MRB_NUM_TASK_QUEUE 4
+
+/* Queue indices */
+#define MRB_TASK_QUEUE_DORMANT   0
+#define MRB_TASK_QUEUE_READY     1
+#define MRB_TASK_QUEUE_WAITING   2
+#define MRB_TASK_QUEUE_SUSPENDED 3
+
+/* Configuration */
+#ifndef MRB_TICK_UNIT
+#define MRB_TICK_UNIT 4  /* Tick period in milliseconds */
+#endif
+
+#ifndef MRB_TIMESLICE_TICK_COUNT
+#define MRB_TIMESLICE_TICK_COUNT 3  /* Number of ticks per timeslice */
+#endif
+
+#define TASK_STACK_INIT_SIZE 64   /* Initial task stack size */
+#define TASK_CI_INIT_SIZE 4       /* Initial task callinfo size */
+
+/*
+ * HAL (Hardware Abstraction Layer) functions are declared in task_hal.h.
+ */
+
+/*
+ * GC integration
+ */
+void mrb_task_mark_all(mrb_state *mrb);
+
+/*
+ * Core task scheduler API
+ */
+MRB_API void mrb_tick(mrb_state *mrb);
+MRB_API mrb_value mrb_task_run(mrb_state *mrb);
+MRB_API mrb_value mrb_task_run_once(mrb_state *mrb);
+
+/* Register a hook called in thread context at every scheduler entry,
+ * right before the ready-queue read: a task the hook makes ready
+ * (e.g. via mrb_task_queue_push) runs in the same iteration.
+ * One hook per mrb_state -- setting replaces, fn == NULL clears,
+ * composition is the embedder's concern, the caller owns ud.
+ * Must be cheap, never sleep, never re-enter the scheduler. */
+MRB_API void mrb_task_set_scheduler_hook(mrb_state *mrb, void (*fn)(mrb_state *mrb, void *ud), void *ud);
+
+/*
+ * Task creation API
+ */
+MRB_API mrb_value mrb_create_task(mrb_state *mrb, struct RProc *proc, mrb_value name, mrb_value priority, mrb_value top_self);
+
+/*
+ * Synchronous execution API (for picoruby-wasm)
+ */
+MRB_API mrb_value mrb_execute_proc_synchronously(mrb_state *mrb, mrb_value proc, mrb_int argc, const mrb_value *argv);
+
+/*
+ * Task control API
+ * Note: mrb_task_run is the main scheduler loop (for picoruby-sandbox and picoruby-wasm)
+ */
+MRB_API void mrb_suspend_task(mrb_state *mrb, mrb_value task);
+MRB_API void mrb_resume_task(mrb_state *mrb, mrb_value task);
+MRB_API void mrb_terminate_task(mrb_state *mrb, mrb_value task);
+MRB_API void mrb_close_task(mrb_state *mrb, mrb_value task);
+MRB_API mrb_bool mrb_stop_task(mrb_state *mrb, mrb_value task);
+MRB_API mrb_value mrb_task_value(mrb_state *mrb, mrb_value task);
+MRB_API mrb_value mrb_task_status(mrb_state *mrb, mrb_value self);
+
+/*
+ * Task context management API (for picoruby-sandbox)
+ */
+MRB_API void mrb_task_init_context(mrb_state *mrb, mrb_value task, struct RProc *proc);
+MRB_API void mrb_task_reset_context(mrb_state *mrb, mrb_value task);
+MRB_API void mrb_task_proc_set(mrb_state *mrb, mrb_value task, struct RProc *proc);
+
+/*
+ * Internal helpers - used by task.c and task_queue.c
+ */
+#include <stddef.h>
+// #include "task_hal.h" - in amalgam
+
+/* Scheduler state accessors (require a local mrb variable in scope) */
+#define q_dormant_   (mrb->task.queues[MRB_TASK_QUEUE_DORMANT])
+#define q_ready_     (mrb->task.queues[MRB_TASK_QUEUE_READY])
+#define q_waiting_   (mrb->task.queues[MRB_TASK_QUEUE_WAITING])
+#define q_suspended_ (mrb->task.queues[MRB_TASK_QUEUE_SUSPENDED])
+#define tick_        (mrb->task.tick)
+#define wakeup_tick_ (mrb->task.wakeup_tick)
+#define switching_   (mrb->task.switching)
+
+/* Recover the mrb_task that owns the current mruby context */
+#define MRB2TASK(mrb) ((mrb_task *)((uint8_t *)(mrb)->c - offsetof(mrb_task, c)))
+
+/* Raise if the scheduler is locked (synchronous execution in progress) */
+static inline void
+task_check_scheduler_lock(mrb_state *mrb)
+{
+  if (mrb->task.scheduler_lock > 0) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "Cannot use asynchronous Task API during synchronous execution");
+  }
+}
+
+/* Priority-queue insert/delete - defined in task.c */
+void mrb_task_q_insert(mrb_state *mrb, mrb_task *t);
+void mrb_task_q_delete(mrb_state *mrb, mrb_task *t);
+
+/* Task::Queue class registration - defined in task_queue.c */
+void mrb_init_task_queue(mrb_state *mrb, struct RClass *task_class);
+
+typedef enum {
+  MRB_TASK_QUEUE_PUSH_OK = 0,
+  MRB_TASK_QUEUE_PUSH_CLOSED,
+  MRB_TASK_QUEUE_PUSH_INVALID,
+} mrb_task_queue_push_result;
+
+/* Push obj into a Task::Queue and wake one waiter. Invalid and closed queues
+ * are reported as results so C callbacks need no exception handling for those
+ * conditions. Exceptions from allocation and other mruby internals may still
+ * propagate. Do not call this from an interrupt handler or any context that
+ * would re-enter the VM. */
+MRB_API mrb_task_queue_push_result mrb_task_queue_push(mrb_state *mrb, mrb_value queue, mrb_value obj);
+
+/*
+ * Nesting-safe scheduler-IRQ exclusion.
+ *
+ * The HAL primitives (mrb_task_disable_irq/mrb_task_enable_irq) are not
+ * required to nest (sigprocmask on POSIX, plain interrupt enable/disable
+ * on microcontrollers): a naive inner enable would reopen the exclusion
+ * for its outer section. Nesting does happen — GC marking
+ * (mrb_task_mark_all) excludes the tick, and a GC cycle can be triggered
+ * by an allocation made inside an already-excluded section (e.g.
+ * Task.stat building its result hash). Every scheduler-IRQ exclusion in
+ * this gem must therefore go through these counted helpers; only the
+ * outermost level touches the HAL.
+ *
+ * The depth counter is per-VM (mrb->task.irq_nesting) and is only ever
+ * accessed from the VM's own thread — the tick itself never takes the
+ * exclusion — so no atomicity is required, and multiple VMs on
+ * different threads stay independent even when the HAL shares one lock
+ * (as the Windows HAL does).
+ */
+static inline void
+mrb_task_excl_enter(mrb_state *mrb)
+{
+  mrb_assert(mrb->task.irq_nesting < UINT8_MAX);
+  if (mrb->task.irq_nesting++ == 0) {
+    mrb_task_disable_irq();
+  }
+}
+
+static inline void
+mrb_task_excl_exit(mrb_state *mrb)
+{
+  mrb_assert(mrb->task.irq_nesting > 0);
+  if (--mrb->task.irq_nesting == 0) {
+    mrb_task_enable_irq();
+  }
+}
+
+/* GC.scheduler_driven family - defined in gc.c */
+void mrb_init_task_gc(mrb_state *mrb);
+
+MRB_END_DECL
+
 
 #endif /* MRUBY_AMALGAM_H */
