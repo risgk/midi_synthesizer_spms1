@@ -202,6 +202,9 @@ its programs #0-7, which Program Change #0-7 puts back.
       Noise 1 Color, or, on a level or a modulation amount, what the patch routes to the input it
       scales, as "(Osc 1 Sub)" on Mixer 2 Level 3, kept up to date as the routing changes. On the
       Patch tab it is in the name's tooltip
+    - What a value comes to in the synth, as "2.09 kHz, C7" on Filter 1 Cutoff or "Q 4.00" on Filter 1 Resonance, is in the
+      tooltip of the value on both tabs, and shown over the thumb of a slider while it is moved. "at +1.0" on a modulation
+      amount is what an input of +1.0 is worth, with its Pol and its Sw
     - A click on the faint star left of a parameter's name marks it as a favorite, and the star turns
       the color of its module and its row a light tint of it; on the Patch tab its row is tinted too. The favorites are saved
       in the patch (JSON) and undone like any other change. Where SysEx is allowed they go to the synth as the name does, which makes no sound of them but
@@ -275,6 +278,8 @@ its programs #0-7, which Program Change #0-7 puts back.
       Otherwise the synth takes the editor's when a device is chosen in "MIDI Out", or by Send Patch, in place of its own
     - The side panels (Patch, Run Order, Export) fold to their headings with a click, each remembered;
       with all three folded, the canvas takes the width they leave
+    - Its Script tab (a trial) runs a script in Ruby that plays the synth, in the browser or sent to the device ("Send to Device"), from the
+      examples or of your own; see [Scripts in Ruby](./spms1_development.md#scripts-in-ruby)
 - SPMS-1 (type-2) Web (SPMS-1 Web for short): the synth itself, built into the editor ("spms1_web_synth.js")
     - Select "SPMS-1 Web (Built-in)" in "MIDI Out", and play the soft keyboard (or a MIDI keyboard in "MIDI In")
     - "Browser MIDI Link" in "MIDI In" takes the MIDI messages from another page of the same Web browser which supports it (e.g.
@@ -589,7 +594,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - Note: `vm_config.h` and `hal.h` are modified for this sketch, and some functions of the other files are marked to
       go in RAM (`MRBC_RAM_FUNC`), by ISGK Instruments (Ryo Ishigaki)
     - The UF2 files and SPMS-1 Web up to v0.16.0 contain mruby/c, and so do the UF2 files
-      since the version after v0.17.0, for the scripts, and "spms1_web_script.js"
+      since v0.18.0, for the scripts, and "spms1_web_script.js"
 
 
 Licenses of Other Software in the UF2 Files

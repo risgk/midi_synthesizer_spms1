@@ -27,7 +27,10 @@ revised.
           without `SPMS1.new`, and one of these, a script makes no sound
         - Or, with `SPMS1_SCRIPT_VM` in "spms1_script_vm.h", mruby, for the same scripts, with more of Ruby and more memory
         - In the names, the sequencer of v0.17.0 is now the phrase, or the script (`--test-phrase`, `SPMS1_SCRIPT_VM`, `SPMS1_MIDI_PORT_SCRIPT`)
+        - A script that makes the device crash does not run again until one is sent, and its audio and UART MIDI stay off; USB MIDI still works
         - Auto Play is removed: "Phrase" of its examples plays instead
+    - **What a value comes to, in the editor**: Hz, ms, dB, semitones, Q and so on, in the tooltip of the value, and over the thumb of a slider
+      while it is moved
     - The editor does not load an older "spms1_web_synth.js" that the Web browser kept: the files that it loads have a mark of what is in them
 - v0.17.0 (2026-12-27):
     - Not compatible, for a modified sketch: `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is now in "spms1_synth.h" ("spms1.ino" before),

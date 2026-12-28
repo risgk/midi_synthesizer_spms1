@@ -198,6 +198,9 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - そこではパラメータ名の後ろにカッコで補足が付きます。Noise 1 Color の "(White to Red)" のような範囲か、
       レベルやモジュレーション量では、Mixer 2 Level 3 の "(Osc 1 Sub)" のように、それが掛かる入力に
       パッチでつながっているものです。後者は結線を変えるとそれに従います。Patch タブでは名前のツールチップに出ます
+    - 値がシンセでどうなるか (Filter 1 Cutoff の "2.09 kHz, C7"、Filter 1 Resonance の "Q 4.00" など) が、どちらのタブでも値の
+      ツールチップに出ます。スライダーを動かしている間は、つまみの上にも出ます。モジュレーション量の "at +1.0" は、入力が +1.0 のときの深さで、
+      Pol と Sw も含みます
     - パラメータ名の左にある薄い星をクリックすると、お気に入りになり、星がそのモジュールの色に、行の背景がその色の淡い色になります。
       Patch タブでも、その行の背景が淡い色になります。お気に入りはパッチ（JSON）に保存され、他の変更と同じく
       Undo できます。名前と同じく、SysEx が使えればシンセにも送り、シンセは音には使わず、Save でパッチと一緒に保存します (Get Patch で戻ります)。Load、Recall、Recall Factory、Init では、お気に入りとノードの配置も、そのパッチのものに替わります。
@@ -265,6 +268,8 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       それ以外では、"MIDI Out" でデバイスを選んだときや Send Patch で、エディタのパッチがシンセのパッチに置き換わります
     - サイドパネル (Patch、Run Order、Export) は見出しのクリックで畳め、それぞれの状態を覚えておきます。
       3 つとも畳むと、空いた幅まで配線図が広がります
+    - Script タブ (試作) では、シンセを演奏する Ruby のスクリプトを、ブラウザで動かすか、デバイスに送って ("Send to Device") 動かします。例を選ぶか、
+      自分で書きます。[Ruby のスクリプト](./spms1_development.ja.md#ruby-のスクリプト) を参照してください
 - SPMS-1 (type-2) Web (略して SPMS-1 Web): エディタに組み込まれたシンセサイザー本体 ("spms1_web_synth.js")
     - "MIDI Out" で "SPMS-1 Web (Built-in)" を選び、ソフトウェア鍵盤 (または "MIDI In" の MIDI キーボード) で演奏します
     - "MIDI In" の "Browser MIDI Link" は、対応する別のページ ([PRMC-1](https://github.com/risgk/midi_controller_prmc1) Web など) の
@@ -565,7 +570,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - 対象ファイル: `spms1/src/mrubyc/*`
     - 注: ISGK Instruments (Ryo Ishigaki) が、本スケッチ向けに `vm_config.h` と `hal.h` を変更し、ほかのファイルの
       一部の関数に RAM に置く印 (`MRBC_RAM_FUNC`) を付けています
-    - v0.16.0 までの UF2 ファイルと SPMS-1 Web には mruby/c が含まれます。v0.17.0 の次のバージョンからの UF2 ファイル (スクリプト用) と、
+    - v0.16.0 までの UF2 ファイルと SPMS-1 Web には mruby/c が含まれます。v0.18.0 からの UF2 ファイル (スクリプト用) と、
       "spms1_web_script.js" にも含まれます
 
 
