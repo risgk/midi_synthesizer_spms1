@@ -239,24 +239,24 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 - "spms1.ino" の `SPMS1_USE_SCRIPT` でオン (デフォルト) とオフを切り替えます。C++ だけで書くならオフにします。core 0 で動きます。デバッグプリントには
   `script` (動いていれば 0) と、最長の呼び出し時間 (us)、最後に表示した行が加わります
-- クラス: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb") と、`MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C`、`UART`、`Time`、`Machine` ("spms1/spms1_script.rb" と "spms1_script.c")。
-  `MIDIIn` 以外の名前は PicoRuby に合わせ、メソッドはその一部です。クラスは、スクリプトと一緒に毎回コンパイルします
+- クラス: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb") と、`SPMS1::MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C`、`UART`、`Time`、`Machine` ("spms1/spms1_script.rb" と "spms1_script.c")。
+  `SPMS1::MIDIIn` 以外の名前は PicoRuby に合わせ、メソッドはその一部です。クラスは、スクリプトと一緒に毎回コンパイルします
 - `SPMS1.new` で、音声出力 (I2S か PWM Audio) とピンを選べます ("picoruby-spms1/README.ja.md" を参照)。`audio` を省くと、スケッチの出力になります。
   スケッチには両方が入っていて (`SPMS1_PWM_AUDIO_BY_CONFIG`)、`SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` は、どちらをスケッチの出力にするかです
     - 今と違う出力を選ぶと、シンセが動いたまま切り替わります (`spms1_set_audio`)。その間、core 1 はバッファとバッファの間で待ちます
     - 電源を入れた後、シンセを始めるのはスクリプトの `SPMS1.new` です。それまで、音声出力のピンには何も出しません。
       そのため、`SPMS1.new` を呼ばないスクリプトでは、止まった後も音が出ません。スクリプトがないときは、スケッチが自分の出力で始めます
     - スクリプトがすでに使っているピンや、UART MIDI のピンは選べず、例外になります。`SPMS1.new` は、GPIO などより先に書いてください
-- `MIDIIn.new` から、すべての入力の MIDI (クロック、スタート、コンティニュー、ストップも) をスクリプトが受け取り、シンセに渡します。SysEx、NRPN と RPN、チャンネルモードメッセージは、
-  いつも直接シンセに届きます。スクリプトが終わった後は、すべて直接届きます。スクリプトが `MIDIIn.new` か `UART.new` を呼ぶまで、ノートオンはシンセに届きません (MIDI を始めないと音が出ません)
+- `SPMS1::MIDIIn.new` から、すべての入力の MIDI (クロック、スタート、コンティニュー、ストップも) をスクリプトが受け取り、シンセに渡します。SysEx、NRPN と RPN、チャンネルモードメッセージは、
+  いつも直接シンセに届きます。スクリプトが終わった後は、すべて直接届きます。スクリプトが `SPMS1::MIDIIn.new` か `UART.new` を呼ぶまで、ノートオンはシンセに届きません (MIDI を始めないと音が出ません)
 - `UART.new` は UART MIDI を使います。入力はスクリプトだけに生のバイトで届き、書いたものは出力に出ます。
-  USB MIDI は、今までどおりシンセ (または `MIDIIn`) に届きます
-- `MIDIIn` と `UART` の使い分け: どちらも UART MIDI を始めるので、片方で足ります
-    - `MIDIIn` は SPMS-1 だけのクラスです。USB MIDI と UART MIDI の両方を、1 メッセージずつ `[status, data_1, data_2]` で受け取ります。出力はありません。
+  USB MIDI は、今までどおりシンセ (または `SPMS1::MIDIIn`) に届きます
+- `SPMS1::MIDIIn` と `UART` の使い分け: どちらも UART MIDI を始めるので、片方で足ります
+    - `SPMS1::MIDIIn` は SPMS-1 だけのクラスです。USB MIDI と UART MIDI の両方を、1 メッセージずつ `[status, data_1, data_2]` で受け取ります。出力はありません。
       弾いたものを加工したり、何かを加えたりするスクリプトに使います
     - `UART` は PicoRuby に合わせたクラスです。UART MIDI だけを、生のバイトで送受信します。MIDI OUT に音源をつなぐときや、PicoRuby でも動かすスクリプトに使います
-    - 両方を使うと、UART MIDI の入力は `UART` に、USB MIDI は `MIDIIn` に届きます
-- スクリプトが動いている間、UART MIDI を始めるのは `MIDIIn.new` か `UART.new` です。ピンは GP4 (TX) と GP5 (RX) で、`MIDIIn.new(txd_pin: 12, rxd_pin: 13)` のように選べます。
+    - 両方を使うと、UART MIDI の入力は `UART` に、USB MIDI は `SPMS1::MIDIIn` に届きます
+- スクリプトが動いている間、UART MIDI を始めるのは `SPMS1::MIDIIn.new` か `UART.new` です。ピンは GP4 (TX) と GP5 (RX) で、`SPMS1::MIDIIn.new(txd_pin: 12, rxd_pin: 13)` のように選べます。
   どちらも使わないスクリプトでは、止まった後も GP4 と GP5 が空きます。スクリプトがないときは、スケッチが自分のピンで始めます
     - そのため、どちらも使わないスクリプトが動いている間は、別のスクリプトを USB でしか送れません
 - エディタ: mruby 4.1.1 の mrbc でコンパイルし、スケッチの mruby/c で動かします。どちらも WebAssembly です ("web/spms1_web_script_*")。

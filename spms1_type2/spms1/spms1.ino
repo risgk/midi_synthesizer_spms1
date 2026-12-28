@@ -226,7 +226,7 @@ void setup() {
 #if defined(SPMS1_USE_UART_MIDI)
 #if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
   static_assert(SPMS1_UART_MIDI_SPEED == SPMS1_SCRIPT_UART_SPEED, "a script takes it for that of MIDI");
-  // Started by MIDIIn.new or UART.new of the script, or without a script, by loop() on these pins
+  // Started by SPMS1::MIDIIn.new or UART.new of the script, or without a script, by loop() on these pins
   spms1_script_uart_midi(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, [](int tx_pin, int rx_pin) {
     if (tx_pin >= 0) { SPMS1_UART_MIDI_SERIAL.begin(tx_pin, rx_pin); } else { SPMS1_UART_MIDI_SERIAL.end(); }
   });

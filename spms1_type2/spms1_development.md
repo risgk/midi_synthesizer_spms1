@@ -243,25 +243,25 @@ script, on core 0 of the device.
 
 - `SPMS1_USE_SCRIPT` in "spms1.ino" turns it on (the default) or off, for a program in C++ alone. It runs on core 0; Debug Print adds `script`, 0 while it runs, and
   its longest call in us, and the last line that it printed
-- The classes: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb"), and `MIDIIn`, `GPIO`, `ADC`, `PWM`, `I2C`, `UART`, `Time` and `Machine` ("spms1/spms1_script.rb",
-  on "spms1_script.c"). The names of all but `MIDIIn` are those of PicoRuby; they have a part of its methods. The classes are compiled with each script
+- The classes: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb"), and `SPMS1::MIDIIn`, `GPIO`, `ADC`, `PWM`, `I2C`, `UART`, `Time` and `Machine` ("spms1/spms1_script.rb",
+  on "spms1_script.c"). The names of all but `SPMS1::MIDIIn` are those of PicoRuby; they have a part of its methods. The classes are compiled with each script
 - `SPMS1.new` chooses the audio output, I2S or PWM Audio, and its pins (see "picoruby-spms1/README.md"); without `audio`, it is that of the sketch. The sketch has
   both (`SPMS1_PWM_AUDIO_BY_CONFIG`), and `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is which one is its own
     - A script that asks for another one changes it while the synth runs (`spms1_set_audio`): core 1 waits meanwhile, between two buffers
     - After a power-on, it is the `SPMS1.new` of the script that starts the synth, and no pin of the audio is driven before. So a script
       without it makes no sound, also once it has stopped. Without a script, the sketch starts the synth, with its own output
     - A pin that the script has taken, or UART MIDI, is refused, with an exception. So make it before the GPIO and so on
-- `MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
-  messages still go to the synth by themselves, and so does everything once the script has ended. Until a script calls `MIDIIn.new` or `UART.new`, Note On
+- `SPMS1::MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
+  messages still go to the synth by themselves, and so does everything once the script has ended. Until a script calls `SPMS1::MIDIIn.new` or `UART.new`, Note On
   does not go to the synth: there is no sound without starting the MIDI
 - `UART.new` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
-  USB MIDI still goes to the synth (or to `MIDIIn`)
+  USB MIDI still goes to the synth (or to `SPMS1::MIDIIn`)
 - Which of the two: either starts UART MIDI, and one is enough
-    - `MIDIIn`, which only SPMS-1 has, takes both USB MIDI and UART MIDI, a message at a time as `[status, data_1, data_2]`. It has no output. For a script that
+    - `SPMS1::MIDIIn`, which only SPMS-1 has, takes both USB MIDI and UART MIDI, a message at a time as `[status, data_1, data_2]`. It has no output. For a script that
       changes what is played, or adds to it
     - `UART`, as in PicoRuby, takes and sends the raw bytes of UART MIDI alone. For a synth on MIDI OUT, and for a script that is to run on PicoRuby too
-    - With both, the input of UART MIDI goes to `UART`, and USB MIDI to `MIDIIn`
-- While a script runs, it is `MIDIIn.new` or `UART.new` that starts UART MIDI, on GP4 (TX) and GP5 (RX), or on the pins told: `MIDIIn.new(txd_pin: 12, rxd_pin: 13)`.
+    - With both, the input of UART MIDI goes to `UART`, and USB MIDI to `SPMS1::MIDIIn`
+- While a script runs, it is `SPMS1::MIDIIn.new` or `UART.new` that starts UART MIDI, on GP4 (TX) and GP5 (RX), or on the pins told: `SPMS1::MIDIIn.new(txd_pin: 12, rxd_pin: 13)`.
   A script with neither has GP4 and GP5 free, also once it has stopped. Without a script, the sketch starts UART MIDI, on its own pins
     - So with such a script, another one can only be sent by USB
 - In the editor: compiled by mrbc of mruby 4.1.1, and run by the mruby/c of the sketch, both in WebAssembly

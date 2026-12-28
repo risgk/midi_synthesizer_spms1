@@ -13,7 +13,7 @@
   const MIDI_BYTES_PER_MS = 10;
   const USED_PINS = [23, 24, 29];  // Those that Pico 2 has no pin for
   let audioPins = 1 << 9 | 1 << 10 | 1 << 11 | 1 << 22;  // Those of the audio output, bit by bit: I2S of the sketch, until SPMS1.new chooses
-  let uartPins = [];               // TX and RX of UART MIDI, from MIDIIn.new or UART.new on
+  let uartPins = [];               // TX and RX of UART MIDI, from SPMS1::MIDIIn.new or UART.new on
   const GPIO_OUT = 0x02, GPIO_PULL_DOWN = 0x10;
 
   const inputs = new Map();        // By pin: 0 or 1, or 0 to 4095
