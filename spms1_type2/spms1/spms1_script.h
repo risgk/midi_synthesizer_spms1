@@ -26,7 +26,7 @@ int spms1_script_print(const char *text, int size);
 const char *spms1_script_last_line(void);
 void spms1_script_clear_line(void);
 
-/* MIDI In for the script: from MIDIIn.new on, the host hands it the MIDI, and the script passes it on to the synth (until
+/* MIDI In for the script: from SPMS1::MIDIIn.new on, the host hands it the MIDI, and the script passes it on to the synth (until
    it ends). What the patch and the synth itself are set by still goes straight to the synth: SysEx, NRPN and RPN (CC 6,
    98 to 101), and the Channel Mode messages (CC 120 up). Of the System Real-Time messages, it has Clock, Start, Continue and Stop. */
 extern volatile int8_t g_spms1_script_midi_open;
@@ -34,7 +34,7 @@ int spms1_script_midi_push(int status, int data_1, int data_2);  /* a whole mess
 void spms1_script_midi_write(uint8_t port, uint8_t byte);         /* the bytes of an input, sorted as above */
 int spms1_script_midi_has_room(uint8_t port);
 
-/* UART MIDI for the script: while a script runs, it is MIDIIn.new or UART.new that starts it, on the pins that they tell, or on those of
+/* UART MIDI for the script: while a script runs, it is SPMS1::MIDIIn.new or UART.new that starts it, on the pins that they tell, or on those of
    the sketch (-1); without a script, spms1_script_ports_run does, on those of the sketch.
    From UART.new on, its bytes go to the script alone, as they are, and those that the script writes go to its output, which the sketch
    takes from _out. _begin gives 0; 1 if the sketch has no UART MIDI; or -1 if a pin is not free. */
@@ -44,7 +44,7 @@ extern volatile int8_t g_spms1_script_uart_open;
 void spms1_script_uart_midi(int tx_pin, int rx_pin, void (*set)(int tx_pin, int rx_pin));  /* set starts it, or with -1 ends it */
 int spms1_script_uart_begin(int tx_pin, int rx_pin);
 int spms1_script_uart_out(void);  /* a byte, or -1 */
-void spms1_script_midi_hold(void);    /* as the script starts: Note On does not go to the synth until MIDIIn.new or UART.new */
+void spms1_script_midi_hold(void);    /* as the script starts: Note On does not go to the synth until SPMS1::MIDIIn.new or UART.new */
 void spms1_script_midi_let_go(void);  /* as the script ends */
 
 /* The audio output, which SPMS1.new of a script chooses: audio is 1 for PWM audio, 0 for I2S, and -1 for that of the sketch, which

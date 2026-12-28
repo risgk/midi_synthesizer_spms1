@@ -16,26 +16,28 @@ def sleep(seconds)
 end
 
 # The MIDI from the keyboard or the controller, on all the inputs. Without this, it goes to the synth by itself; from
-# MIDIIn.new on, it is the script that passes it on, until the script ends. The patch from the editor (SysEx, NRPN) does
+# SPMS1::MIDIIn.new on, it is the script that passes it on, until the script ends. The patch from the editor (SysEx, NRPN) does
 # not come here: it still goes to the synth by itself.
 # UART MIDI starts with this, or with UART.new: a script with neither has USB MIDI only, and the pins free. GP4 and GP5 without the pins
-class MIDIIn
-  def initialize(txd_pin: -1, rxd_pin: -1)
-    raise ArgumentError, "MIDIIn: the pins of UART MIDI cannot be used" if _midi_open(txd_pin, rxd_pin) < 0
-  end
+class SPMS1
+  class MIDIIn
+    def initialize(txd_pin: -1, rxd_pin: -1)
+      raise ArgumentError, "SPMS1::MIDIIn: the pins of UART MIDI cannot be used" if _midi_open(txd_pin, rxd_pin) < 0
+    end
 
-  # A message as [status, data 1, data 2], which SPMS1#message takes (-1 for the data that it does not have), or nil. Clock,
-  # Start, Continue and Stop (0xF8, 0xFA to 0xFC) come too
-  def read
-    message = _midi_read
-    return nil if message < 0
-    data_1 = (message >> 8) & 0xFF
-    data_2 = message >> 16
-    [message & 0xFF, data_1 == 0xFF ? -1 : data_1, data_2 == 0xFF ? -1 : data_2]
+    # A message as [status, data 1, data 2], which SPMS1#message takes (-1 for the data that it does not have), or nil. Clock,
+    # Start, Continue and Stop (0xF8, 0xFA to 0xFC) come too
+    def read
+      message = _midi_read
+      return nil if message < 0
+      data_1 = (message >> 8) & 0xFF
+      data_2 = message >> 16
+      [message & 0xFF, data_1 == 0xFF ? -1 : data_1, data_2 == 0xFF ? -1 : data_2]
+    end
   end
 end
 
-# UART MIDI, as it is: from UART.new on, its input goes to this alone, not to the synth nor to MIDIIn. USB MIDI is not in it
+# UART MIDI, as it is: from UART.new on, its input goes to this alone, not to the synth nor to SPMS1::MIDIIn. USB MIDI is not in it
 class UART
   def initialize(unit: nil, txd_pin: -1, rxd_pin: -1, baudrate: 31250)
     raise ArgumentError, "UART: the pins cannot be used, or not at 31250" if _uart_open(txd_pin, rxd_pin, baudrate) < 0

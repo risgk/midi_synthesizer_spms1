@@ -18,11 +18,11 @@ revised.
     - **The Script tab of the editor (trial)**: a script in Ruby that plays the synth, compiled and run in the browser, with the MIDI,
       and with knobs, buttons and LEDs on the screen
         - "Send to Device" sends the script by MIDI (SysEx) to the device, which keeps it in the flash and runs it, from each power-on too
-        - The classes are named after those of PicoRuby (GPIO, ADC, PWM, I2C, UART, Time and Machine), beside `SPMS1` and `MIDIIn`; PRMC-1 (type-9) + SPMS-1 is among the examples
+        - The classes are named after those of PicoRuby (GPIO, ADC, PWM, I2C, UART, Time and Machine), beside `SPMS1` and `SPMS1::MIDIIn`; PRMC-1 (type-9) + SPMS-1 is among the examples
         - The UF2 files contain mruby/c for it (about 54 KB of the flash and 64 KB of RAM). Without a script sent, the MIDI goes to the synth as before
         - `SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)` or `SPMS1.new(audio: :i2s)` chooses the audio output and its pins, with either
           UF2 file, which now has both; without `audio`, it is the one that the file is for
-        - UART MIDI starts with `MIDIIn.new` or `UART.new` of the script, on GP4 and GP5 or other pins (`txd_pin:`, `rxd_pin:`);
+        - UART MIDI starts with `SPMS1::MIDIIn.new` or `UART.new` of the script, on GP4 and GP5 or other pins (`txd_pin:`, `rxd_pin:`);
           without `SPMS1.new`, and one of these, a script makes no sound
         - Or, with `SPMS1_SCRIPT_VM` in "spms1_script_vm.h", mruby, for the same scripts, with more of Ruby and more memory
         - In the names, the sequencer of v0.17.0 is now the phrase, or the script (`--test-phrase`, `SPMS1_SCRIPT_VM`, `SPMS1_MIDI_PORT_SCRIPT`)
