@@ -173,10 +173,10 @@ That is all a program needs, as everything the synth does is asked for in MIDI. 
 
 - "spms1/spms1_synth.cpp" has it for the device, on Arduino-Pico, and "spms1/spms1.ino" is a program on it: USB
   MIDI, UART MIDI and Debug Print. "spms1/spms1_synth_host.h" has it for the simulators and SPMS-1 Web
-- For a program in Ruby, the class `SPMS1` of the gem, "picoruby-spms1/mrblib/spms1.rb", has `write` as that of PicoRuby's UART,
+- For a program in Ruby, the class `SPMS1` of the gem, "picoruby-spms1_type2/mrblib/spms1.rb", has `write` as that of PicoRuby's UART,
   and "spms1/spms1_synth_ruby.c" is what it calls, for mruby and mruby/c, in the gem and the sketch alike.
-  "picoruby-spms1/example/midibase.rb" makes it a sink of picoruby-midibase
-- "picoruby-spms1" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), and for mruby and mruby/c on the Pico SDK, a trial (see "picoruby-spms1/README.md")
+  "picoruby-spms1_type2/example/midibase.rb" makes it a sink of picoruby-midibase
+- "picoruby-spms1_type2" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), and for mruby and mruby/c on the Pico SDK, a trial (see "picoruby-spms1_type2/README.md")
 - A program that writes the flash itself does it between `spms1_flash_begin` and `spms1_flash_end`: the synth then keeps
   to what is in RAM, and the MIDI waits
 - Without Arduino, on the Pico SDK alone, "pico_sdk/CMakeLists.txt" builds "spms1_synth.cpp" with "pico_sdk/main.c", a
@@ -205,7 +205,7 @@ the others. The same phrase in three ways, one of which is built; the output is 
 - In SPMS-1 Web: `node spms1_web_build.js` (with `SPMS1_SCRIPT_VM` as well), then `Spms1WebSynth.setPhrase(true)` in the console of the browser
 - It is for tests, not in the sketch, where a program is in C++, in `loop()` of "spms1.ino", or a script in Ruby (see "Scripts in Ruby" below).
 - mruby/c and mruby take the same script and the same bytecode, with the class `SPMS1` of the gem
-  ("picoruby-spms1/mrblib/spms1.rb", on "spms1_synth_ruby.c")
+  ("picoruby-spms1_type2/mrblib/spms1.rb", on "spms1_synth_ruby.c")
 - `sleep_ms` gives the time back, by stopping the VM between two instructions (on mruby, by its gem mruby-task), and `spms1_script_run`, which the host calls over and over, resumes it once the time has come
 - mruby is in "spms1/src/mruby", as its amalgamation (two files), made by `sh mruby_mcu/update.sh MRUBY_FOLDER` of
   mruby 4.1.1, with the settings of "spms1_mruby_config.h" and the gems of "mruby_mcu/build_config.rb"
@@ -243,9 +243,9 @@ script, on core 0 of the device.
 
 - `SPMS1_USE_SCRIPT` in "spms1.ino" turns it on (the default) or off, for a program in C++ alone. It runs on core 0; Debug Print adds `script`, 0 while it runs, and
   its longest call in us, and the last line that it printed
-- The classes: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb"), and `SPMS1::MIDIIn`, `GPIO`, `ADC`, `PWM`, `I2C`, `UART`, `Time` and `Machine` ("spms1/spms1_script.rb",
+- The classes: `SPMS1` ("picoruby-spms1_type2/mrblib/spms1.rb"), and `SPMS1::MIDIIn`, `GPIO`, `ADC`, `PWM`, `I2C`, `UART`, `Time` and `Machine` ("spms1/spms1_script.rb",
   on "spms1_script.c"). The names of all but `SPMS1::MIDIIn` are those of PicoRuby; they have a part of its methods. The classes are compiled with each script
-- `SPMS1.new` chooses the audio output, I2S or PWM Audio, and its pins (see "picoruby-spms1/README.md"); without `audio`, it is that of the sketch. The sketch has
+- `SPMS1.new` chooses the audio output, I2S or PWM Audio, and its pins (see "picoruby-spms1_type2/README.md"); without `audio`, it is that of the sketch. The sketch has
   both (`SPMS1_PWM_AUDIO_BY_CONFIG`), and `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is which one is its own
     - A script that asks for another one changes it while the synth runs (`spms1_set_audio`): core 1 waits meanwhile, between two buffers
     - After a power-on, it is the `SPMS1.new` of the script that starts the synth, and no pin of the audio is driven before. So a script

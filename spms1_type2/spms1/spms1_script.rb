@@ -1,5 +1,5 @@
 # MIDI Synthesizer SPMS-1 (type-2): the hardware of the board for a script of the user (a trial), compiled with it after
-# class SPMS1 (picoruby-spms1/mrblib/spms1.rb). The names are those of PicoRuby, for what is used the most; the methods
+# class SPMS1 (picoruby-spms1_type2/mrblib/spms1.rb). The names are those of PicoRuby, for what is used the most; the methods
 # with "_" are in spms1_script.c.
 
 class LoadError < StandardError
@@ -7,7 +7,7 @@ end
 
 # The classes are here already
 def require(name)
-  return true if ["spms1", "gpio", "adc", "pwm", "i2c", "uart", "time", "machine"].include?(name)
+  return true if ["spms1_type2", "gpio", "adc", "pwm", "i2c", "uart", "time", "machine"].include?(name)
   raise LoadError, "cannot load such file -- #{name}"
 end
 

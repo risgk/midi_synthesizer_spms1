@@ -25,7 +25,7 @@ env:
   ARDUINO_PICO_INDEX_URL: 'https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json'
   PICO_SDK_VERSION: '2.3.1'  # The same as the README names
   ARM_GCC_VERSION: '15.2.1-1.1'
-  PICORUBY_VERSION: '4.1.0'  # The same as spms1_type2/picoruby-spms1/README.md names
+  PICORUBY_VERSION: '4.1.0'  # The same as spms1_type2/picoruby-spms1_type2/README.md names
   EMSDK_VERSION: '6.0.12'  # Emscripten, for SPMS-1 Web (the version spms1_type2/web/README.md names)
   EMSDK_QUIET: '1'
   UF2_FQBN: 'rp2040:rp2040:rpipico2:usbstack=tinyusb'
@@ -110,7 +110,7 @@ jobs:
           pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
           python3 sim_load/spms1_load_estimate.py build/pico_sdk/spms1_pico_sdk.elf --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
 
-  # The gem of PicoRuby and FemtoRuby ("picoruby-spms1", a trial), in R2P2 for Pico 2: only to see that it builds. The
+  # The gem of PicoRuby and FemtoRuby ("picoruby-spms1_type2", a trial), in R2P2 for Pico 2: only to see that it builds. The
   # commit job does not wait for it
   picoruby-gem:
     runs-on: ubuntu-latest
@@ -134,13 +134,13 @@ jobs:
 
       - name: Add the gem, and build
         run: |
-          ruby picoruby-spms1/install.rb "$RUNNER_TEMP/picoruby"
+          ruby picoruby-spms1_type2/install.rb "$RUNNER_TEMP/picoruby"
           cd "$RUNNER_TEMP/picoruby"
           PATH="$RUNNER_TEMP/gcc/bin:$PATH" CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" rake r2p2:${{ matrix.vm }}:pico2:prod
           "$RUNNER_TEMP/gcc/bin/arm-none-eabi-nm" build/r2p2/${{ matrix.vm }}/pico2/prod/R2P2-*.elf > symbols.txt
           grep -w spms1_start symbols.txt && grep -w __wrap_flash_range_erase symbols.txt
 
-  # The same gem on mruby and mruby/c, on the Pico SDK alone ("picoruby-spms1/example/pico_sdk"): that it builds, and that the synth in it
+  # The same gem on mruby and mruby/c, on the Pico SDK alone ("picoruby-spms1_type2/example/pico_sdk"): that it builds, and that the synth in it
   # does what the sketch does. The commit job does not wait for it
   mruby-gem:
     runs-on: ubuntu-latest
@@ -172,7 +172,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S picoruby-spms1/example/pico_sdk -B build/mruby_gem -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" -DPICO_TOOLCHAIN_PATH="$RUNNER_TEMP/gcc" \
+          cmake -S picoruby-spms1_type2/example/pico_sdk -B build/mruby_gem -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" -DPICO_TOOLCHAIN_PATH="$RUNNER_TEMP/gcc" \
             -DMRBC="$HOME/mruby/build/host/bin/mrbc" -DSPMS1_VM=${{ matrix.vm }}
           cmake --build build/mruby_gem -j"$(nproc)"
 

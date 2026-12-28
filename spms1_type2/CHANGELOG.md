@@ -13,8 +13,9 @@ revised.
         - The synth keeps them with a patch (Save to Device; SysEx command 03), and Get Patch puts them back; the programs saved
           before are read as they were
         - Recall Factory, and Recall of an empty user preset, put them on too, as Init and the other user presets do (kept before)
-    - The gem "picoruby-spms1" (trial) for mruby and mruby/c too, without R2P2: "example/pico_sdk", a program on the Pico SDK
+    - The gem "picoruby-spms1_type2" (trial) for mruby and mruby/c too, without R2P2: "example/pico_sdk", a program on the Pico SDK
         - One class `SPMS1`, that of the gem, for the sequencer in Ruby too
+        - It was "picoruby-spms1" in v0.17.0: `require 'spms1_type2'` now, and run "install.rb" again. The class is still `SPMS1`
     - **The Script tab of the editor (trial)**: a script in Ruby that plays the synth, compiled and run in the browser, with the MIDI,
       and with knobs, buttons and LEDs on the screen
         - "Send to Device" sends the script by MIDI (SysEx) to the device, which keeps it in the flash and runs it, from each power-on too

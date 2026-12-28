@@ -12,11 +12,12 @@ cmake = root && File.join(root, 'mrbgems/picoruby-r2p2/cmake/CMakeLists.txt')
 abort "usage: ruby install.rb [--remove] PICORUBY_FOLDER" unless ARGV.size == 1
 abort "#{root} is not a checkout of PicoRuby 4.1" unless File.file?(cmake)
 
-MARK = '# picoruby-spms1'
+MARK = '# picoruby-spms1_type2'
+OLD_MARK = '# picoruby-spms1'  # Its name in v0.17.0: MARK starts with it
 
 def edit(path)
   content = File.read(path)
-  changed = yield content.lines.reject { |line| line.include?(MARK) }.join
+  changed = yield content.lines.reject { |line| line.include?(OLD_MARK) }.join
   puts "#{changed == content ? 'As it was' : 'Written'}: #{path}"
   File.write(path, changed) unless changed == content
 end

@@ -1,12 +1,12 @@
-picoruby-spms1
-==============
+picoruby-spms1_type2
+====================
 
 [English](README.md)
 
 SPMS-1 (type-2) を [PicoRuby](https://github.com/picoruby/picoruby) の gem にしたもの(試作)です。Raspberry Pi Pico 2 の
 core 1 でシンセが動き、R2P2(PicoRuby または FemtoRuby)の Ruby スクリプトが core 0 から MIDI で鳴らします。
 
-    require 'spms1'
+    require 'spms1_type2'
     synth = SPMS1.new
     synth.note_on(60)
 
@@ -23,7 +23,7 @@ core 1 でシンセが動き、R2P2(PicoRuby または FemtoRuby)の Ruby スク
 R2P2 のビルドに必要なもの(R2P2 の README を参照)と、GCC 15 (arm-none-eabi) を使います。古い GCC では、コードが遅くて
 シンセが間に合わないことがあります。PicoRuby 4.1.0 のソースのフォルダで:
 
-    ruby .../spms1_type2/picoruby-spms1/install.rb .
+    ruby .../spms1_type2/picoruby-spms1_type2/install.rb .
     rake r2p2:femtoruby:pico2:prod
 
 - PicoRuby は `r2p2:picoruby:pico2:prod`、Pico 2 W は `pico2_w` (まだビルドしていません)
@@ -63,11 +63,11 @@ R2P2 を使わない例が "example/pico_sdk" です。Pico SDK だけで作る�
 - 自分のプログラムで使うときは、"main.c" と "CMakeLists.txt" のように:
     - シンセ: CMakeLists.txt の終わりで "r2p2.cmake" を `include` します
     - mruby: このフォルダは mruby の build_config の gem (`conf.gem`) にもなり、初期化は mruby が呼びます。または、"src/spms1.c" を
-      プログラムと一緒にビルドして、`mrb_picoruby_spms1_gem_init` を呼びます
-    - mruby/c (gem の仕組みなし): `SPMS1_MRUBYC` を定義して "src/spms1.c" をビルドし、`mrbc_init_class` のあとで `mrbc_spms1_init` を呼びます
+      プログラムと一緒にビルドして、`mrb_picoruby_spms1_type2_gem_init` を呼びます
+    - mruby/c (gem の仕組みなし): `SPMS1_MRUBYC` を定義して "src/spms1.c" をビルドし、`mrbc_init_class` のあとで `mrbc_spms1_type2_init` を呼びます
     - クラス "mrblib/spms1.rb": mruby の gem なら組み込まれます。それ以外は、スクリプトと一緒にコンパイルします (`mrbc -B... spms1.rb script.rb`)
     - `sleep_ms`: クラスが空きを待つのに使います。VM になければ、プログラムで定義します
-    - `require 'spms1'` は要りません
+    - `require 'spms1_type2'` は要りません
 
 
 ## 注意

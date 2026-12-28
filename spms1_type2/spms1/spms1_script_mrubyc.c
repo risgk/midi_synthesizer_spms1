@@ -99,7 +99,7 @@ void spms1_script_init(void) {
   mrbc_init_global();
   mrbc_init_class();
   mrbc_define_method(0, mrbc_class_object, "sleep_ms", c_sleep_ms);
-  mrbc_spms1_init(0);
+  mrbc_spms1_type2_init(0);
 #if defined(SPMS1_SCRIPT)
   mrbc_spms1_script_init(0);
 #endif

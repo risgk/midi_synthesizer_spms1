@@ -30,7 +30,7 @@ static bool run_script(void) {
     return false;
   }
   mrb_define_method(mrb, mrb->kernel_module, "sleep_ms", m_sleep_ms, MRB_ARGS_REQ(1));
-  mrb_picoruby_spms1_gem_init(mrb);
+  mrb_picoruby_spms1_type2_gem_init(mrb);
   mrb_load_irep(mrb, script_bytecode);
   return !mrb->exc;
 }
@@ -60,7 +60,7 @@ static bool run_script(void) {
   mrbc_init_global();
   mrbc_init_class();
   mrbc_define_method(0, mrbc_class_object, "sleep_ms", c_sleep_ms);
-  mrbc_spms1_init(0);
+  mrbc_spms1_type2_init(0);
 
   mrbc_vm *vm = mrbc_vm_open(0);
   if (!vm || mrbc_load_mrb(vm, script_bytecode) != 0) {

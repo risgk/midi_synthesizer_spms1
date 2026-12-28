@@ -73,7 +73,7 @@ replace("MRBC_BASE64", mrbc.toString("base64"));
 replace("VM_BASE64", vm.toString("base64"));
 replace("WORKER_SOURCE", worker);
 replace("LIBRARIES", [
-  { name: "spms1.rb", text: read(ROOT, "picoruby-spms1", "mrblib", "spms1.rb") },
+  { name: "spms1.rb", text: read(ROOT, "picoruby-spms1_type2", "mrblib", "spms1.rb") },
   { name: "spms1_script.rb", text: read(SKETCH, "spms1_script.rb") },
 ]);
 
