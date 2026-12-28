@@ -102,6 +102,8 @@ node spms1_web_test.js
 - The output: "../spms1_web_synth.js"
 - "../spms1_web_script.js" is built by itself, with the folder of mruby 4.1.1 after `rake` in it (see "Phrase in C or Ruby" in
   "../spms1_development.md"): `MRUBY=<mruby folder> node spms1_web_script_build.js` (tried on Linux only)
+- "spms1_web_stamp.js" marks both files with what is in them, where "../spms1_editor.html" loads them (`?v=0123abcd`), so that a Web browser does not
+  go on with an older one that it kept. The build scripts run it, and so does the workflow as it commits the files
 - GitHub Actions: "SPMS-1 (type-2) Build (UF2 and Web)" in "../../.github/workflows/spms1-type2.yml"
   builds both files and tests "spms1_web_synth.js" (and commits them with "commit_package")
 - The source files
@@ -112,6 +114,7 @@ node spms1_web_test.js
     - "spms1_web_synth_processor.js": the AudioWorkletProcessor (runs the WebAssembly)
     - "spms1_web_synth_main.js": the main thread part (the virtual MIDI output for the editor)
     - "spms1_web_build.js": the build script
+    - "spms1_web_stamp.js": the marks of the built files in the editor
     - "spms1_web_script_build.js", "spms1_web_script.c", "spms1_web_script_worker.js" and "spms1_web_script_main.js": those of "spms1_web_script.js"
     - "licenses": the licenses of the software in the WebAssembly binary (Spinel, mruby, whose regexp engine and big integers are in
       Spinel's runtime, mruby/c if the phrase is built with it, and Emscripten and musl), which the build script puts at the beginning of "spms1_web_synth.js";

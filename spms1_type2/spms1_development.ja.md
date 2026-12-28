@@ -554,9 +554,10 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
    リリースでは、"Set as the latest release" を最新として見せたい type のものにします
 
 - 管理者向け: リリース後、公式ページ ([risgk.github.io](https://github.com/risgk/risgk.github.io)) の SPMS-1 (type-2) Editor と
-  SPMS-1 (type-2) Web を更新します。main の "spms1_editor.html" と "spms1_web_synth.js" をそこの "midi-synthesizer-spms-1/spms1_type2"
-  にコピーし、開発版 "spms1_editor_dev.html" ("spms1_web_synth.js" を "spms1_web_synth_dev.js" に替えたもの) と
-  "spms1_web_synth_dev.js" も更新します (フォークでは不要です)
+  SPMS-1 (type-2) Web を更新します。main の "spms1_editor.html"、"spms1_web_synth.js"、"spms1_web_script.js" をそこの "midi-synthesizer-spms-1/spms1_type2"
+  にコピーし、開発版 "spms1_editor_dev.html" ("spms1_web_synth.js" と "spms1_web_script.js" を "spms1_web_synth_dev.js" と
+  "spms1_web_script_dev.js" に替えたもの) と、その 2 つのファイルも更新します (フォークでは不要です)。そのあと
+  `node web/spms1_web_stamp.js <そこのエディタ>` で、それぞれのエディタが読むファイルに印を付けます
 
 
 ## Ruby と違うところ

@@ -107,3 +107,4 @@ output = header.split("\n").map((line) => ("// " + line).trimEnd()).join("\n") +
 
 fs.writeFileSync(OUTPUT, output);
 console.log("Generated: " + OUTPUT + " (" + output.length + " bytes; WebAssembly: " + wasm.length + " bytes)");
+require("./spms1_web_stamp.js")(path.join(ROOT, "spms1_editor.html"));

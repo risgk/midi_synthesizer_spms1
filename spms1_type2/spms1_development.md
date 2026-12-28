@@ -581,9 +581,10 @@ Basically, a release goes as follows (the dates in JST):
    left to the type that is to show as the latest
 
 - For the maintainer: after a release, update SPMS-1 (type-2) Editor and SPMS-1 (type-2) Web on the official page
-  ([risgk.github.io](https://github.com/risgk/risgk.github.io)): copy "spms1_editor.html" and "spms1_web_synth.js" of main
+  ([risgk.github.io](https://github.com/risgk/risgk.github.io)): copy "spms1_editor.html", "spms1_web_synth.js" and "spms1_web_script.js" of main
   to "midi-synthesizer-spms-1/spms1_type2" there, and the development version too, "spms1_editor_dev.html" (the copy
-  with "spms1_web_synth_dev.js" in place of "spms1_web_synth.js") and "spms1_web_synth_dev.js" (not needed for a fork)
+  with "spms1_web_synth_dev.js" and "spms1_web_script_dev.js" in place of "spms1_web_synth.js" and "spms1_web_script.js") and those two files (not needed
+  for a fork). Then mark the files that each editor loads: `node web/spms1_web_stamp.js <the editor there>`
 
 
 ## Where It Departs from Ruby
