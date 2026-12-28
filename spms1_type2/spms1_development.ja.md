@@ -534,7 +534,9 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 基本的に、次の順で行います (日付は JST):
 
 1. 実機で確認します (PWM Audio 版と I2S 版)
-2. その版の主な変更を "CHANGELOG.md" にまとめます (新しい順)
+2. その版の主な変更を "CHANGELOG.md" に新しい順にまとめ、シンセを使う人に向けて整理します。大事なものから順に、コミットがいくつあっても
+   1 つの変更は 1 項目にし、細かいことはドキュメントに任せ、開発者向けのことは最後に置きます。各項目がその版の実際の動きと合っているかを確かめ、
+   ドキュメント ("README.md"、"README.ja.md"、"spms1_development.md" とその日本語版) にも、追加、変更、削除したことが書かれているかを確かめます
 3. バージョンを変えます: "README.md" と "README.ja.md" の 1 行目、エディタの `<span class="version">`、
    "spms1_midi_chart.md" の Version と Date (MIDI の仕様が変わらなくても毎回)
 4. 負荷を見積もり (`sh sim_load/estimate.sh`、ノートありと `--gate 0`、`--modules`)、「処理負荷の見積もり」の表を置き換えます。
@@ -549,7 +551,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
    UF2 ファイル、エディタ、SPMS-1 Web を含みます):
    `git fetch origin && git archive --format=zip -o SPMS-1-type-2-vX.Y.Z.zip origin/main spms1_type2`
 9. GitHub でリリースを公開します (Releases の "Draft a new release"): タグ "type-2-vX.Y.Z" を main (そのマージコミット)
-   に公開時に作り、タイトルは "SPMS-1 (type-2) vX.Y.Z"、本文は "CHANGELOG.md" のその版の変更と、アーカイブの中身
+   に公開時に作り、タイトルは "SPMS-1 (type-2) vX.Y.Z"、本文は "CHANGELOG.md" ("#9" は "#&#8203;9" と書く。そのままでは Issue へのリンクになる) のその版の変更と、アーカイブの中身
    ("bin" の UF2 ファイル、"spms1_editor.html"、"README.md") の数行で、アーカイブを添付します。SPMS-1 は type ごとに
    バージョンが別なので、タグに type を入れます (`git tag -l 'type-2-*'` で type-2 のものが一覧できます)。ほかの type の
    リリースでは、"Set as the latest release" を最新として見せたい type のものにします
