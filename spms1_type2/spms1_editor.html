@@ -611,6 +611,22 @@
       font-size: 0.95rem;
       font-weight: bold;
     }
+    /* What the value of the slider being moved means, over its thumb */
+    #value-bubble {
+      position: fixed;
+      z-index: 60;
+      max-width: min(320px, calc(100vw - 16px));
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: var(--text-color);
+      color: var(--panel-bg);
+      font-size: 0.8rem;
+      line-height: 1.3;
+      text-align: center;
+      pointer-events: none;
+    }
+    #value-bubble[hidden] { display: none; }
+
     .slider-norm {
       min-width: 48px;
       text-align: right;
@@ -5238,6 +5254,38 @@
     return `Not in use: ${c.full} reads ${sigLabel(src)}` + (read ? `, now ${read}` : '');
   }
 
+  // The same while a slider is moved, when the Web browser shows no tooltip, and on a touch screen, which has none: over
+  // its thumb, until it is let go; moved by a key, for a moment after. A screen reader has it in the slider's value.
+  const valueBubble = document.createElement('div');
+  valueBubble.id = 'value-bubble';
+  valueBubble.hidden = true;
+  valueBubble.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(valueBubble);
+  const VALUE_BUBBLE_MS = 1200;
+  let valueBubbleTimer = 0;
+
+  function hideValueBubble() {
+    clearTimeout(valueBubbleTimer);
+    valueBubble.hidden = true;
+  }
+
+  function showValueBubble(slider, c) {
+    clearTimeout(valueBubbleTimer);
+    const meaning = valueTooltip(c);
+    valueBubble.textContent = slider.value + (meaning ? `: ${meaning}` : '');
+    valueBubble.hidden = false;
+    const box = slider.getBoundingClientRect();
+    const thumb = 16;
+    const x = box.left + thumb / 2 + (box.width - thumb) * (slider.value - slider.min) / (slider.max - slider.min);
+    const { offsetWidth: width, offsetHeight: height } = valueBubble;
+    const above = box.top - height - 10;
+    valueBubble.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - width - 8, x - width / 2)) + 'px';
+    valueBubble.style.top = (above >= 4 ? above : box.bottom + 10) + 'px';
+    if (heldRange !== slider) valueBubbleTimer = setTimeout(hideValueBubble, VALUE_BUBBLE_MS);
+  }
+  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, hideValueBubble);
+  window.addEventListener('scroll', hideValueBubble, true);
+
   let sliderBefore = null;
 
   // Parameters with no CC are hidden on the controls unless asked for, and a CC given to one, or
@@ -5430,6 +5478,7 @@
         const cc = state.cc[c.key];
         if (ccInUse(cc)) setCCValue(cc, parseInt(slider.value), true);
         else if (!cc && holdsValue(c)) setParamValue(c.key, parseInt(slider.value), true);
+        showValueBubble(slider, c);
       });
       slider.addEventListener('change', () => {
         if (sliderBefore && sliderBefore !== JSON.stringify(serialize(state))) pushHistory(sliderBefore);
