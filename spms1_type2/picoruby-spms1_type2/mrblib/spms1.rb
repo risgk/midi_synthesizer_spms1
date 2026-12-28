@@ -1,7 +1,7 @@
 # MIDI Synthesizer SPMS-1 (type-2) for PicoRuby and FemtoRuby, mruby and mruby/c: the synth on core 1, played by MIDI.
 # The scripts and the phrase in Ruby of the sketch have it too (after a change, run spms1/script_gen.sh)
 #
-#   require 'spms1'
+#   require 'spms1_type2'
 #   synth = SPMS1.new
 #   synth.note_on(60)
 #

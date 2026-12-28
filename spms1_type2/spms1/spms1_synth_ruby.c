@@ -1,6 +1,6 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2): class SPMS1 for mruby and mruby/c, the API of the synth (spms1_synth.h) to Ruby (a
- * trial). The class itself is in Ruby, "../picoruby-spms1/mrblib/spms1.rb"; here are the methods it calls.
+ * trial). The class itself is in Ruby, "../picoruby-spms1_type2/mrblib/spms1.rb"; here are the methods it calls.
  *
  * Built for the scripts and the phrase in Ruby (spms1_script_vm.h), or into the gem, whose "src/spms1.c" includes this file with
  * SPMS1_GEM defined: for mruby (and PicoRuby, whose VM it is), or with SPMS1_MRUBYC defined for mruby/c (or in
@@ -126,7 +126,7 @@ static mrb_value mrb_status(mrb_state *mrb, mrb_value self) {
   return mrb_int_value(mrb, status_value((int)index));
 }
 
-void mrb_picoruby_spms1_gem_init(mrb_state *mrb) {
+void mrb_picoruby_spms1_type2_gem_init(mrb_state *mrb) {
   struct RClass *spms1 = mrb_define_class(mrb, "SPMS1", mrb->object_class);
   mrb_define_method(mrb, spms1, "_start", mrb_start, MRB_ARGS_REQ(6));
   mrb_define_method(mrb, spms1, "_send", mrb_send_message, MRB_ARGS_REQ(3));
@@ -135,7 +135,7 @@ void mrb_picoruby_spms1_gem_init(mrb_state *mrb) {
   mrb_define_method(mrb, spms1, "_status", mrb_status, MRB_ARGS_REQ(1));
 }
 
-void mrb_picoruby_spms1_gem_final(mrb_state *mrb) {
+void mrb_picoruby_spms1_type2_gem_final(mrb_state *mrb) {
 }
 
 #else  /* mruby/c */
@@ -174,7 +174,7 @@ static void c_status(mrbc_vm *vm, mrbc_value *v, int argc) {
   SET_INT_RETURN(value);
 }
 
-void mrbc_spms1_init(mrbc_vm *vm) {
+void mrbc_spms1_type2_init(mrbc_vm *vm) {
   mrbc_class *spms1 = mrbc_define_class(vm, "SPMS1", mrbc_class_object);
   mrbc_define_method(vm, spms1, "_start", c_start);
   mrbc_define_method(vm, spms1, "_send", c_send);

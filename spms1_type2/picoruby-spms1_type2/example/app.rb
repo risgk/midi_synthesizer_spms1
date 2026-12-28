@@ -6,7 +6,7 @@
 # control (see spms1_patching.md for the numbers).
 require 'gpio'
 require 'uart'
-require 'spms1'
+require 'spms1_type2'
 
 # patch_gen patch (the tables below are written from spms1_patch.yaml)
 # The modules, in the order they run (NRPN category 0)

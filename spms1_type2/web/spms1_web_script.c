@@ -21,7 +21,7 @@ IMPORT(js_hw) int js_hw(int what, int a, int b, int c);
 IMPORT(js_i2c_write) int js_i2c_write(int unit, int address, const void *data, int size);
 IMPORT(js_i2c_read) int js_i2c_read(int unit, int address, void *data, int size);
 
-void mrbc_spms1_init(mrbc_vm *vm);
+void mrbc_spms1_type2_init(mrbc_vm *vm);
 void mrbc_spms1_script_init(mrbc_vm *vm);
 
 /* The VM's memory, the size that the sketch gives it */
@@ -78,7 +78,7 @@ EXPORT(script_start) int script_start(void) {
   mrbc_init_global();
   mrbc_init_class();
   mrbc_define_method(0, mrbc_class_object, "sleep_ms", c_sleep_ms);
-  mrbc_spms1_init(0);
+  mrbc_spms1_type2_init(0);
   mrbc_spms1_script_init(0);
   s_vm = mrbc_vm_open(0);
   if (!s_vm || mrbc_load_mrb(s_vm, s_bytecode) != 0) {

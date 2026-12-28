@@ -166,10 +166,10 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 - 実機 (Arduino-Pico) では "spms1/spms1_synth.cpp" が実装し、"spms1/spms1.ino" はその上のプログラムです (USB MIDI、
   UART MIDI、デバッグプリント)。シミュレーターと SPMS-1 Web では "spms1/spms1_synth_host.h" が実装します
-- Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` (gem の "picoruby-spms1/mrblib/spms1.rb") があります。
-  それが呼ぶ関数は "spms1/spms1_synth_ruby.c" (mruby と mruby/c) で、gem とスケッチで共通です。"picoruby-spms1/example/midibase.rb" を足すと
+- Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` (gem の "picoruby-spms1_type2/mrblib/spms1.rb") があります。
+  それが呼ぶ関数は "spms1/spms1_synth_ruby.c" (mruby と mruby/c) で、gem とスケッチで共通です。"picoruby-spms1_type2/example/midibase.rb" を足すと
   picoruby-midibase の出力先になります
-- "picoruby-spms1" は、シンセを PicoRuby と FemtoRuby (R2P2) の gem にしたもの (試作) で、Pico SDK の上の mruby と mruby/c でも使えます ("picoruby-spms1/README.ja.md" を参照)
+- "picoruby-spms1_type2" は、シンセを PicoRuby と FemtoRuby (R2P2) の gem にしたもの (試作) で、Pico SDK の上の mruby と mruby/c でも使えます ("picoruby-spms1_type2/README.ja.md" を参照)
 - 自分でフラッシュに書き込むプログラムは、`spms1_flash_begin` と `spms1_flash_end` の間で書き込みます。その間、シンセは
   RAM にあるものだけで動き、MIDI は待ちます
 - Arduino なしで、Pico SDK だけでもビルドできます。"pico_sdk/CMakeLists.txt" が、"spms1_synth.cpp" を "pico_sdk/main.c"
@@ -200,7 +200,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 - 試験用で、スケッチには入りません。スケッチでは、プログラムを C++ で "spms1.ino" の `loop()` に書くか、Ruby のスクリプトで書きます (下の「Ruby の
   スクリプト」を参照)。
 - mruby/c と mruby は、同じスクリプト、同じバイトコードを使います。クラス `SPMS1` は gem のものです
-  ("picoruby-spms1/mrblib/spms1.rb" と "spms1_synth_ruby.c")
+  ("picoruby-spms1_type2/mrblib/spms1.rb" と "spms1_synth_ruby.c")
 - `sleep_ms` は、VM を命令と命令の間で止めて時間を返します (mruby では gem の mruby-task を使います)。ホストが
   繰り返し呼ぶ `spms1_script_run` が、時間になると再開します
 - mruby は "spms1/src/mruby" に、1 つにまとめたもの (amalgamation、2 ファイル) を置いています。mruby 4.1.1 から
@@ -239,9 +239,9 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 - "spms1.ino" の `SPMS1_USE_SCRIPT` でオン (デフォルト) とオフを切り替えます。C++ だけで書くならオフにします。core 0 で動きます。デバッグプリントには
   `script` (動いていれば 0) と、最長の呼び出し時間 (us)、最後に表示した行が加わります
-- クラス: `SPMS1` ("picoruby-spms1/mrblib/spms1.rb") と、`SPMS1::MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C`、`UART`、`Time`、`Machine` ("spms1/spms1_script.rb" と "spms1_script.c")。
+- クラス: `SPMS1` ("picoruby-spms1_type2/mrblib/spms1.rb") と、`SPMS1::MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C`、`UART`、`Time`、`Machine` ("spms1/spms1_script.rb" と "spms1_script.c")。
   `SPMS1::MIDIIn` 以外の名前は PicoRuby に合わせ、メソッドはその一部です。クラスは、スクリプトと一緒に毎回コンパイルします
-- `SPMS1.new` で、音声出力 (I2S か PWM Audio) とピンを選べます ("picoruby-spms1/README.ja.md" を参照)。`audio` を省くと、スケッチの出力になります。
+- `SPMS1.new` で、音声出力 (I2S か PWM Audio) とピンを選べます ("picoruby-spms1_type2/README.ja.md" を参照)。`audio` を省くと、スケッチの出力になります。
   スケッチには両方が入っていて (`SPMS1_PWM_AUDIO_BY_CONFIG`)、`SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` は、どちらをスケッチの出力にするかです
     - 今と違う出力を選ぶと、シンセが動いたまま切り替わります (`spms1_set_audio`)。その間、core 1 はバッファとバッファの間で待ちます
     - 電源を入れた後、シンセを始めるのはスクリプトの `SPMS1.new` です。それまで、音声出力のピンには何も出しません。

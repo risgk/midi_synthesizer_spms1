@@ -1,7 +1,7 @@
 # The synth built into R2P2: included at the end of mrbgems/picoruby-r2p2/cmake/CMakeLists.txt (install.rb adds the line)
 # Also for a program of your own on the Pico SDK, with mruby or mruby/c (example/pico_sdk/CMakeLists.txt)
 if(NOT PICO_PLATFORM MATCHES "^rp2350")
-  message(FATAL_ERROR "picoruby-spms1 needs an RP2350 (Pico 2 or Pico 2 W)")
+  message(FATAL_ERROR "picoruby-spms1_type2 needs an RP2350 (Pico 2 or Pico 2 W)")
 endif()
 if(CMAKE_C_COMPILER_VERSION VERSION_LESS 15)
   message(WARNING "GCC ${CMAKE_C_COMPILER_VERSION}: use GCC 15; the code of an older one may be too slow for SPMS-1")

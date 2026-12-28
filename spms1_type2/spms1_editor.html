@@ -7016,7 +7016,7 @@ end
 # USB MIDI goes to SPMS-1 alone, not to MIDI OUT. What differs from PRMC-1 (type-9) is marked with [SPMS-1]
 require 'i2c'
 require 'uart'
-require 'spms1'  # [SPMS-1] SPMS-1 (type-2) on core 1
+require 'spms1_type2'  # [SPMS-1] SPMS-1 (type-2) on core 1
 
 # [SPMS-1] PRMC-1 calls flush after a series of writes; the synth needs none
 class SPMS1

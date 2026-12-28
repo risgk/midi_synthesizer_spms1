@@ -728,7 +728,7 @@ def main_rb(content)
   content
 end
 
-# ---- picoruby-spms1/example/app.rb ----
+# ---- picoruby-spms1_type2/example/app.rb ----
 
 # The default patch as tables of a Ruby script, which sends it as MIDI
 def picoruby_example_rb(content)
@@ -744,7 +744,7 @@ def picoruby_example_rb(content)
   abort 'spms1_patch_gen.rb: a parameter with a source, which example/app.rb does not send' if s.params.any? { |c| c['source'] }
   out << "PARAMETERS_SIZE = #{s.params.size}  # the controls that are parameters of modules, first in CONTROLS\n"
   out << "PLAYED = [#{s.controls.select { |c| c['performance'] }.map { |c| c['entry'] }.sort.join(', ')}]  # Mod Wheel and Breath: no value kept\n"
-  replace_block(content, 'picoruby-spms1/example/app.rb', 'patch', out)
+  replace_block(content, 'picoruby-spms1_type2/example/app.rb', 'patch', out)
 end
 
 # ---- writing -----------------------------------------------------------------------------------
@@ -760,7 +760,7 @@ end
 outputs = {}
 outputs['spms1/spms1_patch.rb'] = patch_rb
 outputs['spms1/spms1_default_patch.h'] = default_patch_h
-outputs['picoruby-spms1/example/app.rb'] = picoruby_example_rb(File.read(File.join(DIR, 'picoruby-spms1/example/app.rb')))
+outputs['picoruby-spms1_type2/example/app.rb'] = picoruby_example_rb(File.read(File.join(DIR, 'picoruby-spms1_type2/example/app.rb')))
 outputs['spms1/spms1_parameters.h'] = parameters_h
 outputs['spms1/spms1_main.rb'] = main_rb(File.read(File.join(DIR, 'spms1/spms1_main.rb')))
 editor = File.read(File.join(DIR, 'spms1_editor.html'))

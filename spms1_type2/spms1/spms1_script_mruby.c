@@ -234,7 +234,7 @@ static mrb_value m_sleep_ms(mrb_state* mrb, mrb_value self) {
 
 static mrb_value load_body(mrb_state* mrb, void* data) {
   mrb_define_method(mrb, mrb->kernel_module, "sleep_ms", m_sleep_ms, MRB_ARGS_REQ(1));
-  mrb_picoruby_spms1_gem_init(mrb);
+  mrb_picoruby_spms1_type2_gem_init(mrb);
 #if defined(SPMS1_SCRIPT)
   mrb_spms1_script_init(mrb);
 #endif
