@@ -3021,11 +3021,15 @@
       valIn.title = cc
         ? `Value of CC#${cc}, shared by every slot on it`
         : !holdsValue(c) ? 'No CC: the slot holds 0.0' : 'No CC: the slot holds this value, sent as NRPN';
+      const meaning = valueTooltip(c);
+      if (meaning) valIn.title = `${meaning}. ${valIn.title}`;
     });
     world.querySelectorAll('.norm[data-slot]').forEach(norm => {
       const own = signalNorm(norm.dataset.slot);
       norm.textContent = own ? own.text : '—';
-      norm.title = 'The value the synth sees in the slot';
+      const slot = SLOT[norm.dataset.slot];
+      const meaning = slot && !slot.form ? valueTooltip(slot.c) : '';
+      norm.title = (meaning ? meaning + '. ' : '') + 'The value the synth sees in the slot';
     });
     refreshSourceValues();
   }
@@ -5080,6 +5084,160 @@
     return ['rev', 'sin', 'cos', 'lo', 'hi', 'neg', 'pos', 'mid'].includes(form) ? v.toFixed(3) : (v < 0 ? '-' : '+') + Math.abs(v).toFixed(3);
   }
 
+  // ---- What a value means ------------------------------------------------------------------
+
+  // The tooltips of the values: what a parameter's value comes to in the synth, in its unit, worked out as the module's
+  // setter in spms1/spms1_*.rb does (change them together). x is the value the synth sees: 0.0 to 1.0, or -0.5 to +0.5
+  // of a bipolar one. get(key) is that of another parameter of the module, or null if the editor cannot know it.
+  const fixed = (v, digits) => {
+    const text = v.toFixed(digits);
+    return Number(text) === 0 ? text.replace('-', '') : text;
+  };
+  const signedText = (v, digits) => (Number(v.toFixed(digits)) > 0 ? '+' : '') + fixed(v, digits);
+  const percentText = v => fixed(v * 100, 0) + '%';
+  const timeText = ms => ms < 100 ? `${fixed(ms, 1)} ms` : ms < 1000 ? `${fixed(ms, 0)} ms` : `${fixed(ms / 1000, 2)} s`;
+  const hzText = hz => hz < 1 ? `${fixed(hz, 3)} Hz` : hz < 10 ? `${fixed(hz, 2)} Hz` : hz < 100 ? `${fixed(hz, 1)} Hz`
+    : hz < 1000 ? `${fixed(hz, 0)} Hz` : `${fixed(hz / 1000, 2)} kHz`;
+  const gainText = gain => gain <= 0 ? 'Off (silent)' : `x${gain < 0.1 ? gain.toPrecision(2) : fixed(gain, 2)} (${signedText(20 * Math.log10(gain), 1)} dB)`;
+  const mixText = (a, b, x) => x <= 0 ? `${a} only` : x >= 1 ? `${b} only` : `${a} ${percentText(1 - x)}, ${b} ${percentText(x)}`;
+  const noteName = note => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][note % 12] + (Math.floor(note / 12) - 1);
+  const switchText = x => x >= 0.5 ? 'On' : 'Off';
+  const driveText = x => `x${fixed(2 ** (5 * x), 1)} (${signedText(30 * x, 1)} dB)`;
+  // An amount, its polarity (doubled) and its switch make one depth: full is what an input of +1.0 is worth at the whole of it
+  const depthText = (amount, pol, on, full, digits, unit) => {
+    if (on !== null && on < 0.5) return 'Off, by its Sw';
+    if (pol === null || amount === null) return '';
+    const depth = amount * pol * 2 * full;
+    return Number(depth.toFixed(digits)) === 0 ? 'No modulation' : `${signedText(depth, digits)}${unit} for an input of +1.0`;
+  };
+  const polText = (x, text) => `x${signedText(x * 2, 2)}` + (text ? `: ${text}` : '');
+  const amountAndPol = (name, full, digits, unit, hasSwitch) => ({
+    [`${name}_AMT`]: (x, get) => depthText(x, get(`${name}_POL`), hasSwitch ? get(`${name}_SW`) : null, full, digits, unit),
+    [`${name}_POL`]: (x, get) => polText(x, depthText(get(`${name}_AMT`), x, hasSwitch ? get(`${name}_SW`) : null, full, digits, unit)),
+  });
+  const bendText = (amount, pol) => amount === null || pol === null ? '' :
+    Number((amount * pol * 120).toFixed(1)) === 0 ? 'No bend' : `${amount * pol < 0 ? '∓' : '±'}${fixed(Math.abs(amount * pol) * 120, 1).replace(/\.0$/, '')} semitones`;
+
+  const EG_MEANINGS = {
+    ATTACK: x => `${timeText(2.5 * 2 ** (10 * x))} to the peak`,
+    DECAY: x => `${timeText(10 * 2 ** (10 * x))} (to -60 dB)`,
+    SUSTAIN: percentText,
+    RELEASE_SW: (x, get) => x < 0.5 ? 'Off: the shortest release, 10 ms'
+      : get('DECAY') === null ? 'On: the release is as long as the decay' : `On: the release is as long as the decay, ${timeText(10 * 2 ** (10 * get('DECAY')))}`,
+    LEVEL: percentText,
+  };
+  const MIXER_MEANINGS = { LEVEL_1: gainText, LEVEL_2: gainText, LEVEL_3: gainText, LEVEL_4: gainText, OUT_LEVEL: gainText };
+  const OSC_MEANINGS = {
+    WAVE: x => x <= 0 ? 'Saw' : x >= 1 ? 'Pulse' : `${percentText(x)} of the way from saw to pulse`,
+    PW: x => `Pulse width ${fixed(50 + 100 * x, 1).replace(/\.0$/, '')}%` + (Math.abs(x) >= 0.5 ? ' (a pulse is silent)' : ''),
+    PITCH_COARSE: x => `${signedText(120 * x, 1).replace(/\.0$/, '')} semitones`,
+    PITCH_FINE: x => `${signedText(100 * x, 1)} cents`,
+    ...amountAndPol('PITCH_MOD_1', 120, 1, ' semitones', true),
+    ...amountAndPol('PITCH_MOD_2', 120, 1, ' semitones', true),
+    ...amountAndPol('PW_MOD_1', 100, 0, '% of the pulse width range', false),
+    ...amountAndPol('PW_MOD_2', 100, 0, '% of the pulse width range', false),
+    PITCH_MOD_1_SW: switchText, PITCH_MOD_2_SW: switchText, SYNC_SW: switchText,
+  };
+  const FILTER_MODES = ['Low pass', 'Band reject', 'High pass', 'Band pass', 'Low pass'];
+  const squaredGainText = x => gainText(4 * x * x);
+  const FILTER_MEANINGS = {
+    MODE: x => {
+      const at = Math.min(3, Math.floor(x * 4)), part = x * 4 - at;
+      return part < 0.005 ? FILTER_MODES[at] : part > 0.995 ? FILTER_MODES[at + 1]
+        : `${percentText(part)} of the way from ${FILTER_MODES[at].toLowerCase()} to ${FILTER_MODES[at + 1].toLowerCase()}`;
+    },
+    CUTOFF: x => {
+      const note = 12 + 120 * x, whole = Math.round(note);
+      return hzText(440 * 2 ** ((note - 69) / 12)) + (Math.abs(note - whole) < 0.07 ? `, ${noteName(whole)}` : '');
+    },
+    RESONANCE: x => {
+      const i = x * 120;
+      if (i > 114.05) return 'Self-oscillation (not at a cutoff above 8 to 10 kHz)';
+      const d = Math.max(0, i - 90);
+      const q = 2 ** (i / 24 - 0.5 + (8 - (114 / 24 - 0.5)) / (24 * 24) * d * d);
+      return `Q ${fixed(q, q < 10 ? 2 : q < 100 ? 1 : 0)}`;
+    },
+    DRIVE: driveText,
+    GAIN_1: squaredGainText,
+    GAIN_2: squaredGainText,
+    PITCH_AMT: (x, get) => get('PITCH_POL') === null ? '' : `The cutoff follows the note by ${signedText(x * get('PITCH_POL') * 200, 0)}%`,
+    PITCH_POL: (x, get) => polText(x, get('PITCH_AMT') === null ? '' : `the cutoff follows the note by ${signedText(x * get('PITCH_AMT') * 200, 0)}%`),
+    ...amountAndPol('MOD_1', 120, 1, ' semitones of the cutoff', false),
+    ...amountAndPol('MOD_2', 120, 1, ' semitones of the cutoff', false),
+  };
+  const MEANINGS = {
+    PITCH_1: {
+      GLIDE: x => x <= 0 ? 'Off' : `${timeText(10 * 2 ** (10 * x))} (to within 1/1000)`,
+      OUT_1_GLIDE_SW: switchText, OUT_2_GLIDE_SW: switchText,
+      BEND_AMT: (x, get) => bendText(x, get('BEND_POL')),
+      BEND_POL: (x, get) => polText(x, bendText(get('BEND_AMT'), x)),
+      OUT_1_BEND_SW: switchText, OUT_2_BEND_SW: switchText,
+      STRETCH: x => x <= 0 ? 'Off' : `An octave is wider by ${fixed(1200 * 2 ** (10 * x - 10), 1)} cents`,
+    },
+    EG_1: EG_MEANINGS, EG_2: EG_MEANINGS,
+    LFO_1: {
+      WAVE: x => mixText('Triangle', 'Square', x),
+      RATE: x => hzText(440 * 2 ** ((120 * x - 141) / 12)),
+      LEVEL: percentText,
+      RATE_MOD_AMT: x => x <= 0 ? 'No modulation' : `${signedText(10 * x, 2)} octaves for an input of +1.0`,
+      LEVEL_MOD_AMT: x => x <= 0 ? 'No modulation' : `${signedText(100 * x, 0)}% of the level for an input of +1.0`,
+      RESET_SW: switchText,
+    },
+    MIXER_1: MIXER_MEANINGS, MIXER_2: MIXER_MEANINGS,
+    OSC_1: OSC_MEANINGS, OSC_2: OSC_MEANINGS,
+    NOISE_1: { COLOR: x => mixText('White', 'Red', x), LEVEL: gainText },
+    FILTER_1: FILTER_MEANINGS, FILTER_2: FILTER_MEANINGS,
+    AMP_1: {
+      GAIN_1: squaredGainText, GAIN_2: squaredGainText, DISTORTION: driveText,
+      MOD_1_2_MIX: x => mixText('Mod 1', 'Mod 2', x), LIMITER_SW: switchText,
+    },
+    CHORUS_1: {
+      MIX: x => mixText('Dry', 'Wet', x),
+      RATE: x => hzText(0.48 * 2 ** (10 * x - 5)),
+      DEPTH: x => x <= 0 ? 'No swing: 5.33 ms' : `5.33 ms ± ${fixed(5.25 * x, 2)} ms`,
+    },
+    DELAY_1: {
+      MIX: x => x <= 0 ? 'Dry only' : x >= 1 ? 'Wet only' : `Dry ${percentText(Math.min(1, 2 - 2 * x))}, Wet ${percentText(Math.min(1, 2 * x))}`,
+      TIME: x => timeText(Math.max(136 / 48, 340 * x)),
+      FEEDBACK: x => x <= 0 ? 'A single repeat' : `Each repeat ${gainText(x / 2)} of the one before`,
+    },
+  };
+
+  // The value of a signal, as signalNorm gives it but not rounded, or null where the editor cannot know it
+  function signalNumber(sig) {
+    const slot = SLOT[sig];
+    if (!slot) {
+      const v = signalNorm(sig);
+      return v && Number.isFinite(parseFloat(v.text)) ? parseFloat(v.text) : null;
+    }
+    const v = slotValue(slot.c, slot.form ? false : slot.bipolar);
+    if (v == null) return null;
+    const unipolar = Math.max(0, Math.min(1, (v - 4) / 120));
+    return slot.form ? FORMS[slot.form](unipolar) : slot.bipolar ? Math.max(-0.5, Math.min(0.5, (v - 64) / 120)) : unipolar;
+  }
+
+  function meaningOf(c, number) {
+    const meaning = c.module && MEANINGS[c.module] && MEANINGS[c.module][c.key.slice(c.module.length + 1)];
+    if (!meaning || number === null) return '';
+    const held = (item, x) => item.bipolar ? Math.max(-0.5, Math.min(0.5, x)) : Math.max(0, Math.min(1, x));
+    const get = name => {
+      const other = CONTROL[`${c.module}_${name}`];
+      const x = signalNumber(state.params[other.key] ?? other.key);
+      return x === null ? null : held(other, x);
+    };
+    return meaning(held(c, number), get);
+  }
+
+  // The tooltip of the value of a parameter: what its own slot's comes to, and if it reads another signal, what that does
+  function valueTooltip(c) {
+    const src = state.params[c.key];
+    const routed = src !== undefined && src !== c.key;
+    const own = meaningOf(c, signalNumber(c.slots[0][0]));
+    if (!routed) return own;
+    const read = meaningOf(c, signalNumber(src));
+    return `Not in use: ${c.full} reads ${sigLabel(src)}` + (read ? `, now ${read}` : '');
+  }
+
   let sliderBefore = null;
 
   // Parameters with no CC are hidden on the controls unless asked for, and a CC given to one, or
@@ -5336,8 +5494,10 @@
       norm.textContent = own ? own.text : '';
       // For a screen reader: the name of the parameter, and the value with what the synth sees, as shown.
       slider.setAttribute('aria-label', c.full);
-      slider.setAttribute('aria-valuetext', usable ? (own ? `${value}, ${own.text}` : String(value)) : 'no CC');
-      norm.title = 'The value the synth sees in the slot';
+      const meaning = valueTooltip(c);
+      slider.setAttribute('aria-valuetext', usable ? [value, own && own.text, meaning].filter(Boolean).join(', ') : 'no CC');
+      zone.querySelector('.slider-value').title = meaning;
+      norm.title = (meaning ? meaning + '. ' : '') + 'The value the synth sees in the slot';
     });
     refreshModWheel();
     world.querySelectorAll('.row.ctrl .lbl').forEach(lbl => {
