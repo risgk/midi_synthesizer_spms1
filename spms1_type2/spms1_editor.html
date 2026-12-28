@@ -5126,10 +5126,11 @@
     const depth = amount * pol * 2 * full;
     return Number(depth.toFixed(digits)) === 0 ? 'None' : `${signedText(depth, digits)}${unit} at +1.0`;
   };
-  const polText = x => `x${signedText(x * 2, 2)}`;
+  // A polarity: what it multiplies by, and the depth that makes, if any
+  const polText = (x, depth) => `x${signedText(x * 2, 2)}` + (/\d/.test(depth) ? ` (${depth.replace(' at +1.0', '')})` : '');
   const amountAndPol = (name, full, digits, unit, hasSwitch) => ({
     [`${name}_AMT`]: (x, get) => depthText(x, get(`${name}_POL`), hasSwitch ? get(`${name}_SW`) : null, full, digits, unit),
-    [`${name}_POL`]: polText,
+    [`${name}_POL`]: (x, get) => polText(x, depthText(get(`${name}_AMT`), x, hasSwitch ? get(`${name}_SW`) : null, full, digits, unit)),
   });
   const bendText = (amount, pol) => amount === null || pol === null ? '' :
     Number((amount * pol * 120).toFixed(1)) === 0 ? 'None' : `${amount * pol < 0 ? '∓' : '±'}${fixed(Math.abs(amount * pol) * 120, 1).replace(/\.0$/, '')} semitones`;
@@ -5177,7 +5178,7 @@
     GAIN_1: squaredGainText,
     GAIN_2: squaredGainText,
     PITCH_AMT: (x, get) => get('PITCH_POL') === null ? '' : `Key follow ${signedText(x * get('PITCH_POL') * 200, 0)}%`,
-    PITCH_POL: polText,
+    PITCH_POL: (x, get) => polText(x, get('PITCH_AMT') ? `${signedText(x * get('PITCH_AMT') * 200, 0)}%` : ''),
     ...amountAndPol('MOD_1', 120, 1, ' semitones', false),
     ...amountAndPol('MOD_2', 120, 1, ' semitones', false),
   };
@@ -5186,7 +5187,7 @@
       GLIDE: x => x <= 0 ? 'Off' : `${timeText(10 * 2 ** (10 * x))}`,
       OUT_1_GLIDE_SW: switchText, OUT_2_GLIDE_SW: switchText,
       BEND_AMT: (x, get) => bendText(x, get('BEND_POL')),
-      BEND_POL: polText,
+      BEND_POL: (x, get) => polText(x, bendText(get('BEND_AMT'), x)),
       OUT_1_BEND_SW: switchText, OUT_2_BEND_SW: switchText,
       STRETCH: x => x <= 0 ? 'Off' : `+${fixed(1200 * 2 ** (10 * x - 10), 1)} cents/octave`,
     },
