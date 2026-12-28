@@ -332,6 +332,7 @@ static void init(uint32_t unused) {
   }
 #if defined(SPMS1_SCRIPT)
   spms1_script_port_init((volatile int8_t*)&s_mrb->task.switching);
+  spms1_script_midi_hold();
 #endif
 }
 

@@ -248,15 +248,21 @@ script, on core 0 of the device.
 - `SPMS1.new` chooses the audio output, I2S or PWM Audio, and its pins (see "picoruby-spms1/README.md"); without `audio`, it is that of the sketch. The sketch has
   both (`SPMS1_PWM_AUDIO_BY_CONFIG`), and `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is which one is its own
     - A script that asks for another one changes it while the synth runs (`spms1_set_audio`): core 1 waits meanwhile, between two buffers
-    - After a power-on, it is the `SPMS1.new` of the script that starts the synth, and no pin of the audio is driven before. Without a script, or once
-      it has stopped without that, the sketch starts it, with its own output
+    - After a power-on, it is the `SPMS1.new` of the script that starts the synth, and no pin of the audio is driven before. So a script
+      without it makes no sound, also once it has stopped. Without a script, the sketch starts the synth, with its own output
     - A pin that the script has taken, or UART MIDI, is refused, with an exception. So make it before the GPIO and so on
 - `MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
-  messages still go to the synth by themselves, and so does everything without it, or once the script has ended
+  messages still go to the synth by themselves, and so does everything once the script has ended. Until a script calls `MIDIIn.new` or `UART.new`, Note On
+  does not go to the synth: there is no sound without starting the MIDI
 - `UART.new` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
   USB MIDI still goes to the synth (or to `MIDIIn`)
+- Which of the two: either starts UART MIDI, and one is enough
+    - `MIDIIn`, which only SPMS-1 has, takes both USB MIDI and UART MIDI, a message at a time as `[status, data_1, data_2]`. It has no output. For a script that
+      changes what is played, or adds to it
+    - `UART`, as in PicoRuby, takes and sends the raw bytes of UART MIDI alone. For a synth on MIDI OUT, and for a script that is to run on PicoRuby too
+    - With both, the input of UART MIDI goes to `UART`, and USB MIDI to `MIDIIn`
 - While a script runs, it is `MIDIIn.new` or `UART.new` that starts UART MIDI, on GP4 (TX) and GP5 (RX), or on the pins told: `MIDIIn.new(txd_pin: 12, rxd_pin: 13)`.
-  A script with neither has only USB MIDI, and GP4 and GP5 free. Without a script, or once it has stopped without that, the sketch starts it, on its own pins
+  A script with neither has GP4 and GP5 free, also once it has stopped. Without a script, the sketch starts UART MIDI, on its own pins
     - So with such a script, another one can only be sent by USB
 - In the editor: compiled by mrbc of mruby 4.1.1, and run by the mruby/c of the sketch, both in WebAssembly
   ("web/spms1_web_script_*"). Knobs, buttons, LEDs, and Unit 8Angle and Unit ByteSwitch of I2C stand in for the parts
@@ -267,7 +273,9 @@ script, on core 0 of the device.
       one kept runs again
     - A timer has the script give way to the MIDI every 2 ms, and one that runs out of memory only stops, so that another can always be sent, or
       the one kept be erased ("Clear Device")
-    - If the device crashes while a script runs, it starts again without the script, which stays in the flash until the next power-on
+    - If the device crashes while a script runs, or one goes on in C for 10 seconds, it starts again without the script, which stays in the flash and runs again
+      from the next power-on. Until then, the audio and UART MIDI do not start, as what the script had on the pins is not known: USB MIDI takes another
+      script, or "Clear Device"
 - Without the editor: put the file that "Save .c" saves in place of "spms1/spms1_script_bytecode.c", uncomment `SPMS1_RUN_BUILT_IN_SCRIPT`
   in "spms1_script_vm.h", and build. It runs while no script is kept in the flash. The one here is of "spms1_script_default.rb", which passes
   the MIDI on as it is; `sh spms1/script_gen.sh` writes it, with the one of the phrase
@@ -283,8 +291,8 @@ script, on core 0 of the device.
   | PRMC-1 (type-9) + SPMS-1 | 16 KB | 67 KB |
 
     - mruby has more of Ruby, and scripts with many names or long methods, which mruby/c does not take, run on it
-    - mruby cannot stop in a block that C calls, as that of `Array#sort` or `Array.new`: a `sleep_ms` there waits after it, and if one goes on for 10 seconds, the
-      device starts again without the script, as after a crash. mruby has a stack of its own (16 KB), and going over it is a crash too
+    - mruby cannot stop in a block that C calls, as that of `Array#sort` or `Array.new`: a `sleep_ms` there waits after it, and one that goes on
+      for 10 seconds is a crash. mruby has a stack of its own (16 KB), and going over it is a crash too
     - The browser runs mruby/c
 - The hardware is in "spms1_script_port.c". A pin that the sketch uses is refused, with an `ArgumentError`
 
