@@ -557,7 +557,10 @@ that one's too, to compare.
 Basically, a release goes as follows (the dates in JST):
 
 1. Check it on the device, with PWM Audio and with I2S
-2. Gather the main changes of the version in "CHANGELOG.md", newest first
+2. Gather the main changes of the version in "CHANGELOG.md", newest first, and put them in order, for one who uses the synth: what
+   matters most first, one item for a change however many commits it took, the details left to the documents, and what is for
+   development last. Check each item against the version as it is, and the documents ("README.md", "README.ja.md", and
+   "spms1_development.md" and its Japanese version) for what is new, changed or removed
 3. Change the version in the first lines of "README.md" and "README.ja.md", in the editor's
    `<span class="version">`, and in "spms1_midi_chart.md" with its Date (at every release, even if
    the MIDI implementation is the same)
@@ -575,7 +578,7 @@ Basically, a release goes as follows (the dates in JST):
    with the UF2 files, the editor and SPMS-1 Web):
    `git fetch origin && git archive --format=zip -o SPMS-1-type-2-vX.Y.Z.zip origin/main spms1_type2`
 9. Publish a release on GitHub (Releases, "Draft a new release"): the tag "type-2-vX.Y.Z", created on publish on
-   main (the merge commit), the title "SPMS-1 (type-2) vX.Y.Z", the version's changes from "CHANGELOG.md" and a
+   main (the merge commit), the title "SPMS-1 (type-2) vX.Y.Z", the version's changes from "CHANGELOG.md" ("#9" as "#&#8203;9", or it links to an issue) and a
    few lines on what the archive holds (the UF2 files in "bin", "spms1_editor.html", "README.md"), and the
    archive attached. Each type of SPMS-1 has a version of its own, so the tag names its type
    (`git tag -l 'type-2-*'` lists those of type-2); for a release of another type, "Set as the latest release" is
