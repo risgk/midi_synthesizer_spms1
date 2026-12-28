@@ -6615,7 +6615,10 @@
 TRANSPOSE = 0
 
 # These two start the audio and the MIDI: without them, there is no sound
-synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
 midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
 
 loop do
@@ -6631,7 +6634,10 @@ end
 NOTES = [48, 55, 60, 64, 67, 64, 60, 55]  # C3, G3, C4, E4, G4, E4, C4, G3
 
 # These two start the audio and the MIDI: without them, there is no sound
-synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
 midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
 
 # Waits, and passes the MIDI on to the synth meanwhile
@@ -6658,7 +6664,10 @@ end
 STEP_MS = 125
 
 # These two start the audio and the MIDI: without them, there is no sound
-synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
 midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
 held    = []
 index   = 0
@@ -6694,7 +6703,10 @@ end
     ['Knob, Button and LED', `# The knob turns the cutoff, the button plays a note, and the LED shows it
 # On Grove Shield for Pi Pico: the knob on A0, the button (Unit Dual Button, blue) on D18; the LED is the one on the board
 # These two start the audio and the MIDI: without them, there is no sound
-synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio (on D20 of Grove Shield)
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
 midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
 
 knob   = ADC.new(26)
@@ -6728,7 +6740,10 @@ end
 `],
     ['Glowing LED', `# A slow sweep of the filter, which the LED on the board glows with
 # These two start the audio and the MIDI: without them, there is no sound
-synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
 midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
 led     = PWM.new(25, frequency: 1000, duty: 0)
 
@@ -6761,7 +6776,10 @@ BYTE_SWITCH = 0x46
 SCALE       = [0, 2, 4, 7, 9]  # C, D, E, G, A
 
 # These two start the audio and the MIDI: without them, there is no sound
-synth   = SPMS1.new   # or, for PWM audio: SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio (on D20 of Grove Shield)
+synth = SPMS1.new
+# synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
 midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
 i2c     = I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2)
 
@@ -7470,7 +7488,10 @@ end
 # setup
 dual_button = M5UnitDualButton.new(gpio_blue_button: 18, gpio_red_button: 19)
 uart1 = UART.new(unit: :RP2040_UART1, txd_pin: 4, rxd_pin: 5, baudrate: 31_250)
-usb_out = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)  # [SPMS-1] in place of USB CDC MIDI Out: it takes the same bytes as UART1
+# [SPMS-1] The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio (on D20 of Grove Shield)
+usb_out = SPMS1.new  # [SPMS-1] in place of USB CDC MIDI Out: it takes the same bytes as UART1
+# usb_out = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
+# usb_out = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
 midi = Midi.new(uart: uart1, usb_out: usb_out)
 current_inputs = [nil, nil, nil, nil, nil, nil, nil, nil, 0, 0, 0, 0]
 current_inputs[9] = dual_button.get_blue_button_input
