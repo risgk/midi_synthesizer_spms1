@@ -1,4 +1,4 @@
-// The main thread part of the scripts of SPMS-1 Web (a trial): "Spms1WebScript" compiles a script, in Ruby, and runs it
+// The main thread part of the scripts of SPMS-1 Web: "Spms1WebScript" compiles a script, in Ruby, and runs it
 // on mruby/c in a Web Worker, for the Script tab of SPMS-1 (type-2) Editor, which loads this file as the tab is opened.
 // "spms1_web_script_build.js" generates "spms1_web_script.js" from this file
 // (with the WebAssembly binaries and the worker embedded, so that it works with "file://" too)

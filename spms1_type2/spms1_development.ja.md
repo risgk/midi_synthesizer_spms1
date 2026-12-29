@@ -234,7 +234,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 ## Ruby のスクリプト
 
-試作です。ユーザーの Ruby のスクリプトを mruby/c か mruby で動かし、シンセを鳴らしたり、MIDI を受け取ったりします。
+ユーザーの Ruby のスクリプトを mruby/c か mruby で動かし、シンセを鳴らしたり、MIDI を受け取ったりします。
 エディタの Script タブと、実機の core 0 で、同じスクリプトが動きます。
 
 - "spms1.ino" の `SPMS1_USE_SCRIPT` でオン (デフォルト) とオフを切り替えます。C++ だけで書くならオフにします。core 0 で動きます。デバッグプリントには
@@ -249,8 +249,11 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
     - スクリプトがすでに使っているピンや、UART MIDI のピンは選べず、例外になります。`SPMS1.new` は、GPIO などより先に書いてください
 - `SPMS1::MIDIIn.new` から、すべての入力の MIDI (クロック、スタート、コンティニュー、ストップも) をスクリプトが受け取り、シンセに渡します。SysEx、NRPN と RPN、チャンネルモードメッセージは、
   いつも直接シンセに届きます。スクリプトが終わった後は、すべて直接届きます。スクリプトが `SPMS1::MIDIIn.new` か `UART.new` を呼ぶまで、ノートオンはシンセに届きません (MIDI を始めないと音が出ません)
-- `UART.new` は UART MIDI を使います。入力はスクリプトだけに生のバイトで届き、書いたものは出力に出ます。
-  USB MIDI は、今までどおりシンセ (または `SPMS1::MIDIIn`) に届きます
+- `UART.new(baudrate: 31_250)` は UART MIDI を使います。入力はスクリプトだけに生のバイトで届き、書いたものは出力に出ます。
+  USB MIDI は、今までどおりシンセ (または `SPMS1::MIDIIn`) に届きます。`baudrate` は 1200 から 115200 までで、
+  PicoRuby と同じく、省くと 9600 です。MIDI には `baudrate: 31_250` と書いてください。スクリプトが終わった後も、速度はそのままです
+- `I2C#read` に書くバイトを添えると (`i2c.read(address, 1, register)`)、PicoRuby と同じく、間に STOP を入れずに続けて読みます (リピーテッドスタート)。
+  STOP が必要かもしれない部品 (Unit 8Angle など) では、`write` と `read` を別々に呼んでください
 - `SPMS1::MIDIIn` と `UART` の使い分け: どちらも UART MIDI を始めるので、片方で足ります
     - `SPMS1::MIDIIn` は SPMS-1 だけのクラスです。USB MIDI と UART MIDI の両方を、1 メッセージずつ `[status, data_1, data_2]` で受け取ります。出力はありません。
       弾いたものを加工したり、何かを加えたりするスクリプトに使います

@@ -1,5 +1,5 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2) Web: runs a script of the user on mruby/c in a Web Worker, beside the synth (a trial)
+ * MIDI Synthesizer SPMS-1 (type-2) Web: runs a script of the user on mruby/c in a Web Worker, beside the synth
  *
  * What spms1_script_mrubyc.c is to the sketch, with the hardware and the synth in JavaScript
  * ("spms1_web_script_worker.js"). The worker takes the inputs from the screen between two calls of script_run, so a
@@ -167,7 +167,7 @@ int spms1_script_audio(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_p
 }
 
 /* Nothing is connected to it: here only its pins */
-int spms1_script_uart_begin(int tx_pin, int rx_pin) { return hw(8, tx_pin, rx_pin, 0); }
+int spms1_script_uart_begin(int tx_pin, int rx_pin, int speed) { return hw(8, tx_pin, rx_pin, 0); }
 
 int spms1_script_gpio_init(int pin, int flags) { return hw(0, pin, flags, 0); }
 int spms1_script_gpio_read(int pin) { return hw(1, pin, 0, 0); }
@@ -177,7 +177,7 @@ int spms1_script_adc_read(int pin) { return hw(4, pin, 0, 0); }
 int spms1_script_pwm_set(int pin, int frequency, int duty) { return hw(5, pin, frequency, duty); }
 int spms1_script_i2c_init(int unit, int frequency, int sda_pin, int scl_pin) { return hw(6, unit, sda_pin, scl_pin); }
 
-int spms1_script_i2c_write(int unit, int address, const uint8_t *data, int size, int timeout_ms) {
+int spms1_script_i2c_write(int unit, int address, const uint8_t *data, int size, int timeout_ms, int nostop) {
   give_way();
   return js_i2c_write(unit, address, data, size);
 }

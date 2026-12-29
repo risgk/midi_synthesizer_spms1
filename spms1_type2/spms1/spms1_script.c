@@ -1,5 +1,5 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2): what the classes of "spms1_script.rb" call, for mruby/c and mruby (a trial, see
+ * MIDI Synthesizer SPMS-1 (type-2): what the classes of "spms1_script.rb" call, for mruby/c and mruby (see
  * spms1_script.h)
  */
 #include "spms1_script_vm.h"
@@ -178,7 +178,7 @@ void spms1_script_midi_write(uint8_t port, uint8_t byte) {
 
 /* tx_pin and rx_pin of UART MIDI (-1 for the usual one): -1 if they cannot be used */
 METHOD(c_midi_open) {
-  if (spms1_script_uart_begin(INT_ARG(1), INT_ARG(2)) < 0) {
+  if (spms1_script_uart_begin(INT_ARG(1), INT_ARG(2), 0) < 0) {
     RETURN_INT(-1);
   }
   s_midi_out = s_midi_in;
@@ -196,9 +196,10 @@ METHOD(c_midi_read) {
   RETURN_INT((int)message);
 }
 
-/* tx_pin, rx_pin (-1 for the usual one), baud rate, which is only that of MIDI */
+/* tx_pin, rx_pin (-1 for the usual one), baud rate */
 METHOD(c_uart_open) {
-  if (INT_ARG(3) != SPMS1_SCRIPT_UART_SPEED || spms1_script_uart_begin(INT_ARG(1), INT_ARG(2)) != 0) {
+  int speed = INT_ARG(3);
+  if (speed < SPMS1_SCRIPT_UART_SPEED_MIN || speed > SPMS1_SCRIPT_UART_SPEED_MAX || spms1_script_uart_begin(INT_ARG(1), INT_ARG(2), speed) != 0) {
     RETURN_INT(-1);
   }
   s_uart_in.out = s_uart_in.in;
@@ -282,12 +283,13 @@ METHOD(c_i2c_init) {
   RETURN_INT(spms1_script_i2c_init(INT_ARG(1), INT_ARG(2), INT_ARG(3), INT_ARG(4)));
 }
 
-/* unit, address, a String of the bytes, timeout in ms */
+/* unit, address, a String of the bytes, timeout in ms, and 1 for no STOP after them (not there in the scripts of version 1) */
 METHOD(c_i2c_write) {
-  if (ARGS() != 4 || !IS_STRING_ARG(3)) {
+  if (ARGS() < 4 || ARGS() > 5 || !IS_STRING_ARG(3)) {
     RAISE_ARGUMENT_ERROR("I2C: wrong arguments");
   }
-  RETURN_INT(spms1_script_i2c_write(INT_ARG(1), INT_ARG(2), STRING_ARG(3), STRING_ARG_SIZE(3), INT_ARG(4)));
+  RETURN_INT(spms1_script_i2c_write(INT_ARG(1), INT_ARG(2), STRING_ARG(3), STRING_ARG_SIZE(3), INT_ARG(4),
+                                    (ARGS() == 5) ? INT_ARG(5) : 0));
 }
 
 /* unit, address, how many bytes, timeout in ms: a String, or nil if it failed */

@@ -1,6 +1,6 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2): the VM of mruby/c that runs a script, or the phrase in Ruby
- * (spms1_phrase.rb), beside the synth (a trial)
+ * (spms1_phrase.rb), beside the synth
  *
  * One VM. sleep_ms sets the time to wake up at and stops the VM there (flag_preemption);
  * spms1_script_run resumes it once that time has come. The times add up from one sleep_ms to the

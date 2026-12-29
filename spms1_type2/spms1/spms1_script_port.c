@@ -133,10 +133,10 @@ int spms1_script_port_crashed(void) {
   return 0;
 }
 
-static void set_uart(int tx_pin, int rx_pin);
+static void set_uart(int tx_pin, int rx_pin, int speed);
 
 void spms1_script_port_init(volatile int8_t *flag_preemption) {
-  set_uart(-1, -1);  /* the script starts it, if it wants it */
+  set_uart(-1, -1, 0);  /* the script starts it, if it wants it */
   s_flag_preemption = flag_preemption;
   s_timer_runs = add_repeating_timer_us(-SLICE_US, give_way, 0, &s_timer);
 }
@@ -247,23 +247,25 @@ int spms1_script_audio(int data_pin, int bclk_pin, int mute_off_pin, int pwm_l_p
 }
 
 /* UART MIDI */
-static void (*s_uart_set)(int tx_pin, int rx_pin) = 0;
+static void (*s_uart_set)(int tx_pin, int rx_pin, int speed) = 0;
 static int s_uart_default_tx_pin = -1;
 static int s_uart_default_rx_pin = -1;
 static int s_uart_tx_pin = -1;  /* -1: it does not run */
 static int s_uart_rx_pin = -1;
+static int s_uart_speed = 0;
 
-void spms1_script_uart_midi(int tx_pin, int rx_pin, void (*set)(int tx_pin, int rx_pin)) {
+void spms1_script_uart_midi(int tx_pin, int rx_pin, void (*set)(int tx_pin, int rx_pin, int speed)) {
   s_uart_default_tx_pin = tx_pin;
   s_uart_default_rx_pin = rx_pin;
   s_uart_set = set;
 }
 
-static void set_uart(int tx_pin, int rx_pin) {
-  if (s_uart_set && (tx_pin != s_uart_tx_pin || rx_pin != s_uart_rx_pin)) {
-    s_uart_set(tx_pin, rx_pin);
+static void set_uart(int tx_pin, int rx_pin, int speed) {
+  if (s_uart_set && (tx_pin != s_uart_tx_pin || rx_pin != s_uart_rx_pin || speed != s_uart_speed)) {
+    s_uart_set(tx_pin, rx_pin, speed);
     s_uart_tx_pin = tx_pin;
     s_uart_rx_pin = rx_pin;
+    s_uart_speed = speed;
   }
 }
 
@@ -271,7 +273,7 @@ static bool uart_can_have(int pin) {
   return (s_uart_tx_pin >= 0 && (pin == s_uart_tx_pin || pin == s_uart_rx_pin)) || is_free(pin);
 }
 
-int spms1_script_uart_begin(int tx_pin, int rx_pin) {
+int spms1_script_uart_begin(int tx_pin, int rx_pin, int speed) {
   if (!s_uart_set) {
     return 1;
   }
@@ -284,7 +286,10 @@ int spms1_script_uart_begin(int tx_pin, int rx_pin) {
   if (tx_pin == rx_pin || !uart_can_have(tx_pin) || !uart_can_have(rx_pin)) {
     return -1;
   }
-  set_uart(tx_pin, rx_pin);
+  if (speed == 0) {
+    speed = s_uart_speed ? s_uart_speed : SPMS1_SCRIPT_UART_SPEED;
+  }
+  set_uart(tx_pin, rx_pin, speed);
   return 0;
 }
 
@@ -298,7 +303,7 @@ void spms1_script_ports_run(void) {
     spms1_script_audio(0, 0, 0, 0, 0, -1);
   }
   if (s_uart_tx_pin < 0) {
-    spms1_script_uart_begin(-1, -1);
+    spms1_script_uart_begin(-1, -1, SPMS1_SCRIPT_UART_SPEED);
   }
 }
 
@@ -308,7 +313,7 @@ void spms1_script_ports_none(void) {
     spms1_script_audio(0, 0, 0, 0, 0, -1);
   }
   if (s_uart_tx_pin >= 0) {
-    spms1_script_uart_begin(s_uart_default_tx_pin, s_uart_default_rx_pin);
+    spms1_script_uart_begin(s_uart_default_tx_pin, s_uart_default_rx_pin, SPMS1_SCRIPT_UART_SPEED);
   }
 }
 
@@ -424,11 +429,11 @@ int spms1_script_i2c_init(int unit, int frequency, int sda_pin, int scl_pin) {
   return 0;
 }
 
-int spms1_script_i2c_write(int unit, int address, const uint8_t *data, int size, int timeout_ms) {
+int spms1_script_i2c_write(int unit, int address, const uint8_t *data, int size, int timeout_ms, int nostop) {
   if (size == 0) {
     return 0;
   }
-  return i2c_write_timeout_us(unit ? i2c1 : i2c0, (uint8_t)address, data, (size_t)size, false, (uint)timeout_ms * 1000);
+  return i2c_write_timeout_us(unit ? i2c1 : i2c0, (uint8_t)address, data, (size_t)size, nostop != 0, (uint)timeout_ms * 1000);
 }
 
 int spms1_script_i2c_read(int unit, int address, uint8_t *data, int size, int timeout_ms) {

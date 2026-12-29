@@ -1,6 +1,6 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2): what plays beside the synth, a program of core 0 that plays it by its
- * API (spms1_synth.h) as one more MIDI input (a trial)
+ * API (spms1_synth.h) as one more MIDI input
  *
  * The same phrase in C and in Ruby, one of which is built:
  *   SPMS1_SCRIPT_VM_NONE    in C, spms1_phrase_c.c

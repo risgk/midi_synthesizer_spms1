@@ -1,5 +1,5 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2): a script sent over MIDI by the editor, kept in the flash, and run (a trial)
+ * MIDI Synthesizer SPMS-1 (type-2): a script sent over MIDI by the editor, kept in the flash, and run
  *
  * SysEx, F0 7D 53 31, the channel (not looked at), a command, its data, F7; 21 bits are 3 bytes, and 35 bits 5, the
  * lowest 7 bits first:

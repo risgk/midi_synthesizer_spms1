@@ -12,7 +12,7 @@ SPMS-1 (type-2) Editor ("spms1_editor.html")
     - The WebAssembly binary (about 440 KB) and the AudioWorkletProcessor are embedded, so that it works
       both on a Web server (e.g. GitHub Pages) and with a local file ("file://")
     - Without this file, the editor works without SPMS-1 Web (MIDI Out to the devices only)
-- "spms1_web_script.js" (in the parent folder too): the compiler (mrbc of mruby) and the VM (mruby/c) of the Script tab of the editor, a trial (see
+- "spms1_web_script.js" (in the parent folder too): the compiler (mrbc of mruby) and the VM (mruby/c) of the Script tab of the editor (see
   "Scripts in Ruby" in "../spms1_development.md"). Without this file, the tab cannot run a script
 
 

@@ -6,7 +6,7 @@ TRANSPOSE = 0
 synth = SPMS1.new
 # synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
 # synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
-midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new(baudrate: 31_250), as in PicoRuby, gives the bytes of UART
 
 loop do
   while message = midi_in.read

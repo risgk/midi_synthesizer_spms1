@@ -1,5 +1,5 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2): what a script of the user, in Ruby, has beside class SPMS1 (a trial):
+ * MIDI Synthesizer SPMS-1 (type-2): what a script of the user, in Ruby, has beside class SPMS1:
  * the hardware of the board, by GPIO, ADC, PWM and I2C, named after those of PicoRuby. The classes are in Ruby,
  * "spms1_script.rb", compiled with the script; here is what they call.
  */
@@ -37,12 +37,15 @@ int spms1_script_midi_has_room(uint8_t port);
 /* UART MIDI for the script: while a script runs, it is SPMS1::MIDIIn.new or UART.new that starts it, on the pins that they tell, or on those of
    the sketch (-1); without a script, spms1_script_ports_run does, on those of the sketch.
    From UART.new on, its bytes go to the script alone, as they are, and those that the script writes go to its output, which the sketch
-   takes from _out. _begin gives 0; 1 if the sketch has no UART MIDI; or -1 if a pin is not free. */
+   takes from _out. The speed is that of MIDI, but for a script that tells another one:
+   it is kept once the script has ended too. _begin (speed: 0 for the one that it has) gives 0; 1 if the sketch has no UART MIDI; or -1 if a pin is not free. */
 #define SPMS1_SCRIPT_UART_SPEED (31250)
+#define SPMS1_SCRIPT_UART_SPEED_MIN (1200)
+#define SPMS1_SCRIPT_UART_SPEED_MAX (115200)
 #define SPMS1_SCRIPT_UART_SIZE (256)  /* a power of 2 */
 extern volatile int8_t g_spms1_script_uart_open;
-void spms1_script_uart_midi(int tx_pin, int rx_pin, void (*set)(int tx_pin, int rx_pin));  /* set starts it, or with -1 ends it */
-int spms1_script_uart_begin(int tx_pin, int rx_pin);
+void spms1_script_uart_midi(int tx_pin, int rx_pin, void (*set)(int tx_pin, int rx_pin, int speed));  /* set starts it, or with -1 ends it */
+int spms1_script_uart_begin(int tx_pin, int rx_pin, int speed);
 int spms1_script_uart_out(void);  /* a byte, or -1 */
 void spms1_script_midi_hold(void);    /* as the script starts: Note On does not go to the synth until SPMS1::MIDIIn.new or UART.new */
 void spms1_script_midi_let_go(void);  /* as the script ends */
@@ -58,7 +61,7 @@ void spms1_script_ports_none(void);  /* there is no script: the audio and UART M
 /* A script sent over MIDI (spms1_script_loader.c), on the device only. The version goes up with what the scripts can call: a
    script that needs a later one is refused. The bytes of an input go to _write, and what is to be sent back comes from _read, a
    whole message; _run does what takes time, and gives 0 when there is nothing to wait for before the script is run. */
-#define SPMS1_SCRIPT_VERSION (1)
+#define SPMS1_SCRIPT_VERSION (2)
 void spms1_script_loader_write(uint8_t port, uint8_t byte);
 uint32_t spms1_script_loader_read(uint8_t port, uint8_t *data, uint32_t size);
 int spms1_script_loader_run(uint32_t now_us);
@@ -79,7 +82,7 @@ int spms1_script_adc_init(int pin);
 int spms1_script_adc_read(int pin);              /* 0 to 4095 */
 int spms1_script_pwm_set(int pin, int frequency, int duty);  /* in Hz, and in 0.01% */
 int spms1_script_i2c_init(int unit, int frequency, int sda_pin, int scl_pin);  /* a pin: -1 for the usual one */
-int spms1_script_i2c_write(int unit, int address, const uint8_t *data, int size, int timeout_ms);
+int spms1_script_i2c_write(int unit, int address, const uint8_t *data, int size, int timeout_ms, int nostop);
 int spms1_script_i2c_read(int unit, int address, uint8_t *data, int size, int timeout_ms);
 
 #ifdef __cplusplus

@@ -75,12 +75,12 @@ class SPMS1_UartMidi {
   int        m_rx_pin = -1;
 
 public:
-  void begin(int tx_pin, int rx_pin) {
+  void begin(int tx_pin, int rx_pin, int speed) {
     end();
     m_tx_pin = tx_pin;
     m_rx_pin = rx_pin;
     m_serial = new SerialPIO(tx_pin, rx_pin, 256);  // FIFO: 256 bytes, to absorb bursts
-    m_serial->begin(SPMS1_UART_MIDI_SPEED);
+    m_serial->begin(speed);
     gpio_pull_up(rx_pin);  // After the begin, which leaves the RX pin without pulls
   }
 
@@ -227,11 +227,11 @@ void setup() {
 #if defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
   static_assert(SPMS1_UART_MIDI_SPEED == SPMS1_SCRIPT_UART_SPEED, "a script takes it for that of MIDI");
   // Started by SPMS1::MIDIIn.new or UART.new of the script, or without a script, by loop() on these pins
-  spms1_script_uart_midi(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, [](int tx_pin, int rx_pin) {
-    if (tx_pin >= 0) { SPMS1_UART_MIDI_SERIAL.begin(tx_pin, rx_pin); } else { SPMS1_UART_MIDI_SERIAL.end(); }
+  spms1_script_uart_midi(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, [](int tx_pin, int rx_pin, int speed) {
+    if (tx_pin >= 0) { SPMS1_UART_MIDI_SERIAL.begin(tx_pin, rx_pin, speed); } else { SPMS1_UART_MIDI_SERIAL.end(); }
   });
 #else  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
-  SPMS1_UART_MIDI_SERIAL.begin(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN);
+  SPMS1_UART_MIDI_SERIAL.begin(SPMS1_UART_MIDI_TX_PIN, SPMS1_UART_MIDI_RX_PIN, SPMS1_UART_MIDI_SPEED);
 #endif  // defined(SPMS1_USE_SCRIPT) && defined(SPMS1_SCRIPT)
 #endif  // defined(SPMS1_USE_UART_MIDI)
 

@@ -1,4 +1,4 @@
-# MIDI Synthesizer SPMS-1 (type-2): the hardware of the board for a script of the user (a trial), compiled with it after
+# MIDI Synthesizer SPMS-1 (type-2): the hardware of the board for a script of the user, compiled with it after
 # class SPMS1 (picoruby-spms1_type2/mrblib/spms1.rb). The names are those of PicoRuby, for what is used the most; the methods
 # with "_" are in spms1_script.c.
 
@@ -37,10 +37,11 @@ class SPMS1
   end
 end
 
-# UART MIDI, as it is: from UART.new on, its input goes to this alone, not to the synth nor to SPMS1::MIDIIn. USB MIDI is not in it
+# UART MIDI, as it is: from UART.new on, its input goes to this alone, not to the synth nor to SPMS1::MIDIIn. USB MIDI is not in it.
+# The baud rate is 1200 to 115200, and 9600 when it is left out, as in PicoRuby: MIDI needs 31250
 class UART
-  def initialize(unit: nil, txd_pin: -1, rxd_pin: -1, baudrate: 31250)
-    raise ArgumentError, "UART: the pins cannot be used, or not at 31250" if _uart_open(txd_pin, rxd_pin, baudrate) < 0
+  def initialize(unit: nil, txd_pin: -1, rxd_pin: -1, baudrate: 9600)
+    raise ArgumentError, "UART: the pins or the baud rate cannot be used" if _uart_open(txd_pin, rxd_pin, baudrate) < 0
   end
 
   def write(data)
@@ -153,12 +154,12 @@ class PWM
     @pin = pin
     @frequency = frequency
     @duty = duty
-    raise ArgumentError, "PWM: GP#{pin} cannot be used" if update < 0
+    raise ArgumentError, "PWM: GP#{pin} cannot be used" if _update < 0
   end
 
   def frequency(value)
     @frequency = value
-    update
+    _update
     value
   end
 
@@ -168,11 +169,11 @@ class PWM
 
   def duty(value)
     @duty = value
-    update
+    _update
     value
   end
 
-  def update
+  def _update
     _pwm_set(@pin, @frequency.to_i, (@duty * 100).to_i)
   end
 end
@@ -188,19 +189,19 @@ class I2C
 
   # Integers, Strings and Arrays of Integers
   def write(address, *outputs, timeout: @timeout)
-    data = bytes_of(outputs)
-    raise IOError, "I2C write failed" if _i2c_write(@unit, address, data, timeout) < 0
-    data.size
+    _write(address, outputs, timeout, 0)
   end
 
+  # With outputs, it writes them first, and reads on without a STOP between (a repeated START). For a part that needs the STOP,
+  # call write, and then read without outputs
   def read(address, size, *outputs, timeout: @timeout)
-    write(address, *outputs, timeout: timeout) if outputs.size > 0
+    _write(address, outputs, timeout, 1) if outputs.size > 0
     data = _i2c_read(@unit, address, size, timeout)
     raise IOError, "I2C read failed" unless data
     data
   end
 
-  def bytes_of(outputs)
+  def _write(address, outputs, timeout, nostop)
     data = ""
     outputs.each do |output|
       if output.is_a?(Array)
@@ -209,6 +210,7 @@ class I2C
         data << (output.is_a?(Integer) ? (output & 0xFF).chr : output)
       end
     end
-    data
+    raise IOError, "I2C write failed" if _i2c_write(@unit, address, data, timeout, nostop) < 0
+    data.size
   end
 end

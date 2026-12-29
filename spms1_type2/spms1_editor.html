@@ -6814,7 +6814,7 @@
 
   // ---- Script --------------------------------------------------------------------------------
 
-  // A script of the user, in Ruby, that plays the synth (a trial): compiled and run in the browser by
+  // A script of the user, in Ruby, that plays the synth: compiled and run in the browser by
   // "spms1_web_script.js", which is loaded as the tab is opened first. Its MIDI is taken as that of MIDI In is.
   // The hardware that it asks for (GPIO, ADC, PWM, and Unit 8Angle and Unit ByteSwitch by I2C) shows up under Devices.
   const SCRIPT_KEY = 'spms1-type2-editor-script';
@@ -6829,7 +6829,7 @@ TRANSPOSE = 0
 synth = SPMS1.new
 # synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
 # synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
-midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new(baudrate: 31_250), as in PicoRuby, gives the bytes of UART
 
 loop do
   while message = midi_in.read
@@ -6848,7 +6848,7 @@ NOTES = [48, 55, 60, 64, 67, 64, 60, 55]  # C3, G3, C4, E4, G4, E4, C4, G3
 synth = SPMS1.new
 # synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
 # synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
-midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new(baudrate: 31_250), as in PicoRuby, gives the bytes of UART
 
 # Waits, and passes the MIDI on to the synth meanwhile
 def wait_ms(ms, midi_in, synth)
@@ -6878,7 +6878,7 @@ STEP_MS = 125
 synth = SPMS1.new
 # synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
 # synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
-midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new(baudrate: 31_250), as in PicoRuby, gives the bytes of UART
 held    = []
 index   = 0
 
@@ -6913,11 +6913,11 @@ end
     ['Knob, Button and LED', `# The knob turns the cutoff, the button plays a note, and the LED shows it
 # On Grove Shield for Pi Pico: the knob on A0, the button (Unit Dual Button, blue) on D18; the LED is the one on the board
 # These two start the audio and the MIDI: without them, there is no sound
-# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio (on D20 of Grove Shield)
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
 synth = SPMS1.new
 # synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
-# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
-midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)  # On D20 of Grove Shield: 20 and 21
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new(baudrate: 31_250), as in PicoRuby, gives the bytes of UART
 
 knob   = ADC.new(26)
 button = GPIO.new(18, GPIO::IN | GPIO::PULL_UP)  # 0 while it is pressed
@@ -6954,7 +6954,7 @@ end
 synth = SPMS1.new
 # synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
 # synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)
-midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new(baudrate: 31_250), as in PicoRuby, gives the bytes of UART
 led     = PWM.new(25, frequency: 1000, duty: 0)
 
 # Waits, and passes the MIDI on to the synth meanwhile
@@ -6987,11 +6987,11 @@ BYTE_SWITCH = 0x46
 SCALE       = [0, 2, 4, 7, 9]  # C, D, E, G, A
 
 # These two start the audio and the MIDI: without them, there is no sound
-# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio (on D20 of Grove Shield)
+# The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
 synth = SPMS1.new
 # synth = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
-# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
-midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new, as in PicoRuby, gives the bytes of UART
+# synth = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)  # On D20 of Grove Shield: 20 and 21
+midi_in = SPMS1::MIDIIn.new  # USB and UART MIDI, message by message. UART.new(baudrate: 31_250), as in PicoRuby, gives the bytes of UART
 i2c     = I2C.new(unit: :RP2040_I2C1, frequency: 400_000, sda_pin: 6, scl_pin: 7, timeout: 2)
 
 # Again until it succeeds: the units take a while to start after the power-on
@@ -7000,6 +7000,12 @@ def try_i2c
 rescue IOError
   sleep_ms 10
   retry
+end
+
+# Apart, for a STOP between the two
+def read_register(i2c, address, register)
+  try_i2c { i2c.write(address, register) }
+  try_i2c { i2c.read(address, 1).getbyte(0) }
 end
 
 # Waits, and passes the MIDI on to the synth meanwhile
@@ -7017,14 +7023,14 @@ puts "The switch of Unit 8Angle starts and stops it"
 step = 0
 
 loop do
-  if try_i2c { i2c.read(ANGLE8, 1, 0x20).getbyte(0) } == 0
+  if read_register(i2c, ANGLE8, 0x20) == 0
     step = 0
     wait_ms(10, midi_in, synth)
     next
   end
 
-  knob     = 255 - try_i2c { i2c.read(ANGLE8, 1, 0x10 + step).getbyte(0) }  # it reads 255 to 0
-  switches = try_i2c { i2c.read(BYTE_SWITCH, 1, 0x00).getbyte(0) }
+  knob     = 255 - read_register(i2c, ANGLE8, 0x10 + step)  # it reads 255 to 0
+  switches = read_register(i2c, BYTE_SWITCH, 0x00)
   on       = switches[step] == 1
   degree   = knob * 15 / 256
   note     = 36 + degree / 5 * 12 + SCALE[degree % 5]
@@ -7707,10 +7713,10 @@ end
 # setup
 dual_button = M5UnitDualButton.new(gpio_blue_button: 18, gpio_red_button: 19)
 uart1 = UART.new(unit: :RP2040_UART1, txd_pin: 4, rxd_pin: 5, baudrate: 31_250)
-# [SPMS-1] The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio (on D20 of Grove Shield)
+# [SPMS-1] The audio output, one of the three: that of the UF2 file (I2S or PWM audio), I2S, or PWM audio
 usb_out = SPMS1.new  # [SPMS-1] in place of USB CDC MIDI Out: it takes the same bytes as UART1
 # usb_out = SPMS1.new(audio: :i2s, data_pin: 9, bclk_pin: 10, mute_off_pin: 22)  # LRCLK is GP11
-# usb_out = SPMS1.new(audio: :pwm, pwm_l_pin: 20, pwm_r_pin: 21)
+# usb_out = SPMS1.new(audio: :pwm, pwm_l_pin: 28, pwm_r_pin: 27)  # On D20 of Grove Shield: 20 and 21
 midi = Midi.new(uart: uart1, usb_out: usb_out)
 current_inputs = [nil, nil, nil, nil, nil, nil, nil, nil, 0, 0, 0, 0]
 current_inputs[9] = dual_button.get_blue_button_input
@@ -7839,7 +7845,7 @@ end
     scriptEl('status').textContent = 'Loading...';
     scriptRuntime = new Promise((resolve, reject) => {
       const element = document.createElement('script');
-      element.src = 'spms1_web_script.js?v=2bc7a633';
+      element.src = 'spms1_web_script.js?v=86ce78aa';
       element.onload = () => {
         scriptEl('status').textContent = '';
         resolve(window.Spms1WebScript);
@@ -8168,7 +8174,7 @@ end
   }
 
   // The script of the device: SysEx to "spms1_script_loader.c" of the sketch, which answers each
-  const SCRIPT_VERSION = 1;            // What the scripts of this editor can call: SPMS1_SCRIPT_VERSION
+  const SCRIPT_VERSION = 2;            // What the scripts of this editor can call: SPMS1_SCRIPT_VERSION
   const SCRIPT_BEGIN = 0x10, SCRIPT_DATA = 0x11, SCRIPT_END = 0x12, SCRIPT_CLEAR = 0x13, SCRIPT_QUERY = 0x14, SCRIPT_ANSWER = 0x18;
   const SCRIPT_PART_SIZE = 56;
   const SCRIPT_RESULTS = ['', 'a part is missing', 'the script is too large', 'it did not arrive right', 'the script needs a newer version of the device',

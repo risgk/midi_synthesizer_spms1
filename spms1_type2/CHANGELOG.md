@@ -5,6 +5,13 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - Unreleased:
+    - Not compatible, for scripts: `UART.new` without `baudrate` is at 9600, as in PicoRuby (31250 before): MIDI needs
+      `UART.new(baudrate: 31_250)`
+    - **Scripts in Ruby are not a trial any more**. The names and the arguments are those of v0.18.0
+        - `UART.new` takes a `baudrate` of 1200 to 115200 (31250 only before)
+        - `I2C#read` with bytes to write first has no STOP between the two, as in PicoRuby. Call `write` and then `read` for a part that needs it
+        - `PWM#update` and `I2C#bytes_of`, for use inside alone, are gone
+        - The editor sends scripts to a device of this version or later: update the device too. The script kept in it runs on
     - The example "8Angle and ByteSwitch" of the Script tab starts and stops with the switch of Unit 8Angle
 - v0.18.0 (2026-12-28):
     - **Scripts in Ruby (trial)**: a script plays the synth, in the browser or on the device (see "Scripts in Ruby" in spms1_development.md)

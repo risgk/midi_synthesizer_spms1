@@ -1,6 +1,6 @@
 /*
  * MIDI Synthesizer SPMS-1 (type-2): the VM of mruby that runs a script, or the phrase in Ruby
- * (spms1_phrase.rb), beside the synth (a trial)
+ * (spms1_phrase.rb), beside the synth
  *
  * The script is a task of mruby-task, which stops between two instructions once mrb->task.switching is
  * set: sleep_ms sets it, with the time to wake up at, and spms1_script_run goes on with the task once that

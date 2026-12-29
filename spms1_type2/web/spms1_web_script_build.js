@@ -1,4 +1,4 @@
-// Builds the scripts of SPMS-1 Web (a trial): "spms1_web_script.js" for the Script tab of "spms1_editor.html", with mrbc of
+// Builds the scripts of SPMS-1 Web: "spms1_web_script.js" for the Script tab of "spms1_editor.html", with mrbc of
 // mruby (the compiler) and mruby/c (the VM) in WebAssembly
 //
 //   MRUBY=<mruby folder> node spms1_web_script_build.js

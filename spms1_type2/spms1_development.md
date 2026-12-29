@@ -238,7 +238,7 @@ the others. The same phrase in three ways, one of which is built; the output is 
 
 ## Scripts in Ruby
 
-A trial: a script in Ruby of the user, on mruby/c or mruby, that plays the synth and takes the MIDI, in the Script tab of the editor and, the same
+A script in Ruby of the user, on mruby/c or mruby, plays the synth and takes the MIDI, in the Script tab of the editor and, the same
 script, on core 0 of the device.
 
 - `SPMS1_USE_SCRIPT` in "spms1.ino" turns it on (the default) or off, for a program in C++ alone. It runs on core 0; Debug Print adds `script`, 0 while it runs, and
@@ -254,8 +254,11 @@ script, on core 0 of the device.
 - `SPMS1::MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
   messages still go to the synth by themselves, and so does everything once the script has ended. Until a script calls `SPMS1::MIDIIn.new` or `UART.new`, Note On
   does not go to the synth: there is no sound without starting the MIDI
-- `UART.new` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
-  USB MIDI still goes to the synth (or to `SPMS1::MIDIIn`)
+- `UART.new(baudrate: 31_250)` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
+  USB MIDI still goes to the synth (or to `SPMS1::MIDIIn`). `baudrate` is from 1200 to 115200, and 9600
+  without it, as in PicoRuby: MIDI needs `baudrate: 31_250`. It stays once the script has ended
+- `I2C#read` with bytes to write first, `i2c.read(address, 1, register)`, has no STOP between the two (a repeated START), as in PicoRuby. For a part that needs
+  the STOP, as Unit 8Angle may, call `write` and then `read`
 - Which of the two: either starts UART MIDI, and one is enough
     - `SPMS1::MIDIIn`, which only SPMS-1 has, takes both USB MIDI and UART MIDI, a message at a time as `[status, data_1, data_2]`. It has no output. For a script that
       changes what is played, or adds to it

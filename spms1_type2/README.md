@@ -278,7 +278,7 @@ its programs #0-7, which Program Change #0-7 puts back.
       Otherwise the synth takes the editor's when a device is chosen in "MIDI Out", or by Send Patch, in place of its own
     - The side panels (Patch, Run Order, Export) fold to their headings with a click, each remembered;
       with all three folded, the canvas takes the width they leave
-    - Its Script tab (a trial) runs a script in Ruby that plays the synth, in the browser or sent to the device ("Send to Device"), from the
+    - Its Script tab runs a script in Ruby that plays the synth, in the browser or sent to the device ("Send to Device"), from the
       examples or of your own; see [Scripts in Ruby](./spms1_development.md#scripts-in-ruby)
 - SPMS-1 (type-2) Web (SPMS-1 Web for short): the synth itself, built into the editor ("spms1_web_synth.js")
     - Select "SPMS-1 Web (Built-in)" in "MIDI Out", and play the soft keyboard (or a MIDI keyboard in "MIDI In")

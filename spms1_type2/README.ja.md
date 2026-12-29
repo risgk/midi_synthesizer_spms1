@@ -268,7 +268,7 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       それ以外では、"MIDI Out" でデバイスを選んだときや Send Patch で、エディタのパッチがシンセのパッチに置き換わります
     - サイドパネル (Patch、Run Order、Export) は見出しのクリックで畳め、それぞれの状態を覚えておきます。
       3 つとも畳むと、空いた幅まで配線図が広がります
-    - Script タブ (試作) では、シンセを演奏する Ruby のスクリプトを、ブラウザで動かすか、デバイスに送って ("Send to Device") 動かします。例を選ぶか、
+    - Script タブでは、シンセを演奏する Ruby のスクリプトを、ブラウザで動かすか、デバイスに送って ("Send to Device") 動かします。例を選ぶか、
       自分で書きます。[Ruby のスクリプト](./spms1_development.ja.md#ruby-のスクリプト) を参照してください
 - SPMS-1 (type-2) Web (略して SPMS-1 Web): エディタに組み込まれたシンセサイザー本体 ("spms1_web_synth.js")
     - "MIDI Out" で "SPMS-1 Web (Built-in)" を選び、ソフトウェア鍵盤 (または "MIDI In" の MIDI キーボード) で演奏します
