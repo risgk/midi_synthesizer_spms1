@@ -110,7 +110,7 @@ jobs:
           pip install -q unicorn==2.1.4 capstone==5.0.9 pyelftools==0.33 numpy
           python3 sim_load/spms1_load_estimate.py build/pico_sdk/spms1_pico_sdk.elf --buffers 20 --skip 6 --check sim_load/reference_i2s.txt
 
-  # The gem of PicoRuby and FemtoRuby ("picoruby-spms1_type2", a trial), in R2P2 for Pico 2: only to see that it builds. The
+  # The gem of PicoRuby and FemtoRuby ("picoruby-spms1_type2"), in R2P2 for Pico 2: only to see that it builds. The
   # commit job does not wait for it
   picoruby-gem:
     runs-on: ubuntu-latest

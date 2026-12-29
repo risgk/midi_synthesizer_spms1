@@ -1,5 +1,5 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2): the synth as a part of another program (a trial)
+ * MIDI Synthesizer SPMS-1 (type-2): the synth as a part of another program
  *
  * The synth runs by itself on core 1, and everything it does is asked for in MIDI, as bytes: notes,
  * CCs, a patch (NRPN or SysEx), Program Change, Save. Core 0 is the program's, in C, C++ or Ruby

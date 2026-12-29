@@ -1,6 +1,6 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2): class SPMS1 for mruby and mruby/c, the API of the synth (spms1_synth.h) to Ruby (a
- * trial). The class itself is in Ruby, "../picoruby-spms1_type2/mrblib/spms1.rb"; here are the methods it calls.
+ * MIDI Synthesizer SPMS-1 (type-2): class SPMS1 for mruby and mruby/c, the API of the synth (spms1_synth.h) to
+ * Ruby. The class itself is in Ruby, "../picoruby-spms1_type2/mrblib/spms1.rb"; here are the methods it calls.
  *
  * Built for the scripts and the phrase in Ruby (spms1_script_vm.h), or into the gem, whose "src/spms1.c" includes this file with
  * SPMS1_GEM defined: for mruby (and PicoRuby, whose VM it is), or with SPMS1_MRUBYC defined for mruby/c (or in

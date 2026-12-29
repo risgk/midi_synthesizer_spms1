@@ -3,7 +3,7 @@ picoruby-spms1_type2
 
 [日本語](README.ja.md)
 
-SPMS-1 (type-2) as a gem of [PicoRuby](https://github.com/picoruby/picoruby), a trial: the synth runs on core 1 of
+SPMS-1 (type-2) as a gem of [PicoRuby](https://github.com/picoruby/picoruby): the synth runs on core 1 of
 Raspberry Pi Pico 2, under R2P2 of PicoRuby or FemtoRuby, and a Ruby script on core 0 plays it by MIDI.
 
     require 'spms1_type2'

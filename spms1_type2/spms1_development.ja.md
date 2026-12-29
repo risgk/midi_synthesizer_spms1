@@ -160,7 +160,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 ## API
 
-"spms1/spms1_synth.h" は、このシンセを別のプログラムの部品として使うためのものです (試作)。`spms1_start` が core 1 で
+"spms1/spms1_synth.h" は、このシンセを別のプログラムの部品として使うためのものです。`spms1_start` が core 1 で
 シンセを始め、`spms1_midi_write` が MIDI のバイトを送り、core 0 のループから頻繁に呼ぶ `spms1_task` が Save をフラッシュに
 書き込みます。シンセへの指示はすべて MIDI なので、必要なのはこの 3 つだけです。`spms1_midi_read` はシンセが送り返すもの (Dump)、`spms1_get_status` はデバッグプリントに出る値を返します。
 
@@ -169,7 +169,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 - Ruby のプログラムには、PicoRuby の UART と同じ形の `write` を持つクラス `SPMS1` (gem の "picoruby-spms1_type2/mrblib/spms1.rb") があります。
   それが呼ぶ関数は "spms1/spms1_synth_ruby.c" (mruby と mruby/c) で、gem とスケッチで共通です。"picoruby-spms1_type2/example/midibase.rb" を足すと
   picoruby-midibase の出力先になります
-- "picoruby-spms1_type2" は、シンセを PicoRuby と FemtoRuby (R2P2) の gem にしたもの (試作) で、Pico SDK の上の mruby と mruby/c でも使えます ("picoruby-spms1_type2/README.ja.md" を参照)
+- "picoruby-spms1_type2" は、シンセを PicoRuby と FemtoRuby (R2P2) の gem にしたもので、Pico SDK の上の mruby と mruby/c でも使えます ("picoruby-spms1_type2/README.ja.md" を参照)
 - 自分でフラッシュに書き込むプログラムは、`spms1_flash_begin` と `spms1_flash_end` の間で書き込みます。その間、シンセは
   RAM にあるものだけで動き、MIDI は待ちます
 - Arduino なしで、Pico SDK だけでもビルドできます。"pico_sdk/CMakeLists.txt" が、"spms1_synth.cpp" を "pico_sdk/main.c"
@@ -184,7 +184,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 
 ## C か Ruby のフレーズ
 
-フレーズを演奏する、API を使うプログラムの試作です。MIDI を 1 つのポートとして送り、他の MIDI と
+フレーズを演奏する、API を使うテスト用のプログラムです。MIDI を 1 つのポートとして送り、他の MIDI と
 マージされます。同じフレーズを 3 通りで用意し、そのうち 1 つをビルドします。出力はビット単位で同じです:
 
 | `SPMS1_SCRIPT_VM` | `SPMS1_SCRIPT_VM` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |

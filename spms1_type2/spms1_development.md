@@ -167,7 +167,7 @@ device, and the same in sim_spinel, sim_render and SPMS-1 Web. The host only pas
 
 ## API
 
-"spms1/spms1_synth.h" is the synth as a part of another program, a trial: `spms1_start` starts it on core 1,
+"spms1/spms1_synth.h" is the synth as a part of another program: `spms1_start` starts it on core 1,
 `spms1_midi_write` sends it MIDI bytes, and `spms1_task`, called often from core 0's loop, writes a Save to the flash.
 That is all a program needs, as everything the synth does is asked for in MIDI. `spms1_midi_read` gives what it sends back (a Dump), and `spms1_get_status` what Debug Print shows.
 
@@ -176,7 +176,7 @@ That is all a program needs, as everything the synth does is asked for in MIDI. 
 - For a program in Ruby, the class `SPMS1` of the gem, "picoruby-spms1_type2/mrblib/spms1.rb", has `write` as that of PicoRuby's UART,
   and "spms1/spms1_synth_ruby.c" is what it calls, for mruby and mruby/c, in the gem and the sketch alike.
   "picoruby-spms1_type2/example/midibase.rb" makes it a sink of picoruby-midibase
-- "picoruby-spms1_type2" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), and for mruby and mruby/c on the Pico SDK, a trial (see "picoruby-spms1_type2/README.md")
+- "picoruby-spms1_type2" is the synth as a gem of PicoRuby and FemtoRuby (R2P2), and for mruby and mruby/c on the Pico SDK (see "picoruby-spms1_type2/README.md")
 - A program that writes the flash itself does it between `spms1_flash_begin` and `spms1_flash_end`: the synth then keeps
   to what is in RAM, and the MIDI waits
 - Without Arduino, on the Pico SDK alone, "pico_sdk/CMakeLists.txt" builds "spms1_synth.cpp" with "pico_sdk/main.c", a
@@ -190,7 +190,7 @@ That is all a program needs, as everything the synth does is asked for in MIDI. 
 
 ## Phrase in C or Ruby
 
-A phrase, a trial of a program on the API: it sends MIDI as one more port, merged with
+A phrase, a program on the API for tests: it sends MIDI as one more port, merged with
 the others. The same phrase in three ways, one of which is built; the output is the same to the bit:
 
 | `SPMS1_SCRIPT_VM` | `SPMS1_SCRIPT_VM` | File | Flash | RAM | A note, on or off |

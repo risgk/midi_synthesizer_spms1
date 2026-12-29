@@ -1,5 +1,5 @@
 /*
- * MIDI Synthesizer SPMS-1 (type-2): the phrase of spms1_phrase.rb, in C (a trial)
+ * MIDI Synthesizer SPMS-1 (type-2): the phrase of spms1_phrase.rb, in C, for tests
  */
 #include "spms1_script_vm.h"
 

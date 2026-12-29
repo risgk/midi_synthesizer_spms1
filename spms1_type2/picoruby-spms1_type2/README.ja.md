@@ -3,7 +3,7 @@ picoruby-spms1_type2
 
 [English](README.md)
 
-SPMS-1 (type-2) を [PicoRuby](https://github.com/picoruby/picoruby) の gem にしたもの(試作)です。Raspberry Pi Pico 2 の
+SPMS-1 (type-2) を [PicoRuby](https://github.com/picoruby/picoruby) の gem にしたものです。Raspberry Pi Pico 2 の
 core 1 でシンセが動き、R2P2(PicoRuby または FemtoRuby)の Ruby スクリプトが core 0 から MIDI で鳴らします。
 
     require 'spms1_type2'

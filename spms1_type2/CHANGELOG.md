@@ -13,6 +13,7 @@ revised.
         - `PWM#update` and `I2C#bytes_of`, for use inside alone, are gone
         - The editor sends scripts to a device of this version or later: update the device too. The script kept in it runs on
     - The example "8Angle and ByteSwitch" of the Script tab starts and stops with the switch of Unit 8Angle
+    - **The synth in other programs is not a trial any more**: the API ("spms1_synth.h") and the gem ("picoruby-spms1_type2"), as in v0.18.0
 - v0.18.0 (2026-12-28):
     - **Scripts in Ruby (trial)**: a script plays the synth, in the browser or on the device (see "Scripts in Ruby" in spms1_development.md)
         - The Script tab of the editor compiles a script and runs it with SPMS-1 Web, with knobs, buttons and LEDs on the screen. Among its
