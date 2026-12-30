@@ -582,7 +582,7 @@ Level 1 が 1.0 のまま 6 dB 強く駆動していました）。そのため�
 | 26 | General 1 Neg | | 57 | Osc 1 Output Saw ± | | 88 | Delay 1 Output Wet R ± |
 | 27 | General 1 Mid | | 58 | Osc 1 Output Pulse ± | | 89 | LFO 1 Output S&H ± |
 | 28 | General 1 Pos | | 59 | Osc 1 Output Sub ± | | 90 | LFO 1 Output Square Pos |
-| 29 | General 2 | | 60 | Osc 2 Output ± | | 91 | LFO 1 Output Square Neg |
+| 29 | General 2 | | 60 | Osc 2 Output ± | | 91 | LFO 1 Output Square Pos Inv |
 | 30 | General 2 Rev | | 61 | Osc 2 Output Saw ± | |  |  |
 
 <!-- patch_gen end -->
@@ -692,7 +692,7 @@ Out として出力します。三角波は角を PolyBLAMP で、矩形波は�
 レートの上端 130.8 Hz（C3）でも、矩形波の折り返しは信号に対して -43 dB です（220 Hz では -41 dB、丸めなしでは -24 dB）。矩形波は
 三角波が 0 より上のあいだ 0.5、下のあいだ -0.5 で、0 を横切るところで切り替わるので、どちらも 0 を中心に揺れます。
 Out Square Pos は同じ矩形波を 1.0 と 0.0 に上げたもので、ゲートとして、またオシレータのピッチではノートから上への
-トリルとして働きます。Out Square Neg はその反転で、0.0 と -1.0 です（下へのトリル）。LFO 1 Wave（CC#33）は Out を直線で
+トリルとして働きます。Out Square Pos Inv はその反転で、0.0 と -1.0 です（下へのトリル）。LFO 1 Wave（CC#33）は Out を直線で
 クロスフェードし、起動時の 0.0（値 4）では三角波、1.0（値 124）では矩形波です。Level と同じくスムージングし、
 途中でも揺れの中心は 0 のままです。デフォルトのパッチがつないでいるのは Out なので、Wave を
 上げるまでは三角波です。

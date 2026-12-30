@@ -615,7 +615,7 @@ have none there. See below.
 | 26 | General 1 Neg | | 57 | Osc 1 Output Saw ± | | 88 | Delay 1 Output Wet R ± |
 | 27 | General 1 Mid | | 58 | Osc 1 Output Pulse ± | | 89 | LFO 1 Output S&H ± |
 | 28 | General 1 Pos | | 59 | Osc 1 Output Sub ± | | 90 | LFO 1 Output Square Pos |
-| 29 | General 2 | | 60 | Osc 2 Output ± | | 91 | LFO 1 Output Square Neg |
+| 29 | General 2 | | 60 | Osc 2 Output ± | | 91 | LFO 1 Output Square Pos Inv |
 | 30 | General 2 Rev | | 61 | Osc 2 Output Saw ± | |  |  |
 
 <!-- patch_gen end -->
@@ -739,7 +739,7 @@ dB without). The square is
 0.5 while the triangle is above zero and -0.5 while it is below, stepping where it crosses, so both
 swing about zero. Out Square Pos is the same square moved up, 1.0 and 0.0, so it gates, or trills up
 from the note on an oscillator's pitch, and Out Square
-Neg is that negated, 0.0 and -1.0, for a trill down. LFO 1 Wave (CC#33) crossfades Out in a straight line from the triangle at 0.0 (value 4), where it
+Pos Inv is that negated, 0.0 and -1.0, for a trill down. LFO 1 Wave (CC#33) crossfades Out in a straight line from the triangle at 0.0 (value 4), where it
 powers up, to the square at 1.0 (value 124), and is smoothed as the level is; the
 middle of the swing stays at zero all the way. Out is what the default patch routes, so the LFO
 is a triangle until Wave is turned up.

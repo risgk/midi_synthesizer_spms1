@@ -7,10 +7,9 @@ module Spms1
   # at -86 dB at the top, 130.8 Hz. The square is
   # the triangle's side, with each step rounded off by PolyBLEP: 0.5 while the triangle is above
   # zero and -0.5 while it is below, about zero as the triangle is. Out Square Pos is the same
-  # square moved up to 1.0 and 0.0, so it gates, or trills up from the note, and Out Square Neg
-  # that negated, 0.0 and -1.0. It puts out both at once, each on an
+  # square moved up to 1.0 and 0.0, so it gates, or trills up from the note. It puts out both at once, each on an
   # output of its own, with Out, which process returns, crossfading from one to the other by Wave.
-  # Each of the three has an inverted output beside it, the same negated. And it samples S&H In at
+  # Each of the four has an inverted output beside it, the same negated. And it samples S&H In at
   # the start of each cycle and at a Reset, and holds it to the next, on Out S&H (times the level):
   # with Noise 1 White on it, a random step at the rate.
   class LFO
@@ -254,8 +253,8 @@ module Spms1
       @output_square + 0.5 * @total_amount
     end
 
-    # Out Square Neg: Out Square Pos negated, so it runs from 0.0 down to minus the level.
-    def output_square_negative
+    # Out Square Pos Inv: Out Square Pos negated, so it runs from 0.0 down to minus the level.
+    def output_square_positive_inverted
       -0.5 * @total_amount - @output_square
     end
 
