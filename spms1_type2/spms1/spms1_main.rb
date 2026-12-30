@@ -966,6 +966,8 @@ def Spms1.process_buffer
         signals[52] = lfo_1.output_square # SIGNAL_LFO_1_OUTPUT_SQUARE
         signals[53] = lfo_1.output_square_inverted # SIGNAL_LFO_1_OUTPUT_SQUARE_INV
         signals[89] = lfo_1.output_sample_hold # SIGNAL_LFO_1_OUTPUT_S_H
+        signals[90] = lfo_1.output_square_positive # SIGNAL_LFO_1_OUTPUT_SQUARE_POS
+        signals[91] = lfo_1.output_square_negative # SIGNAL_LFO_1_OUTPUT_SQUARE_NEG
       when 5 # MODULE_MIXER_1
         signals[54] = mixer_1.process(control_tick, signals[source_mixer_1_in_1], signals[source_mixer_1_in_2], signals[source_mixer_1_in_3], signals[source_mixer_1_in_4]) # SIGNAL_MIXER_1_OUTPUT
         signals[55] = mixer_1.output_inverted # SIGNAL_MIXER_1_OUTPUT_INV

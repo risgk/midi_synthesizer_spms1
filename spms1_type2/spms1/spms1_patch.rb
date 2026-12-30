@@ -109,6 +109,8 @@ SIGNAL_DELAY_1_OUTPUT_MONO       = 86
 SIGNAL_DELAY_1_OUTPUT_WET_L      = 87
 SIGNAL_DELAY_1_OUTPUT_WET_R      = 88
 SIGNAL_LFO_1_OUTPUT_S_H          = 89
+SIGNAL_LFO_1_OUTPUT_SQUARE_POS   = 90
+SIGNAL_LFO_1_OUTPUT_SQUARE_NEG   = 91
 
 # A parameter source of SIGNAL_OWN is the parameter's own control slot, at PARAM_SLOT_BASE + its
 # entry, off the bus: the slots below.

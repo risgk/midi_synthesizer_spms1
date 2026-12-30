@@ -5,6 +5,9 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - Unreleased:
+    - Not compatible, for patches: LFO 1's square is about zero, -0.5 and +0.5 (0.0 and 1.0 before), on Out Square, on its Inv, and on
+      Out, so that Wave does not move the middle of the swing. **Out Square Pos** and **Out Square Neg**, new outputs, are the square
+      and its Inv as they were: wire them in place of Out Square and Out Square Inv for the same sound
     - Not compatible, for scripts: `UART.new` without `baudrate` is at 9600, as in PicoRuby (31250 before): MIDI needs
       `UART.new(baudrate: 31_250)`
     - **Scripts in Ruby are not a trial any more**. The names and the arguments are those of v0.18.0

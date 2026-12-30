@@ -553,36 +553,37 @@ Level 1 が 1.0 のまま 6 dB 強く駆動していました）。そのため�
 
 | ID | シグナル | | ID | シグナル | | ID | シグナル |
 | ----- | ------ | - | ----- | ------ | - | ----- | ------ |
-| 0 | なし（定数 0.0） | | 30 | General 2 Rev | | 60 | Osc 2 Output ± |
-| 1 | 定数 1.0 | | 31 | General 2 Inv | | 61 | Osc 2 Output Saw ± |
-| 2 | 定数 0.5 | | 32 | General 2 Rev Inv | | 62 | Osc 2 Output Pulse ± |
-| 3 | 定数 -0.5 | | 33 | General 2 Bipolar ± | | 63 | Noise 1 Output ± |
-| 4 | 定数 -1.0 | | 34 | General 2 Bipolar Inv ± | | 64 | Noise 1 Output White ± |
-| 5 | Note Pitch ± | | 35 | General 2 Cos | | 65 | Noise 1 Output Red ± |
-| 6 | Note Gate | | 36 | General 2 Sin | | 66 | Mixer 2 Output ± |
-| 7 | Pitch Bend ± | | 37 | General 2 Lo | | 67 | Mixer 2 Output Inv ± |
-| 8 | Mod Wheel | | 38 | General 2 Hi | | 68 | Filter 1 Output ± |
-| 9 | Mod Wheel Rev | | 39 | General 2 Neg | | 69 | Filter 1 Output LP ± |
-| 10 | Mod Wheel Inv | | 40 | General 2 Mid | | 70 | Filter 1 Output BR ± |
-| 11 | Mod Wheel Rev Inv | | 41 | General 2 Pos | | 71 | Filter 1 Output HP ± |
-| 12 | Breath | | 42 | Pitch 1 Output 1 ± | | 72 | Filter 1 Output BP ± |
-| 13 | Breath Rev | | 43 | Pitch 1 Output 2 ± | | 73 | Filter 2 Output ± |
-| 14 | Breath Inv | | 44 | EG 1 Output | | 74 | Filter 2 Output LP ± |
-| 15 | Breath Rev Inv | | 45 | EG 1 Output Inv | | 75 | Filter 2 Output BR ± |
-| 16 | General 1 | | 46 | EG 2 Output | | 76 | Filter 2 Output HP ± |
-| 17 | General 1 Rev | | 47 | EG 2 Output Inv | | 77 | Filter 2 Output BP ± |
-| 18 | General 1 Inv | | 48 | LFO 1 Output ± | | 78 | Amp 1 Output ± |
-| 19 | General 1 Rev Inv | | 49 | LFO 1 Output Inv ± | | 79 | Chorus 1 Output L ± |
-| 20 | General 1 Bipolar ± | | 50 | LFO 1 Output Triangle ± | | 80 | Chorus 1 Output R ± |
-| 21 | General 1 Bipolar Inv ± | | 51 | LFO 1 Output Triangle Inv ± | | 81 | Chorus 1 Output Mono ± |
-| 22 | General 1 Cos | | 52 | LFO 1 Output Square | | 82 | Chorus 1 Output Wet L ± |
-| 23 | General 1 Sin | | 53 | LFO 1 Output Square Inv | | 83 | Chorus 1 Output Wet R ± |
-| 24 | General 1 Lo | | 54 | Mixer 1 Output ± | | 84 | Delay 1 Output L ± |
-| 25 | General 1 Hi | | 55 | Mixer 1 Output Inv ± | | 85 | Delay 1 Output R ± |
-| 26 | General 1 Neg | | 56 | Osc 1 Output ± | | 86 | Delay 1 Output Mono ± |
-| 27 | General 1 Mid | | 57 | Osc 1 Output Saw ± | | 87 | Delay 1 Output Wet L ± |
-| 28 | General 1 Pos | | 58 | Osc 1 Output Pulse ± | | 88 | Delay 1 Output Wet R ± |
-| 29 | General 2 | | 59 | Osc 1 Output Sub ± | | 89 | LFO 1 Output S&H ± |
+| 0 | なし（定数 0.0） | | 31 | General 2 Inv | | 62 | Osc 2 Output Pulse ± |
+| 1 | 定数 1.0 | | 32 | General 2 Rev Inv | | 63 | Noise 1 Output ± |
+| 2 | 定数 0.5 | | 33 | General 2 Bipolar ± | | 64 | Noise 1 Output White ± |
+| 3 | 定数 -0.5 | | 34 | General 2 Bipolar Inv ± | | 65 | Noise 1 Output Red ± |
+| 4 | 定数 -1.0 | | 35 | General 2 Cos | | 66 | Mixer 2 Output ± |
+| 5 | Note Pitch ± | | 36 | General 2 Sin | | 67 | Mixer 2 Output Inv ± |
+| 6 | Note Gate | | 37 | General 2 Lo | | 68 | Filter 1 Output ± |
+| 7 | Pitch Bend ± | | 38 | General 2 Hi | | 69 | Filter 1 Output LP ± |
+| 8 | Mod Wheel | | 39 | General 2 Neg | | 70 | Filter 1 Output BR ± |
+| 9 | Mod Wheel Rev | | 40 | General 2 Mid | | 71 | Filter 1 Output HP ± |
+| 10 | Mod Wheel Inv | | 41 | General 2 Pos | | 72 | Filter 1 Output BP ± |
+| 11 | Mod Wheel Rev Inv | | 42 | Pitch 1 Output 1 ± | | 73 | Filter 2 Output ± |
+| 12 | Breath | | 43 | Pitch 1 Output 2 ± | | 74 | Filter 2 Output LP ± |
+| 13 | Breath Rev | | 44 | EG 1 Output | | 75 | Filter 2 Output BR ± |
+| 14 | Breath Inv | | 45 | EG 1 Output Inv | | 76 | Filter 2 Output HP ± |
+| 15 | Breath Rev Inv | | 46 | EG 2 Output | | 77 | Filter 2 Output BP ± |
+| 16 | General 1 | | 47 | EG 2 Output Inv | | 78 | Amp 1 Output ± |
+| 17 | General 1 Rev | | 48 | LFO 1 Output ± | | 79 | Chorus 1 Output L ± |
+| 18 | General 1 Inv | | 49 | LFO 1 Output Inv ± | | 80 | Chorus 1 Output R ± |
+| 19 | General 1 Rev Inv | | 50 | LFO 1 Output Triangle ± | | 81 | Chorus 1 Output Mono ± |
+| 20 | General 1 Bipolar ± | | 51 | LFO 1 Output Triangle Inv ± | | 82 | Chorus 1 Output Wet L ± |
+| 21 | General 1 Bipolar Inv ± | | 52 | LFO 1 Output Square ± | | 83 | Chorus 1 Output Wet R ± |
+| 22 | General 1 Cos | | 53 | LFO 1 Output Square Inv ± | | 84 | Delay 1 Output L ± |
+| 23 | General 1 Sin | | 54 | Mixer 1 Output ± | | 85 | Delay 1 Output R ± |
+| 24 | General 1 Lo | | 55 | Mixer 1 Output Inv ± | | 86 | Delay 1 Output Mono ± |
+| 25 | General 1 Hi | | 56 | Osc 1 Output ± | | 87 | Delay 1 Output Wet L ± |
+| 26 | General 1 Neg | | 57 | Osc 1 Output Saw ± | | 88 | Delay 1 Output Wet R ± |
+| 27 | General 1 Mid | | 58 | Osc 1 Output Pulse ± | | 89 | LFO 1 Output S&H ± |
+| 28 | General 1 Pos | | 59 | Osc 1 Output Sub ± | | 90 | LFO 1 Output Square Pos |
+| 29 | General 2 | | 60 | Osc 2 Output ± | | 91 | LFO 1 Output Square Neg |
+| 30 | General 2 Rev | | 61 | Osc 2 Output Saw ± | |  |  |
 
 <!-- patch_gen end -->
 
@@ -688,12 +689,12 @@ Pitch 1 Stretch（CC#22）は、グライドとベンドの後のピッチに最
 
 LFO 1 は三角波と矩形波を同時に、それぞれ Out Triangle、Out Square として出力し、2 つをクロスフェードしたものを
 Out として出力します。三角波は角を PolyBLAMP で、矩形波は段差を PolyBLEP で丸めているので、LFO が可聴音になる
-レートの上端 130.8 Hz（C3）でも、矩形波の折り返しは信号に対して -43 dB です（220 Hz では -41 dB、丸めなしでは -24 dB）。矩形波はユニポーラで、
-三角波が 0 より上のあいだ 1.0、下のあいだ 0.0 で、0 を横切るところで切り替わります。そのため、0 を中心に揺れる
-三角波がビブラートになるのに対し、矩形波はゲートとして、またオシレータのピッチではノートから上へのトリルとして
-働きます。反転出力は 0.0 と -1.0 です。LFO 1 Wave（CC#33）は Out を直線で
+レートの上端 130.8 Hz（C3）でも、矩形波の折り返しは信号に対して -43 dB です（220 Hz では -41 dB、丸めなしでは -24 dB）。矩形波は
+三角波が 0 より上のあいだ 0.5、下のあいだ -0.5 で、0 を横切るところで切り替わるので、どちらも 0 を中心に揺れます。
+Out Square Pos は同じ矩形波を 1.0 と 0.0 に上げたもので、ゲートとして、またオシレータのピッチではノートから上への
+トリルとして働きます。Out Square Neg はその反転で、0.0 と -1.0 です（下へのトリル）。LFO 1 Wave（CC#33）は Out を直線で
 クロスフェードし、起動時の 0.0（値 4）では三角波、1.0（値 124）では矩形波です。Level と同じくスムージングし、
-途中では揺れの中心が 0 から 0.5 へ上がっていきます。デフォルトのパッチがつないでいるのは Out なので、Wave を
+途中でも揺れの中心は 0 のままです。デフォルトのパッチがつないでいるのは Out なので、Wave を
 上げるまでは三角波です。
 
 LFO 1 Level は、ミキサーの Level が入力に掛かるのと同じく、LFO の出力に掛かります。0.0 (値 4) で無音、

@@ -5,9 +5,10 @@ module Spms1
   # low even without it, but at the top of the rate range, where the LFO is an audible tone, it
   # takes the aliases at 220 Hz from -69 dB to -81 dB, in total against the signal, and holds them
   # at -86 dB at the top, 130.8 Hz. The square is
-  # the triangle's side, with each step rounded off by PolyBLEP, and unipolar: 1.0 while the
-  # triangle is above zero and 0.0 while it is below, so it gates, or trills up from the note,
-  # rather than swinging about zero as the triangle does. It puts out both at once, each on an
+  # the triangle's side, with each step rounded off by PolyBLEP: 0.5 while the triangle is above
+  # zero and -0.5 while it is below, about zero as the triangle is. Out Square Pos is the same
+  # square moved up to 1.0 and 0.0, so it gates, or trills up from the note, and Out Square Neg
+  # that negated, 0.0 and -1.0. It puts out both at once, each on an
   # output of its own, with Out, which process returns, crossfading from one to the other by Wave.
   # Each of the three has an inverted output beside it, the same negated. And it samples S&H In at
   # the start of each cycle and at a Reset, and holds it to the next, on Out S&H (times the level):
@@ -142,9 +143,10 @@ module Spms1
       @current_wave = Dsp.smooth(@stage_1_wave, @current_wave, @smoothing_16_blend)
     end
 
-    # The triangle is bipolar and spans one unit peak to peak at full level, [-0.5, 0.5], the same
-    # span as the pitch domain; the square is unipolar, [0.0, 1.0], and Out crossfades between them. Every bipolar signal on the bus is scaled that way, so a destination's
-    # amount control means the same thing whichever one is routed to it.
+    # The triangle and the square are bipolar and span one unit peak to peak at full level,
+    # [-0.5, 0.5], the same span as the pitch domain, and Out crossfades between them. Every bipolar
+    # signal on the bus is scaled that way, so a destination's amount control means the same thing
+    # whichever one is routed to it.
     # Rate Mod In is read at the control-rate step and not smoothed: the phase increment and the
     # PolyBLAMP scale below take a table lookup and a division, which every fourth sample can afford
     # and every sample would be paying for (about 21 us a buffer on the device). Level Mod In and
@@ -213,8 +215,7 @@ module Spms1
       edge = (step_gap > 0.0) ? step_gap : 0.0
       square -= square * (edge * edge * @blep_scale)
       @output_triangle = triangle * @total_amount
-      # +0.5 and -0.5 shifted up to 1.0 and 0.0, the step rounded off as it was.
-      @output_square = (square + 0.5) * @total_amount
+      @output_square = square * @total_amount
       output = @output_triangle + (@output_square - @output_triangle) * @current_wave
       @output = output
 
@@ -246,6 +247,16 @@ module Spms1
 
     def output_square
       @output_square
+    end
+
+    # Out Square Pos: the square moved up by half the level, so it runs from 0.0 to the level.
+    def output_square_positive
+      @output_square + 0.5 * @total_amount
+    end
+
+    # Out Square Neg: Out Square Pos negated, so it runs from 0.0 down to minus the level.
+    def output_square_negative
+      -0.5 * @total_amount - @output_square
     end
 
     # Out Triangle Inv and Out Square Inv: the triangle and the square, negated.

@@ -233,13 +233,13 @@ signals:
   - { key: EG_2_OUTPUT,        id: 46, module: EG_2,     output: Out,    label: EG 2 Output }
   - { key: EG_2_OUTPUT_INV,    id: 47, module: EG_2,     output: Out Inv, label: EG 2 Output Inv, get: output_inverted }
   # Out is the triangle and the square crossfaded by Wave; each of the three has its inverted output
-  # beside it. The square is unipolar, 0.0 and 1.0, and its inverted output 0.0 and -1.0.
+  # beside it.
   - { key: LFO_1_OUTPUT,       id: 48, module: LFO_1,    output: Out,    label: LFO 1 Output,       bipolar: true }
   - { key: LFO_1_OUTPUT_INV,   id: 49, module: LFO_1,    output: Out Inv, label: LFO 1 Output Inv,  bipolar: true, get: output_inverted }
   - { key: LFO_1_OUTPUT_TRIANGLE, id: 50, module: LFO_1, output: Out Triangle, label: LFO 1 Output Triangle, bipolar: true, get: output_triangle }
   - { key: LFO_1_OUTPUT_TRIANGLE_INV, id: 51, module: LFO_1, output: Out Triangle Inv, label: LFO 1 Output Triangle Inv, bipolar: true, get: output_triangle_inverted }
-  - { key: LFO_1_OUTPUT_SQUARE,   id: 52, module: LFO_1, output: Out Square,   label: LFO 1 Output Square,   get: output_square }
-  - { key: LFO_1_OUTPUT_SQUARE_INV, id: 53, module: LFO_1, output: Out Square Inv, label: LFO 1 Output Square Inv, get: output_square_inverted }
+  - { key: LFO_1_OUTPUT_SQUARE,   id: 52, module: LFO_1, output: Out Square,   label: LFO 1 Output Square,   bipolar: true, get: output_square }
+  - { key: LFO_1_OUTPUT_SQUARE_INV, id: 53, module: LFO_1, output: Out Square Inv, label: LFO 1 Output Square Inv, bipolar: true, get: output_square_inverted }
   - { key: MIXER_1_OUTPUT,     id: 54, module: MIXER_1,  output: Out,    label: Mixer 1 Output,     bipolar: true }
   - { key: MIXER_1_OUTPUT_INV,   id: 55, module: MIXER_1,  output: Out Inv, label: Mixer 1 Output Inv, bipolar: true, get: output_inverted }
   # Each oscillator's Out is the morph from the saw to the pulse, by Wave.
@@ -285,6 +285,10 @@ signals:
   # Appended, so that no id before it moves: LFO 1's S&H, what S&H In held at the start of the last
   # cycle (or at the last Reset), times the level.
   - { key: LFO_1_OUTPUT_S_H,   id: 89, module: LFO_1,    output: Out S&H, label: LFO 1 Output S&H,  bipolar: true, get: output_sample_hold }
+  # LFO 1's square moved up to 0.0 and 1.0, times the level, for a gate or a trill up from the note,
+  # and the same negated, 0.0 and -1.0.
+  - { key: LFO_1_OUTPUT_SQUARE_POS, id: 90, module: LFO_1, output: Out Square Pos, label: LFO 1 Output Square Pos, get: output_square_positive }
+  - { key: LFO_1_OUTPUT_SQUARE_NEG, id: 91, module: LFO_1, output: Out Square Neg, label: LFO 1 Output Square Neg, get: output_square_negative }
 
 # Module inputs, NRPN category 1, listed in the editor's order, each by its entry: what feeds each
 # one in the default patch (`source`, a signal key). `label` is the editor's, on the module; `name`

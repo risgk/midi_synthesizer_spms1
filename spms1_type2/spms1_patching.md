@@ -586,36 +586,37 @@ have none there. See below.
 
 | ID | Signal | | ID | Signal | | ID | Signal |
 | ----- | ------ | - | ----- | ------ | - | ----- | ------ |
-| 0 | None (constant 0.0) | | 30 | General 2 Rev | | 60 | Osc 2 Output ± |
-| 1 | Constant 1.0 | | 31 | General 2 Inv | | 61 | Osc 2 Output Saw ± |
-| 2 | Constant 0.5 | | 32 | General 2 Rev Inv | | 62 | Osc 2 Output Pulse ± |
-| 3 | Constant -0.5 | | 33 | General 2 Bipolar ± | | 63 | Noise 1 Output ± |
-| 4 | Constant -1.0 | | 34 | General 2 Bipolar Inv ± | | 64 | Noise 1 Output White ± |
-| 5 | Note Pitch ± | | 35 | General 2 Cos | | 65 | Noise 1 Output Red ± |
-| 6 | Note Gate | | 36 | General 2 Sin | | 66 | Mixer 2 Output ± |
-| 7 | Pitch Bend ± | | 37 | General 2 Lo | | 67 | Mixer 2 Output Inv ± |
-| 8 | Mod Wheel | | 38 | General 2 Hi | | 68 | Filter 1 Output ± |
-| 9 | Mod Wheel Rev | | 39 | General 2 Neg | | 69 | Filter 1 Output LP ± |
-| 10 | Mod Wheel Inv | | 40 | General 2 Mid | | 70 | Filter 1 Output BR ± |
-| 11 | Mod Wheel Rev Inv | | 41 | General 2 Pos | | 71 | Filter 1 Output HP ± |
-| 12 | Breath | | 42 | Pitch 1 Output 1 ± | | 72 | Filter 1 Output BP ± |
-| 13 | Breath Rev | | 43 | Pitch 1 Output 2 ± | | 73 | Filter 2 Output ± |
-| 14 | Breath Inv | | 44 | EG 1 Output | | 74 | Filter 2 Output LP ± |
-| 15 | Breath Rev Inv | | 45 | EG 1 Output Inv | | 75 | Filter 2 Output BR ± |
-| 16 | General 1 | | 46 | EG 2 Output | | 76 | Filter 2 Output HP ± |
-| 17 | General 1 Rev | | 47 | EG 2 Output Inv | | 77 | Filter 2 Output BP ± |
-| 18 | General 1 Inv | | 48 | LFO 1 Output ± | | 78 | Amp 1 Output ± |
-| 19 | General 1 Rev Inv | | 49 | LFO 1 Output Inv ± | | 79 | Chorus 1 Output L ± |
-| 20 | General 1 Bipolar ± | | 50 | LFO 1 Output Triangle ± | | 80 | Chorus 1 Output R ± |
-| 21 | General 1 Bipolar Inv ± | | 51 | LFO 1 Output Triangle Inv ± | | 81 | Chorus 1 Output Mono ± |
-| 22 | General 1 Cos | | 52 | LFO 1 Output Square | | 82 | Chorus 1 Output Wet L ± |
-| 23 | General 1 Sin | | 53 | LFO 1 Output Square Inv | | 83 | Chorus 1 Output Wet R ± |
-| 24 | General 1 Lo | | 54 | Mixer 1 Output ± | | 84 | Delay 1 Output L ± |
-| 25 | General 1 Hi | | 55 | Mixer 1 Output Inv ± | | 85 | Delay 1 Output R ± |
-| 26 | General 1 Neg | | 56 | Osc 1 Output ± | | 86 | Delay 1 Output Mono ± |
-| 27 | General 1 Mid | | 57 | Osc 1 Output Saw ± | | 87 | Delay 1 Output Wet L ± |
-| 28 | General 1 Pos | | 58 | Osc 1 Output Pulse ± | | 88 | Delay 1 Output Wet R ± |
-| 29 | General 2 | | 59 | Osc 1 Output Sub ± | | 89 | LFO 1 Output S&H ± |
+| 0 | None (constant 0.0) | | 31 | General 2 Inv | | 62 | Osc 2 Output Pulse ± |
+| 1 | Constant 1.0 | | 32 | General 2 Rev Inv | | 63 | Noise 1 Output ± |
+| 2 | Constant 0.5 | | 33 | General 2 Bipolar ± | | 64 | Noise 1 Output White ± |
+| 3 | Constant -0.5 | | 34 | General 2 Bipolar Inv ± | | 65 | Noise 1 Output Red ± |
+| 4 | Constant -1.0 | | 35 | General 2 Cos | | 66 | Mixer 2 Output ± |
+| 5 | Note Pitch ± | | 36 | General 2 Sin | | 67 | Mixer 2 Output Inv ± |
+| 6 | Note Gate | | 37 | General 2 Lo | | 68 | Filter 1 Output ± |
+| 7 | Pitch Bend ± | | 38 | General 2 Hi | | 69 | Filter 1 Output LP ± |
+| 8 | Mod Wheel | | 39 | General 2 Neg | | 70 | Filter 1 Output BR ± |
+| 9 | Mod Wheel Rev | | 40 | General 2 Mid | | 71 | Filter 1 Output HP ± |
+| 10 | Mod Wheel Inv | | 41 | General 2 Pos | | 72 | Filter 1 Output BP ± |
+| 11 | Mod Wheel Rev Inv | | 42 | Pitch 1 Output 1 ± | | 73 | Filter 2 Output ± |
+| 12 | Breath | | 43 | Pitch 1 Output 2 ± | | 74 | Filter 2 Output LP ± |
+| 13 | Breath Rev | | 44 | EG 1 Output | | 75 | Filter 2 Output BR ± |
+| 14 | Breath Inv | | 45 | EG 1 Output Inv | | 76 | Filter 2 Output HP ± |
+| 15 | Breath Rev Inv | | 46 | EG 2 Output | | 77 | Filter 2 Output BP ± |
+| 16 | General 1 | | 47 | EG 2 Output Inv | | 78 | Amp 1 Output ± |
+| 17 | General 1 Rev | | 48 | LFO 1 Output ± | | 79 | Chorus 1 Output L ± |
+| 18 | General 1 Inv | | 49 | LFO 1 Output Inv ± | | 80 | Chorus 1 Output R ± |
+| 19 | General 1 Rev Inv | | 50 | LFO 1 Output Triangle ± | | 81 | Chorus 1 Output Mono ± |
+| 20 | General 1 Bipolar ± | | 51 | LFO 1 Output Triangle Inv ± | | 82 | Chorus 1 Output Wet L ± |
+| 21 | General 1 Bipolar Inv ± | | 52 | LFO 1 Output Square ± | | 83 | Chorus 1 Output Wet R ± |
+| 22 | General 1 Cos | | 53 | LFO 1 Output Square Inv ± | | 84 | Delay 1 Output L ± |
+| 23 | General 1 Sin | | 54 | Mixer 1 Output ± | | 85 | Delay 1 Output R ± |
+| 24 | General 1 Lo | | 55 | Mixer 1 Output Inv ± | | 86 | Delay 1 Output Mono ± |
+| 25 | General 1 Hi | | 56 | Osc 1 Output ± | | 87 | Delay 1 Output Wet L ± |
+| 26 | General 1 Neg | | 57 | Osc 1 Output Saw ± | | 88 | Delay 1 Output Wet R ± |
+| 27 | General 1 Mid | | 58 | Osc 1 Output Pulse ± | | 89 | LFO 1 Output S&H ± |
+| 28 | General 1 Pos | | 59 | Osc 1 Output Sub ± | | 90 | LFO 1 Output Square Pos |
+| 29 | General 2 | | 60 | Osc 2 Output ± | | 91 | LFO 1 Output Square Neg |
+| 30 | General 2 Rev | | 61 | Osc 2 Output Saw ± | |  |  |
 
 <!-- patch_gen end -->
 
@@ -735,11 +736,12 @@ Out Square, and the two crossfaded on Out. The triangle has its corners rounded 
 and the square its steps by PolyBLEP, so at the top of the rate range, 130.8 Hz (C3), where the
 LFO is an audible tone, the square's aliases are 43 dB down on it (at 220 Hz 41 dB, rather than 24
 dB without). The square is
-unipolar: 1.0 while the triangle is above zero and 0.0 while it is below, stepping where it
-crosses, so it gates, or trills up from the note on an oscillator's pitch, where the triangle
-swings about zero for a vibrato; its inverted output runs 0.0 and -1.0. LFO 1 Wave (CC#33) crossfades Out in a straight line from the triangle at 0.0 (value 4), where it
-powers up, to the square at 1.0 (value 124), and is smoothed as the level is, so on the way the
-middle of the swing moves up from zero to 0.5. Out is what the default patch routes, so the LFO
+0.5 while the triangle is above zero and -0.5 while it is below, stepping where it crosses, so both
+swing about zero. Out Square Pos is the same square moved up, 1.0 and 0.0, so it gates, or trills up
+from the note on an oscillator's pitch, and Out Square
+Neg is that negated, 0.0 and -1.0, for a trill down. LFO 1 Wave (CC#33) crossfades Out in a straight line from the triangle at 0.0 (value 4), where it
+powers up, to the square at 1.0 (value 124), and is smoothed as the level is; the
+middle of the swing stays at zero all the way. Out is what the default patch routes, so the LFO
 is a triangle until Wave is turned up.
 
 LFO 1 Level scales the LFO's outputs, as a mixer's Level scales its input: from silent at 0.0
