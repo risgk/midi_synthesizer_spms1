@@ -806,8 +806,8 @@ static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_sample_hold(sp_LFO *self);
 static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_inverted(sp_LFO *self);
 static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_triangle(sp_LFO *self);
 static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square(sp_LFO *self);
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_positive(sp_LFO *self);
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_positive_inverted(sp_LFO *self);
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_unipolar(sp_LFO *self);
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_unipolar_inverted(sp_LFO *self);
 static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_triangle_inverted(sp_LFO *self);
 static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_inverted(sp_LFO *self);
 static inline SP_ALWAYS_INLINE sp_float sp_LFO_rate_to_freq_fast(sp_LFO *self, sp_float lv_rate);
@@ -1200,8 +1200,8 @@ static sp_int cst_SIGNAL_DELAY_1_OUTPUT_MONO = 0;
 static sp_int cst_SIGNAL_DELAY_1_OUTPUT_WET_L = 0;
 static sp_int cst_SIGNAL_DELAY_1_OUTPUT_WET_R = 0;
 static sp_int cst_SIGNAL_LFO_1_OUTPUT_S_H = 0;
-static sp_int cst_SIGNAL_LFO_1_OUTPUT_SQUARE_POS = 0;
-static sp_int cst_SIGNAL_LFO_1_OUTPUT_SQUARE_POS_INV = 0;
+static sp_int cst_SIGNAL_LFO_1_OUTPUT_SQUARE_UNIPOLAR = 0;
+static sp_int cst_SIGNAL_LFO_1_OUTPUT_SQUARE_UNIPOLAR_INV = 0;
 static sp_int cst_SIGNAL_OWN = 0;
 static sp_int cst_PARAM_SLOT_BASE = 0;
 static sp_int cst_SLOT_PITCH_1_GLIDE = 0;
@@ -5235,7 +5235,7 @@ static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square(sp_LFO *self) {
 #line 248 "spms1_lfo.rb"
 }
 #line 252 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_positive(sp_LFO *self) {
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_unipolar(sp_LFO *self) {
 #line 253 "spms1_lfo.rb"
   return (self->iv_output_square + (SP_FLT(0.5) * self->iv_total_amount));
 #line 253 "spms1_lfo.rb"
@@ -5243,7 +5243,7 @@ static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_positive(sp_LFO *se
 #line 253 "spms1_lfo.rb"
 }
 #line 257 "spms1_lfo.rb"
-static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_positive_inverted(sp_LFO *self) {
+static inline SP_ALWAYS_INLINE sp_float sp_LFO_output_square_unipolar_inverted(sp_LFO *self) {
 #line 258 "spms1_lfo.rb"
   return ((SP_FLT(-0.5) * self->iv_total_amount) - self->iv_output_square);
 #line 258 "spms1_lfo.rb"
@@ -12671,13 +12671,13 @@ sp_LFO_process((sp_LFO *)lv_lfo_1, _t129, _t130, _t131, _t132, _t133); }));
 #line 969 "spms1_main.rb"
         sp_int _t146 = 90LL;
 #line 969 "spms1_main.rb"
-        sp_ofloat _t147 = sp_ofloat_of(sp_LFO_output_square_positive((sp_LFO *)lv_lfo_1));
+        sp_ofloat _t147 = sp_ofloat_of(sp_LFO_output_square_unipolar((sp_LFO *)lv_lfo_1));
 #line 969 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t146, _t147));
 #line 970 "spms1_main.rb"
         sp_int _t148 = 91LL;
 #line 970 "spms1_main.rb"
-        sp_ofloat _t149 = sp_ofloat_of(sp_LFO_output_square_positive_inverted((sp_LFO *)lv_lfo_1));
+        sp_ofloat _t149 = sp_ofloat_of(sp_LFO_output_square_unipolar_inverted((sp_LFO *)lv_lfo_1));
 #line 970 "spms1_main.rb"
         (void)(sp_SignalBus__lb_rb_set((sp_SignalBus *)lv_signals, _t148, _t149));
 #line 970 "spms1_main.rb"
@@ -14489,9 +14489,9 @@ static void sp_file_16_top(void) {
 #line 111 "spms1_patch.rb"
   cst_SIGNAL_LFO_1_OUTPUT_S_H = 89LL;
 #line 112 "spms1_patch.rb"
-  cst_SIGNAL_LFO_1_OUTPUT_SQUARE_POS = 90LL;
+  cst_SIGNAL_LFO_1_OUTPUT_SQUARE_UNIPOLAR = 90LL;
 #line 113 "spms1_patch.rb"
-  cst_SIGNAL_LFO_1_OUTPUT_SQUARE_POS_INV = 91LL;
+  cst_SIGNAL_LFO_1_OUTPUT_SQUARE_UNIPOLAR_INV = 91LL;
 #line 117 "spms1_patch.rb"
   cst_SIGNAL_OWN = 127LL;
 #line 118 "spms1_patch.rb"

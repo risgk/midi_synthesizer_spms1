@@ -287,8 +287,8 @@ signals:
   - { key: LFO_1_OUTPUT_S_H,   id: 89, module: LFO_1,    output: Out S&H, label: LFO 1 Output S&H,  bipolar: true, get: output_sample_hold }
   # LFO 1's square moved up to 0.0 and 1.0, times the level, for a gate or a trill up from the note,
   # and the same negated, 0.0 and -1.0.
-  - { key: LFO_1_OUTPUT_SQUARE_POS, id: 90, module: LFO_1, output: Out Square Pos, label: LFO 1 Output Square Pos, get: output_square_positive }
-  - { key: LFO_1_OUTPUT_SQUARE_POS_INV, id: 91, module: LFO_1, output: Out Square Pos Inv, label: LFO 1 Output Square Pos Inv, get: output_square_positive_inverted }
+  - { key: LFO_1_OUTPUT_SQUARE_UNIPOLAR, id: 90, module: LFO_1, output: Out Square Unipolar, label: LFO 1 Output Square Unipolar, get: output_square_unipolar }
+  - { key: LFO_1_OUTPUT_SQUARE_UNIPOLAR_INV, id: 91, module: LFO_1, output: Out Square Unipolar Inv, label: LFO 1 Output Square Unipolar Inv, get: output_square_unipolar_inverted }
 
 # Module inputs, NRPN category 1, listed in the editor's order, each by its entry: what feeds each
 # one in the default patch (`source`, a signal key). `label` is the editor's, on the module; `name`
