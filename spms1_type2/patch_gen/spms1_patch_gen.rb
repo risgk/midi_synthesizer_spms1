@@ -43,7 +43,7 @@ end
 # The spec, read and checked: every number unique, every key it names defined.
 class Spec
   attr_reader :modules, :signals, :inputs, :inputs_in_list_order, :controls, :controls_in_editor_order, :default_order,
-              :saved_patch_version, :factory_programs, :initial_patch
+              :saved_patch_version, :loadable_spec_hashes, :factory_programs, :initial_patch
 
   def initialize(yaml)
     @modules  = yaml.fetch('modules')
@@ -64,6 +64,7 @@ class Spec
     end
     @default_order = yaml.fetch('default_order')
     @saved_patch_version = yaml.fetch('saved_patch_version')
+    @loadable_spec_hashes = yaml.fetch('loadable_spec_hashes')
     @factory_programs = yaml.fetch('factory_programs')
     @initial_patch = yaml.fetch('initial_patch')
     @module = @modules.to_h { |m| [m['key'], m] }
@@ -358,8 +359,11 @@ def default_patch_h
     #include <stdint.h>
 
     // The numbers of the patch and saved_patch_version, as one hash (see patch_spec_hash in
-    // patch_gen): a saved patch with another is not loaded.
+    // patch_gen): a saved patch with another is not loaded, but for those of the versions before
+    // that only lack numbers added since (loadable_spec_hashes).
     #define SPMS1_PATCH_SPEC_HASH (0x#{format('%08X', patch_spec_hash)}u)
+    #define SPMS1_PATCH_SPEC_HASH_LOADABLE(hash) \\
+      (#{['(hash) == SPMS1_PATCH_SPEC_HASH', *SPEC.loadable_spec_hashes.map { |h| "(hash) == 0x#{format('%08X', h)}u" }].join(' || ')})
 
     // The category 3 entries -- the controls -- whose CCs' values a Save keeps: all but the
     // performance controls', whose CCs are saved at 0.
@@ -443,6 +447,8 @@ def editor_js
     initialPatch: [s.initial_patch],
     # SPMS1_PATCH_SPEC_HASH, which a SysEx carries, so that a sketch numbered otherwise ignores it.
     specHash: patch_spec_hash,
+    # Those of the versions before whose saved programs the synth loads too.
+    loadableSpecHashes: s.loadable_spec_hashes,
   }
   lines = ['  const SPEC = {']
   spec.each do |name, list|

@@ -251,7 +251,8 @@ void reset_midi_patch(uint8_t midi_ch) {
 //   896    its size, 1-116; 897-899 "EDT"; 900-903 the FNV-1a hash of it; 904-1019 the data
 // The rest of the 4 KB is 0, room for a later layout. An image is loaded only by a sketch with the
 // same layout and the same SPMS1_PATCH_SPEC_HASH, which a sketch numbered otherwise does not have:
-// its numbers would read the patch as another. Such a sketch starts with the default patch, and
+// its numbers would read the patch as another. An image of a version before that only lacks numbers
+// added since is loaded too (SPMS1_PATCH_SPEC_HASH_LOADABLE). With any other, a sketch starts with the default patch, and
 // the image stays in the flash until the next Save of that program.
 #define SPMS1_PATCH_IMAGE_SIZE       (4096)
 #define SPMS1_PATCH_IMAGE_VERSION    (1)
@@ -386,7 +387,7 @@ int32_t spms1_patch_image_valid(const uint8_t* image) {
   uint32_t payload = SPMS1_PATCH_IMAGE_CATEGORIES * 128 + SPMS1_PATCH_IMAGE_TAIL;
   return image && image[0] == 'S' && image[1] == 'P' && image[2] == 'M' && image[3] == '2' &&
          image[4] == SPMS1_PATCH_IMAGE_VERSION && image[5] == SPMS1_PATCH_IMAGE_CATEGORIES &&
-         spms1_get_u32(image + 8) == payload && spms1_get_u32(image + 16) == SPMS1_PATCH_SPEC_HASH &&
+         spms1_get_u32(image + 8) == payload && SPMS1_PATCH_SPEC_HASH_LOADABLE(spms1_get_u32(image + 16)) &&
          spms1_get_u32(image + 12) == spms1_fnv1a(image + SPMS1_PATCH_IMAGE_HEADER, payload);
 }
 

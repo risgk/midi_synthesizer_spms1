@@ -12,8 +12,11 @@
 #include <stdint.h>
 
 // The numbers of the patch and saved_patch_version, as one hash (see patch_spec_hash in
-// patch_gen): a saved patch with another is not loaded.
+// patch_gen): a saved patch with another is not loaded, but for those of the versions before
+// that only lack numbers added since (loadable_spec_hashes).
 #define SPMS1_PATCH_SPEC_HASH (0xED49C83Bu)
+#define SPMS1_PATCH_SPEC_HASH_LOADABLE(hash) \
+  ((hash) == SPMS1_PATCH_SPEC_HASH || (hash) == 0x2C7E51D2u)
 
 // The category 3 entries -- the controls -- whose CCs' values a Save keeps: all but the
 // performance controls', whose CCs are saved at 0.

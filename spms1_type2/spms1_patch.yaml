@@ -37,6 +37,12 @@
 # parameter's range round would.
 saved_patch_version: 1
 
+# The hashes of the versions before whose saved patches are loaded too: since each of them, numbers
+# were only added, so that every number such a patch holds means what it did. Take one out when a number it
+# has moves or goes.
+#   0x2C7E51D2  v0.15.0 to v0.18.0, before LFO 1's Out Square Unipolar and its Inv
+loadable_spec_hashes: [0x2C7E51D2]
+
 # The two patches that the synth and the editor both have, each the default patch below with
 # `values` in place of its values, by control. Of the controls on one CC, all are given the value, as
 # the CC moves them all. The names are printable ASCII, 32 characters at most.
