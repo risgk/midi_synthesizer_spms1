@@ -235,56 +235,17 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 ## Ruby のスクリプト
 
 ユーザーの Ruby のスクリプトを mruby/c か mruby で動かし、シンセを鳴らしたり、MIDI を受け取ったりします。
-エディタの Script タブと、実機の core 0 で、同じスクリプトが動きます。
+エディタの Script タブと、実機の core 0 で、同じスクリプトが動きます。書き方は [スクリプト](./spms1_scripting.ja.md) にあり、ここでは作りを説明します。
 
 - "spms1.ino" の `SPMS1_USE_SCRIPT` でオン (デフォルト) とオフを切り替えます。C++ だけで書くならオフにします。core 0 で動きます。デバッグプリントには
   `script` (動いていれば 0) と、最長の呼び出し時間 (us)、最後に表示した行が加わります
 - クラス: `SPMS1` ("picoruby-spms1_type2/mrblib/spms1.rb") と、`SPMS1::MIDIIn`、`GPIO`、`ADC`、`PWM`、`I2C`、`UART`、`Time`、`Machine` ("spms1/spms1_script.rb" と "spms1_script.c")。
   `SPMS1::MIDIIn` 以外の名前は PicoRuby に合わせ、メソッドはその一部です。クラスは、スクリプトと一緒に毎回コンパイルします
-- `SPMS1.new` で、音声出力 (I2S か PWM Audio) とピンを選べます ("picoruby-spms1_type2/README.ja.md" を参照)。`audio` を省くと、スケッチの出力になります。
-  スケッチには両方が入っていて (`SPMS1_PWM_AUDIO_BY_CONFIG`)、`SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` は、どちらをスケッチの出力にするかです
+- オーディオ出力: スケッチには I2S と PWM Audio の両方が入っています (`SPMS1_PWM_AUDIO_BY_CONFIG`)。`SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` は、どちらをスケッチの出力
+  (`audio` を省いた `SPMS1.new` の出力) にするかです
     - 今と違う出力を選ぶと、シンセが動いたまま切り替わります (`spms1_set_audio`)。その間、core 1 はバッファとバッファの間で待ちます
-    - 電源を入れた後、シンセを始めるのはスクリプトの `SPMS1.new` です。それまで、音声出力のピンには何も出しません。
-      そのため、`SPMS1.new` を呼ばないスクリプトでは、止まった後も音が出ません。スクリプトがないときは、スケッチが自分の出力で始めます
-    - スクリプトがすでに使っているピンや、UART MIDI のピンは選べず、例外になります。`SPMS1.new` は、GPIO などより先に書いてください
-- `SPMS1::MIDIIn.new` から、すべての入力の MIDI (クロック、スタート、コンティニュー、ストップも) をスクリプトが受け取り、シンセに渡します。SysEx、NRPN と RPN、チャンネルモードメッセージは、
-  いつも直接シンセに届きます。スクリプトが終わった後は、すべて直接届きます。スクリプトが `SPMS1::MIDIIn.new` か `UART.new` を呼ぶまで、ノートオンはシンセに届きません (MIDI を始めないと音が出ません)
-    - `read` で読めるのは、ノート、CC、プログラム・チェンジ、ピッチベンド、アフタータッチと、クロック、スタート、コンティニュー、ストップです。スクリプトで書き換えたり、捨てたり、増やしたりできます
-    - SysEx、NRPN と RPN (CC#6 と CC#98-101)、チャンネルモードメッセージ (CC#120-127、オールノートオフなど) は読めません。エディタは SysEx と NRPN で音色を編集するので、
-      どんなスクリプトが動いていてもエディタを使えるように、分けています
-    - これらも扱いたいときは、`UART` で UART MIDI を受け取ります。すべてのバイトがそのまま届くので、メッセージへの区切りはスクリプトで行います
-    - スクリプトから音色を変えるには、`synth.nrpn(msb, lsb, value)` と `synth.control_change(number, value)` を使います
-    - シンセが鳴るのは MIDI チャンネル 1 で、`read` では全チャンネルのメッセージが読めます。別のチャンネル (ここでは `RX_CHANNEL = 2`) で弾くには、スクリプトでチャンネルを変えます。
-      エディタの MIDI Channel は 1 のままにします。`read` で読めないもの (オールノートオフなど) のチャンネルは変わりません
-
-      ```ruby
-      while message = midi_in.read
-        status, data_1, data_2 = message
-        if status < 0xF0
-          next if (status & 0x0F) != RX_CHANNEL - 1  # ほかのチャンネルは捨てる
-          status &= 0xF0                             # チャンネル 1 に変える
-        end
-        synth.message(status, data_1, data_2)
-      end
-      ```
-
-- `UART.new(baudrate: 31_250)` は UART MIDI を使います。入力はスクリプトだけに生のバイトで届き、書いたものは出力に出ます。
-  USB MIDI は、今までどおりシンセ (または `SPMS1::MIDIIn`) に届きます。`baudrate` は 1200 から 115200 までで、
-  PicoRuby と同じく、省くと 9600 です。MIDI には `baudrate: 31_250` と書いてください。スクリプトが終わった後も、速度はそのままです
-- `I2C#read` に書くバイトを添えると (`i2c.read(address, 1, register)`)、PicoRuby と同じく、間に STOP を入れずに続けて読みます (リピーテッドスタート)。
-  STOP が必要かもしれない部品 (Unit 8Angle など) では、`write` と `read` を別々に呼んでください
-- `SPMS1::MIDIIn` と `UART` の使い分け: どちらも UART MIDI を始めるので、片方で足ります
-    - `SPMS1::MIDIIn` は SPMS-1 だけのクラスです。USB MIDI と UART MIDI の両方を、1 メッセージずつ `[status, data_1, data_2]` で受け取ります。出力はありません。
-      弾いたものを加工したり、何かを加えたりするスクリプトに使います
-    - `UART` は PicoRuby に合わせたクラスです。UART MIDI だけを、生のバイトで送受信します。MIDI OUT に音源をつなぐときや、PicoRuby でも動かすスクリプトに使います
-    - 両方を使うと、UART MIDI の入力は `UART` に、USB MIDI は `SPMS1::MIDIIn` に届きます
-    - `read` はこまめに、`nil` になるまで呼び、間の sleep は短くします (`sleep_ms 1` から `10` くらい)。`SPMS1::MIDIIn` に読まないメッセージが 128 個たまると、次に読むまで
-      MIDI 入力が待たされ、エディタからの操作も届きません。UART MIDI は待たせることができないので、入りきらない分は失われ (上限の速さで届き続けると約 0.2 秒で)、音が鳴ったままになることがあります。
-      まったく読まないスクリプトを送ってしまったときは、電源を入れ直し、演奏する前に、別のスクリプトを送るか "Clear Device" をします
-- スクリプトが動いている間、UART MIDI を始めるのは `SPMS1::MIDIIn.new` か `UART.new` です。ピンは GP4 (TX) と GP5 (RX) で、`SPMS1::MIDIIn.new(txd_pin: 12, rxd_pin: 13)` のように選べます。
-  どちらも使わないスクリプトでは、止まった後も GP4 と GP5 が空きます。スクリプトがないときは、スケッチが自分のピンで始めます
-    - そのため、どちらも使わないスクリプトが動いている間は、別のスクリプトを USB でしか送れません
-    - `SPMS1::MIDIIn.new` だけなら、速度は MIDI の 31250 です。ピンと速度は 2 つのクラスで共通なので、`UART.new` の後の `SPMS1::MIDIIn.new` は、`UART.new` で決めたものを引き継ぎます
+    - スクリプトを保存してあるときは、電源を入れた後、シンセを始めるのはスクリプトの `SPMS1.new` です。それまで、音声出力のピンには何も出しません。ないときは、スケッチが始めます
+- UART MIDI: スクリプトを保存してあるときは、`SPMS1::MIDIIn.new` か `UART.new` で始まります。ないときは、スケッチが自分のピンで始めます。スクリプトが終わった後も、速度はそのままです
 - エディタ: mruby 4.1.1 の mrbc でコンパイルし、スケッチの mruby/c で動かします。どちらも WebAssembly です ("web/spms1_web_script_*")。
   部品の代わりに、つまみ、ボタン、LED と、I2C の Unit 8Angle と Unit ByteSwitch が画面に出ます
 - 実機: "Send to Device" で、バイトコードを SysEx で送ります (メッセージは "spms1_script_loader.c" を参照)。core 0 が、CRC-32 と、スクリプトから
@@ -562,7 +523,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 1. 実機で確認します (PWM Audio 版と I2S 版)
 2. その版の主な変更を "CHANGELOG.md" に新しい順にまとめ、シンセを使う人に向けて整理します。大事なものから順に、コミットがいくつあっても
    1 つの変更は 1 項目にし、細かいことはドキュメントに任せ、開発者向けのことは最後に置きます。各項目がその版の実際の動きと合っているかを確かめ、
-   ドキュメント ("README.md"、"README.ja.md"、"spms1_development.md" とその日本語版) にも、追加、変更、削除したことが書かれているかを確かめます
+   ドキュメント ("README.md"、"README.ja.md"、"spms1_scripting.md"、"spms1_development.md" とその日本語版) にも、追加、変更、削除したことが書かれているかを確かめます
 3. バージョンを変えます: "README.md" と "README.ja.md" の 1 行目、エディタの `<span class="version">`、
    "spms1_midi_chart.md" の Version と Date (MIDI の仕様が変わらなくても毎回)
 4. 負荷を見積もり (`sh sim_load/estimate.sh`、ノートありと `--gate 0`、`--modules`)、「処理負荷の見積もり」の表を置き換えます。

@@ -239,57 +239,16 @@ the others. The same phrase in three ways, one of which is built; the output is 
 ## Scripts in Ruby
 
 A script in Ruby of the user, on mruby/c or mruby, plays the synth and takes the MIDI, in the Script tab of the editor and, the same
-script, on core 0 of the device.
+script, on core 0 of the device. How to write one is in [Scripting](./spms1_scripting.md); this is how it is built.
 
 - `SPMS1_USE_SCRIPT` in "spms1.ino" turns it on (the default) or off, for a program in C++ alone. It runs on core 0; Debug Print adds `script`, 0 while it runs, and
   its longest call in us, and the last line that it printed
 - The classes: `SPMS1` ("picoruby-spms1_type2/mrblib/spms1.rb"), and `SPMS1::MIDIIn`, `GPIO`, `ADC`, `PWM`, `I2C`, `UART`, `Time` and `Machine` ("spms1/spms1_script.rb",
   on "spms1_script.c"). The names of all but `SPMS1::MIDIIn` are those of PicoRuby; they have a part of its methods. The classes are compiled with each script
-- `SPMS1.new` chooses the audio output, I2S or PWM Audio, and its pins (see "picoruby-spms1_type2/README.md"); without `audio`, it is that of the sketch. The sketch has
-  both (`SPMS1_PWM_AUDIO_BY_CONFIG`), and `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is which one is its own
+- The audio output: the sketch has both, I2S and PWM Audio (`SPMS1_PWM_AUDIO_BY_CONFIG`), and `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` is which one is its own, that of `SPMS1.new` without `audio`
     - A script that asks for another one changes it while the synth runs (`spms1_set_audio`): core 1 waits meanwhile, between two buffers
-    - After a power-on, it is the `SPMS1.new` of the script that starts the synth, and no pin of the audio is driven before. So a script
-      without it makes no sound, also once it has stopped. Without a script, the sketch starts the synth, with its own output
-    - A pin that the script has taken, or UART MIDI, is refused, with an exception. So make it before the GPIO and so on
-- `SPMS1::MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
-  messages still go to the synth by themselves, and so does everything once the script has ended. Until a script calls `SPMS1::MIDIIn.new` or `UART.new`, Note On
-  does not go to the synth: there is no sound without starting the MIDI
-    - `read` gives the notes, the CCs, Program Change, Pitch Bend, Aftertouch, and Clock, Start, Continue and Stop: these the script can change, drop or add to
-    - It does not give SysEx, NRPN and RPN (CC#6 and CC#98-101), nor the Channel Mode messages (CC#120-127, as All Notes Off). The editor edits the patch by SysEx and NRPN, so it works
-      whatever the script does
-    - To handle these too, take UART MIDI with `UART`, which gives every byte as it is; the script then finds the messages by itself
-    - A script changes the patch with `synth.nrpn(msb, lsb, value)` and `synth.control_change(number, value)`
-    - The synth plays on MIDI channel 1, and `read` gives the messages of all the channels. To play it on another, here `RX_CHANNEL = 2`, have the script change the channel, and leave
-      the MIDI Channel of the editor at 1. What `read` does not give, All Notes Off for one, stays on its own channel:
-
-      ```ruby
-      while message = midi_in.read
-        status, data_1, data_2 = message
-        if status < 0xF0
-          next if (status & 0x0F) != RX_CHANNEL - 1  # drops the other channels
-          status &= 0xF0                             # to channel 1
-        end
-        synth.message(status, data_1, data_2)
-      end
-      ```
-
-- `UART.new(baudrate: 31_250)` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
-  USB MIDI still goes to the synth (or to `SPMS1::MIDIIn`). `baudrate` is from 1200 to 115200, and 9600
-  without it, as in PicoRuby: MIDI needs `baudrate: 31_250`. It stays once the script has ended
-- `I2C#read` with bytes to write first, `i2c.read(address, 1, register)`, has no STOP between the two (a repeated START), as in PicoRuby. For a part that needs
-  the STOP, as Unit 8Angle may, call `write` and then `read`
-- Which of the two: either starts UART MIDI, and one is enough
-    - `SPMS1::MIDIIn`, which only SPMS-1 has, takes both USB MIDI and UART MIDI, a message at a time as `[status, data_1, data_2]`. It has no output. For a script that
-      changes what is played, or adds to it
-    - `UART`, as in PicoRuby, takes and sends the raw bytes of UART MIDI alone. For a synth on MIDI OUT, and for a script that is to run on PicoRuby too
-    - With both, the input of UART MIDI goes to `UART`, and USB MIDI to `SPMS1::MIDIIn`
-    - Call `read` often, until it gives `nil`, with short sleeps between (`sleep_ms 1` to `10`). When a script leaves 128 messages unread in `SPMS1::MIDIIn`, the MIDI inputs
-      wait, the editor with them, until it reads again. UART MIDI cannot wait: what does not fit is lost, after about 0.2 seconds of MIDI at its full rate, and a note may stay on.
-      If a script never reads, power the device off and on, and send another one, or "Clear Device", before you play
-- While a script runs, it is `SPMS1::MIDIIn.new` or `UART.new` that starts UART MIDI, on GP4 (TX) and GP5 (RX), or on the pins told: `SPMS1::MIDIIn.new(txd_pin: 12, rxd_pin: 13)`.
-  A script with neither has GP4 and GP5 free, also once it has stopped. Without a script, the sketch starts UART MIDI, on its own pins
-    - So with such a script, another one can only be sent by USB
-    - With `SPMS1::MIDIIn.new` alone, it is at 31250, the baud rate of MIDI. The pins and the baud rate are the same for both classes: after `UART.new`, `SPMS1::MIDIIn.new` keeps those told there
+    - With a script kept, it is its `SPMS1.new` that starts the synth after a power-on, and no pin of the audio is driven before. Without one, the sketch starts the synth
+- UART MIDI: with a script kept, it is `SPMS1::MIDIIn.new` or `UART.new` that starts it, and without one the sketch, on its own pins. The baud rate stays once the script has ended
 - In the editor: compiled by mrbc of mruby 4.1.1, and run by the mruby/c of the sketch, both in WebAssembly
   ("web/spms1_web_script_*"). Knobs, buttons, LEDs, and Unit 8Angle and Unit ByteSwitch of I2C stand in for the parts
 - On the device: "Send to Device" sends the bytecode by SysEx ("spms1_script_loader.c" has the messages), which core 0 checks (CRC-32, and the
@@ -586,7 +545,7 @@ Basically, a release goes as follows (the dates in JST):
 2. Gather the main changes of the version in "CHANGELOG.md", newest first, and put them in order, for one who uses the synth: what
    matters most first, one item for a change however many commits it took, the details left to the documents, and what is for
    development last. Check each item against the version as it is, and the documents ("README.md", "README.ja.md", and
-   "spms1_development.md" and its Japanese version) for what is new, changed or removed
+   "spms1_scripting.md", "spms1_development.md" and their Japanese versions) for what is new, changed or removed
 3. Change the version in the first lines of "README.md" and "README.ja.md", in the editor's
    `<span class="version">`, and in "spms1_midi_chart.md" with its Date (at every release, even if
    the MIDI implementation is the same)

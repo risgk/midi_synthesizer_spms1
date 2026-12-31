@@ -37,7 +37,7 @@ Required Hardware
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC Module)
     - Or PWM Audio output, without a DAC: uncomment `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` in "spms1_synth.h"
-        - Or a script sent to the device chooses it, and the pins (see "Scripts in Ruby" in spms1_development.md)
+        - Or a script sent to the device chooses it, and the pins (see [Scripting](./spms1_scripting.md))
         - L on GP28 and R on GP27, as on the Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553)
         - Connect the pins to a line input of an amplifier or an active speaker. Do not connect headphones or a
           passive speaker to the pins: a large current may flow and damage the Pico or the devices
@@ -279,7 +279,7 @@ its programs #0-7, which Program Change #0-7 puts back.
     - The side panels (Patch, Run Order, Export) fold to their headings with a click, each remembered;
       with all three folded, the canvas takes the width they leave
     - Its Script tab runs a script in Ruby that plays the synth, in the browser or sent to the device ("Send to Device"), from the
-      examples or of your own; see [Scripts in Ruby](./spms1_development.md#scripts-in-ruby)
+      examples or of your own; see [Scripting](./spms1_scripting.md)
 - SPMS-1 (type-2) Web (SPMS-1 Web for short): the synth itself, built into the editor ("spms1_web_synth.js")
     - Select "SPMS-1 Web (Built-in)" in "MIDI Out", and play the soft keyboard (or a MIDI keyboard in "MIDI In")
     - "Browser MIDI Link" in "MIDI In" takes the MIDI messages from another page of the same Web browser which supports it (e.g.
@@ -475,6 +475,7 @@ Documents
 
 - [Patching](./spms1_patching.md): the run order, the filters, Chorus 1 and Delay 1 in detail, and
   editing the patch by NRPN, with its tables, ranges, examples and notes
+- [Scripting](./spms1_scripting.md): scripts in Ruby that play the synth and change the MIDI, for the browser and the device
 - [Development](./spms1_development.md): the debug print, the PC simulators, adding a module, the
   load estimate, GitHub Actions, updating Spinel and checking the generated code
 - [MIDI Implementation Chart](./spms1_midi_chart.md)

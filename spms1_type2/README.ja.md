@@ -37,7 +37,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.18.0
         - [Adafruit PCM5102 I2S DAC](https://www.adafruit.com/product/6250) (Product ID: 6250)
         - GY-PCM5102 (PCM5102A I2S DAC モジュール)
     - または PWM Audio 出力 (DAC 不要): "spms1_synth.h" の `SPMS1_USE_PWM_AUDIO_INSTEAD_OF_I2S` のコメントを外してください
-        - または、実機に送ったスクリプトで、出力とピンを選べます (spms1_development.ja.md の「Ruby のスクリプト」を参照)
+        - または、実機に送ったスクリプトで、出力とピンを選べます ([スクリプト](./spms1_scripting.ja.md) を参照)
         - L は GP28、R は GP27 で、Pimoroni [Pico VGA Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-vga-demo-base) (PIM553) と同じです
         - ピンはアンプかアクティブスピーカーのライン入力につないでください。ピンにヘッドホンやパッシブスピーカーはつながないで
           ください: 大きな電流が流れ、Pico や機器を傷めることがあります
@@ -269,7 +269,7 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - サイドパネル (Patch、Run Order、Export) は見出しのクリックで畳め、それぞれの状態を覚えておきます。
       3 つとも畳むと、空いた幅まで配線図が広がります
     - Script タブでは、シンセを演奏する Ruby のスクリプトを、ブラウザで動かすか、デバイスに送って ("Send to Device") 動かします。例を選ぶか、
-      自分で書きます。[Ruby のスクリプト](./spms1_development.ja.md#ruby-のスクリプト) を参照してください
+      自分で書きます。[スクリプト](./spms1_scripting.ja.md) を参照してください
 - SPMS-1 (type-2) Web (略して SPMS-1 Web): エディタに組み込まれたシンセサイザー本体 ("spms1_web_synth.js")
     - "MIDI Out" で "SPMS-1 Web (Built-in)" を選び、ソフトウェア鍵盤 (または "MIDI In" の MIDI キーボード) で演奏します
     - "MIDI In" の "Browser MIDI Link" は、対応する別のページ ([PRMC-1](https://github.com/risgk/midi_controller_prmc1) Web など) の
@@ -452,6 +452,7 @@ NRPN が書き換えます。[パッチ](./spms1_patching.ja.md)を参照して�
 
 - [パッチ](./spms1_patching.ja.md): 実行順、フィルタ・Chorus 1・Delay 1 の詳細、NRPN によるパッチの編集
   (表、知っておきたいレンジ、例、注意点)
+- [スクリプト](./spms1_scripting.ja.md): シンセを演奏したり、MIDI を加工したりする Ruby のスクリプト (ブラウザと実機)
 - [開発](./spms1_development.ja.md): デバッグプリント、PC シミュレーター、モジュールの追加、処理負荷の見積もり、
   GitHub Actions、Spinel の更新、生成コードの確認
 - [MIDI インプリメンテーション・チャート](./spms1_midi_chart.md)
