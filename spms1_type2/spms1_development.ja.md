@@ -254,6 +254,20 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
       どんなスクリプトが動いていてもエディタを使えるように、分けています
     - これらも扱いたいときは、`UART` で UART MIDI を受け取ります。すべてのバイトがそのまま届くので、メッセージへの区切りはスクリプトで行います
     - スクリプトから音色を変えるには、`synth.nrpn(msb, lsb, value)` と `synth.control_change(number, value)` を使います
+    - シンセが鳴るのは MIDI チャンネル 1 で、`read` では全チャンネルのメッセージが読めます。別のチャンネル (ここでは `RX_CHANNEL = 2`) で弾くには、スクリプトでチャンネルを変えます。
+      エディタの MIDI Channel は 1 のままにします。`read` で読めないもの (オールノートオフなど) のチャンネルは変わりません
+
+      ```ruby
+      while message = midi_in.read
+        status, data_1, data_2 = message
+        if status < 0xF0
+          next if (status & 0x0F) != RX_CHANNEL - 1  # ほかのチャンネルは捨てる
+          status &= 0xF0                             # チャンネル 1 に変える
+        end
+        synth.message(status, data_1, data_2)
+      end
+      ```
+
 - `UART.new(baudrate: 31_250)` は UART MIDI を使います。入力はスクリプトだけに生のバイトで届き、書いたものは出力に出ます。
   USB MIDI は、今までどおりシンセ (または `SPMS1::MIDIIn`) に届きます。`baudrate` は 1200 から 115200 までで、
   PicoRuby と同じく、省くと 9600 です。MIDI には `baudrate: 31_250` と書いてください。スクリプトが終わった後も、速度はそのままです

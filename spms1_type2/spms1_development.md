@@ -259,6 +259,20 @@ script, on core 0 of the device.
       whatever the script does
     - To handle these too, take UART MIDI with `UART`, which gives every byte as it is; the script then finds the messages by itself
     - A script changes the patch with `synth.nrpn(msb, lsb, value)` and `synth.control_change(number, value)`
+    - The synth plays on MIDI channel 1, and `read` gives the messages of all the channels. To play it on another, here `RX_CHANNEL = 2`, have the script change the channel, and leave
+      the MIDI Channel of the editor at 1. What `read` does not give, All Notes Off for one, stays on its own channel:
+
+      ```ruby
+      while message = midi_in.read
+        status, data_1, data_2 = message
+        if status < 0xF0
+          next if (status & 0x0F) != RX_CHANNEL - 1  # drops the other channels
+          status &= 0xF0                             # to channel 1
+        end
+        synth.message(status, data_1, data_2)
+      end
+      ```
+
 - `UART.new(baudrate: 31_250)` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
   USB MIDI still goes to the synth (or to `SPMS1::MIDIIn`). `baudrate` is from 1200 to 115200, and 9600
   without it, as in PicoRuby: MIDI needs `baudrate: 31_250`. It stays once the script has ended
