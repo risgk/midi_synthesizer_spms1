@@ -124,8 +124,19 @@ end
 
 ## 例
 
-Script タブには、アルペジエーター、Unit 8Angle と Unit ByteSwitch を使うシーケンサー、PRMC-1 (type-9) など、全体の例があります。ここの例は、上のいちばん短い例のループで、
-`synth.message(status, data_1, data_2)` と置き換えて使います。
+Script タブには、そのまま動く例があります。作りたいものに近い例から始めてください。
+
+| 例 | 内容 | 参考になること |
+| :-- | :-- | :-- |
+| MIDI Through (the default) | MIDI をそのまま渡す。`TRANSPOSE` で移調もできる | 基本の形 |
+| Phrase | フレーズを演奏する。鍵盤も一緒に弾ける | 自動で演奏する |
+| Arpeggiator | 押さえた和音を 1 音ずつ演奏する | 押さえているノートを覚える |
+| Knob, Button and LED | つまみでカットオフを動かし、ボタンで音を出す | `ADC` と `GPIO` |
+| Glowing LED | フィルターをゆっくり動かし、LED もそれに合わせて光る | `PWM`、待つ間も MIDI を読む |
+| 8Angle and ByteSwitch | 2 つのユニットを使う、8 ステップのシーケンサー | `I2C` |
+| PRMC-1 (type-9) + SPMS-1 | PRMC-1 (type-9) を、SPMS-1 の音で鳴らす | 大きなスクリプト |
+
+次の例は一部分だけです。上のいちばん短い例のループで、`synth.message(status, data_1, data_2)` と置き換えて使います。
 
 ベロシティを Breath のシグナル (CC#2) にします。パッチでフィルターなどにつなぐと、強く弾いた音が明るくなります。
 

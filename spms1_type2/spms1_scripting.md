@@ -125,8 +125,19 @@ The names are those of PicoRuby, and have a part of its methods. A pin that is i
 
 ## Examples
 
-The Script tab has whole ones, among them an arpeggiator, a sequencer with Unit 8Angle and Unit ByteSwitch, and PRMC-1 (type-9). Those here go in the loop of the shortest one above, in place
-of `synth.message(status, data_1, data_2)`.
+The Script tab has these, whole. Start from the one nearest to what you want:
+
+| Example | What it does | See it for |
+| :-- | :-- | :-- |
+| MIDI Through (the default) | Passes the MIDI on, transposed by `TRANSPOSE` | The basic form |
+| Phrase | Plays a phrase, and the keyboard still plays | Playing by itself |
+| Arpeggiator | Plays the notes of the chord pressed one by one | The notes that are held |
+| Knob, Button and LED | The knob turns the cutoff, and the button plays a note | `ADC` and `GPIO` |
+| Glowing LED | Sweeps the filter, and the LED glows with it | `PWM`, and reading the MIDI while it waits |
+| 8Angle and ByteSwitch | A sequencer of 8 steps, with the two units | `I2C` |
+| PRMC-1 (type-9) + SPMS-1 | PRMC-1 (type-9) with SPMS-1 as its own sound | A large script |
+
+Those here are parts, for the loop of the shortest one above, in place of `synth.message(status, data_1, data_2)`.
 
 The velocity on the Breath signal (CC#2), which the patch can send to a filter, for one: a harder note is brighter
 
