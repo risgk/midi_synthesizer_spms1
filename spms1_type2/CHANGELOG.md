@@ -16,7 +16,7 @@ revised.
           and then `read`
         - `PWM#update` and `I2C#bytes_of`, which were for use inside alone, are gone
     - Update the editor and the device together. The script kept in the device runs on, as it was compiled
-    - **Scripts in Ruby are not a trial any more**
+    - **Scripts in Ruby are not a trial any more** (see "spms1_scripting.md", a new document on how to write one)
         - `UART.new` takes a `baudrate` of 1200 to 115200 (31250 only before)
         - The example "8Angle and ByteSwitch" starts and stops with the switch of Unit 8Angle
     - **The synth in other programs is not a trial any more**: the API ("spms1_synth.h") and the gem ("picoruby-spms1_type2"),
