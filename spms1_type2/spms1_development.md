@@ -254,6 +254,11 @@ script, on core 0 of the device.
 - `SPMS1::MIDIIn.new` takes over the MIDI of all the inputs, with Clock, Start, Continue and Stop, and the script passes it on to the synth. SysEx, NRPN and RPN, and the Channel Mode
   messages still go to the synth by themselves, and so does everything once the script has ended. Until a script calls `SPMS1::MIDIIn.new` or `UART.new`, Note On
   does not go to the synth: there is no sound without starting the MIDI
+    - `read` gives the notes, the CCs, Program Change, Pitch Bend, Aftertouch, and Clock, Start, Continue and Stop: these the script can change, drop or add to
+    - It does not give SysEx, NRPN and RPN (CC#6 and CC#98-101), nor the Channel Mode messages (CC#120-127, as All Notes Off). The editor edits the patch by SysEx and NRPN, so it works
+      whatever the script does
+    - To handle these too, take UART MIDI with `UART`, which gives every byte as it is; the script then finds the messages by itself
+    - A script changes the patch with `synth.nrpn(msb, lsb, value)` and `synth.control_change(number, value)`
 - `UART.new(baudrate: 31_250)` takes UART MIDI: its input goes to the script alone, as raw bytes, and what the script writes goes to its output.
   USB MIDI still goes to the synth (or to `SPMS1::MIDIIn`). `baudrate` is from 1200 to 115200, and 9600
   without it, as in PicoRuby: MIDI needs `baudrate: 31_250`. It stays once the script has ended
