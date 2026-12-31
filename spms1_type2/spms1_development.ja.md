@@ -284,6 +284,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 - スクリプトが動いている間、UART MIDI を始めるのは `SPMS1::MIDIIn.new` か `UART.new` です。ピンは GP4 (TX) と GP5 (RX) で、`SPMS1::MIDIIn.new(txd_pin: 12, rxd_pin: 13)` のように選べます。
   どちらも使わないスクリプトでは、止まった後も GP4 と GP5 が空きます。スクリプトがないときは、スケッチが自分のピンで始めます
     - そのため、どちらも使わないスクリプトが動いている間は、別のスクリプトを USB でしか送れません
+    - `SPMS1::MIDIIn.new` だけなら、速度は MIDI の 31250 です。ピンと速度は 2 つのクラスで共通なので、`UART.new` の後の `SPMS1::MIDIIn.new` は、`UART.new` で決めたものを引き継ぎます
 - エディタ: mruby 4.1.1 の mrbc でコンパイルし、スケッチの mruby/c で動かします。どちらも WebAssembly です ("web/spms1_web_script_*")。
   部品の代わりに、つまみ、ボタン、LED と、I2C の Unit 8Angle と Unit ByteSwitch が画面に出ます
 - 実機: "Send to Device" で、バイトコードを SysEx で送ります (メッセージは "spms1_script_loader.c" を参照)。core 0 が、CRC-32 と、スクリプトから

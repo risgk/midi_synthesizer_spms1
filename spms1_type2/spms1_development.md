@@ -289,6 +289,7 @@ script, on core 0 of the device.
 - While a script runs, it is `SPMS1::MIDIIn.new` or `UART.new` that starts UART MIDI, on GP4 (TX) and GP5 (RX), or on the pins told: `SPMS1::MIDIIn.new(txd_pin: 12, rxd_pin: 13)`.
   A script with neither has GP4 and GP5 free, also once it has stopped. Without a script, the sketch starts UART MIDI, on its own pins
     - So with such a script, another one can only be sent by USB
+    - With `SPMS1::MIDIIn.new` alone, it is at 31250, the baud rate of MIDI. The pins and the baud rate are the same for both classes: after `UART.new`, `SPMS1::MIDIIn.new` keeps those told there
 - In the editor: compiled by mrbc of mruby 4.1.1, and run by the mruby/c of the sketch, both in WebAssembly
   ("web/spms1_web_script_*"). Knobs, buttons, LEDs, and Unit 8Angle and Unit ByteSwitch of I2C stand in for the parts
 - On the device: "Send to Device" sends the bytecode by SysEx ("spms1_script_loader.c" has the messages), which core 0 checks (CRC-32, and the
