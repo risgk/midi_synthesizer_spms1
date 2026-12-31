@@ -135,7 +135,7 @@ The Script tab has these, whole. Start from the one nearest to what you want:
 | Knob, Button and LED | The knob turns the cutoff, and the button plays a note | `ADC` and `GPIO` |
 | Glowing LED | Sweeps the filter, and the LED glows with it | `PWM`, and reading the MIDI while it waits |
 | 8Angle and ByteSwitch | A sequencer of 8 steps, with the two units | `I2C` |
-| PRMC-1 (type-9) + SPMS-1 | PRMC-1 (type-9) with SPMS-1 as its own sound | A large script |
+| PRMC-1 (type-9) + SPMS-1 | [PRMC-1 (type-9)](https://github.com/risgk/midi_controller_prmc1/tree/main/prmc1_type9) with SPMS-1 as its own sound | A large script |
 
 Those here are parts, for the loop of the shortest one above, in place of `synth.message(status, data_1, data_2)`.
 

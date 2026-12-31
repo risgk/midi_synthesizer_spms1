@@ -134,7 +134,7 @@ Script タブには、そのまま動く例があります。作りたいもの�
 | Knob, Button and LED | つまみでカットオフを動かし、ボタンで音を出す | `ADC` と `GPIO` |
 | Glowing LED | フィルターをゆっくり動かし、LED もそれに合わせて光る | `PWM`、待つ間も MIDI を読む |
 | 8Angle and ByteSwitch | 2 つのユニットを使う、8 ステップのシーケンサー | `I2C` |
-| PRMC-1 (type-9) + SPMS-1 | PRMC-1 (type-9) を、SPMS-1 の音で鳴らす | 大きなスクリプト |
+| PRMC-1 (type-9) + SPMS-1 | [PRMC-1 (type-9)](https://github.com/risgk/midi_controller_prmc1/tree/main/prmc1_type9) を、SPMS-1 の音で鳴らす | 大きなスクリプト |
 
 次の例は一部分だけです。上のいちばん短い例のループで、`synth.message(status, data_1, data_2)` と置き換えて使います。
 
