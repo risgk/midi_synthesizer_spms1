@@ -5,20 +5,22 @@ The main changes of each version, newest first, gathered before each release. Th
 revised.
 
 - Unreleased:
-    - Not compatible, for patches: LFO 1's square is about zero, -0.5 and +0.5 (0.0 and 1.0 before), on Out Square, on its Inv, and on
-      Out, so that Wave does not move the middle of the swing. **Out Square Unipolar** and **Out Square Unipolar Inv**, new outputs, are the square
-      and its Inv as they were: wire them in place of Out Square and Out Square Inv for the same sound
+    - Not compatible, for patches: LFO 1's square swings about zero, -0.5 to +0.5 (0.0 to 1.0 before), on Out Square, on its Inv,
+      and on Out, so that Wave does not move the middle of the swing
+        - For the same sound as before, wire **Out Square Unipolar** and **Out Square Unipolar Inv**, new outputs, in place of
+          Out Square and Out Square Inv
         - The programs saved in the device by v0.15.0 to v0.18.0, and the patch files, can still be read
-        - Update the editor and the device together
-    - Not compatible, for scripts: `UART.new` without `baudrate` is at 9600, as in PicoRuby (31250 before): MIDI needs
-      `UART.new(baudrate: 31_250)`
-    - **Scripts in Ruby are not a trial any more**. The names and the arguments are those of v0.18.0
+    - Not compatible, for scripts:
+        - `UART.new` without `baudrate` is at 9600, as in PicoRuby (31250 before): MIDI needs `UART.new(baudrate: 31_250)`
+        - `I2C#read` with bytes to write first has no STOP between the two, as in PicoRuby. For a part that needs it, call `write`
+          and then `read`
+        - `PWM#update` and `I2C#bytes_of`, which were for use inside alone, are gone
+    - Update the editor and the device together. The script kept in the device runs on, as it was compiled
+    - **Scripts in Ruby are not a trial any more**
         - `UART.new` takes a `baudrate` of 1200 to 115200 (31250 only before)
-        - `I2C#read` with bytes to write first has no STOP between the two, as in PicoRuby. Call `write` and then `read` for a part that needs it
-        - `PWM#update` and `I2C#bytes_of`, for use inside alone, are gone
-        - The editor sends scripts to a device of this version or later: update the device too. The script kept in it runs on
-    - The example "8Angle and ByteSwitch" of the Script tab starts and stops with the switch of Unit 8Angle
-    - **The synth in other programs is not a trial any more**: the API ("spms1_synth.h") and the gem ("picoruby-spms1_type2"), as in v0.18.0
+        - The example "8Angle and ByteSwitch" starts and stops with the switch of Unit 8Angle
+    - **The synth in other programs is not a trial any more**: the API ("spms1_synth.h") and the gem ("picoruby-spms1_type2"),
+      as in v0.18.0
 - v0.18.0 (2026-12-28):
     - **Scripts in Ruby (trial)**: a script plays the synth, in the browser or on the device (see "Scripts in Ruby" in spms1_development.md)
         - The Script tab of the editor compiles a script and runs it with SPMS-1 Web, with knobs, buttons and LEDs on the screen. Among its
