@@ -264,6 +264,9 @@ script, on core 0 of the device.
       changes what is played, or adds to it
     - `UART`, as in PicoRuby, takes and sends the raw bytes of UART MIDI alone. For a synth on MIDI OUT, and for a script that is to run on PicoRuby too
     - With both, the input of UART MIDI goes to `UART`, and USB MIDI to `SPMS1::MIDIIn`
+    - Call `read` often, until it gives `nil`, with short sleeps between (`sleep_ms 1` to `10`). When a script leaves 128 messages unread in `SPMS1::MIDIIn`, the MIDI inputs
+      wait, the editor with them, until it reads again. UART MIDI cannot wait: what does not fit is lost, after about 0.2 seconds of MIDI at its full rate, and a note may stay on.
+      If a script never reads, power the device off and on, and send another one, or "Clear Device", before you play
 - While a script runs, it is `SPMS1::MIDIIn.new` or `UART.new` that starts UART MIDI, on GP4 (TX) and GP5 (RX), or on the pins told: `SPMS1::MIDIIn.new(txd_pin: 12, rxd_pin: 13)`.
   A script with neither has GP4 and GP5 free, also once it has stopped. Without a script, the sketch starts UART MIDI, on its own pins
     - So with such a script, another one can only be sent by USB
