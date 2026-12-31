@@ -75,6 +75,7 @@ the script has ended, it goes to the synth by itself.
 | Pitch Bend | `0xE0` | The lower 7 bits | The upper 7 bits |
 
 - A message is of 3 bytes at most: Program Change and Aftertouch are of 2, and Clock and the like of 1. The Array always has 3 elements, with -1 for the data that there is not
+- Every message comes with its status, also when the keyboard leaves it out (running status), and a Clock in the middle of a message does no harm
 - `status & 0x0F` is the channel, 0 for channel 1. The messages of all the channels come
 - Clock, Start, Continue and Stop come too, as a `status` of `0xF8`, `0xFA`, `0xFB` and `0xFC`
 - **SysEx, NRPN and RPN (CC#6 and CC#98-101), and the Channel Mode messages (CC#120-127, as All Notes Off) do not come**: they go to the synth by themselves. The editor edits the patch by SysEx
@@ -92,7 +93,8 @@ the script has ended, it goes to the synth by itself.
 
 - `write(string)` sends bytes to MIDI OUT. `read` gives those that have come, or `nil`; `read(size)` so many, or `nil` while there are fewer
 - `baudrate` is from 1200 to 115200, and **9600 when it is left out**, as in PicoRuby: MIDI needs `31_250`
-- Every byte comes as it is, SysEx and NRPN too, and none goes to the synth by itself. The script finds the messages by itself
+- Every byte comes as it is, SysEx and NRPN too, and none goes to the synth by itself. The script finds the messages by itself:
+  a keyboard may leave out the status when it is the same as the one before (running status), and a Clock may come in the middle of a message
 
 Either of the two starts UART MIDI, and one is enough for most scripts:
 
