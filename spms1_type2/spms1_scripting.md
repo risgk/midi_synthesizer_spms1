@@ -53,7 +53,8 @@ The methods, on MIDI channel 1, the one that the synth plays on:
 
 - `note_on(note, velocity)`, `note_off(note)`, `control_change(number, value)`, `program_change(program)`, `pitch_bend(value)` (0 to 16383, 8192 at the center)
 - `nrpn(msb, lsb, value)`: changes the patch (see [Patching](./spms1_patching.md))
-- `message(status, data_1, data_2)`: a message as `SPMS1::MIDIIn#read` gives it
+- `message(status, data_1, data_2)`: a message as `SPMS1::MIDIIn#read` gives it. Data of -1, or left out, is not sent: `message(0xC0, 8, -1)` and `message(0xC0, 8)` send 2 bytes, `C0 08`,
+  and `message(0xF8)` sends 1
 
 While the synth has no room for a message, they wait: none is lost. The synth is monophonic, and does not use the velocity (see "Examples" for a way to).
 

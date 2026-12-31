@@ -52,7 +52,8 @@ end
 
 - `note_on(note, velocity)`、`note_off(note)`、`control_change(number, value)`、`program_change(program)`、`pitch_bend(value)` (0 から 16383、中央は 8192)
 - `nrpn(msb, lsb, value)`: パッチを変えます ([パッチ](./spms1_patching.ja.md) を参照)
-- `message(status, data_1, data_2)`: `SPMS1::MIDIIn#read` で読んだ形のメッセージを送ります
+- `message(status, data_1, data_2)`: `SPMS1::MIDIIn#read` で読んだ形のメッセージを送ります。-1 のデータと、省いたデータは送りません。`message(0xC0, 8, -1)` と `message(0xC0, 8)` は
+  2 バイト (`C0 08`)、`message(0xF8)` は 1 バイトを送ります
 
 シンセに空きがない間は待つので、メッセージは失われません。シンセは単音で、ベロシティは使いません (使う方法は「例」を参照)。
 
