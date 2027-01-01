@@ -187,11 +187,11 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
 フレーズを演奏する、API を使うテスト用のプログラムです。MIDI を 1 つのポートとして送り、他の MIDI と
 マージされます。同じフレーズを 3 通りで用意し、そのうち 1 つをビルドします。出力はビット単位で同じです:
 
-| `SPMS1_SCRIPT_VM` | `SPMS1_SCRIPT_VM` | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
+| C ("spms1_script_vm.h") | ビルドスクリプト | ファイル | フラッシュ | RAM | ノート 1 つのオンかオフ |
 | :-- | :-- | :-- | --: | --: | --: |
-| `..._NONE` (デフォルト) | `c` | "spms1_phrase_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
-| `..._MRUBYC` | `mrubyc` | mruby/c で "spms1_phrase.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
-| `..._MRUBY` | `mruby` | mruby で "spms1_phrase.rb" | 210 KB | 129 KB (うち 128 KB は VM のメモリ) | 約 10,000 命令 (GC が入ると 60,000) |
+| `SPMS1_SCRIPT_VM_NONE` (スケッチ以外のデフォルト) | `SPMS1_SCRIPT_VM=c` (デフォルト) | "spms1_phrase_c.c" | 1 KB 未満 | 0.1 KB 未満 | 約 50 命令 |
+| `SPMS1_SCRIPT_VM_MRUBYC` | `SPMS1_SCRIPT_VM=mrubyc` | mruby/c で "spms1_phrase.rb" | 39 KB | 48 KB (うち 32 KB は VM のメモリ) | 約 10,000 命令 |
+| `SPMS1_SCRIPT_VM_MRUBY` | `SPMS1_SCRIPT_VM=mruby` | mruby で "spms1_phrase.rb" | 210 KB | 129 KB (うち 128 KB は VM のメモリ) | 約 10,000 命令 (GC が入ると 60,000) |
 
 (RP2350 向けの値で、スケッチの ELF をエミュレータで動かして得たものです。実機では測っていません)
 
@@ -227,7 +227,7 @@ sim_render、SPMS-1 Web でも同じものが動きます。ホストはバイ�
       要りません。Spinel も WSL の中のものを使えます (上の "sim_spinel" を参照)
 - mruby/c は "spms1/src/mrubyc" に取り込んでいます。どのコミットか、何を変えたか ("vm_config.h" の先頭の設定と
   "hal.h") は、その README にあります。更新したら `ruby mrubyc_mcu/mark_ram.rb` を実行します。スクリプトが core 0 で通る
-  mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。実機で使うときのためです。フラッシュ上では
+  mruby/c の関数に、実機で RAM に置く印 (`MRBC_RAM_FUNC`) を付け直します。フラッシュ上では
   core 1 と共有する XIP キャッシュを通るため、v0.16.0 の MIDI ハンドラでは core 1 の `max` が約 17 us 増え、RAM に置くと
   約 6 us でした
 
@@ -500,19 +500,21 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 
 - UF2: "spms1/spms1.ino" を Arduino-Pico 6.5.0 で PWM Audio 版と I2S 版にコンパイルし、UF2 ファイルを
   成果物 (artifact) として残します
-- SPMS-1 Web: "spms1_web_synth.js" をビルド・テストし、成果物として残します
+- そのほかのビルド: "pico_sdk" と、gem (R2P2 と、mruby、mruby/c) がビルドできるかを確認します。スケッチ、"pico_sdk"、mruby と mruby/c の gem は、
+  I2S 版をエミュレータで動かした比較もします ("sim_load" の `--check`。「処理負荷の見積もり」を参照)
+- SPMS-1 Web: "spms1_web_synth.js" と "spms1_web_script.js" をビルドし、"spms1_web_synth.js" はテストもして、成果物として残します
 - シミュレーター: "sim_spinel" と "sim_render" を Linux、macOS、Windows でビルドしてレンダリングし、
   Linux では CRuby とのレンダリングの比較もします (デフォルトのパッチ、例のスコア (例のパッチあり・なし)、プログラムの
   スコア "sim_render/examples/score_programs_example.txt": Save と、それを呼び出すプログラム・チェンジ、保存のない
   プログラムへのもの、連続したもの、クリアしたプログラムへのもの、ファクトリー・プログラムへのもの)。Linux では最初に、"spms1_patch.yaml" から生成される
-  ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、フレーズのバイトコードが "spms1_phrase.rb" と gem のクラスを
+  ファイルが最新か ("patch_gen/spms1_patch_gen.rb --check")、フレーズとデフォルトのスクリプトのバイトコードが .rb ファイルを
   mrbc (mruby 4.1.1、ビルドしてキャッシュ) で変換したものと同じか ("spms1/script_gen.sh")、"mrubyc_mcu/mark_ram.rb" で
   付け足す印がないかを確認します。また、ランタイムの関数と変数がどこで宣言されても
   同じ型かも確認します ("spinel_mcu/lto_type_check.sh")。片側で float、もう片側で double と宣言された関数は、
   ほかでは気づけません (MCU 向けに `sp_float` でランタイムを float にしているため、起こりやすい誤りです)
 - Spinel: README が指定するリリース (Spinel の "Release:") をビルドし、"spms1_main.c" が .rb ファイルから作られるものと一致するかを確認します。
   また、ランタイムのファイルがそのリリースに "spinel_mcu/spinel_mcu.patch" を当てたものかを確認します (下記参照)
-- "commit_package" を選び、上記がすべて通ると、UF2 ファイル ("bin") と "spms1_web_synth.js" を選んだブランチに
+- "commit_package" を選び、上記がすべて通ると、UF2 ファイル ("bin")、"spms1_web_synth.js"、"spms1_web_script.js" を選んだブランチに
   コミットします (ビルドの後でソースが変わっていた場合と、何も変わっていない場合はコミットしません)
 
 
@@ -523,7 +525,7 @@ Cutoff、Filter 2 Resonance、Drive、Mode、Amp Distortion のいくつかの�
 1. 実機で確認します (PWM Audio 版と I2S 版)
 2. その版の主な変更を "CHANGELOG.md" に新しい順にまとめ、シンセを使う人に向けて整理します。大事なものから順に、コミットがいくつあっても
    1 つの変更は 1 項目にし、細かいことはドキュメントに任せ、開発者向けのことは最後に置きます。各項目がその版の実際の動きと合っているかを確かめ、
-   ドキュメント ("README.md"、"README.ja.md"、"spms1_scripting.md"、"spms1_development.md" とその日本語版) にも、追加、変更、削除したことが書かれているかを確かめます
+   ドキュメント ("README.md"、"README.ja.md"、"spms1_patching.md"、"spms1_scripting.md"、"spms1_development.md" とその日本語版) にも、追加、変更、削除したことが書かれているかを確かめます
 3. バージョンを変えます: "README.md" と "README.ja.md" の 1 行目、エディタの `<span class="version">`、
    "spms1_midi_chart.md" の Version と Date (MIDI の仕様が変わらなくても毎回)
 4. 負荷を見積もり (`sh sim_load/estimate.sh`、ノートありと `--gate 0`、`--modules`)、「処理負荷の見積もり」の表を置き換えます。

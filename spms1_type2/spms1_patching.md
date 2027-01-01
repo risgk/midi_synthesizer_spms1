@@ -329,7 +329,7 @@ examples below give each edit both ways.
 ### Sending as SysEx
 
 The entries of categories 0-4 can also go as System Exclusive, a value a byte: the default patch is
-about 600 bytes so, CCs and Mute included, where it is about 2,300 as NRPN. NRPN works as before,
+about 600 bytes so, CCs and Mute included, where it is about 2,400 as NRPN. NRPN works as before,
 and the two can be mixed. The editor sends SysEx where the browser allows it, and always to SPMS-1
 Web; NRPN otherwise. Format "MIDI bytes, SysEx (hex)" in its Export panel copies the patch so.
 
@@ -367,10 +367,10 @@ F0 7D 53 31 ch 01 h0 h1 h2 h3 h4 category entry value ... F7
 | CC#99 (category) | CC#98 | Sets | CC#6 value |
 | ----- | ----- | ---- | ---------- |
 | 112 (0) | 0-31 | Run order, slot by slot | Module ID |
-| 113 (1) | 0-41 | What feeds a module input | Signal ID |
-| 114 (2) | 0-94, 98 | Where a parameter takes its value | Signal ID, or 127 for its own control slot |
-| 115 (3) | 0-98 | Which CC fills a control slot | CC number, or 0 for none |
-| 116 (4) | 0-95, 98-100 | What a control slot holds while it has no CC, but the Mod Wheel's and Breath's | CC value |
+| 113 (1) | 0-46 | What feeds a module input | Signal ID |
+| 114 (2) | 0-99 | Where a parameter takes its value | Signal ID, or 127 for its own control slot |
+| 115 (3) | 0-103 | Which CC fills a control slot | CC number, or 0 for none |
+| 116 (4) | 0-99, 102-103 | What a control slot holds while it has no CC, but the Mod Wheel's and Breath's | CC value |
 | 117 (5) | 0-6 | System: Mute, Reset, Save, Load, Program, Clear, Dump (below), not a part of the patch | 0-63 or 64-127; 0-7 for Program |
 
 Category 5 has the system entries, which act on the synth rather than set a part of the patch:
@@ -397,7 +397,7 @@ Category 5 has the system entries, which act on the synth rather than set a part
   default patch, and the patch saved stays in the flash until the next Save of it. A patch saved by an earlier version
   is loaded, though, if only numbers have been added since (since v0.15.0 so far). Copying a UF2 file
   (a new version, say) keeps it too: the UF2 file does not write that part of the flash. It is
-  written once the output is silent, which stops the synth and the MIDI input for about 0.1 s:
+  written once the output is silent, and the MIDI input stops for about 0.1 s meanwhile:
   MIDI sent meanwhile may be lost, so send Mute off after it and wait before the next. A patch
   the same as the one saved is not written again. Taken only while Mute is on, so that no stray
   CC#6 saves; the editor's Save to Device sends Mute on, the whole patch, the name and the editor's data (as
@@ -410,7 +410,7 @@ Category 5 has the system entries, which act on the synth rather than set a part
 - Entry 5, Clear: 64-127, while Mute is on, makes the program that entry 4 gives not kept: a Program
   Change to it then puts the factory program 8 above it on, or Initial while there is none: with #0
   cleared, #8, which the synth then starts with too. It is written
-  as Save writes, once the output is silent, stopping the synth and the MIDI input for about 0.1 s
+  as Save writes, once the output is silent, and the MIDI input stops for about 0.1 s meanwhile
 - Entry 6, Dump: 64-127 sends the patch of the channel back, by the port that it came from (USB MIDI
   or UART MIDI), as the editor sends a patch, so that the editor's Get Patch takes it: the run order
   (the slots never written first, and then the others in the order that they were written, so that
@@ -1180,7 +1180,7 @@ unplugged reads its own CC or value again. A value is the 4 to 124 the editor sh
   1, and Amp 1 Gain 1 up to 64 brings Filter 1 in beside it; then, on the Patch tab, 0 in the CC#
   field of Filter 1 Mode takes it off CC#39, and its value at 64 makes it the high pass, so
   that Cutoff moves a low pass and a high pass at once. As MIDI: CC#99 = 116, CC#98 = 81, CC#6 = 64,
-  CC#98 = 82, CC#6 = 4, CC#98 = 89, CC#6 = 88; CC#99 = 115, CC#98 = 65, CC#6 = 0; CC#99 = 116, CC#98
+  CC#98 = 82, CC#6 = 4, CC#98 = 89, CC#6 = 64; CC#99 = 115, CC#98 = 65, CC#6 = 0; CC#99 = 116, CC#98
   = 65, CC#6 = 64
 - Echoes that only come in with the mod wheel: on the Patch tab, wire Mod Wheel to Delay 1 Mix. The
   wheel powers up at 0.0, so the output is dry until it moves. As MIDI: CC#99 = 114, CC#98 = 97,

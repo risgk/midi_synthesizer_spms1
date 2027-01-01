@@ -193,11 +193,11 @@ That is all a program needs, as everything the synth does is asked for in MIDI. 
 A phrase, a program on the API for tests: it sends MIDI as one more port, merged with
 the others. The same phrase in three ways, one of which is built; the output is the same to the bit:
 
-| `SPMS1_SCRIPT_VM` | `SPMS1_SCRIPT_VM` | File | Flash | RAM | A note, on or off |
+| In C, "spms1_script_vm.h" | For the build scripts | File | Flash | RAM | A note, on or off |
 | :-- | :-- | :-- | --: | --: | --: |
-| `..._NONE` (the default) | `c` | "spms1_phrase_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
-| `..._MRUBYC` | `mrubyc` | "spms1_phrase.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
-| `..._MRUBY` | `mruby` | "spms1_phrase.rb" on mruby | 210 KB | 129 KB (128 KB of it the VM's memory) | about 10,000 (60,000 with a GC) |
+| `SPMS1_SCRIPT_VM_NONE` (the default, but in the sketch) | `SPMS1_SCRIPT_VM=c` (the default) | "spms1_phrase_c.c" | under 1 KB | under 0.1 KB | about 50 instructions |
+| `SPMS1_SCRIPT_VM_MRUBYC` | `SPMS1_SCRIPT_VM=mrubyc` | "spms1_phrase.rb" on mruby/c | 39 KB | 48 KB (32 KB of it the VM's memory) | about 10,000 |
+| `SPMS1_SCRIPT_VM_MRUBY` | `SPMS1_SCRIPT_VM=mruby` | "spms1_phrase.rb" on mruby | 210 KB | 129 KB (128 KB of it the VM's memory) | about 10,000 (60,000 with a GC) |
 
 (On the RP2350, from the sketch's ELF in an emulator; not measured on the device.)
 
@@ -231,7 +231,7 @@ the others. The same phrase in three ways, one of which is built; the output is 
 - mruby/c is vendored in "spms1/src/mrubyc" (its README says which commit, and what is changed:
   the settings at the top of "vm_config.h", and "hal.h"). After updating it, run
   `ruby mrubyc_mcu/mark_ram.rb`, which marks again the functions of mruby/c that a script runs on core 0
-  (`MRBC_RAM_FUNC`) to go in RAM on the device, for when it is used there: from the flash they go through the
+  (`MRBC_RAM_FUNC`) to go in RAM on the device: from the flash they go through the
   XIP cache that core 1 shares, and core 1's `max` grew by about 17 us with the MIDI handlers of v0.16.0; in RAM, by
   about 6 us
 
@@ -519,21 +519,23 @@ that one's too, to compare.
 
 - UF2: compiles "spms1/spms1.ino" for PWM Audio and I2S with Arduino-Pico 6.5.0, and keeps the
   UF2 files as an artifact
-- SPMS-1 Web: builds and tests "spms1_web_synth.js", and keeps it as an artifact
+- Other builds: "pico_sdk", and the gem in R2P2 and on mruby and mruby/c, to see that they build. The sketch, "pico_sdk" and the
+  gem on mruby and mruby/c, with I2S, are also compared in an emulator (`--check` of "sim_load", see Load Estimate)
+- SPMS-1 Web: builds "spms1_web_synth.js" and "spms1_web_script.js", tests the first, and keeps both as an artifact
 - Simulators: builds "sim_spinel" and "sim_render" on Linux, macOS and Windows, renders, and compares
   the renders with CRuby on Linux: the default patch, the example score with and without the example
   patch, and the programs' score ("sim_render/examples/score_programs_example.txt": Save, and
   Program Change back, to a program not saved, in a row, to one cleared, and to the factory one). On Linux it first checks that the files generated from
-  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the phrase is what
-  mrbc (mruby 4.1.1, built and cached) makes of "spms1_phrase.rb" and the class of the gem ("spms1/script_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
+  "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the phrase and of the default script is what
+  mrbc (mruby 4.1.1, built and cached) makes of the .rb files ("spms1/script_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
   has nothing more to mark. On Linux it also checks that every function and variable of the
   runtime has the same type wherever it is declared ("spinel_mcu/lto_type_check.sh"): a function
   declared with float on one side and double on the other goes unnoticed otherwise, which the
   runtime is prone to, made float for the MCU through `sp_float`
 - Spinel: builds the release the README names ("Release:" under Spinel) and checks that "spms1_main.c" is what it makes of the .rb files,
   and that the runtime files are the release with "spinel_mcu/spinel_mcu.patch" applied (see below)
-- With "commit_package" checked, and when all of the above pass, the UF2 files ("bin") and
-  "spms1_web_synth.js" are committed on the selected branch (not if the sources were changed after
+- With "commit_package" checked, and when all of the above pass, the UF2 files ("bin"),
+  "spms1_web_synth.js" and "spms1_web_script.js" are committed on the selected branch (not if the sources were changed after
   the build, nor if nothing changed)
 
 
@@ -545,7 +547,7 @@ Basically, a release goes as follows (the dates in JST):
 2. Gather the main changes of the version in "CHANGELOG.md", newest first, and put them in order, for one who uses the synth: what
    matters most first, one item for a change however many commits it took, the details left to the documents, and what is for
    development last. Check each item against the version as it is, and the documents ("README.md", "README.ja.md", and
-   "spms1_scripting.md", "spms1_development.md" and their Japanese versions) for what is new, changed or removed
+   "spms1_patching.md", "spms1_scripting.md", "spms1_development.md" and their Japanese versions) for what is new, changed or removed
 3. Change the version in the first lines of "README.md" and "README.ja.md", in the editor's
    `<span class="version">`, and in "spms1_midi_chart.md" with its Date (at every release, even if
    the MIDI implementation is the same)

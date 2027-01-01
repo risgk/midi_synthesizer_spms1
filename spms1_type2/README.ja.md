@@ -25,6 +25,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.18.0
 - ディレイ: ステレオ、フィードバック付き、実行順に入るモジュール (最大 340 ms)
 - ピッチ: ノートのピッチを扱う、実行順に入るモジュール。指数カーブのラグによるポルタメント (CC#5)、その後に足すピッチベンド、鍵盤のストレッチ (ベンドレンジは CC#57、ストレッチは CC#22)
 - ステレオ出力: コーラスがモノラルの音を左右に広げ、ディレイが左右を分けたまま運びます
+- Ruby のスクリプト: シンセを演奏したり、シンセに届く MIDI を途中で受け取ったりできます。ブラウザでも実機でも動き、ピンにつないだつまみ、ボタン、LED も使えます ([スクリプト](./spms1_scripting.ja.md) を参照)
 
 
 必要なハードウェア
@@ -125,7 +126,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.18.0
       ([C か Ruby のフレーズ](./spms1_development.ja.md#c-か-ruby-のフレーズ) を参照)
 - mruby ("spms1/src/mruby" に同梱。インストールは不要です)
     - リリース: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
-    - フレーズを動かせる、もう 1 つの VM です
+    - スクリプト用の、もう 1 つの VM です。使える Ruby の範囲が広く、ビルドのときに選べます ([Ruby のスクリプト](./spms1_development.ja.md#ruby-のスクリプト) を参照)。フレーズも動かせます
 - Ruby (CRuby): パッチの番号や初期パッチを変えるとき、モジュールを追加するとき。これらは
   "spms1_patch.yaml" にまとめてあり、`ruby patch_gen/spms1_patch_gen.rb` が "spms1/spms1_patch.rb"
   ("spms1/spms1_main.rb" が読み込みます)、"spms1/spms1_default_patch.h" の初期パッチ (Reset 用に
@@ -248,8 +249,8 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - パッチ全体 (Send Patch、MIDI Out の選び直し) と、Init や Load による変更 (その Undo と Redo も) は、Mute のオンとオフ (NRPN の Mute) で挟んで送るので、
       送信途中のパッチの音は聞こえません。"Mute while loading" (デフォルトでオン) にすると、コピーするパッチも同じです。
       それ以外の変更は、そのまま送ります。パッチ全体は、ブラウザが許せば (SPMS-1 Web にはいつも) SysEx で、それ以外は
-      NRPN で送ります。デフォルトのパッチは、SysEx で約 600 バイト (31250 bps の UART MIDI で約 0.2 秒)、NRPN で約 2,300 バイト
-      (31250 bps で約 0.7 秒、USB MIDI で約 0.5 秒) です
+      NRPN で送ります。デフォルトのパッチは、SysEx で約 600 バイト (31250 bps の UART MIDI で約 0.2 秒)、NRPN で約 2,400 バイト
+      (31250 bps で約 0.8 秒、USB MIDI で約 0.5 秒) です
     - Mute ボタンでシンセをミュート (NRPN の Mute) して、音を出さずにパッチを変えられます。MIDI In に届いた Mute も
       ボタンに表示します。MIDI In に届いたリセット (NRPN の Reset) では、エディタのパッチも Initial になります
     - Save to Device で、パッチをシンセのフラッシュに、選んだプログラム #0-7 として名前 (32 文字、SysEx) と一緒に
@@ -268,7 +269,7 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       それ以外では、"MIDI Out" でデバイスを選んだときや Send Patch で、エディタのパッチがシンセのパッチに置き換わります
     - サイドパネル (Patch、Run Order、Export) は見出しのクリックで畳め、それぞれの状態を覚えておきます。
       3 つとも畳むと、空いた幅まで配線図が広がります
-    - Script タブでは、シンセを演奏する Ruby のスクリプトを、ブラウザで動かすか、デバイスに送って ("Send to Device") 動かします。例を選ぶか、
+    - Script タブでは、シンセを演奏する Ruby のスクリプトを、ブラウザで動かすか、実機に送って ("Send to Device") 動かします。例を選ぶか、
       自分で書きます。[スクリプト](./spms1_scripting.ja.md) を参照してください
 - SPMS-1 (type-2) Web (略して SPMS-1 Web): エディタに組み込まれたシンセサイザー本体 ("spms1_web_synth.js")
     - "MIDI Out" で "SPMS-1 Web (Built-in)" を選び、ソフトウェア鍵盤 (または "MIDI In" の MIDI キーボード) で演奏します
@@ -528,7 +529,7 @@ DEALINGS IN THE SOFTWARE.
 ```
 
 - 対象ファイル: Spinel が mruby から取り入れた `spms1/re_*.*`、`spms1/unicase.*`、`spms1/mruby_bigint*.*`、`spms1/mruby_dtoa*.*`、
-  `spms1/sp_bigint.h` (一部は Spinel 独自)
+  `spms1/sp_bigint.h` (一部は Spinel 独自)。および `spms1/src/mruby/*`
 
 
 mruby/c のライセンス

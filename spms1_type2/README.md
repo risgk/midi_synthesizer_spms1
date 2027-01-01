@@ -25,6 +25,7 @@ Features
 - Delay: stereo, with feedback, as a module in the run order (up to 340 ms)
 - Pitch: the note's pitch as a module in the run order, with portamento as an exponential lag (CC#5), pitch bend past it (range on CC#57) and a stretch of the keys (CC#22)
 - Stereo output: the chorus spreads the mono voice into a left and a right, and the delay keeps them apart
+- Scripts in Ruby: a script plays the synth, or takes the MIDI on its way to it, in the browser and on the device, with knobs, buttons and LEDs on the pins (see [Scripting](./spms1_scripting.md))
 
 
 Required Hardware
@@ -126,7 +127,7 @@ Required Software for Modification
       "spms1_phrase.rb"; by default the phrase is the one in C, with no VM, and is not in the sketch. To change the one in Ruby, mrbc from mruby is needed too (see [Phrase in C or Ruby](./spms1_development.md#phrase-in-c-or-ruby))
 - mruby (vendored in "spms1/src/mruby"; nothing to install)
     - Release: 4.1.1 <https://github.com/mruby/mruby/tree/4.1.1>
-    - The other VM that can run the phrase
+    - The other VM for the scripts, with more of Ruby, chosen in a build (see [Scripts in Ruby](./spms1_development.md#scripts-in-ruby)); it can run the phrase too
 - Ruby (CRuby), to change the patch's numbers or the default patch, or to add a module: they are
   kept in "spms1_patch.yaml", and `ruby patch_gen/spms1_patch_gen.rb` writes them out to
   "spms1/spms1_patch.rb" (read by "spms1/spms1_main.rb"), the default patch of "spms1/spms1_default_patch.h"
@@ -258,8 +259,8 @@ its programs #0-7, which Program Change #0-7 puts back.
       Mute), so that the patch is not heard half sent, and so does the patch it copies with "Mute
       while loading" (on by default); every other change goes out as it is. The whole patch goes as SysEx
       where the browser allows it (and always to SPMS-1 Web), and as NRPN otherwise: the default patch is
-      about 600 bytes as SysEx, about 0.2 s at 31250 bps (UART MIDI), and about 2,300 bytes as NRPN,
-      about 0.7 s at 31250 bps and about 0.5 s by USB MIDI
+      about 600 bytes as SysEx, about 0.2 s at 31250 bps (UART MIDI), and about 2,400 bytes as NRPN,
+      about 0.8 s at 31250 bps and about 0.5 s by USB MIDI
     - Its Mute button mutes the synth (NRPN Mute), to change the patch unheard, and shows a Mute
       arriving at MIDI In; a Reset (NRPN) arriving at MIDI In puts Initial on the patch shown too
     - Its Save to Device keeps the patch in the synth's flash as the program selected, #0-7 (NRPN Program and Save), with
