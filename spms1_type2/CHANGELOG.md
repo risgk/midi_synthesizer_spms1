@@ -19,6 +19,10 @@ revised.
     - **Scripts in Ruby are not a trial any more** (see "spms1_scripting.md", a new document on how to write one)
         - `UART.new` takes a `baudrate` of 1200 to 115200 (31250 only before)
         - The example "8Angle and ByteSwitch" starts and stops with the switch of Unit 8Angle
+    - **The factory programs #10, HP-LP Lead, and #11, Fat HP-LP Lead**: Bass Lead (#8) and Fat Bass Lead (#9) with a high pass and a low pass in
+      series, each of the second order (12 dB/oct)
+        - The high pass is Filter 1, on CCs of its own: Cutoff on CC#48 and Resonance on CC#49 (see "Filter 1 and Filter 2" in spms1_patching.md)
+        - The programs #2 and #3, while not saved, are these (Initial before)
     - **The synth in other programs is not a trial any more**: the API ("spms1_synth.h") and the gem ("picoruby-spms1_type2"),
       as in v0.18.0
 - v0.18.0 (2026-12-28):

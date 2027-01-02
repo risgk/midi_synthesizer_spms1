@@ -56,6 +56,23 @@ those CCs moves both, but for the Resonance: Filter 2's, on CC#71, powers up at 
 Filter 1's, with no CC, at its bottom, value 4, Q 0.71, so that the resonant peak is Filter 2's alone
 rather than the two of them together. Either can be set apart from the other, by NRPN or by a CC of its own (see Patch Editing below).
 
+The factory programs #10, HP-LP Lead, and #11, Fat HP-LP Lead, do so, with the same wiring: Filter 1 is a high pass of the
+second order (12 dB/oct), Mode at value 64, and Filter 2 a low pass of the second order. Filter 1 has CCs of its own:
+
+|  | Filter 2, low pass | Filter 1, high pass |
+| --- | --- | --- |
+| Mode | CC#39 | CC#116 |
+| Cutoff | CC#74 | CC#48 |
+| Resonance | CC#71 | CC#49 |
+| Drive | CC#31 | CC#41 |
+| Pitch Amt | CC#9 | CC#114 |
+| Mod 1 Amt (EG 1) | CC#24 | CC#50 |
+| Mod 1 Pol | CC#117 | CC#83 |
+| Mod 2 Amt (LFO 1) | CC#25 | CC#51 |
+
+The high pass starts at its lowest cutoff, about 16 Hz, where it takes almost nothing away, and neither EG 1 nor the
+note moves it. To have it follow the note as the low pass does, turn both Pitch Amts up.
+
 Each takes two audio inputs, Audio In 1 and Audio In 2, and sums them, each after its own gain,
 Gain 1 and Gain 2, which follow the resonance among its parameters, with no CC. A gain is squared and taken four times,
 as Amp 1's are: unity at value 64, where they power up but for Filter 1 Gain 2 and Filter 2 Gain 1,
@@ -313,9 +330,10 @@ examples below give each edit both ways.
   programs #0-7: at power-on the synth loads program #0, or the factory program #8 if none is saved
   there. Reset (below) puts Initial on; to have the synth start with #8 again, Clear #0
 - Program Change #0-15 puts a program on: of #0-7, the one saved; the factory programs, which cannot be written, #8,
-  Bass Lead, the default patch, and #9, Fat Bass Lead, with Osc 2 and the sub oscillator mixed in; a #0-7 not saved, the
-  factory program 8 above it, so that #0 is #8, as at power-on, and #1 is #9; and for one with nothing, #10-15 and so
-  #2-7 not saved, Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
+  Bass Lead, the default patch, #9, Fat Bass Lead, with Osc 2 and the sub oscillator mixed in, and #10, HP-LP Lead, and #11, Fat HP-LP Lead, the two with
+  Filter 1 a high pass; a #0-7 not saved, the
+  factory program 8 above it, so that #0 is #8, as at power-on, and #1 to #3 are #9 to #11; and for one with nothing, #12-15 and so
+  #4-7 not saved, Initial, a neutral patch to start from (the default patch with Osc 1's sawtooth through open filters,
   no resonance, no envelope on the cutoff, EG 1's decay and release at the shortest, and no effects). It fades the output out and in (about 20 ms
   of silence between). #16-127 are ignored. There is no
   program the synth is "on": a program put back is the patch, edited from there as any patch is

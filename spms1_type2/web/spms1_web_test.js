@@ -4,7 +4,7 @@
 // - The output does not depend on the block size (Asyncify unwinds and rewinds Spms1_main at any sample)
 // - A patch sent as NRPN (several messages in one send) is taken
 // - A patch saved as a program (NRPN Program and Save) is put back by Program Change, and one to a
-//   program not saved, or cleared (NRPN Clear), puts Initial on, #8 the factory program, and #0, not saved, the same as #8
+//   program not saved, or cleared (NRPN Clear), puts Initial or a factory program on, #8 the factory program, and #0, not saved, the same as #8
 // Usage (in this folder): node spms1_web_test.js
 
 "use strict";
@@ -150,7 +150,7 @@ for (const blockSize of [128, 37, 1000]) {
   processor.send([0xC0, 3]);
   render(processor, 48000 / 10, 128);
   const again = peakOf(render(processor, 48000 / 5, 128));
-  // Clear (NRPN 117/5) program #3, the patch with no output still on: Program Change #3 puts Initial on
+  // Clear (NRPN 117/5) program #3, the patch with no output still on: Program Change #3 puts the factory program #11 on
   processor.send([...nrpn(117, 0, 127), ...nrpn(117, 4, 3), ...nrpn(117, 5, 127), ...nrpn(117, 0, 0),
                   0xB0, 101, 127, 0xB0, 100, 127]);
   render(processor, 48000 / 10, 128);

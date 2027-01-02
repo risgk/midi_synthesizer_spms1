@@ -161,6 +161,7 @@ editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (
    Filter 2 Cutoff, Resonance, Pitch Amt, Mod 1 Amt (by EG 1) and Mod 2 Amt (by LFO 1);
    Amp 1 Gain 2 and Distortion; Chorus 1 Mix; and Delay 1 Mix and Time.
    Recall Factory #9, Fat Bass Lead, has 49 of them, for more to turn, with Osc 2 and the sub oscillator mixed in.
+   #10, HP-LP Lead, and #11, Fat HP-LP Lead, are the two with Filter 1 a high pass: raise Filter 1 Cutoff (CC#48) to thin the sound out.
    Mark more with the star as you find them. Osc 2's Pitch Mod Amts are on Osc 1's CCs, and each
    parameter of Filter 1 on Filter 2's but its Resonance, which has no CC, so a slider of one moves
    the other's with it, whether or not that one is shown
@@ -175,7 +176,7 @@ editor's Controls tab and the nodes of its Patch tab. Open "spms1_editor.html" (
    [Examples](./spms1_patching.md#examples) of Patching give ideas, each with what to wire
 
 Undo takes a change back, Reset Values puts the values back and keeps the wiring, and Init
-puts Initial on, a neutral patch to start from; Recall Factory #8, Bass Lead, is the sound at power-up, and #9, Fat Bass Lead, a thicker one. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
+puts Initial on, a neutral patch to start from; Recall Factory #8, Bass Lead, is the sound at power-up, #9, Fat Bass Lead, a thicker one, and #10 and #11 the two with a high pass and a low pass in series. Keep a patch with Save (a JSON file), or in the synth with Save to Device, as one of
 its programs #0-7, which Program Change #0-7 puts back.
 
 
@@ -248,9 +249,9 @@ its programs #0-7, which Program Change #0-7 puts back.
     - Saves and loads patches as JSON ("patches/Bass_Lead-spms1_type2.json" is Bass Lead, the default patch, and "patches/Initial-spms1_type2.json" Initial, as the editor's Save saves them; "patches/Factory_Presets-spms1_type2.json" has the factory programs from #8 as the user presets from #0, for Load All, which replaces all of these)
     - Keeps 8 patches in the browser, the user presets #0-7 (Presets panel): Store (to Browser)
       keeps the patch shown with a name (up to 32 ASCII characters, which the patch takes), and Recall (from
-      Browser) puts one back (an empty one as the factory program 8 above it, so #0 as #8 and #1 as #9, or as Initial while there is none); Clear empties one; Undo Store brings back the one the last Store,
+      Browser) puts one back (an empty one as the factory program 8 above it, so #0 to #3 as #8 to #11, or as Initial while there is none); Clear empties one; Undo Store brings back the one the last Store,
       Clear (or Save to Device) replaced, in the browser only (again to redo it); Save All and Load All save them to a JSON file and put them back.
-      Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch, or #9, Fat Bass Lead
+      Recall Factory puts back a factory program, which the synth has too: #8, Bass Lead, the default patch, #9, Fat Bass Lead, #10, HP-LP Lead, or #11, Fat HP-LP Lead
     - A patch saved as JSON or copied keeps a CC that only the Mod Wheel or Breath has at what it
       powers up at, 0.0, as Save to Device does: they are played rather than set; Send Patch sends
       where they are
@@ -265,8 +266,8 @@ its programs #0-7, which Program Change #0-7 puts back.
       arriving at MIDI In; a Reset (NRPN) arriving at MIDI In puts Initial on the patch shown too
     - Its Save to Device keeps the patch in the synth's flash as the program selected, #0-7 (NRPN Program and Save), with
       its name (32 characters, as SysEx), and in the browser as the user preset of the same number; the synth loads #0
-      at power-on (#8 if it is not saved). Program Change sends Program Change #0-9, which puts the program on the synth (if
-      it is not saved, the factory program 8 above it, so #8 for #0 and #9 for #1, or Initial while there is none), and so does one arriving at MIDI In: a factory program, or the user preset of the number, if Save to Device wrote it (and Store has not written it
+      at power-on (#8 if it is not saved). Program Change sends Program Change #0-11, which puts the program on the synth (if
+      it is not saved, the factory program 8 above it, so #8 to #11 for #0 to #3, or Initial while there is none), and so does one arriving at MIDI In: a factory program, or the user preset of the number, if Save to Device wrote it (and Store has not written it
       since, and with an editor of the same version or one numbered alike), is shown as the synth has it, with nothing sent, so that the patch is edited from there; otherwise the
       patch shown stays as it is, the changes made after it go to that program, and Send Patch, marked with a dashed line
       until it is pressed, puts the patch shown on the synth; Get Patch gets the synth's instead, also where the patch shown
@@ -460,7 +461,8 @@ the same CCs and power up alike, so each of those CCs moves both, but for the Re
 Filter 2's, on CC#71, powers up at Q 4.0, and Filter 1's, with no CC, at its bottom, Q 0.71, so that
 the resonant peak is Filter 2's. Each filter takes Audio In 1 and Audio In 2 at Gain 1 and Gain 2, which have no CC and
 power up at unity, but Filter 1's Gain 2, unrouted, and Filter 2's Gain 1, on Mixer 2, at 0.0: turned up, with Filter 2 Gain 2 down
-and Amp 1 Gain 1 up, it sets the filters in parallel. Amp 1 takes Filter 1 on Audio In 1 at Gain 1, which has no CC and powers up at
+and Amp 1 Gain 1 up, it sets the filters in parallel. The factory programs #10 and #11 keep this
+wiring, with Filter 1 a high pass on CCs of its own (see "Filter 1 and Filter 2" in [spms1_patching.md](spms1_patching.md)). Amp 1 takes Filter 1 on Audio In 1 at Gain 1, which has no CC and powers up at
 0.0, silent, and Filter 2 on Audio In 2 at Gain 2, on CC#15.
 
 The voice is mono up to the amp. The chorus takes it and puts out a left and a right, the delay

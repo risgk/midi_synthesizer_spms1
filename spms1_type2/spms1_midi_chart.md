@@ -41,6 +41,14 @@
 |                           117 | x             | o             | Filter Mod 1 Pol (-1 to +1)          |
 |                             9 | x             | o             | Filter Pitch Amt                     |
 |                            39 | x             | o             | Filter Mode (LP, BR, HP, BP, LP)     |
+|                           116 | x             | o             | Filter 1 Mode $1                     |
+|                            48 | x             | o             | Filter 1 Cutoff $1                   |
+|                            49 | x             | o             | Filter 1 Resonance $1                |
+|                            41 | x             | o             | Filter 1 Drive $1                    |
+|                           114 | x             | o             | Filter 1 Pitch Amt $1                |
+|                            50 | x             | o             | Filter 1 Mod 1 Amt (EG) $1           |
+|                            83 | x             | o             | Filter 1 Mod 1 Pol $1                |
+|                            51 | x             | o             | Filter 1 Mod 2 Amt (LFO) $1          |
 |                            42 | x             | o             | Mixer 2 Level 1 (Osc 1 Level)        |
 |                            20 | x             | o             | Mixer 2 Level 2 (Osc 2 Level)        |
 |                            21 | x             | o             | Mixer 2 Level 3 (Osc 1 Sub Level)    |
@@ -103,6 +111,8 @@
 |                               | Dump (NRPN 117/6) transmits the patch as the editor sends one: NRPN  |
 |                               | (CC 99, 98 and 6), the CC values, and the name and the editor data   |
 |                               | (SysEx), by the port that it came from (see Patching)                |
+|                               | $1: In the factory programs #10 and #11, whose Filter 1 is a high    |
+|                               | pass of its own; the other Filter CCs are of Filter 2 alone in them  |
 +-------------------------------+----------------------------------------------------------------------+
   Mode 1: Omni On,  Poly          Mode 2: Omni On,  Mono          o: Yes                                
   Mode 3: Omni Off, Poly          Mode 4: Omni Off, Mono          x: No                                 

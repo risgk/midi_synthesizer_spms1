@@ -160,6 +160,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.18.0
    Filter 2 Cutoff・Resonance・Pitch Amt・Mod 1 Amt (EG 1)・Mod 2 Amt (LFO 1)、
    Amp 1 Gain 2・Distortion、Chorus 1 Mix、Delay 1 Mix・Time。
    Recall Factory の #9、Fat Bass Lead は、Osc 2 とサブ・オシレータも混ぜた音で、お気に入りが 49 個あり、もっといろいろ動かせます。
+   #10、HP-LP Lead と #11、Fat HP-LP Lead は、この 2 つの Filter 1 をハイパスにしたもので、Filter 1 Cutoff (CC#48) を上げると低音が減ります。
    気に入ったものは星で追加できます。Osc 2 の各 Pitch Mod Amt は Osc 1 と、Filter 1 の Resonance（CC なし）以外の
    各パラメータは Filter 2 と同じ CC なので、片方のスライダーを動かすと、表示されているかどうかに関わらず相手も一緒に動きます
 2. CC のあるパラメータ: "Show favorites only" のチェックを外すと、CC のあるパラメータがすべて表示されます。
@@ -173,7 +174,7 @@ MIDI Synthesizer SPMS-1 (type-2) v0.18.0
    [例](./spms1_patching.ja.md#例)に、配線の仕方付きのアイデアがあります
 
 Undo で変更を戻せます。Reset Values は値を戻して配線は保ち、Init は音作りの出発点になるニュートラルなパッチ、Initial にします。
-起動時の音は Recall Factory の #8、Bass Lead で、#9、Fat Bass Lead はより厚い音です。
+起動時の音は Recall Factory の #8、Bass Lead で、#9、Fat Bass Lead はより厚い音、#10 と #11 はその 2 つのフィルタをハイパスとローパスの直列にしたものです。
 パッチは Save (JSON ファイル) で、またはシンセ本体に Save to Device でプログラム #0-7 として保存でき、プログラム・チェンジ #0-7 で呼び出せます。
 
 
@@ -240,9 +241,9 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
     - パッチを JSON で保存・読み込みします ("patches/Bass_Lead-spms1_type2.json" は Bass Lead (デフォルトのパッチ) を、"patches/Initial-spms1_type2.json" は Initial をエディタの Save で保存したものです。"patches/Factory_Presets-spms1_type2.json" は、ファクトリー・プログラム (#8 から) をユーザー・プリセット (#0 から) にしたもので、Load All で読み込みます。ユーザー・プリセットはすべて置き換わります)
     - ブラウザーにパッチを 8 つ (ユーザー・プリセット #0-7、Presets パネル) 保存できます。
       Store (to Browser) で名前 (ASCII 32 文字まで、パッチの名前になります) を付けて保存し、Recall (from Browser)
-      で読み込みます (空のものは、番号が 8 つ上のファクトリー・プログラム (#0 なら #8、#1 なら #9)、それもなければ Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
+      で読み込みます (空のものは、番号が 8 つ上のファクトリー・プログラム (#0-3 なら #8-11)、それもなければ Initial)。Clear で 1 つを空にできます。Undo Store で、最後の Store、Clear (または Save to Device) で上書きしたものを
       ブラウザー側だけ戻せます (もう一度でやり直し)。Save All と Load All で、まとめて JSON ファイルに保存・読み込みできます。
-      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead (デフォルトのパッチ)、#9 の Fat Bass Lead) を読み込みます
+      Recall Factory では、シンセにもあるファクトリー・プログラム (#8 の Bass Lead (デフォルトのパッチ)、#9 の Fat Bass Lead、#10 の HP-LP Lead、#11 の Fat HP-LP Lead) を読み込みます
     - JSON で保存したりコピーしたりするパッチでは、Save to Device と同じく、Mod Wheel か Breath だけに割り当てた CC を起動時の値 (0.0) にします。
       どちらも設定するものではなく演奏で動かすものだからです。Send Patch は今の位置を送ります
     - パッチを MIDI バイト列 (NRPN か SysEx) または NRPN リストとしてコピーするか、Web MIDI で送信します
@@ -255,8 +256,8 @@ Undo で変更を戻せます。Reset Values は値を戻して配線は保ち�
       ボタンに表示します。MIDI In に届いたリセット (NRPN の Reset) では、エディタのパッチも Initial になります
     - Save to Device で、パッチをシンセのフラッシュに、選んだプログラム #0-7 として名前 (32 文字、SysEx) と一緒に
       保存し (NRPN の Program と Save)、ブラウザーにも同じ番号のユーザー・プリセットとして保存します。シンセは電源投入時に
-      #0 (保存がなければ #8) を読み込みます。Program Change ボタンでプログラム・チェンジ #0-9 を送ると (MIDI In に届いたときも)、シンセが
-      そのプログラムを呼び出します (保存がなければ、番号が 8 つ上のファクトリー・プログラム (#0 なら #8、#1 なら #9)、それもなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
+      #0 (保存がなければ #8) を読み込みます。Program Change ボタンでプログラム・チェンジ #0-11 を送ると (MIDI In に届いたときも)、シンセが
+      そのプログラムを呼び出します (保存がなければ、番号が 8 つ上のファクトリー・プログラム (#0-3 なら #8-11)、それもなければ Initial)。ファクトリー・プログラムか、その番号のユーザー・プリセットを Save to Device で書いていれば (その後 Store で
       書き換えていなければ。番号付けの同じ版のエディタのとき)、エディタにもそれを表示し、何も送らずにそこから編集を続けられます。そうでなければエディタの
       パッチはそのままで、その後の変更は呼び出したプログラムに送られます。エディタのパッチをシンセに送るには Send Patch を
       押します (押すまで点線で示します)。代わりに Get Patch でシンセのパッチを取り込むこともでき、表示がシンセと違うかもしれない
@@ -438,7 +439,8 @@ Filter 1 と Filter 2 は直列で、4 次（24 dB/oct）のローパスにな�
 それらの CC で両方が動きます。ただし Resonance だけは別で、Filter 2 のもの（CC#71）は起動時 Q 4.0、
 Filter 1 のもの（CC なし）は最小の Q 0.71 なので、レゾナンスのピークは Filter 2 のものになります。それぞれのフィルタは Audio In 1 と Audio In 2 を Gain 1 と Gain 2
 （CC なし、起動時は等倍）で受け取ります。ただし何もつながっていない Filter 1 の Gain 2 と、Mixer 2 から入る Filter 2 の Gain 1 は起動時 0.0 で、これを上げ、
-Filter 2 の Gain 2 を下げ、Amp 1 の Gain 1 を上げると、フィルタが並列になります。Amp 1 は Audio In 1 に Filter 1 を Gain 1（CC なし、起動時 0.0 で無音）で、Audio In 2 に Filter 2 を Gain 2（CC#15）で
+Filter 2 の Gain 2 を下げ、Amp 1 の Gain 1 を上げると、フィルタが並列になります。
+ファクトリー・プログラム #10 と #11 は、この結線のまま Filter 1 をハイパスにして、専用の CC を割り当てたものです（[spms1_patching.ja.md](spms1_patching.ja.md) の「Filter 1 と Filter 2」参照）。Amp 1 は Audio In 1 に Filter 1 を Gain 1（CC なし、起動時 0.0 で無音）で、Audio In 2 に Filter 2 を Gain 2（CC#15）で
 受け取ります。
 
 アンプまではモノラルです。コーラスがそれを受け取って左右 2 つを出し、ディレイが左右を受け取って分けた

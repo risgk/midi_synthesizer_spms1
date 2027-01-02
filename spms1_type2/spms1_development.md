@@ -525,7 +525,7 @@ that one's too, to compare.
 - Simulators: builds "sim_spinel" and "sim_render" on Linux, macOS and Windows, renders, and compares
   the renders with CRuby on Linux: the default patch, the example score with and without the example
   patch, and the programs' score ("sim_render/examples/score_programs_example.txt": Save, and
-  Program Change back, to a program not saved, in a row, to one cleared, and to the factory one). On Linux it first checks that the files generated from
+  Program Change back, to a program not saved, in a row, to one cleared, and to factory ones). On Linux it first checks that the files generated from
   "spms1_patch.yaml" are up to date ("patch_gen/spms1_patch_gen.rb --check"), that the bytecode of the phrase and of the default script is what
   mrbc (mruby 4.1.1, built and cached) makes of the .rb files ("spms1/script_gen.sh"), and that "mrubyc_mcu/mark_ram.rb"
   has nothing more to mark. On Linux it also checks that every function and variable of the

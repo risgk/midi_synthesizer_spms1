@@ -75,6 +75,16 @@ class Spec
 
   def module(key) = @module.fetch(key)
   def control(key) = @control.fetch(key)
+
+  # The CC (0 for none) and the value of a control in a factory program or Initial.
+  def fixed_cc(f, c) = (f['ccs'] || {})[full_key(c)] || c['cc'].to_i
+  def fixed_value(f, c) = f['values'][full_key(c)] || c['value']
+
+  # What a factory program or Initial has in place of the default patch's: the control, its CC and its value.
+  def fixed_rows(f)
+    (f['values'].keys | (f['ccs'] || {}).keys).map { |key| [@control[key], fixed_cc(f, @control[key]), fixed_value(f, @control[key])] }
+  end
+
   def signal(key) = @signal.fetch(key)
 
   FORMS = %w[rev inv rev_inv bipolar bipolar_inv sin cos lo hi neg mid pos].freeze
@@ -182,11 +192,19 @@ class Spec
         c = @control[key] or fail_spec("#{f['name']} has #{key} as a favorite, no control")
         fail_spec("#{f['name']} has #{key} as one of more_favorites, a favorite already") if c['favorite']
       end
+      (f['ccs'] || {}).each do |key, cc|
+        c = @control[key] or fail_spec("#{f['name']} gives a CC to #{key}, no control")
+        fail_spec("#{f['name']} gives #{key} a CC, a performance control") if c['performance'] || c['controller']
+        fail_spec("#{f['name']} gives #{key} CC #{cc}, not 1-119") unless cc.between?(1, 119)
+      end
       f['values'].each do |key, value|
-        c = @control[key] or fail_spec("#{f['name']} gives a value to #{key}, no control")
+        @control[key] or fail_spec("#{f['name']} gives a value to #{key}, no control")
         fail_spec("#{f['name']} gives #{key} #{value}, not 4-124") unless value.between?(4, 124)
-        next if c['cc'].to_i == 0
-        others = @controls.select { |o| o['cc'] == c['cc'] && f['values'][full_key(o)] != value }
+      end
+      fixed_rows(f).each do |c, cc, value|
+        next if cc == 0
+        key = full_key(c)
+        others = @controls.select { |o| fixed_cc(f, o) == cc && fixed_value(f, o) != value }
         fail_spec("#{f['name']} gives #{key} #{value}, and not #{others.map { |o| full_key(o) }.join(', ')} on the same CC") unless others.empty?
       end
     end
@@ -392,18 +410,17 @@ def factory_programs_h
   s = SPEC
   patches = s.factory_programs.map { |f| [f, "factory_#{f['program']}"] } + [[s.initial_patch, 'initial']]
   out = +"// The factory programs (from #8) and Initial: each the default patch, with these in place of its\n"
-  out << "// values: the entry of the control (categories 3 and 4), its CC (0 for none) and the value\n"
+  out << "// CCs and values: the entry of the control (categories 3 and 4), its CC (0 for none) and the value\n"
   patches.each do |f, id|
-    next if f['values'].empty?
+    next if s.fixed_rows(f).empty?
     out << "static const uint8_t g_spms1_#{id}_values[][3] = {\n"
-    f['values'].each do |key, value|
-      c = s.control(key)
-      out << "  {#{c['entry'].to_s.rjust(3)}, #{c['cc'].to_i.to_s.rjust(3)}, #{value.to_s.rjust(3)}},  // #{s.full_label(c)}\n"
+    s.fixed_rows(f).each do |c, cc, value|
+      out << "  {#{c['entry'].to_s.rjust(3)}, #{cc.to_s.rjust(3)}, #{value.to_s.rjust(3)}},  // #{s.full_label(c)}\n"
     end
     out << "};\n"
   end
   out << "\ntypedef struct {\n  uint8_t program;\n  uint8_t size;\n  const uint8_t (*values)[3];\n  const char* name;\n} spms1_fixed_patch_t;\n\n"
-  row = ->((f, id)) { "{#{f['program'] || 0}, #{f['values'].size}, #{f['values'].empty? ? '0' : "g_spms1_#{id}_values"}, #{JSON.generate(f['name'])}}" }
+  row = ->((f, id)) { "{#{f['program'] || 0}, #{s.fixed_rows(f).size}, #{s.fixed_rows(f).empty? ? '0' : "g_spms1_#{id}_values"}, #{JSON.generate(f['name'])}}" }
   out << "static const spms1_fixed_patch_t g_spms1_factory_programs[] = {\n"
   patches[0...-1].each { |p| out << "  #{row.call(p)},\n" }
   out << "};\n\nstatic const spms1_fixed_patch_t g_spms1_initial_patch = #{row.call(patches.last)};\n\n"
@@ -442,7 +459,7 @@ def editor_js
       { id: sig['id'], key: sig['key'], label: label }.compact
     end,
     defaultOrder: s.default_order,
-    # The factory programs and Initial: the default patch with `values` in place of its values, and `more_favorites`
+    # The factory programs and Initial: the default patch with `ccs` and `values` in place of its CCs and values, and `more_favorites`
     factoryPrograms: s.factory_programs,
     initialPatch: [s.initial_patch],
     # SPMS1_PATCH_SPEC_HASH, which a SysEx carries, so that a sketch numbered otherwise ignores it.

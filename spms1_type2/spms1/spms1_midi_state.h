@@ -186,8 +186,8 @@ static void spms1_set_fixed_patch_name(uint8_t midi_ch, const spms1_fixed_patch_
 
 // Puts a factory program or Initial on a channel, with its name: the NRPN table, the times the run
 // order was written and the CC values as they are at power-up -- every entry and CC to 0, and then
-// the default patch and the values its CCs power up at -- and then the values it has in place of
-// those. The notes, Pitch Bend, the NRPN selection, Mute and the program are kept.
+// the default patch and the values its CCs power up at -- and then the CCs and the values it has in
+// place of those. The notes, Pitch Bend, the NRPN selection, Mute and the program are kept.
 static void spms1_put_fixed_patch(uint8_t midi_ch, const spms1_fixed_patch_t* patch) {
   if (midi_ch >= 16) {
     return;
@@ -211,6 +211,7 @@ static void spms1_put_fixed_patch(uint8_t midi_ch, const spms1_fixed_patch_t* pa
     set_midi_cc_value(midi_ch, g_spms1_default_cc[i][0], g_spms1_default_cc[i][1]);
   }
   for (uint32_t i = 0; i < patch->size; ++i) {
+    set_midi_nrpn_value(midi_ch, 384 + patch->values[i][0], patch->values[i][1]);
     set_midi_nrpn_value(midi_ch, 512 + patch->values[i][0], patch->values[i][2]);
     if (patch->values[i][1]) {
       set_midi_cc_value(midi_ch, patch->values[i][1], patch->values[i][2]);

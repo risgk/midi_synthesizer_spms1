@@ -8,7 +8,7 @@
        Open Font License), not as text, so that it is the same in every OS; embedded, so that it needs no file beside the page -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='5'%20fill='%23E0115F'/%3E%3Cg%20fill='none'%20stroke='white'%20stroke-width='3'%20stroke-linejoin='round'%3E%3Cpath%20d='M4.5%2014.5V4.5L9%2010.5L13.5%204.5V14.5M27.2%206.6Q26%204.5%2023%204.5Q18.9%204.5%2018.9%207Q18.9%209.1%2023%209.5Q27.6%209.9%2027.6%2012Q27.6%2014.5%2023%2014.5Q19.6%2014.5%2018.4%2012.4'%20transform='matrix(1%200%200%20.92%200%20.1)'/%3E%3Cpath%20d='M8%2017V25Q8%2027.5%2010.5%2027.5H13M4%2020.5H13M19%2020.6Q19.4%2017.5%2023%2017.5Q27%2017.5%2027%2020.4Q27%2022.6%2019.4%2027.5H28'%20transform='matrix(1%200%200%20.92%200%202.5)'/%3E%3C/g%3E%3C/svg%3E">
   <!-- SPMS-1 Web: the synth itself, built into the editor as "SPMS-1 Web (Built-in)" in MIDI Out (optional) -->
-  <script src="spms1_web_synth.js?v=471ae7fd"></script>
+  <script src="spms1_web_synth.js?v=c19ee982"></script>
   <style>
     :root {
       --primary-color: #E0115F;  /* Ruby, 4.8:1 with white */
@@ -1971,7 +1971,7 @@
         <button class="btn" id="btn-init" title="Put Initial, a neutral patch to start from: Osc 1's sawtooth, the filters open, no effects. The synth's first sound is Bass Lead, Recall Factory #8 (Presets)">Init</button>
       </div>
       <div class="btn-row device-row" style="margin-top: 6px;">
-        <select id="device-program" aria-label="Program" title="The program of the synth that Program Change puts on, and, of #0-7, that Save to Device and Clear act on; #8 and #9 are factory programs. The synth loads #0 at power-up, or #8 while #0 is not saved; a program not saved is the factory program 8 above it, or Initial while there is none"></select>
+        <select id="device-program" aria-label="Program" title="The program of the synth that Program Change puts on, and, of #0-7, that Save to Device and Clear act on; #8 to #11 are factory programs. The synth loads #0 at power-up, or #8 while #0 is not saved; a program not saved is the factory program 8 above it, or Initial while there is none"></select>
         <button class="btn" id="btn-save-device" title="Keep the patch in the synth's flash as the program selected (NRPN Program and Save, between Mute on and off), in place of the one kept there, and in the browser as the user preset of the same number. The sound stops for about 0.1 s.">Save to Device</button>
         <button class="btn" id="btn-clear-device" title="Make the program selected not kept in the synth's flash (NRPN Program and Clear, between Mute on and off): a Program Change to it then puts the factory program 8 above it on, or Initial while there is none: with #0 cleared, #8, which the synth then starts with too. The user preset of the number is kept, no longer as on the synth. The sound stops for about 0.1 s.">Clear</button>
         <button class="btn" id="btn-pc-device" title="Send Program Change: the synth puts the program selected on (for one not saved, the factory program 8 above it, or Initial while there is none), fading the sound out and in (wait about 30 ms before sending CCs or NRPN). A factory program is shown here as the synth has it, and so is one that Save to Device saved from here: the user preset of the number, which it wrote too; otherwise the patch shown stays as it is, the changes made here go to that program, and Send Patch puts the patch shown on the synth. Get Patch gets the program put back, as the synth has it.">Program Change</button>
@@ -2371,6 +2371,8 @@
     factoryPrograms: [
       {"program":8,"name":"Bass Lead","values":{}},
       {"program":9,"name":"Fat Bass Lead","values":{"MIXER_2_LEVEL_1":46,"MIXER_2_LEVEL_2":46,"MIXER_2_LEVEL_3":28},"more_favorites":["PITCH_1_OUT_1_GLIDE_SW","PITCH_1_OUT_2_GLIDE_SW","PITCH_1_OUT_1_BEND_SW","PITCH_1_STRETCH","EG_1_RELEASE_SW","LFO_1_RESET_SW","OSC_1_PITCH_MOD_1_AMT","OSC_1_PITCH_MOD_1_SW","OSC_1_PW_MOD_1_AMT","OSC_2_WAVE","OSC_2_PITCH_COARSE","OSC_2_PITCH_FINE","OSC_2_PITCH_MOD_1_AMT","OSC_2_PITCH_MOD_2_AMT","OSC_2_SYNC_SW","NOISE_1_COLOR","MIXER_2_LEVEL_1","MIXER_2_LEVEL_2","MIXER_2_LEVEL_3","MIXER_2_LEVEL_4","FILTER_2_MODE","FILTER_2_DRIVE","FILTER_2_MOD_1_POL","AMP_1_MOD_1_2_MIX","CHORUS_1_RATE","CHORUS_1_DEPTH","DELAY_1_FEEDBACK"]},
+      {"program":10,"name":"HP-LP Lead","ccs":{"FILTER_1_MODE":116,"FILTER_1_CUTOFF":48,"FILTER_1_RESONANCE":49,"FILTER_1_DRIVE":41,"FILTER_1_PITCH_AMT":114,"FILTER_1_MOD_1_AMT":50,"FILTER_1_MOD_1_POL":83,"FILTER_1_MOD_2_AMT":51},"values":{"FILTER_1_MODE":64,"FILTER_1_CUTOFF":4,"FILTER_1_MOD_1_AMT":4},"more_favorites":["FILTER_1_CUTOFF","FILTER_1_RESONANCE"]},
+      {"program":11,"name":"Fat HP-LP Lead","ccs":{"FILTER_1_MODE":116,"FILTER_1_CUTOFF":48,"FILTER_1_RESONANCE":49,"FILTER_1_DRIVE":41,"FILTER_1_PITCH_AMT":114,"FILTER_1_MOD_1_AMT":50,"FILTER_1_MOD_1_POL":83,"FILTER_1_MOD_2_AMT":51},"values":{"MIXER_2_LEVEL_1":46,"MIXER_2_LEVEL_2":46,"MIXER_2_LEVEL_3":28,"FILTER_1_MODE":64,"FILTER_1_CUTOFF":4,"FILTER_1_MOD_1_AMT":4},"more_favorites":["PITCH_1_OUT_1_GLIDE_SW","PITCH_1_OUT_2_GLIDE_SW","PITCH_1_OUT_1_BEND_SW","PITCH_1_STRETCH","EG_1_RELEASE_SW","LFO_1_RESET_SW","OSC_1_PITCH_MOD_1_AMT","OSC_1_PITCH_MOD_1_SW","OSC_1_PW_MOD_1_AMT","OSC_2_WAVE","OSC_2_PITCH_COARSE","OSC_2_PITCH_FINE","OSC_2_PITCH_MOD_1_AMT","OSC_2_PITCH_MOD_2_AMT","OSC_2_SYNC_SW","NOISE_1_COLOR","MIXER_2_LEVEL_1","MIXER_2_LEVEL_2","MIXER_2_LEVEL_3","MIXER_2_LEVEL_4","FILTER_1_MODE","FILTER_1_CUTOFF","FILTER_1_RESONANCE","FILTER_1_DRIVE","FILTER_1_PITCH_AMT","FILTER_1_MOD_1_AMT","FILTER_1_MOD_1_POL","FILTER_1_MOD_2_AMT","FILTER_2_MODE","FILTER_2_DRIVE","FILTER_2_MOD_1_POL","AMP_1_MOD_1_2_MIX","CHORUS_1_RATE","CHORUS_1_DEPTH","DELAY_1_FEEDBACK"]},
     ],
     initialPatch: [
       {"name":"Initial","values":{"EG_1_DECAY":4,"FILTER_1_CUTOFF":124,"FILTER_2_CUTOFF":124,"FILTER_2_RESONANCE":4,"FILTER_1_MOD_1_AMT":4,"FILTER_2_MOD_1_AMT":4,"CHORUS_1_MIX":4,"DELAY_1_MIX":4}},
@@ -2477,10 +2479,14 @@
     return s;
   }
 
-  // A factory program or Initial (SPEC): the default patch with its values in place.
+  // A factory program or Initial (SPEC): the default patch with its CCs and values in place.
   function fixedState(patch) {
     const s = defaultState();
     s.name = patch.name;
+    for (const key in patch.ccs || {}) {
+      s.cc[key] = patch.ccs[key];
+      s.values[s.cc[key]] = s.paramValues[key];
+    }
     for (const key in patch.values) {
       if (key in s.paramValues) s.paramValues[key] = patch.values[key];
       if (s.cc[key]) s.values[s.cc[key]] = patch.values[key];

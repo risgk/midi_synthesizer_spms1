@@ -31,11 +31,12 @@ module Spms1
     patch_yaml = YAML.load_file(File.expand_path('../spms1_patch.yaml', __dir__))
     @saved_cc_entries = patch_yaml.fetch('controls').reject { |c| c['performance'] }.map { |c| c['entry'] }
     # The factory programs by number and Initial, each as its name and [entry, CC, value] for what it
-    # has in place of the default patch's values, as g_spms1_factory_programs has them.
+    # has in place of the default patch's CCs and values, as g_spms1_factory_programs has them.
     fixed_patch = lambda do |f|
-      [f['name'], f['values'].map do |key, value|
+      ccs = f['ccs'] || {}
+      [f['name'], (f['values'].keys | ccs.keys).map do |key|
         control = patch_yaml['controls'].find { |c| [c['module'], c['key']].compact.join('_') == key }
-        [control['entry'], control['cc'].to_i, value]
+        [control['entry'], ccs[key] || control['cc'].to_i, f['values'][key] || control['value']]
       end]
     end
     @factory_programs = patch_yaml['factory_programs'].to_h { |f| [f['program'], fixed_patch.call(f)] }
@@ -175,7 +176,7 @@ module Spms1
 
       # A factory program or Initial, as spms1_put_fixed_patch: every entry, the times the run order
       # was written and every CC to 0, then the default patch, written as at power-up by
-      # spms1_patch.rb, and the values it has in place of those.
+      # spms1_patch.rb, and the CCs and the values it has in place of those.
       def put_fixed_patch(ch, patch)
         @nrpn_values[ch].fill(0)
         @run_order_writes[ch] = 0
@@ -184,6 +185,7 @@ module Spms1
         spms1_write_default_patch(ch)
         name, values = patch
         values.each do |entry, cc, value|
+          set_midi_nrpn_value(ch, 384 + entry, cc)
           set_midi_nrpn_value(ch, 512 + entry, value)
           set_midi_cc_value(ch, cc, value) if cc != 0
         end
