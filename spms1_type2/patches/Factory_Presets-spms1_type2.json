@@ -1558,6 +1558,7 @@
         "OSC_1_PW_MOD_2_AMT",
         "FILTER_1_CUTOFF",
         "FILTER_1_RESONANCE",
+        "FILTER_1_PITCH_AMT",
         "FILTER_1_MOD_1_AMT",
         "FILTER_1_MOD_2_AMT",
         "FILTER_2_CUTOFF",

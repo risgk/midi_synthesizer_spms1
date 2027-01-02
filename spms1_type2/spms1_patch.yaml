@@ -76,7 +76,7 @@ factory_programs:
     ccs: { FILTER_1_MODE: 116, FILTER_1_CUTOFF: 48, FILTER_1_RESONANCE: 49, FILTER_1_DRIVE: 41,
             FILTER_1_PITCH_AMT: 114, FILTER_1_MOD_1_AMT: 50, FILTER_1_MOD_1_POL: 83, FILTER_1_MOD_2_AMT: 51 }
     values: { FILTER_1_MODE: 64, FILTER_1_CUTOFF: 4, FILTER_1_MOD_1_AMT: 4 }
-    more_favorites: [FILTER_1_CUTOFF, FILTER_1_RESONANCE, FILTER_1_MOD_1_AMT, FILTER_1_MOD_2_AMT]
+    more_favorites: [FILTER_1_CUTOFF, FILTER_1_RESONANCE, FILTER_1_PITCH_AMT, FILTER_1_MOD_1_AMT, FILTER_1_MOD_2_AMT]
   # Fat Bass Lead with the same filters, and all of the high pass among the favorites
   - program: 11
     name: Fat HP-LP Lead
